@@ -1,10 +1,10 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 dependencies: [064-29, ADR-0066]
 last_verified: 2026-11-25
 arch_review: true
 frame_review: true
-claimed_by: slice-064-32-first-push-edges
+claimed_by: slice-064-32-bridge-order
 ---
 
 ## Slice 064-32 — first push query edge cases match stock
@@ -44,7 +44,7 @@ Round 9 frame correction: the fresh frame critique on `d09543ef` passed the ADR 
 
 ### Reconciliation sweep
 
-Reconciliation (corrected 2026-11-30): an earlier version of this paragraph said CHANGELOG, the ADR-0063 consequence line, refinement-todo and the spec.md rows were reconciled. The final compliance review on `fb239b2c` showed they still described the round 8 mechanism or a pre-implementation state. They are now corrected: CHANGELOG, the spec.md status rows and refinement-todo were rewritten, and ADR-0063 got an append-only dated amendment (original text kept). This slice's Findings and Deviation log and the adopter JSDoc on `placements` were reconciled earlier. The 064-29 record still lists its review items as owned by 064-32; they stay open here. No closure is claimed until the round 9 contract below is witnessed and a fresh final review passes. The review findings are recorded in `reviews/slice-32-history.md`. Round 5 also touched the 064-29 gate description (ADR-0063 call-order line, 064-29 hermetic test).
+Reconciliation (corrected 2026-11-30): an earlier version of this paragraph said CHANGELOG, the ADR-0063 consequence line, refinement-todo and the spec.md rows were reconciled. The final compliance review on `fb239b2c` showed they still described the round 8 mechanism or a pre-implementation state. They are now corrected: CHANGELOG, the spec.md status rows and refinement-todo were rewritten, and ADR-0063 got an append-only dated amendment (original text kept). This slice's Findings and Deviation log and the adopter JSDoc on `placements` were reconciled earlier. The 064-29 record still lists its review items as owned by 064-32; they stay open here. No closure is claimed until the round 9 contract below is witnessed and a fresh final review passes. (Update 2026-11-30: the contract is witnessed and the final passes at `eb0314ca` are recorded; see the REVIEWED closeout at the end.) The review findings are recorded in `reviews/slice-32-history.md`. Round 5 also touched the 064-29 gate description (ADR-0063 call-order line, 064-29 hermetic test).
 
 ## Assumptions
 
@@ -54,7 +54,7 @@ These come from ADR-0066. None is asserted as fact.
 - **A2.** The chamber's Blob body read settles (fulfils or rejects) for the bodies Alloy passes. Witness: T8. Kill: a read that does not settle, a stalled pump, or no way to show settlement. Then stop with evidence. No bodyless beacon fallback and no new timeout is authorized.
 - **A3.** The host dispatches or holds each `intercepted-fetch` before it handles the next message. Read in `core/wrapped-sdk-host.js:629-667` and `687-806`. Witness: T4.
 
-## Regression contract (frozen on ADR-0066 acceptance, round 9; not yet implemented)
+## Regression contract (frozen on ADR-0066 acceptance, round 9; implemented since f39aa2ce, see Round 11 sections below and the REVIEWED closeout)
 
 Written first on the implementation commit, each red on `e808b4b1` or on the named mutation. Commands: `npx vitest run test/adobe-apply-response-queue.test.js`, `AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-b4-personalization.test.js -t "navigationGate"`, and the chamber ordering test.
 
@@ -114,7 +114,7 @@ Residuals, stated plainly:
 - The browser-oracle job failed once on the accepted docs commit in an unrelated test (064-21 B5). It was not diagnosed.
 - CI run 46448213112 on `fb239b2c`, attempt 1, failed in the b4 test "prehides the body, sends the display with keepalive, then navigates, as stock" (line 675). The observed order was `[request, navigate, request]` where `[request, request, navigate]` is expected. The failing arm (stock or ours) is unknown, because the assertion did not name it. Attempt 2 passed. The failure is undiagnosed and is not called a flake. See Round 11 diagnosis below.
 
-Raw receipts are kept outside the repository. Nothing here is accepted. No final review has run. The slice stays IN_PROGRESS.
+Raw receipts are kept outside the repository. Nothing here is accepted. (Historical wording from round 9. Current state: see the REVIEWED closeout at the end of this file.)
 
 ## Round 11: ring-drop evidence correction (2026-11-30, owner-approved)
 
@@ -144,3 +144,32 @@ The final compliance review on `fb239b2c` returned needs-changes (record in `rev
 The decisions index `docs/decisions/README.md` is derived and is not hand-edited. Running `adr.py index` on this head changes nothing, so the current index is what the helper produces. The index diff against `06fcee01` is larger than ADR-0066 alone: an earlier helper regeneration (when ADR-0063 to ADR-0066 were added) also normalized other summaries and dropped the ADR-0031 to ADR-0037 renumbering note. That churn is deliberate helper output and is recorded here. This is not a zero-churn change, and no ADR body changed except the dated ADR-0063 amendment above.
 
 Diagnosis of the b4 failure: the assertion now names its arm, a test-only change. The focused selector ran three times on this head and passed each time, so the failure did not reproduce. The original failing arm stays unknown and undiagnosed. Naming the arm now is not proof about the earlier run. No assertion, wait or runtime changed. Receipts are kept outside the repository.
+
+## Round 11 closeout: REVIEWED (2026-11-30)
+
+Three fresh final reviews read the exact head `eb0314ca` and passed: compliance (Claude Opus 5.5, id 146039dd, cumulative over the `5dc79364` source and the later docs delta), craft (id 9798ccc1) and architecture (id 9dd0f816). The records are `reviews/slice-32-{compliance,craft,arch}.md`. Each `reviewed_at` is the helper's recording time. The original read clocks stay in the reviewers' own events, kept outside the repository. The earlier failed records stay in `reviews/slice-32-history.md`. The slice moved to REVIEWED through `workflow.py transition`. It is not RECONCILED, not DONE and not landed. Nothing here claims acceptance.
+
+### Deviation log (round 11)
+
+- ADR-0066 replaced round 8 request crediting with settlement-only release. The chamber posts `result` and `fatal` in bridge order. The 250 ms cap and the 200-entry ring are unchanged.
+- T5 ring-drop proof is bounded by the owner decision of 2026-11-30. T5r proves a pre-snapshot drop. A drop after a gate snapshot is not directly witnessed.
+- T5p parks a real core fetch. The chamber side is a Worker mock.
+- Mutations M1 to M6 are the authoritative mutation evidence. Each turned a test red and restored green on clean `5dc79364`. No M7 is claimed. The disposal regression keeps the evidence it has.
+- ADR-0063 carries one append-only dated amendment (owner approved). ADR-0066 is unchanged.
+- The decisions index was regenerated by the helper. Its diff is deliberate, derived output.
+
+### Reconciliation sweep (round 11)
+
+Live prose checked against current source: CHANGELOG (lines 16 and 17, with Round 7 marked superseded), `spec.md` status rows, `docs/refinement-todo.md`, and this slice. `docs/architecture.md`, `docs/memory/glossary.md` and `docs/inbox.md` carry no 064-32 gate claim, so they need no change. Historical records (frozen headings, failed rounds, Accepted ADR text) keep their original wording. The frozen contract heading now points to this closeout.
+
+Namespace check for the ADR-0066 number: remote `main` at `d2fc4b74` and vendor `06fcee01` have no `adr-0066-*` path. It is recorded here, not in the Accepted ADR.
+
+### Nit dispositions
+
+- Duplicated query predicate in `connectors/alloy/connector.js` (two copies): deferred. No implementation scope in this pass.
+- Wall-clock timing bounds in the hermetic queue test, the fixed `waitForTimeout(1500)` in T1 and the persistent rig patches: deferred. Test and rig changes are out of scope.
+- Decisions index summaries and the dropped renumbering pointer: a generator follow-up, deferred.
+- ADR-0066 text about ADR-0063 and the provisional number stays historical. No new amendment.
+- The `-t navigationGate` selector in the frozen command matches no test. The ADR-0066 selector is the one that runs.
+- The b4 CI failure on `fb239b2c` attempt 1 stays undiagnosed and is not called a flake. If it recurs, the test now names its arm. That arm goes into a new bug record unless the owner reopens this slice.
+- Residuals kept as stated above: pre-snapshot-only drop witness, mock chamber in T5p, vendor retries outside T9, the historical B5 CI residual.
