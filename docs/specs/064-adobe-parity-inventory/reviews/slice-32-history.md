@@ -199,3 +199,11 @@ Nothing here is accepted. No final review has run. The slice stays IN_PROGRESS.
 Attempt 1 was T5r. Attempt 2 dropped an entry after the gate snapshot with real timers: the cap released at about 302 ms with 110 of 200 held entries sent. Attempt 3 used fake timers: 128 of 200 were sent by 253 virtual ms, and zero-width steps made no progress. Neither shows the drop alone releasing the gate. The kept patches and raw run are in the secured evidence folders, outside the repository.
 
 The owner approved the bounded proof for ring drops: T5r shows the dropped push sends nothing and leaves no pending entry that delays a later navigation, and M5 turns it red. A drop after an existing gate snapshot is not directly witnessed by the current harness. That limit stays recorded. It is not a claim that the case can never be observed. This is post-implementation evidence correction, not part of the original freeze. Runtime, the 250 ms cap and the 200-entry ring are unchanged.
+
+## Round 11 final compliance: needs-changes (2026-11-30)
+
+A fresh reviewer (Claude Opus 5.5, id 3be07185) read the exact head `fb239b2c` and returned needs-changes. It found the runtime and tests meet AC1 to AC5 and the frozen ADR-0066 contract, with T5 as amended by the owner. It found four stale delivered docs, a false reconciliation claim, an unexplained CI failure and out-of-scope index churn. Full report sha256 `10e8fa05...d2b1`, kept outside the repository. The record is `slice-32-compliance.md`. Its `reviewed_at` is the helper's recording time, not the reviewer's read time. The earlier round 3 record is in git history.
+
+The retrospective frame critique on `fb239b2c` returned pass (report sha256 `04ce5fef...fec`). It is kept as this note and not written over the round 2 frame record. Its three notes (the shared promise mechanism, the M5/M6 definitions, a pointer from T5) are handled in the slice.
+
+Slice stays IN_PROGRESS. No other review has run on this head.
