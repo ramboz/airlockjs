@@ -1,0 +1,50 @@
+{
+  "schema": "airlock.adobe-compat-budget",
+  "run": "Measured once on the slice branch at its starting commit, with Node 22 and the defaults (INP_N=3), against the deferred control.",
+  "metrics": [
+    {
+      "key": "tbt",
+      "metric": "TBT delta (ms)",
+      "observed": "0",
+      "budget": "<= 50",
+      "status": "PASS"
+    },
+    {
+      "key": "cls",
+      "metric": "CLS delta",
+      "observed": "0",
+      "budget": "<= 0.01",
+      "status": "PASS"
+    },
+    {
+      "key": "inp",
+      "metric": "INP p75 delta worker-deferred",
+      "observed": "0ms",
+      "budget": "within +/-30ms band",
+      "status": "PASS"
+    },
+    {
+      "key": "drain",
+      "metric": "drain-stage delivery (storm, worker, median)",
+      "observed": "100.0%",
+      "budget": ">= 99%",
+      "status": "PASS"
+    },
+    {
+      "key": "critical",
+      "metric": "pushCritical delivered-in-window",
+      "observed": "5/5",
+      "budget": "full count",
+      "status": "PASS"
+    },
+    {
+      "key": "ringtail",
+      "metric": "ring-tail delivered-in-window",
+      "observed": "50/50",
+      "budget": "full count",
+      "status": "PASS"
+    }
+  ],
+  "inpSamples": "deferred=[8,8,8] (median=8ms) worker=[8,8,8] (median=8ms) delta=0ms",
+  "exit": 0
+}
