@@ -70,7 +70,7 @@ let responseBody;
 let replaced;
 
 beforeEach(() => {
-  replaced = [];
+  const mine = (replaced = []);
   responseBody = "{}";
   Worker.body = defaultBody;
   Worker.holdDisplays = false;
@@ -79,7 +79,7 @@ beforeEach(() => {
   Worker.settleHeld = false;
   Worker.decide = null;
   vi.stubGlobal("Worker", Worker);
-  vi.stubGlobal("window", { location: { replace: (u) => replaced.push(u) } });
+  vi.stubGlobal("window", { location: { replace: (u) => mine.push(u) } });
   vi.stubGlobal("document", { cookie: "", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }) });
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => responseBody })));
 });

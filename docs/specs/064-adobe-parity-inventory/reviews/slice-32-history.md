@@ -178,3 +178,18 @@ Residuals, stated plainly:
 - The browser-oracle job failed once on the accepted docs commit in an unrelated test (064-21 B5). It was not diagnosed.
 
 Raw receipts are kept outside the repository. Nothing here is accepted. No final review has run. The slice stays IN_PROGRESS.
+
+## Round 11: evidence completion (tests only)
+
+Round 10 left three gaps. This round closes them with tests. Production source stays byte-identical to the round 10 candidate.
+
+- Fatal order: T2f drives the real chamber and the real `drive()` catch. A test-only rig command makes the first `routeBatch` call throw once. A delayed Blob beacon holds a bridge slot first. The `fatal` message must come after the beacon. M2 (`fatal` posted outside `postInOrder`) turns it red.
+- Ring drop: T5r overflows the real consent ring. The dropped push sends nothing. A later redirect navigation is released well before the cap. M5 (drop without `markIssued`) turns it red.
+- Core-parked fetch: T5p lets the real wrapped host park the push's request. The chamber's fetch stays pending, nothing is dispatched, and the existing 250 ms cap releases the navigation. A later grant sends the same request. M6 (reject on park) turns it red.
+
+Limits:
+- T5r observes the leak that a dropped entry would cause. A single gate snapshot cannot show a drop on its own, because many other held entries would have to settle too.
+- T5p uses the hermetic Worker mock for the chamber side. The host park path is real.
+- The earlier residuals stand. Vendor retries after settlement (T9) stay outside the guarantee. The browser-oracle failure on the accepted docs commit stays undiagnosed.
+
+Nothing here is accepted. No final review has run. The slice stays IN_PROGRESS.
