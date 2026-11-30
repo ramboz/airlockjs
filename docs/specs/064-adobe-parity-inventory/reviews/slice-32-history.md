@@ -211,3 +211,7 @@ Slice stays IN_PROGRESS. No other review has run on this head.
 ## Round 11 browser-oracle failure and diagnosis (2026-11-30)
 
 CI 46448213112 on `fb239b2c`: attempt 1 failed in the b4 test "prehides the body, sends the display with keepalive, then navigates, as stock" with order `[request, navigate, request]`. Attempt 2 passed. The arm was not named, so it is unknown. A test-only label now names the arm. Three focused local runs passed. The failure did not reproduce and stays undiagnosed. It is not called a flake.
+
+## Round 11 final compliance on 5dc79364: needs-changes (2026-11-30)
+
+A fresh reviewer (Claude Opus 5.5, id 146039dd) read the exact head `5dc79364`. Its ADR-0066 finding was withdrawn in its supplement: the ADR's open question about an ADR-0063 pointer was conditional, and the owner's later amendment fulfilled it. No ADR-0066 or Accepted-record edit is needed. The surviving finding is Medium: the last "Round 7" sentence in the live CHANGELOG entry read as current beside the new settlement description. It is answered by marking that sentence "(superseded by ADR-0066)". The record is `slice-32-compliance.md`; the earlier failed record on `fb239b2c` is in git history. The reviewer's `reviewed_at` is the helper's recording time.
