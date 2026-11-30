@@ -223,3 +223,8 @@ Fresh reviewers read the exact head `eb0314ca` (tree `f2112465`). Compliance (id
 ## Round 11 final reconciliation on 4c71aa63: needs-changes (2026-11-30)
 
 A fresh reviewer (Claude Opus 5.5, id 6365cb64) read the exact head `4c71aa63`. Source, tests, rig and Accepted records matched the reviewed head. Five live lines still said IN_PROGRESS, and several low items were open. The record is `slice-32-reconciliation.md`. It replaces the round 3 stub, which stays in git history and stays superseded by later rounds. A docs-only cleanup follows, and the same reviewer is asked to verify it. The slice stays REVIEWED.
+
+## Round 11 reconciliation pass at 82c04b8c (2026-11-30)
+
+The same reviewer (Claude Opus 5.5, id 6365cb64) read the exact head `82c04b8c` in full and passed. The earlier needs-changes on `4c71aa63` stays in this file. The record is `slice-32-reconciliation.md`. Its `reviewed_at` is the helper's recording time.
+
