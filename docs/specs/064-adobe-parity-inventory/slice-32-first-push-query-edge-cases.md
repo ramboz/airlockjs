@@ -188,3 +188,11 @@ Deferred nits are now tracked in `docs/inbox.md` with a trigger and owner. Memor
 ### Round 11 reconciliation outcome
 
 The same reviewer (Claude Opus 5.5, id 6365cb64) read the exact head `82c04b8c` after the cleanup and passed the reconciliation. All four required reviews now pass: final compliance, craft and architecture at `eb0314ca`, and reconciliation at `82c04b8c`. The current lifecycle state is the frontmatter of this file. Landing on `vendor-adobe` is pending and nothing here claims it. Two optional metadata notes from that review are answered above in the review-metadata paragraph. The residuals listed earlier stay as stated.
+
+## Amendments
+### 2026-11-30 — DoD completion evidence
+The original DoD and acceptance criteria remain unchanged. This checklist records completion, not a waiver.
+- [x] `npm test && npm run lint` and servo gate pass.
+- [x] Real-browser tests run under `describe.runIf(process.env.AIRLOCK_REAL_CHROMIUM === "1")` with a GATING step in the `browser-oracle` job.
+
+Evidence: CI 46525186249 at 736cfd03 passed on attempt 1; the clean-head servo gate passed with composite 1.0 and exit 0.
