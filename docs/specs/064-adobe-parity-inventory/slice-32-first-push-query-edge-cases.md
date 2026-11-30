@@ -44,7 +44,7 @@ Round 9 frame correction: the fresh frame critique on `d09543ef` passed the ADR 
 
 ### Reconciliation sweep
 
-Reconciled: this slice's Findings and Deviation log, the 064 spec.md rows and decomposition line, CHANGELOG, ADR-0063 consequence line, refinement-todo, and the adopter JSDoc on `placements`. The 064-29 record still lists its review items as owned by 064-32; they stay open here. No closure is claimed until the round 9 contract below is witnessed and a fresh final review passes. The review findings are recorded in `reviews/slice-32-history.md`. Round 5 also touched the 064-29 gate description (ADR-0063 call-order line, 064-29 hermetic test).
+Reconciliation (corrected 2026-11-30): an earlier version of this paragraph said CHANGELOG, the ADR-0063 consequence line, refinement-todo and the spec.md rows were reconciled. The final compliance review on `fb239b2c` showed they still described the round 8 mechanism or a pre-implementation state. They are now corrected: CHANGELOG, the spec.md status rows and refinement-todo were rewritten, and ADR-0063 got an append-only dated amendment (original text kept). This slice's Findings and Deviation log and the adopter JSDoc on `placements` were reconciled earlier. The 064-29 record still lists its review items as owned by 064-32; they stay open here. No closure is claimed until the round 9 contract below is witnessed and a fresh final review passes. The review findings are recorded in `reviews/slice-32-history.md`. Round 5 also touched the 064-29 gate description (ADR-0063 call-order line, 064-29 hermetic test).
 
 ## Assumptions
 
@@ -62,7 +62,7 @@ Written first on the implementation commit, each red on `e808b4b1` or on the nam
 - **T2** Two queued pushes of the same event type, the first with a delayed request: a redirect after push 1 waits for push 1 to settle. Push 2's request does not release it.
 - **T3** An untyped push pending beside a typed request from another entry: the other request does not release the gate.
 - **T4** Real chamber, real Chromium: a documentUnloading `sendEvent` with a Blob beacon shows `intercepted-fetch` before `result` at the host. Red with mutation M1 (`result` posted directly again). Witnesses A1 and A3.
-- **T5** A push that completes without a request (consent ring drop, Alloy rejection or fatal) settles and releases the gate before the cap. A fetch parked at the core consent seam stays pending: assert that no egress happens and that the gate releases at the 250 ms cap, not before. No park signal, synthetic response or timeout is added. No claim is made for a parked beacon.
+- **T5** (frozen wording; the ring-drop clause was corrected by the owner on 2026-11-30, see Round 11 below) A push that completes without a request (consent ring drop, Alloy rejection or fatal) settles and releases the gate before the cap. A fetch parked at the core consent seam stays pending: assert that no egress happens and that the gate releases at the 250 ms cap, not before. No park signal, synthetic response or timeout is added. No claim is made for a parked beacon.
 - **T6** An entry whose result never arrives: navigation proceeds at or before 250 ms (kept).
 - **T7** The bug 007 order test stays green.
 - **T8** A Blob body whose read is delayed, fulfilled and rejected: `result` is posted after the slot fills, in each case. If the harness cannot show a read settling, report it. Do not assume.
@@ -112,6 +112,7 @@ Residuals, stated plainly:
 - A vendor retry after settlement is outside the bounded guarantee (T9).
 - The `-t navigationGate` selector from the dispatch matches no test name in the b4 file (84 skipped). The real runs use `-t ADR-0066`.
 - The browser-oracle job failed once on the accepted docs commit in an unrelated test (064-21 B5). It was not diagnosed.
+- CI run 46448213112 on `fb239b2c`, attempt 1, failed in the b4 test "prehides the body, sends the display with keepalive, then navigates, as stock" (line 675). The observed order was `[request, navigate, request]` where `[request, request, navigate]` is expected. The failing arm (stock or ours) is unknown, because the assertion did not name it. Attempt 2 passed. The failure is undiagnosed and is not called a flake. See Round 11 diagnosis below.
 
 Raw receipts are kept outside the repository. Nothing here is accepted. No final review has run. The slice stays IN_PROGRESS.
 
@@ -124,3 +125,22 @@ The frozen T5 asked for a consent-ring drop to release the gate before the cap. 
 The owner approved this T5 correction for ring drops (decision approve-bounded-proof, 2026-11-30): "For consent-ring drops, T5r proves that the dropped push sends nothing and leaves no pending entry delaying a later navigation to the cap; mutation M5 must fail. A drop after an existing gate snapshot is not directly witnessed by the current harness. This limitation remains recorded. Production behavior, the 250 ms cap and 200-entry ring are unchanged."
 
 The original T5 and M1 to M4 wording stays as frozen. The failed attempts stay in the history file. Runtime and tests are unchanged at `ba445d42`. Nothing here is accepted and no review has passed. The slice stays IN_PROGRESS.
+
+### Round 11 definitions and provenance (added 2026-11-30)
+
+The ring-drop and core-park evidence rests on one mechanism. Each push entry holds an `issued` promise that the navigation gate awaits (`adapters/eds/index.js`). Settlement, a consent-ring drop (`markIssued()` on the dropped entry) and dispose all resolve that same promise. A drop before or after the gate snapshot therefore takes the same path.
+
+- M5: remove the `markIssued()` call on the ring-drop path in `adapters/eds/index.js`. T5r must go red.
+- M6: add a `rejectHeld(req, "fabricated settlement")` call to the core `park` path in `core/wrapped-sdk-host.js`, so a parked fetch gets a made-up settlement. T5p must go red.
+
+M2, M5 and M6 receipts come from clean `ba445d42`, the mutants being changed trees. Runtime, test, rig and package files are identical between `ba445d42` and `fb239b2c`; only docs differ. M1, M3 and M4 were replayed on clean `fb239b2c` and each went red and restored green.
+
+Residuals kept: a drop after a gate snapshot is not directly witnessed (owner-approved T5 limit). A parked fetch releases only at the cap. A vendor retry after settlement is outside the guarantee (T9). T5p's chamber side is a hermetic Worker mock. The `-t navigationGate` selector matches no test.
+
+### Round 11 final compliance and CI diagnosis (2026-11-30)
+
+The final compliance review on `fb239b2c` returned needs-changes (record in `reviews/slice-32-compliance.md`, history in `reviews/slice-32-history.md`). This docs pass answers it.
+
+The decisions index `docs/decisions/README.md` is derived and is not hand-edited. Running `adr.py index` on this head changes nothing, so the current index is what the helper produces. The index diff against `06fcee01` is larger than ADR-0066 alone: an earlier helper regeneration (when ADR-0063 to ADR-0066 were added) also normalized other summaries and dropped the ADR-0031 to ADR-0037 renumbering note. That churn is deliberate helper output and is recorded here. This is not a zero-churn change, and no ADR body changed except the dated ADR-0063 amendment above.
+
+Diagnosis of the b4 failure: the assertion now names its arm, a test-only change. The focused selector ran three times on this head and passed each time, so the failure did not reproduce. The original failing arm stays unknown and undiagnosed. Naming the arm now is not proof about the earlier run. No assertion, wait or runtime changed. Receipts are kept outside the repository.

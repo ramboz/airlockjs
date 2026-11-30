@@ -207,3 +207,7 @@ A fresh reviewer (Claude Opus 5.5, id 3be07185) read the exact head `fb239b2c` a
 The retrospective frame critique on `fb239b2c` returned pass (report sha256 `04ce5fef...fec`). It is kept as this note and not written over the round 2 frame record. Its three notes (the shared promise mechanism, the M5/M6 definitions, a pointer from T5) are handled in the slice.
 
 Slice stays IN_PROGRESS. No other review has run on this head.
+
+## Round 11 browser-oracle failure and diagnosis (2026-11-30)
+
+CI 46448213112 on `fb239b2c`: attempt 1 failed in the b4 test "prehides the body, sends the display with keepalive, then navigates, as stock" with order `[request, navigate, request]`. Attempt 2 passed. The arm was not named, so it is unknown. A test-only label now names the arm. Three focused local runs passed. The failure did not reproduce and stays undiagnosed. It is not called a flake.

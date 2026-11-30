@@ -670,9 +670,9 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
       expect(keep(ours.trace).map((e) => e.bodyVisibility)).toEqual(["hidden"]);
       expect(keep(ours.trace).map((e) => e.keepalive)).toEqual(keep(stock.trace).map((e) => e.keepalive));
       // Display request first, then the navigation, in both arms.
-      for (const a of [stock, ours]) {
+      for (const [name, a] of [["stock", stock], ["ours", ours]]) {
         const kinds = a.trace.map((e) => e.kind).filter((k) => k === "request" || k === "navigate");
-        expect(kinds).toEqual(["request", "request", "navigate"]);
+        expect(kinds, `${name} arm`).toEqual(["request", "request", "navigate"]);
       }
     }, T);
 
