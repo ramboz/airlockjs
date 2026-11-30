@@ -193,3 +193,9 @@ Limits:
 - The earlier residuals stand. Vendor retries after settlement (T9) stay outside the guarantee. The browser-oracle failure on the accepted docs commit stays undiagnosed.
 
 Nothing here is accepted. No final review has run. The slice stays IN_PROGRESS.
+
+## Round 11 addendum: ring-drop attempts and owner decision (2026-11-30)
+
+Attempt 1 was T5r. Attempt 2 dropped an entry after the gate snapshot with real timers: the cap released at about 302 ms with 110 of 200 held entries sent. Attempt 3 used fake timers: 128 of 200 were sent by 253 virtual ms, and zero-width steps made no progress. Neither shows the drop alone releasing the gate. The kept patches and raw run are in the secured evidence folders, outside the repository.
+
+The owner approved the bounded proof for ring drops: T5r shows the dropped push sends nothing and leaves no pending entry that delays a later navigation, and M5 turns it red. A drop after an existing gate snapshot is not directly witnessed by the current harness. That limit stays recorded. It is not a claim that the case can never be observed. This is post-implementation evidence correction, not part of the original freeze. Runtime, the 250 ms cap and the 200-entry ring are unchanged.

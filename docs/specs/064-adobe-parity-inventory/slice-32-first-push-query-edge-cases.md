@@ -114,3 +114,13 @@ Residuals, stated plainly:
 - The browser-oracle job failed once on the accepted docs commit in an unrelated test (064-21 B5). It was not diagnosed.
 
 Raw receipts are kept outside the repository. Nothing here is accepted. No final review has run. The slice stays IN_PROGRESS.
+
+## Round 11: ring-drop evidence correction (2026-11-30, owner-approved)
+
+This is post-implementation evidence correction. It does not change the frozen contract above, and it is not a full temporal proof.
+
+The frozen T5 asked for a consent-ring drop to release the gate before the cap. Round 11 added T2f (fatal order), T5r (ring drop) and T5p (core-parked fetch), each with a red mutation (M2, M5, M6). Two further attempts to watch a drop after a gate snapshot failed. With real timers the cap released the navigation at about 302 ms with 110 of 200 held entries sent. With fake timers, 128 of 200 were sent by 253 virtual ms. With zero-width steps nothing progressed. In this harness the serial pump needs more than the 250 ms cap to settle the other entries.
+
+The owner approved this T5 correction for ring drops (decision approve-bounded-proof, 2026-11-30): "For consent-ring drops, T5r proves that the dropped push sends nothing and leaves no pending entry delaying a later navigation to the cap; mutation M5 must fail. A drop after an existing gate snapshot is not directly witnessed by the current harness. This limitation remains recorded. Production behavior, the 250 ms cap and 200-entry ring are unchanged."
+
+The original T5 and M1 to M4 wording stays as frozen. The failed attempts stay in the history file. Runtime and tests are unchanged at `ba445d42`. Nothing here is accepted and no review has passed. The slice stays IN_PROGRESS.
