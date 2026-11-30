@@ -227,4 +227,3 @@ A fresh reviewer (Claude Opus 5.5, id 6365cb64) read the exact head `4c71aa63`. 
 ## Round 11 reconciliation pass at 82c04b8c (2026-11-30)
 
 The same reviewer (Claude Opus 5.5, id 6365cb64) read the exact head `82c04b8c` in full and passed. The earlier needs-changes on `4c71aa63` stays in this file. The record is `slice-32-reconciliation.md`. Its `reviewed_at` is the helper's recording time.
-

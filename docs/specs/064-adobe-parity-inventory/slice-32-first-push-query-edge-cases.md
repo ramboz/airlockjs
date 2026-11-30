@@ -1,10 +1,9 @@
 ---
-status: RECONCILED
+status: DONE
 dependencies: [064-29, ADR-0066]
 last_verified: 2026-11-30
 arch_review: true
 frame_review: true
-claimed_by: slice-064-32-bridge-order
 ---
 
 ## Slice 064-32 — first push query edge cases match stock
@@ -189,4 +188,3 @@ Deferred nits are now tracked in `docs/inbox.md` with a trigger and owner. Memor
 ### Round 11 reconciliation outcome
 
 The same reviewer (Claude Opus 5.5, id 6365cb64) read the exact head `82c04b8c` after the cleanup and passed the reconciliation. All four required reviews now pass: final compliance, craft and architecture at `eb0314ca`, and reconciliation at `82c04b8c`. The current lifecycle state is the frontmatter of this file. Landing on `vendor-adobe` is pending and nothing here claims it. Two optional metadata notes from that review are answered above in the review-metadata paragraph. The residuals listed earlier stay as stated.
-
