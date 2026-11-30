@@ -4,7 +4,7 @@ pass: compliance
 verdict: needs-changes
 reviewer: Claude Opus 5.5 (claude-opus-5.5) 3be07185, FINAL compliance on fb239b2c
 reviewed_at: 2026-11-30T16:34:35Z
-prompt_source: round11-compliance-helper-prompt.txt, applied as written (coordinator29); full report /Users/ramboz/.copilot/session-state/958af7a6-2939-41e6-96c2-82aba76cb35a/files/round11-final-compliance/report.md
+prompt_source: review.py record-review compliance (round 11 helper prompt, applied as written by coordinator29); full report kept in secured session storage, sha256 10e8fa0595e4d002d68b30c7655eb85b81ef59a96c76101af5d76a494240d2b1
 ---
 
 # FINAL compliance review — slice 064-32 (independent, read-only)
