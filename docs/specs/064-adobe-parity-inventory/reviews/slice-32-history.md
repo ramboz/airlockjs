@@ -219,4 +219,3 @@ A fresh reviewer (Claude Opus 5.5, id 146039dd) read the exact head `5dc79364`. 
 ## Round 11 final passes at eb0314ca (2026-11-30)
 
 Fresh reviewers read the exact head `eb0314ca` (tree `f2112465`). Compliance (id 146039dd), craft (id 9798ccc1) and architecture (id 9dd0f816) all passed. The compliance reviewer withdrew its ADR-0066 finding earlier. The CHANGELOG Round 7 sentence is marked superseded. The three records replaced the needs-changes compliance and the older craft record. Those stay in this file and in git history. The slice is REVIEWED. The `reviewed_at` values are helper recording times. The b4 CI failure stays undiagnosed.
-
