@@ -219,3 +219,7 @@ A fresh reviewer (Claude Opus 5.5, id 146039dd) read the exact head `5dc79364`. 
 ## Round 11 final passes at eb0314ca (2026-11-30)
 
 Fresh reviewers read the exact head `eb0314ca` (tree `f2112465`). Compliance (id 146039dd), craft (id 9798ccc1) and architecture (id 9dd0f816) all passed. The compliance reviewer withdrew its ADR-0066 finding earlier. The CHANGELOG Round 7 sentence is marked superseded. The three records replaced the needs-changes compliance and the older craft record. Those stay in this file and in git history. The slice is REVIEWED. The `reviewed_at` values are helper recording times. The b4 CI failure stays undiagnosed.
+
+## Round 11 final reconciliation on 4c71aa63: needs-changes (2026-11-30)
+
+A fresh reviewer (Claude Opus 5.5, id 6365cb64) read the exact head `4c71aa63`. Source, tests, rig and Accepted records matched the reviewed head. Five live lines still said IN_PROGRESS, and several low items were open. The record is `slice-32-reconciliation.md`. It replaces the round 3 stub, which stays in git history and stays superseded by later rounds. A docs-only cleanup follows, and the same reviewer is asked to verify it. The slice stays REVIEWED.

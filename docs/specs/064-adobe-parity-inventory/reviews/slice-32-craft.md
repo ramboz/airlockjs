@@ -3,8 +3,8 @@ slice: 064-32 — first push query edge cases match stock
 pass: craft
 verdict: pass
 reviewer: Claude Opus 5.5 (claude-opus-5.5) 9798ccc1, FINAL craft on eb0314ca
-reviewed_at: 2026-11-30T18:44:37Z
-prompt_source: review.py pr-review (craft helper prompt) plus scout-pr-review, final round 11, applied as written (coordinator29)
+reviewed_at: 2026-11-30T21:39:20Z
+prompt_source: review.py pr-review (craft helper prompt), final round 11; the reviewer also read the scout-pr-review skill, which the helper did not record as applied_skill
 substrate: not-shown
 applied_skill: none
 ---

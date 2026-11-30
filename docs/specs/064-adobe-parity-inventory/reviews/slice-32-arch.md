@@ -3,8 +3,8 @@ slice: 064-32 — first push query edge cases match stock
 pass: arch
 verdict: pass
 reviewer: Claude Opus 5.5 (claude-opus-5.5) 9dd0f816, FINAL architecture on eb0314ca
-reviewed_at: 2026-11-30T18:44:38Z
-prompt_source: review.py arch-review (arch helper prompt) plus arch-review skill, final round 11, applied as written (coordinator29)
+reviewed_at: 2026-11-30T21:39:21Z
+prompt_source: review.py arch-review (arch helper prompt), final round 11; the helper recorded no applied_skill selection
 substrate: not-shown
 applied_skill: none
 ---

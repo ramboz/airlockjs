@@ -3,8 +3,8 @@ slice: 064-32 — first push query edge cases match stock
 pass: compliance
 verdict: pass
 reviewer: Claude Opus 5.5 (claude-opus-5.5) 146039dd, FINAL compliance on eb0314ca (cumulative: source at 5dc79364 plus docs delta)
-reviewed_at: 2026-11-30T18:44:37Z
-prompt_source: review.py implementation (compliance helper prompt), final round 11, applied as written (coordinator29)
+reviewed_at: 2026-11-30T21:39:20Z
+prompt_source: review.py implementation (compliance helper prompt), final round 11, with the scope corrections stated in the report body
 ---
 
 # 064-32 FINAL compliance re-review (doc-only correction), independent, read-only
