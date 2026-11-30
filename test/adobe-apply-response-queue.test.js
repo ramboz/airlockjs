@@ -284,7 +284,7 @@ describe("064-32 (ADR-0066): a redirect navigation waits for each queued push to
     await vi.waitFor(() => expect(worker.messages.some((m) => m.type === "command")).toBe(true));
     worker.emit({ type: "command-result", id: worker.messages.find((m) => m.type === "command").id, result: { propositions: [REDIRECT] } });
     await vi.waitFor(() => expect(worker.heldPushes.length).toBeGreaterThan(0));
-    return { worker, applied };
+    return { worker, applied, handle };
   };
   const settle = (worker) => worker.emit({ type: "result", summary: { booted: true }, ready: [] });
   const linkBody = JSON.stringify({ events: [{ xdm: { eventType: "web.webinteraction.linkClicks" } }] });
@@ -362,6 +362,58 @@ describe("064-32 (ADR-0066): a redirect navigation waits for each queued push to
     expect(waited).toBeGreaterThan(200);
     expect(waited).toBeLessThan(500);
     expect(fetchCalls()).toBe(before);
+    await applied;
+  });
+  // T5r: the real consent ring (core MAX_HELD_BEACONS, adapter enqueue) drops the oldest held push. The dropped entry sent nothing, and it must
+  // not stay in the pending set: a later redirect navigation would otherwise wait for it until the cap.
+  it("T5r: a push the consent ring drops sends nothing and does not hold a later navigation to the cap", async () => {
+    let handleRef;
+    let hookAt = null;
+    let pushed = false;
+    vi.stubGlobal("fetch", vi.fn((url, init) => {
+      if (!pushed && handleRef && String((init && init.body) || "").includes("decisioning.propositionDisplay")) { pushed = true; hookAt = stamp(); handleRef.push(view("after")); }
+      return Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => "{}" });
+    }));
+    const { handle, diags, worker } = await boot({ redirectTimeoutMs: 5000 });
+    handleRef = handle;
+    // The first push is taken by the pump, so one more than the ring holds overflows it.
+    const last = MAX_HELD_BEACONS + 1;
+    for (let i = 0; i <= last; i++) handle.push(view(`p${i}`));
+    expect(diags.filter((d) => d.kind === "consent" && d.disposition === "dropped")).toHaveLength(1);
+    handle.setConsent(GRANTED);
+    const names = () => sentEvents(worker).map((e) => e.params.xdm.web.webPageDetails.name);
+    await vi.waitFor(() => expect(names()).toContain(`p${last}`), { timeout: 15000 });
+    await tick(100);
+    expect(names()).not.toContain("p1");
+    const applied = handle.command("applyResponse", { responseBody: {}, renderDecisions: true });
+    await vi.waitFor(() => expect(worker.messages.some((m) => m.type === "command")).toBe(true));
+    worker.emit({ type: "command-result", id: worker.messages.find((m) => m.type === "command").id, result: { propositions: [REDIRECT] } });
+    await vi.waitFor(() => expect(replaced).toHaveLength(1), { timeout: 1000 });
+    expect(stamp() - hookAt).toBeLessThan(150);
+    await applied;
+  }, 30000);
+  // T5p: the real wrapped SDK host (booted by bootAlloy, driven through the faked chamber Worker) parks the push's request when consent turns
+  // pending after the display went out. The chamber's fetch promise stays pending, nothing is dispatched, and only the existing cap releases the navigation.
+  // Granting later flushes the same request, which shows it was parked and not dropped.
+  it("T5p: a push whose request the real host parks for consent has no egress and no settlement, and only the 250 ms cap releases the navigation", async () => {
+    const { worker, applied, handle } = await arrange();
+    handle.setConsent({ analytics_storage: "pending", personalization: "pending" });
+    const before = globalThis.fetch.mock.calls.length;
+    const started = stamp();
+    worker.fire(linkBody);
+    const firedId = `f${worker.n}`;
+    await tick(150);
+    expect(replaced).toEqual([]);
+    expect(globalThis.fetch.mock.calls.length).toBe(before);
+    expect(worker.messages.filter((m) => m.type === "intercepted-fetch-response" && m.id === firedId)).toEqual([]);
+    await vi.waitFor(() => expect(replaced).toHaveLength(1), { timeout: 600 });
+    const waited = stamp() - started;
+    expect(waited).toBeGreaterThan(200);
+    expect(waited).toBeLessThan(500);
+    expect(globalThis.fetch.mock.calls.length).toBe(before);
+    handle.setConsent(GRANTED);
+    await vi.waitFor(() => expect(globalThis.fetch.mock.calls.length).toBe(before + 1), { timeout: 1000 });
+    expect(String(globalThis.fetch.mock.calls[before][1].body)).toBe(linkBody);
     await applied;
   });
 });

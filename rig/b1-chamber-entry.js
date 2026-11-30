@@ -50,6 +50,15 @@ self.addEventListener("message", async (event) => {
       self.Blob.prototype.text = function () { return new Promise((resolve, reject) => setTimeout(() => (m.options.reject ? reject(new Error("blob read failed")) : real.call(this).then(resolve, reject)), m.options.ms)); };
       return post({ type: "rig-command-result", id: m.id, result: true });
     }
+    // 064-32: the chamber's drive() catch is reached when routeBatch itself throws. Make Array#entries throw once for a batch holding the marked event, which is the first thing routeBatch does.
+    if (m.command === "rig:failBatchOnce") {
+      const real = Array.prototype.entries;
+      Array.prototype.entries = function () {
+        if (this.length === 1 && this[0] && this[0].type === m.options.type) { Array.prototype.entries = real; throw new Error("rig: routeBatch failed"); }
+        return real.call(this);
+      };
+      return post({ type: "rig-command-result", id: m.id, result: true });
+    }
     if (m.command === "rig:loadElement") {
       const el = self.document.createElement(m.options.tag);
       el.src = m.options.url;

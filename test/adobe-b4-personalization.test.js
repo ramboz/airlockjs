@@ -1294,6 +1294,29 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
       }, T);
     }
 
+    // T2f: a real fatal. routeBatch throws for a marked event (test-only injection in the chamber worker, see rig:failBatchOnce), so the real drive() catch posts `fatal`.
+    // An earlier documentUnloading event holds a bridge slot (its Blob body is read late); the fatal must follow that beacon, not overtake it.
+    it("T2f: the chamber's fatal follows the beacon an earlier event reserved on the bridge", async () => {
+      let bridge = [];
+      await replayFixture(browser, "s4-base", { event: null, bodyHtml: '<div id="v"></div>' + ZONE, bootOptions: { placements: [{ scope: "__view__", selector: "#v", minHeight: 0 }] }, run: async (page) => {
+        await page.evaluate((x) => window.__handle.push({ event: "page_view", xdm: x }), PV_XDM);
+        await page.waitForFunction(() => window.__bridge.some((b) => b.type === "result"), null, { timeout: 15000 });
+        await page.evaluate(() => window.__command("rig:slowBlob", { ms: 400 }));
+        await page.evaluate(() => window.__command("rig:failBatchOnce", { type: "__rig_fatal__" }));
+        await page.evaluate(() => { window.__bridge.length = 0; });
+        await page.evaluate((e) => window.__handle.push(e), UNLOAD);
+        await page.waitForTimeout(150);
+        await page.evaluate(() => window.__worker.postMessage({ type: "event", event: { type: "__rig_fatal__" } }));
+        await page.waitForFunction(() => window.__bridge.some((b) => b.type === "fatal"), null, { timeout: 15000 });
+        await page.waitForTimeout(300);
+        bridge = await page.evaluate(() => window.__bridge.slice());
+      } });
+      const kinds = bridge.map((b) => (b.type === "intercepted-fetch" ? (b.beacon ? "beacon" : "fetch") : b.type));
+      expect(kinds).toContain("beacon");
+      expect(kinds).toContain("fatal");
+      expect(kinds.indexOf("beacon")).toBeLessThan(kinds.indexOf("fatal"));
+    }, T);
+
     it("T1: a documentUnloading beacon whose Blob body is read late is dispatched before the redirect navigates", async () => {
       const order = [];
       const URL_TO = "https://redirect.example/landing";
