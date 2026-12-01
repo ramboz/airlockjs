@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 dependencies: [064-17, 064-18, 064-19, 064-20, 064-21, 064-22]
 last_verified:
 claimed_by: slice-064-15-compat-report
@@ -32,7 +32,8 @@ claimed_by: slice-064-15-compat-report
 - [x] Validator, renderer and focused test.
 - [x] Measured the pinned budget (`npm run cwv:budget`, exit 0).
 - [x] Report rendered and checked.
-- [ ] Reviews, reconciliation and DONE (not owned by the implementer).
+- [x] Compliance and craft passes recorded (round 3, both pass): `reviews/slice-15-compliance.md`, `reviews/slice-15-craft.md`; earlier rounds in `reviews/slice-15-history.md`.
+- [ ] Reconciliation review, RECONCILED and DONE (not owned by the implementer).
 
 **AC links:**
 - AC1: `docs/releases/adobe-compatibility-report.md` (123 rows, each with class, fixture reference or label, status, result); validated by `validateRows`.
@@ -41,9 +42,9 @@ claimed_by: slice-064-15-compat-report
 **Findings:**
 - The report shows incomplete parity: 51 of 123 rows compared clean, 12 differential, 20 recorded, 5 source-derived, 2 synthetic, 10 incompatible, 7 gap, 1 live-only, 15 not claimed. S-11 and DS-36 stay compared-clean.
 - The seven datastream gap rows (DS-17, 18, 19, 20, 22, 24, 34) stay gap. S9-07 and S9-08 were never captured. The first-party CNAME was never recorded, so DS-36 does not claim it.
-- Round 2 repair (compliance review at f2f0d892, needs-changes; its record is not part of this slice). A-11, R-02 and S-10 leaned on SYNTHETIC B5 assertions, so they moved from compared-clean to differential. The checker now requires every cited fixture and test edge to be named, not just one of them.
+- Round 2 repair (compliance review at f2f0d892, needs-changes; summarised in `reviews/slice-15-history.md`). A-11, R-02 and S-10 leaned on SYNTHETIC B5 assertions, so they moved from compared-clean to differential. The checker now requires every cited fixture and test edge to be named, not just one of them.
 - Class vocabulary differs by family: handle rows use consumed/observed, state rows use descriptive classes, datastream rows use the section 6.1 dispositions. None of them is the spec 064 class list. The `status` column is the common vocabulary.
-- AC2 follows spec 057 section 4: three equivalent arms, offline desktop Chromium, N=5 per arm after a discarded warm-up, recorded s10-base answers, a SYNTHETIC 100 ms edge latency and a SYNTHETIC offer so host rendering is exercised. Medians: no martech LCP 16 ms; stock LCP 20 ms, journey 265.4 ms, first edge 34 ms, render 1.5 ms; chamber LCP 28 ms, journey 337.8 ms, first edge 12 ms, render 0.7 ms. TBT and CLS are 0 in every arm.
+- AC2 follows spec 057 section 4: three equivalent arms, offline desktop Chromium, N=5 per arm after one discarded no-martech warm-up, recorded s10-base answers, a SYNTHETIC 100 ms edge latency and a SYNTHETIC offer so host rendering is exercised. Medians: no martech LCP 16 ms; stock LCP 20 ms, journey 265.4 ms, first edge 34 ms, render 1.5 ms; chamber LCP 28 ms, journey 337.8 ms, first edge 12 ms, render 0.7 ms. TBT and CLS are 0 in every arm.
 - INP is censored: every sample in every arm stayed under 16 ms, so 0 were observed and 5 were censored per arm. The deltas cannot be resolved below 16 ms. Each arm records its trusted clicks, serialized edge calls and a completed journey; a timeout fails the run. The checker recomputes medians and deltas from the raw samples.
 - The bands (TBT 50 ms, CLS 0.01, INP 30 ms) are the generic `cwv:budget` bands, read from `rig/cwv-budget.mjs`. They are reused, not approved for the Adobe path, because spec 057 is a draft with none. LCP, journey and first-edge times carry no threshold.
 - Lab limits stay visible: one machine, no throttling, real edge latency not measured, worker startup only partly measured, the render step differs by design (stock applies propositions, the chamber renders its declared placement), and `cwv:budget` does not exercise Alloy. This is not field data and not a full Adobe compatibility claim.
@@ -54,12 +55,35 @@ claimed_by: slice-064-15-compat-report
 - No runtime or shared-core change was needed.
 
 ### Deviation log (draft)
-- Round-1 and round-2 changes follow the first two compliance reviews (both needs-changes); neither record is part of this slice and no later pass has run.
-- A-11, R-02 and S-10 moved from compared-clean to differential. The class vocabulary differs by family (see Findings). INP is censored below 16 ms.
-- Datastream "class" values are the section 6.1 dispositions, not 064-19 classes.
-- The Adobe-path bands are reused, not approved.
+- Review history: compliance needs-changes in review rounds 1 and 2, then pass in round 3 (two repair rounds, inside the cumulative cap of 3). Craft passed in round 3. The round-1 red file is an import error with 0 tests run, so it is failed setup; the behavior red is the repair-2 run (5 assertion failures on f2f0d892). See `reviews/slice-15-history.md`.
+- A-11, R-02 and S-10 moved from compared-clean to differential, because their assertions are SYNTHETIC. C-10 and A-08 are reported differential on purpose, which is more conservative than the 2.1 amendment allows ("may report as parity").
+- The class vocabulary differs by family (handle rows, state rows, datastream section 6.1 dispositions). None of them is the spec 064 class list.
+- The Adobe-path bands are the generic `cwv:budget` bands, reused and not approved. Spec 057 is a draft with none. This is not release evidence.
+- Evidence is SYNTHETIC where noted: the 100 ms edge latency and the setHtml offer. Stock renders through `applyPropositions` and the chamber through its declared placement, so the render step differs by design.
+- Worker startup and clone cost are not timed separately. Real edge latency and field data are not measured. No live traffic, no release claim, no full Adobe compatibility claim.
+- The servo gate returned `composite=0.5` once, then passed twice on the same tree. The cause was not found.
+- Non-blocking residuals from the round-3 reviews. None is fixed or waived; each stays open and is owned by a later slice or a follow-up:
+  - `cwv:budget` record is bound to a commit but not to the source files at HEAD, so its source binding is weaker than the Adobe-path record's.
+  - `SOURCE_PATHS` leaves out `rig/adobe-compat-report.mjs`, which the producer imports for the bands. The band re-check in the validator partly covers it.
+  - The fixture check needs only the quoted stem to appear in a listed test file, and several rows share one generic fragment. The mapping is real today but is an approximation the validator cannot prove. `asserted()` ties a fragment to the nearest `it()` by line scan.
+  - The generated report header names the rows file and the budget record but not the Adobe-path record.
+  - The render-equality test checks determinism only, not an integration.
+  - Every INP sample is censored (below the 16 ms observer floor, against a 30 ms band), and none is observed. The INP result is an upper bound, not an observed delta.
+  - The discarded warm-up runs on the no-martech arm only. Stock and chamber have none.
+  - The chamber boots in the worker before the first-edge timer starts; stock boots inside it. The -22 ms first-edge delta partly reflects that, and no claim rides on it.
+  - Stock samples record 4 edge calls and chamber samples 5. The difference is not explained.
+  - The `adobe-path-budget.mjs` main guard compares `import.meta.url` with a `file://` string and never runs for paths with spaces.
+  - The committed-record test needs a git checkout with HEAD and fails after any later commit that touches measured source until the record is remeasured. This is the drift guard, and also a CI fragility.
+  - `parseBudgetOutput` and `codeLines` are brittle text parses, but they fail closed.
+- Owned elsewhere and unchanged: consent-retry and storage, B5/T9, notification/surface/null, and the accepted 064-32 limits. T5r is pre-snapshot drop/no-leak. T5p is the real wrapped host and core with a hermetic chamber side. The historical failed B4 CI stays undiagnosed. The bug 007 request-start equivalence and its separate causal assertion are untouched.
 
 ### Reconciliation sweep (draft)
-- Not started. To be written after the review passes.
+- Report, budget record and Adobe-path record: `no-op` (`node rig/adobe-compat-report.mjs --check` reports the report is current; the generated report is not edited by hand).
+- Slice record Findings, DoD, Deviation log: `updated`.
+- `reviews/slice-15-compliance.md`, `reviews/slice-15-craft.md`, `reviews/slice-15-history.md`: `updated`.
+- Status board `docs/specs/README.md`: `updated` through `workflow.py status-board`.
+- `CHANGELOG.md`, `docs/architecture.md`, `docs/conventions.md`, ADRs: `no-op` (no module boundary, contract or rule changed, and no runnable change was made).
+- `docs/memory`: `deferred` to the reconciliation step; nothing new beyond the residuals above.
+- Terminal reconciliation, the reconciliation review, RECONCILED and DONE: `deferred` to a fresh isolated review.
 
 **Anti-horizontal-phasing check:** Vertical: inventory to evidence to report.

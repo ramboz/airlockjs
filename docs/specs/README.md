@@ -197,7 +197,7 @@ do not grant live authority.
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-12 — B8: aem-martech, ACDL, Launch bridge | ABANDONED |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-13 — B9: media commands | ABANDONED |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-14 — B10: push, conversation and debug | ABANDONED |  |
-| [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-15 — B7: compatibility report and perf budget | IN_PROGRESS (slice-064-15-compat-report) |  |
+| [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-15 — B7: compatibility report and perf budget | REVIEWED (slice-064-15-compat-report) |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-16 — B8: release check wiring | READY_FOR_IMPLEMENTATION |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-17 — B1: Environment snapshot and storage seeding (pilot) | **DONE** |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-18 — B2: Egress bridge | **DONE** |  |
@@ -274,7 +274,7 @@ do not grant live authority.
 
 Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/slice-*.md` `substrate:` fields.
 
-- **16** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
+- **17** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
 - **111** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
 - **52** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
   - `011-mvp2-coherency-probe/slice-03-craft.md` — applied `pr-review`; declined: scout-pr-review
