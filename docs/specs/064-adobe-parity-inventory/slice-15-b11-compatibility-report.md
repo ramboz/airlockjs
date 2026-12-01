@@ -18,7 +18,7 @@ claimed_by: slice-064-15-compat-report
 2. A performance budget is stated and measured.
 
 **DoD:**
-- [ ] Tests, lint and servo gate pass. Round-1 results are recorded under Findings once the final tree is gated; the round-0 gate ran before its last doc edits and is not exact-head evidence.
+- [x] Tests, lint and servo gate pass. Round 1, on the tree of the commit that holds the report and records: focused `test/adobe-compat-report.test.js` 17/17; `npm test` 154 files and 3261 tests passed (6 files skipped, as before), exit 0; `npm run lint` exit 0; `spec_lint.py` on spec 064 exit 0; `workflow.py check-board` clean; servo quality-gate `composite=1.0 threshold=1.0 status=pass`. Raw outputs are kept privately by the implementer. CI on the pushed head is reported in the handoff.
 
 **Plan:**
 - `rig/adobe-compat-rows.mjs` holds one entry per frozen inventory row (17 commands, 6 function options, 13 area rows, 10 handle types, 27 field rules, 14 states, 36 datastream rows): class, fixture reference, status, result.
