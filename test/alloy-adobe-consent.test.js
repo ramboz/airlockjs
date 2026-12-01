@@ -524,6 +524,21 @@ describe("064-30 AC3: the thirdPartyCookiesEnabled boot option", () => {
   });
 });
 
+describe("bug 008: the clickCollectionEnabled boot option", () => {
+  it("reaches the chamber config unchanged and only when given", async () => {
+    for (const value of [true, false]) {
+      const { worker } = await boot({ clickCollectionEnabled: value });
+      expect(worker.messages.find((m) => m.type === "init").config.clickCollectionEnabled).toBe(value);
+    }
+    const { worker } = await boot();
+    expect(worker.messages.find((m) => m.type === "init").config).not.toHaveProperty("clickCollectionEnabled");
+  });
+
+  it("rejects a non-boolean with a plain Error", async () => {
+    await expect(bootAlloy(entry({ clickCollectionEnabled: "false" }))).rejects.toThrow(/clickCollectionEnabled.*boolean/);
+  });
+});
+
 describe("064-30 AC7: the chamber's use of the waiting object (real worker file)", () => {
   let fakeSelf;
   let alloy;

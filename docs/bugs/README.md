@@ -13,3 +13,4 @@
 | 005 | admission-ledger-capacity | high | standard | DONE | yes | ^ledger capacity admits the fourth finite reservation after 38 resources without increasing its cap$ | routing-continuity-implementation |  | [record](005-admission-ledger-capacity.md) |
 | 006 | post-fold-oracle-stock-domain | medium | standard | DONE | yes | a stock arm is a pure stock page | bug-006-post-fold-oracle |  | [record](006-post-fold-oracle-stock-domain.md) |
 | 007 | martech-event-order-vs-stock | medium | standard | DONE | yes | bug 007: the bridge posts calls in the order the tag made them | martech-event-order-bug-007 |  | [record](007-martech-event-order-vs-stock.md) |
+| 008 | click-collection-not-forwarded | medium | standard | FIXING | yes | npx vitest run test/alloy-adobe-consent.test.js -t "bug 008" | corrected-adobe-harness |  |  |
