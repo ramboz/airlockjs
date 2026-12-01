@@ -110,3 +110,9 @@ Owner: slice 064-15. Nothing here is a new spec, an accepted-record amendment or
 - Reconciliation review: recorded in `reviews/slice-15-reconciliation.md` (pass); the first failure is in the history file. RECONCILED and DONE follow it.
 
 **Anti-horizontal-phasing check:** Vertical: inventory to evidence to report.
+
+## Amendments
+
+### 2026-12-01
+
+Correction to Tasks: RECONCILED and DONE were recorded before final exact-head validation. Those transitions are not validation evidence. Landing remains gated on separate exact-head CI, servo and prepare receipts.
