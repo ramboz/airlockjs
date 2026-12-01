@@ -2,9 +2,11 @@
 // result, and states and measures the pinned performance budget. Hermetic: reads the rows, the corpus and the report.
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
+import { summarise, sourceIdentity, INP_CEILING_MS } from "../rig/adobe-path-summary.mjs";
 import { ASSERTS, FAMILIES } from "../rig/adobe-compat-rows.mjs";
 import { ADOBE_PATH, BUDGET_METRICS, BUDGET_PATH, REPORT_PATH, governing, parseBudgetOutput, render, validateAdobePath, validateBudget, validateRows } from "../rig/adobe-compat-report.mjs";
 
+const ROOT = new URL("..", import.meta.url).pathname;
 const budget = JSON.parse(readFileSync(BUDGET_PATH, "utf8"));
 const adobe = JSON.parse(readFileSync(ADOBE_PATH, "utf8"));
 const clone = () => FAMILIES.map((f) => ({ ...f, rows: f.rows.map((r) => ({ ...r })) }));
@@ -125,29 +127,34 @@ describe("compatibility report budget (AC2, generic)", () => {
   });
 });
 
+const sample = (over = {}) => ({ tbt_ms: 0, lcp_ms: 10, cls: 0, inp_ms: null, inp_state: "censored", trusted_clicks: 1, edge_calls: 4, complete: true, error: null, journey_ms: 300, first_edge_ms: 120, render_ms: 5, rendered: true, ...over });
+const none = (over = {}) => sample({ edge_calls: 0, complete: null, journey_ms: null, first_edge_ms: null, render_ms: null, rendered: null, ...over });
+const build = (stockOver) => {
+  const samples = { none: [none(), none(), none()], stock: [sample(stockOver), sample(), sample()], chamber: [sample(), sample(), sample()] };
+  return {
+    schema: "airlock.adobe-path-budget.v2", ...prov, dirty: false, source_files: sourceIdentity(ROOT, "HEAD"), n: 3,
+    delay_ms: 100, delay_label: "SYNTHETIC edge latency", offer_label: "SYNTHETIC offer", inp_ceiling_ms: INP_CEILING_MS,
+    bands: { tbt_ms: 50, cls: 0.01, inp_ms: 30, status: "reused generic bands, not approved for the Adobe path" },
+    samples, ...summarise(samples, governing()), errors: [], limits: [],
+  };
+};
+const good = () => build();
+
 describe("compatibility report budget (AC2, Adobe path)", () => {
-  const arm = { tbt_ms: 0, inp_ms: 0, lcp_ms: 10, cls: 0, journey_ms: 1, first_edge_ms: 1 };
-  const pair = { tbt_ms: 0, inp_ms: 0, lcp_ms: 1, cls: 0, journey_ms: 1, first_edge_ms: 1 };
-  const ok = { tbt_ms: true, cls: true, inp_ms: true };
-  const good = () => ({
-    schema: "airlock.adobe-path-budget.v1", ...prov, dirty: false, sample_counts: { none: 3, stock: 3, chamber: 3 },
-    delay_ms: 100, delay_label: "SYNTHETIC edge latency", bands: { tbt_ms: 50, cls: 0.01, inp_ms: 30, status: "reused generic bands, not approved for the Adobe path" },
-    median: { none: arm, stock: arm, chamber: arm },
-    deltas: { "stock-none": pair, "chamber-none": pair, "chamber-stock": pair },
-    bandResult: { "stock-none": ok, "chamber-none": ok, "chamber-stock": ok }, errors: [], limits: [],
-  });
   it("accepts a complete record and the committed one", () => {
     expect(validateAdobePath(good())).toEqual([]);
     expect(validateAdobePath(adobe)).toEqual([]);
   });
   it("rejects a dirty tree, a short arm, looser bands, approved-band wording and a disagreeing band result", () => {
-    expect(validateAdobePath({ ...good(), dirty: true }).join("\n")).toMatch(/dirty tree/);
-    expect(validateAdobePath({ ...good(), sample_counts: { none: 3, stock: 2, chamber: 3 } }).join("\n")).toMatch(/arm stock has 2 samples/);
+    expect(validateAdobePath({ ...good(), dirty: true }).join("\n")).toMatch(/dirty/);
+    const short = good();
+    short.samples.stock = short.samples.stock.slice(0, 2);
+    expect(validateAdobePath(short).join("\n")).toMatch(/arm stock has 2 samples/);
     expect(validateAdobePath({ ...good(), bands: { ...good().bands, tbt_ms: 500 } }).join("\n")).toMatch(/bands differ/);
     expect(validateAdobePath({ ...good(), bands: { ...good().bands, status: "approved" } }).join("\n")).toMatch(/not approved/);
     const bad = good();
-    bad.deltas["chamber-stock"] = { ...pair, tbt_ms: 80 };
-    expect(validateAdobePath(bad).join("\n")).toMatch(/chamber-stock bandResult disagrees/);
+    bad.bandResult["chamber-stock"] = { ...bad.bandResult["chamber-stock"], tbt_ms: false };
+    expect(validateAdobePath(bad).join("\n")).toMatch(/bandResult does not match the raw samples/);
   });
   it("is rendered with its commit, N, the reused-band wording and the lab limits", () => {
     const text = readFileSync(REPORT_PATH, "utf8");
@@ -155,5 +162,52 @@ describe("compatibility report budget (AC2, Adobe path)", () => {
     expect(text).toMatch(/not approved for the Adobe path/);
     expect(text).toMatch(/Lab limits/);
     expect(text).toContain(`N=${adobe.n} per arm`);
+  });
+});
+
+describe("round 2: stricter evidence checks", () => {
+  const rowOf = (id) => FAMILIES.flatMap((f) => f.rows).find((r) => r.id === id);
+  it("does not call a row compared-clean when a SYNTHETIC assertion backs it", () => {
+    for (const id of ["A-11", "S-10", "R-02"]) expect(rowOf(id).status, id).not.toBe("compared-clean");
+  });
+  it("needs every cited fixture replayed by a listed test", () => {
+    const a = clone();
+    const r = a[0].rows.find((x) => x.status === "compared-clean");
+    r.tests = ["test/adobe-b1-replay.test.js"];
+    r.fixtures = [...r.fixtures, "test/fixtures/adobe-capture/s13-vpn-ch.json"];
+    expect(validateRows(a).join("\n")).toMatch(/no listed test replays/);
+  });
+  it("does not accept an assertion that only appears in a comment", () => {
+    const file = "test/adobe-compat-report.test.js";
+    const frag = ["with a class, a fixture", "reference and a"].join(" ");
+    const a = clone();
+    const r = a[0].rows.find((x) => x.status === "compared-clean");
+    r.tests = [...r.tests, file];
+    const errs = validateRows(a, undefined, { ...ASSERTS, [r.id]: [[file, frag]] });
+    expect(errs.join("\n")).toMatch(/not found/);
+  });
+  it("rejects an incomplete journey, too few edge calls and a missing click", () => {
+    expect(validateAdobePath(build({ complete: false, error: "timeout" })).join("\n")).toMatch(/incomplete/);
+    expect(validateAdobePath(build({ edge_calls: 2 })).join("\n")).toMatch(/edge calls/);
+    expect(validateAdobePath(build({ trusted_clicks: 0 })).join("\n")).toMatch(/click/);
+  });
+  it("rejects medians that the raw samples do not support", () => {
+    const r = good();
+    r.median.stock.tbt_ms = 0;
+    r.samples.stock = r.samples.stock.map((x) => ({ ...x, tbt_ms: 400 }));
+    expect(validateAdobePath(r).join("\n")).toMatch(/median does not match the raw samples/);
+  });
+  it("treats a missing INP entry as censored at the ceiling, never zero, and rejects a fake value", () => {
+    const r = good();
+    expect(r.median.stock.inp_upper_ms).toBe(INP_CEILING_MS);
+    expect(r.median.stock.inp_censored).toBe(3);
+    expect(validateAdobePath(build({ inp_state: "censored", inp_ms: 0 })).join("\n")).toMatch(/censored INP must carry no value/);
+    expect(validateAdobePath(build({ inp_state: "observed", inp_ms: 4 })).join("\n")).toMatch(/observed INP is not a finite value/);
+    expect(validateAdobePath(build({ inp_state: "missing" })).join("\n")).toMatch(/INP state is missing/);
+  });
+  it("rejects a record whose measured source files differ from HEAD", () => {
+    const r = good();
+    r.source_files = { ...r.source_files, [Object.keys(r.source_files)[0]]: "0".repeat(40) };
+    expect(validateAdobePath(r).join("\n")).toMatch(/source/);
   });
 });

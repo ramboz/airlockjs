@@ -18,6 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ASSERTS, FAMILIES, RESIDUALS } from "./adobe-compat-rows.mjs";
+import { INP_CEILING_MS, SOURCE_PATHS, sourceIdentity, validateSamples } from "./adobe-path-summary.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const REPORT_PATH = "docs/releases/adobe-compatibility-report.md";
@@ -67,6 +68,21 @@ export function budgetMetrics(g = governing()) {
 export const BUDGET_METRICS = Object.freeze(budgetMetrics());
 
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
+/** Source lines that are not comments: a fixture name or an assertion fragment in a comment proves nothing. */
+const codeLines = (text) => text.split("\n").filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l));
+const IT = /^\s*(?:it|test)(?:\.\w+)?\(/;
+/** True when a non-comment line holds the fragment and sits inside an it()/test() body (or title line) that contains an expect(). */
+const asserted = (text, frag) => {
+  const lines = text.split("\n");
+  return lines.some((l, i) => {
+    if (/^\s*(\/\/|\/\*|\*)/.test(l) || !l.includes(frag)) return false;
+    let a = i;
+    while (a > 0 && !IT.test(lines[a])) a -= 1;
+    let b = i + 1;
+    while (b < lines.length && !IT.test(lines[b])) b += 1;
+    return IT.test(lines[a]) && lines.slice(a, b).some((x) => /\bexpect\w*\(/.test(x));
+  });
+};
 
 export function validateRows(families = FAMILIES, root = ROOT, asserts_ = ASSERTS) {
   const errors = [];
@@ -93,13 +109,17 @@ export function validateRows(families = FAMILIES, root = ROOT, asserts_ = ASSERT
       if (r.status === "compared-clean") {
         if (!r.fixtures.length || !r.tests.length) errors.push(`${at}: compared-clean needs fixtures and tests`);
         const bodies = r.tests.filter((t) => existsSync(join(root, t))).map((t) => readFileSync(join(root, t), "utf8"));
-        const named = r.fixtures.some((p) => bodies.some((b) => b.includes(`"${p.split("/").pop().replace(/\.json$/, "")}"`)));
-        if (r.fixtures.length && r.tests.length && !named) errors.push(`${at}: no listed test replays a listed fixture`);
+        if (r.tests.length) {
+          for (const p of r.fixtures) {
+            const stem = `"${p.split("/").pop().replace(/\.json$/, "")}"`;
+            if (!bodies.some((b) => codeLines(b).some((l) => l.includes(stem)))) errors.push(`${at}: no listed test replays fixture ${p}`);
+          }
+        }
         const asserts = asserts_[r.id] ?? [];
         if (!asserts.length) errors.push(`${at}: compared-clean has no named assertion`);
         for (const [file, frag] of asserts) {
           if (!r.tests.includes(file)) errors.push(`${at}: assertion file ${file} is not in the row's tests`);
-          else if (existsSync(join(root, file)) && !readFileSync(join(root, file), "utf8").includes(frag)) errors.push(`${at}: assertion "${frag}" not found in ${file}`);
+          else if (existsSync(join(root, file)) && !asserted(readFileSync(join(root, file), "utf8"), frag)) errors.push(`${at}: assertion "${frag}" not found in ${file}`);
         }
       } else if (asserts_[r.id]) errors.push(`${at}: has assertions but status is ${r.status}`);
     }
@@ -141,26 +161,22 @@ export function validateBudget(rec, g = governing()) {
   return errors;
 }
 
+export const ADOBE_PATH_SCHEMA = "airlock.adobe-path-budget.v2";
+
 export function validateAdobePath(rec, g = governing()) {
   const errors = [];
-  if (!rec || rec.schema !== "airlock.adobe-path-budget.v1") return ["adobe-path: wrong or missing schema"];
+  if (!rec || rec.schema !== ADOBE_PATH_SCHEMA) return ["adobe-path: wrong or missing schema"];
   errors.push(...provenance(rec, "adobe-path"));
   if (rec.dirty) errors.push("adobe-path: measured on a dirty tree");
-  for (const arm of ["none", "stock", "chamber"]) {
-    if (rec.sample_counts?.[arm] !== rec.n) errors.push(`adobe-path: arm ${arm} has ${rec.sample_counts?.[arm]} samples, expected ${rec.n}`);
-    for (const k of ["tbt_ms", "inp_ms", "lcp_ms", "cls"]) if (!Number.isFinite(rec.median?.[arm]?.[k])) errors.push(`adobe-path: ${arm}.${k} not measured`);
-  }
   if (rec.errors?.length) errors.push("adobe-path: the run recorded errors");
   if (rec.bands?.tbt_ms !== g.tbt || rec.bands?.cls !== g.cls || rec.bands?.inp_ms !== g.inp) errors.push("adobe-path: bands differ from the governing thresholds");
   if (!/not approved/.test(rec.bands?.status ?? "")) errors.push("adobe-path: bands must be labelled not approved for the Adobe path");
   if (!/SYNTHETIC/.test(rec.delay_label ?? "")) errors.push("adobe-path: synthetic delay not labelled");
-  for (const pair of ["stock-none", "chamber-none", "chamber-stock"]) {
-    const d = rec.deltas?.[pair];
-    if (!d) { errors.push(`adobe-path: ${pair} missing`); continue; }
-    const within = Math.abs(d.tbt_ms) <= g.tbt && Math.abs(d.cls) <= g.cls && Math.abs(d.inp_ms) <= g.inp;
-    const r = rec.bandResult?.[pair];
-    if (!r || (r.tbt_ms && r.cls && r.inp_ms) !== within) errors.push(`adobe-path: ${pair} bandResult disagrees with the deltas`);
-  }
+  if (!/SYNTHETIC/.test(rec.offer_label ?? "")) errors.push("adobe-path: synthetic offer not labelled");
+  if (rec.inp_ceiling_ms !== INP_CEILING_MS) errors.push("adobe-path: the INP measurement ceiling is not stated");
+  const now = sourceIdentity(ROOT, "HEAD");
+  if (!rec.source_files || SOURCE_PATHS.some((p) => rec.source_files[p] !== now[p])) errors.push("adobe-path: measured source files differ from the current tree");
+  errors.push(...validateSamples(rec, g));
   return errors;
 }
 
@@ -215,17 +231,18 @@ export function render(budget, adobe) {
   out.push("| Metric | Observed | Budget | Result |", "|---|---|---|---|");
   for (const m of budget.metrics) out.push(`| ${esc(m.metric)} | ${esc(m.observed)} | ${esc(m.budget)} | ${m.status} |`);
   out.push("", `INP p75 samples (ms, N=${budget.n} per mode): ${budget.inpSamples}`, "");
-  out.push(`Run: ${budget.run} Commit \`${budget.commit.slice(0, 12)}\`, tree \`${budget.tree.slice(0, 12)}\`, ${budget.date.slice(0, 10)}, N=${budget.n}.`, "");
+  out.push(`Run: ${budget.run}. Commit \`${budget.commit.slice(0, 12)}\`, tree \`${budget.tree.slice(0, 12)}\`, ${budget.date.slice(0, 10)}, N=${budget.n}.`, "");
   out.push("**Scope.** `cwv:budget` measures the generic airlock worker path against the deferred control on the test page and the EDS testbed. It does not run Alloy or an Adobe flow. It is the generic budget, not the Adobe-path measurement below. The enqueued-last-beacon loss on unload (OQ10) is outside this budget, as in `rig/cwv-budget.mjs`. The check is advisory in CI.", "");
   out.push("## Adobe-path measurement", "");
   out.push("Spec 057 and `docs/releases/adobe-compatibility.md` section 4 ask for three arms on equivalent content: no martech, pinned stock `aem-martech` with Alloy 2.31.1, and the same journey through the airlock chamber. `rig/adobe-path-budget.mjs` runs them offline in desktop Chromium on the recorded `s10-base` page, with the recorded edge answers plus a SYNTHETIC delay. Reproduce with `node rig/adobe-path-budget.mjs`.", "");
-  out.push(`Commit \`${adobe.commit.slice(0, 12)}\`, tree \`${adobe.tree.slice(0, 12)}\`, ${adobe.date.slice(0, 10)}, N=${adobe.n} per arm after one discarded warm-up, arms interleaved. ${esc(adobe.delay_label)}: ${adobe.delay_ms} ms.`, "");
-  out.push("**Bands.** The TBT, CLS and INP bands are the generic ones from `rig/cwv-budget.mjs`, reused unchanged. They are **not approved for the Adobe path**: spec 057 is a draft and has approved no band. LCP, journey time and first edge request start are reported with no threshold.", "");
-  out.push("| Arm | TBT (ms) | INP proxy (ms) | LCP (ms) | CLS | Journey (ms) | First edge start (ms) |", "|---|---|---|---|---|---|---|");
-  for (const arm of ["none", "stock", "chamber"]) { const m = adobe.median[arm]; out.push(`| ${arm} | ${m.tbt_ms} | ${m.inp_ms} | ${m.lcp_ms} | ${m.cls} | ${m.journey_ms ?? "n/a"} | ${m.first_edge_ms ?? "n/a"} |`); }
+  out.push(`Measured source commit \`${adobe.commit.slice(0, 12)}\`, tree \`${adobe.tree.slice(0, 12)}\`, ${adobe.date.slice(0, 10)}, N=${adobe.n} per arm after one discarded warm-up, arms interleaved. Later documentation commits do not change the measured files: the record carries the git object id of every measured source path and the check fails if any differs from the tree it runs on. ${esc(adobe.delay_label)}: ${adobe.delay_ms} ms. ${esc(adobe.offer_label)}.`, "");
+  out.push(`**Bands.** The TBT, CLS and INP bands are the ones from \`rig/cwv-budget.mjs\`, read from it by the checker and reused unchanged. They are **not approved for the Adobe path**: spec 057 is a draft and has approved no band. LCP, journey time, first edge request start and render time are reported with no threshold.`, "");
+  out.push(`**INP is censored below ${adobe.inp_ceiling_ms} ms.** Event timing reports only interactions of at least ${adobe.inp_ceiling_ms} ms, so a missing entry means "shorter than ${adobe.inp_ceiling_ms} ms", not zero. Every sample proves a trusted click happened. The INP column shows the observed median or the ceiling as an upper bound, with how many samples were observed or censored.`, "");
+  out.push("| Arm | TBT (ms) | INP upper bound (ms) | INP observed / censored | LCP (ms) | CLS | Journey (ms) | First edge start (ms) | Render (ms) |", "|---|---|---|---|---|---|---|---|---|");
+  for (const arm of ["none", "stock", "chamber"]) { const m = adobe.median[arm]; out.push(`| ${arm} | ${m.tbt_ms} | ${m.inp_upper_ms === adobe.inp_ceiling_ms && m.inp_censored ? `<${m.inp_upper_ms}` : m.inp_upper_ms} | ${m.inp_observed} / ${m.inp_censored} | ${m.lcp_ms} | ${m.cls} | ${m.journey_ms ?? "n/a"} | ${m.first_edge_ms ?? "n/a"} | ${m.render_ms ?? "n/a"} |`); }
   out.push("", "Medians. Differences between arms:", "");
-  out.push("| Pair | TBT | INP | LCP | CLS | Journey | First edge | Within the reused bands |", "|---|---|---|---|---|---|---|---|");
-  for (const [k, d] of Object.entries(adobe.deltas)) { const r = adobe.bandResult[k]; out.push(`| ${k} | ${d.tbt_ms} | ${d.inp_ms} | ${d.lcp_ms} | ${d.cls} | ${d.journey_ms ?? "n/a"} | ${d.first_edge_ms ?? "n/a"} | ${r.tbt_ms && r.cls && r.inp_ms ? "yes" : "no"} |`); }
+  out.push("| Pair | TBT | INP upper bound | LCP | CLS | Journey | First edge | Render | Within the reused bands |", "|---|---|---|---|---|---|---|---|---|");
+  for (const [k, d] of Object.entries(adobe.deltas)) { const r = adobe.bandResult[k]; out.push(`| ${k} | ${d.tbt_ms} | ${d.inp_upper_ms} | ${d.lcp_ms} | ${d.cls} | ${d.journey_ms ?? "n/a"} | ${d.first_edge_ms ?? "n/a"} | ${d.render_ms ?? "n/a"} | ${r.tbt_ms && r.cls && r.inp_ms ? "yes" : "no"} |`); }
   out.push("", "**Lab limits.**", "");
   for (const l of adobe.limits) out.push(`- ${esc(l)}`);
   out.push("");

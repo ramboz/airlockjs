@@ -4,39 +4,47 @@
 //   stock   - the pinned aem-martech with the pinned stock Alloy 2.31.1 on the main thread
 //   chamber - the same pinned aem-martech with the command wrapper over the real chamber
 // The edge answers are the recorded s10-base answers, delayed by a fixed SYNTHETIC latency (the same in
-// both martech arms). No network leaves the machine except the hash-verified fetch of the pinned code.
-// Bands are the repo's existing generic ones (rig/lh-core.mjs TIGHT_BAND, INP_BAND_MS in rig/cwv-budget.mjs).
-// They are reused, not approved for the Adobe path: spec 057 has no approved Adobe numeric band.
+// both martech arms), except the propositionFetch answer, which carries one SYNTHETIC offer (no capture has one)
+// so the host's rendering cost is in the path. No network leaves the machine except the hash-verified fetch
+// of the pinned code. The observers are installed in the document head, before boot, in every arm.
+// Bands are the ones the checker reads from rig/cwv-budget.mjs. They are reused, not approved for the Adobe path.
 //
 // Usage: node rig/adobe-path-budget.mjs   env: ADOBE_PATH_N (default 5), ADOBE_PATH_DELAY_MS (default 100)
+// Exit 1 if any sample is incomplete or invalid (rig/adobe-path-summary.mjs validateSamples).
 import { execFileSync } from "node:child_process";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { attachQueueShim } from "./alloy-queue-shim.mjs";
 import { ensureAlloyBundle, loadFixture, replayFixture } from "./adobe-b1-replay.mjs";
 import { ensureMartechAsset } from "./adobe-b5-martech.mjs";
-import { TIGHT_BAND } from "./lh-core.mjs";
+import { governing } from "./adobe-compat-report.mjs";
+import { ARMS, INP_CEILING_MS, MIN_EDGE_CALLS, median, sourceIdentity, summarise, validateSamples } from "./adobe-path-summary.mjs";
 
-export const SCHEMA = "airlock.adobe-path-budget.v1";
+export { ARMS, median, summarise };
+export const SCHEMA = "airlock.adobe-path-budget.v2";
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ORG = "908936ED5D35CC220A495CD4@AdobeOrg";
 const DATASTREAM = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
 const SCOPE = "airlock.readiness.2e2319c8";
 const LINK = "web.webinteraction.linkClicks";
 const SHIM = "window.__attachAlloyBridge();";
 const AIRLOCK_BOOT = { consent: {}, context: ["web", "device", "environment"], edgeDomain: "edge.adobedc.net", thirdPartyCookiesEnabled: false };
-export const INP_BAND_MS = 30;
-export const ARMS = ["none", "stock", "chamber"];
-export const METRICS = ["tbt_ms", "inp_ms", "lcp_ms", "cls", "journey_ms", "first_edge_ms"];
+const OFFER_MARK = "airlock-adobe-path-offer";
+export const OFFER_LABEL = "SYNTHETIC offer: one dom-action setHtml proposition added to the propositionFetch answer, identical in both martech arms (the corpus has no recorded offer)";
 export const LAB_LIMITS = [
   "One desktop Chromium on one machine, no CPU or network throttling, so values are lab-relative, not field data.",
-  "The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured.",
-  "The journey is the S10 POC page's call sequence (init, consent, propositionFetch, page view, one data layer link event). The recorded answers carry no offer, so host rendering cost is not measured here.",
-  "TBT sums main-thread long tasks over the whole run, load included, so it is not a Lighthouse TBT. Worker time is off the main thread and is not counted.",
-  "INP is a single trusted click sent while the journey runs, read from event timing (8 ms resolution), so it is an INP proxy for one interaction.",
-  "The bands are reused generic bands, not approved Adobe-path bands (spec 057 is a draft with none).",
+  "The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured. The one offer is SYNTHETIC.",
+  "The journey is the S10 POC page's call sequence (init, consent, propositionFetch with one decision scope, page view, one data layer link event) plus one applyPropositions call that renders the SYNTHETIC offer. Render time is from that call to the text being in the page. Only one offer shape (setHtml) is rendered.",
+  "Observers start in the document head before boot, so the chamber's startup (adapter and worker boot) is in TBT, LCP and CLS. Worker startup time itself is not timed separately, and Worker CPU is off the main thread and not counted.",
+  "TBT sums main-thread long tasks over the whole run, load included, so it is not a Lighthouse TBT.",
+  `INP is a proxy for one trusted click sent while the journey runs. Event timing does not report an interaction shorter than ${INP_CEILING_MS} ms (about 8 ms resolution above that), so a missing entry is censored below ${INP_CEILING_MS} ms, never zero. A censored arm is bounded by ${INP_CEILING_MS} ms and its delta cannot be resolved below that.`,
+  `The edge call count is taken from the requests the page and its Worker start, counted in the harness; at least ${MIN_EDGE_CALLS} are required in every martech sample or the run fails.`,
+  "The bands are reused from rig/cwv-budget.mjs, not approved Adobe-path bands (spec 057 is a draft with none).",
 ];
 
-/** The S10 POC page's call sequence, mirrored from test/adobe-b5-martech.test.js `journey` (granted case). */
-const journey = (page) => page.evaluate(async ({ orgId, datastreamId, scope, link, pageUrl }) => {
+/** The S10 POC page's call sequence, mirrored from test/adobe-b5-martech.test.js `journey` (granted case), then one applyPropositions that renders the SYNTHETIC offer. */
+const journey = (page) => page.evaluate(async ({ orgId, datastreamId, scope, link, pageUrl, mark }) => {
   const t0 = performance.now();
   const m = await (0, eval)('import("/martech/index.js")');
   m.initMartech({
@@ -48,7 +56,7 @@ const journey = (page) => page.evaluate(async ({ orgId, datastreamId, scope, lin
     shouldProcessEvent: (payload) => payload && payload.event === link,
   });
   await m.updateUserConsent({ collect: true, personalize: true, marketing: false, share: false });
-  await m.sendEvent({
+  const fetched = await m.sendEvent({
     type: "decisioning.propositionFetch", renderDecisions: false, decisionScopes: [scope], personalization: { defaultPersonalizationEnabled: false, sendDisplayEvent: false },
     xdm: { web: { webPageDetails: { name: "airlock-stock-v1", URL: pageUrl } } },
   });
@@ -57,88 +65,108 @@ const journey = (page) => page.evaluate(async ({ orgId, datastreamId, scope, lin
   await m.martechLazy();
   m.pushEventToDataLayer(link, { web: { webInteraction: { name: "airlock-stock-link", type: "other", linkClicks: { value: 1 } } } },
     { __adobe: { analytics: { linkType: "o", linkName: "airlock-stock-link" } } }, {});
-  const edge = () => performance.getEntriesByType("resource").filter((e) => /edge\.adobedc\.net|demdex/.test(e.name));
-  const deadline = Date.now() + 8000;
-  while (edge().length < 4 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
-  return { journey_ms: performance.now() - t0, edge_calls: edge().length };
-}, { orgId: ORG, datastreamId: DATASTREAM, scope: SCOPE, link: LINK, pageUrl: "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/?airlock-stock=v1&case=no-offer" });
+  const propositions = fetched && fetched.propositions;
+  if (!Array.isArray(propositions) || !propositions.length) throw new Error("the propositionFetch result carried no proposition");
+  const target = document.querySelector("#offer");
+  const r0 = performance.now();
+  await window.alloy("applyPropositions", { propositions });
+  const deadline = r0 + 3000;
+  while (!target.textContent.includes(mark) && performance.now() < deadline) await new Promise((r) => requestAnimationFrame(r));
+  const rendered = target.textContent.includes(mark);
+  return { journey_ms: performance.now() - t0, render_ms: performance.now() - r0, rendered };
+}, { orgId: ORG, datastreamId: DATASTREAM, scope: SCOPE, link: LINK, mark: OFFER_MARK, pageUrl: "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/?airlock-stock=v1&case=no-offer" });
 
+/** Installed in the document head before anything else runs, in every arm. */
 const OBSERVE = () => {
-  const o = { long: [], shifts: 0, lcp: 0, events: [] };
+  const o = { long: [], shifts: 0, lcp: 0, events: [], clicks: 0 };
   const watch = (type, fn, extra = {}) => { try { new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true, ...extra }); } catch { /* unsupported entry type */ } };
   watch("longtask", (e) => o.long.push(e.duration));
   watch("layout-shift", (e) => { if (!e.hadRecentInput) o.shifts += e.value; });
   watch("largest-contentful-paint", (e) => { o.lcp = e.startTime; });
   watch("event", (e) => { if (e.interactionId > 0) o.events.push(e.duration); }, { durationThreshold: 16 });
+  addEventListener("click", (e) => { if (e.isTrusted) o.clicks += 1; }, true);
   window.__obs = o;
 };
 const COLLECT = () => {
   const o = window.__obs;
-  const edge = performance.getEntriesByType("resource").filter((e) => /edge\.adobedc\.net|demdex/.test(e.name)).map((e) => e.startTime);
   return {
     tbt_ms: o.long.reduce((s, d) => s + Math.max(0, d - 50), 0),
-    inp_ms: o.events.length ? Math.max(...o.events) : 0,
+    trusted_clicks: o.clicks,
+    inp_state: o.events.length ? "observed" : "censored",
+    inp_ms: o.events.length ? Math.max(...o.events) : null,
     lcp_ms: o.lcp,
     cls: o.shifts,
-    first_edge_ms: edge.length ? Math.min(...edge) : null,
     long_tasks: o.long.length,
   };
 };
 
-const BODY = '<main><h1>Airlock Adobe-path measurement page</h1><p>Equivalent content in every arm.</p><button id="act" style="padding:12px">Interact</button></main>';
+const BODY = '<main><h1>Airlock Adobe-path measurement page</h1><p>Equivalent content in every arm.</p><div id="offer">default content</div><button id="act" style="padding:12px">Interact</button></main>';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const OFFER = [{
+  id: "ap-offer", scope: SCOPE, scopeDetails: { decisionProvider: "TGT", activity: { id: "act-ap-offer" } },
+  items: [{ id: "i-ap-offer", schema: "https://ns.adobe.com/personalization/dom-action", data: { type: "setHtml", selector: "#offer", content: `<b>${OFFER_MARK}</b>` } }],
+}];
+/** A SYNTHETIC edge answer: CORS headers for the page origin and a fixed requestId, one decision payload. */
+const offerAnswer = (req) => {
+  const origin = req.headers().origin || "*";
+  return {
+    status: 200,
+    headers: { "content-type": "application/json", "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, GET, OPTIONS" },
+    body: JSON.stringify({ requestId: "00000000-0000-0000-0000-000000000070", handle: [{ type: "personalization:decisions", payload: OFFER, eventIndex: 0 }] }),
+  };
+};
 
-/** Run one arm once: observers on, the journey (martech arms) and one trusted click in flight together. */
+/** Run one arm once. The edge calls are counted in the harness, which also sees the chamber Worker's requests. */
 async function runArm(browser, arm, serve, delayMs) {
-  let metrics;
   const withJourney = arm !== "none";
+  const edge = { calls: 0, firstAt: null };
+  let startedAt = null;
+  let sample;
   await replayFixture(browser, "s10-base", {
     event: null, skipSteps: true, boot: arm === "chamber", bootOptions: arm === "chamber" ? AIRLOCK_BOOT : {}, serve, bodyHtml: BODY,
-    respond: async () => { await sleep(delayMs); return null; },
+    headHtml: `<script>(${OBSERVE.toString()})()</script>`,
+    respond: async (req) => {
+      edge.calls += 1;
+      if (edge.firstAt === null) edge.firstAt = Date.now();
+      await sleep(delayMs);
+      return req.method() === "POST" && /propositionFetch/.test(req.postData() || "") ? offerAnswer(req) : null;
+    },
     run: async (page) => {
-      await page.evaluate(OBSERVE);
       if (arm === "chamber") await page.evaluate(([src]) => {
         const attach = (0, eval)(`(${src})`);
         window.__attachAlloyBridge = () => attach(globalThis.AirlockEds.createAlloyCommandBridge(window.__handle, { onDiagnostic: () => {} }), window, "alloy");
       }, [attachQueueShim.toString()]);
-      const running = withJourney ? journey(page) : Promise.resolve({ journey_ms: 0, edge_calls: 0 });
+      let j = { journey_ms: null, render_ms: null, rendered: null };
+      let error = null;
+      startedAt = Date.now();
+      const running = withJourney ? journey(page).catch((e) => { error = String(e.message).split("\n")[0]; return j; }) : Promise.resolve(j);
       await sleep(60);
       await page.click("#act");
-      const j = await running;
+      j = await running;
+      const deadline = Date.now() + 8000;
+      while (withJourney && !error && edge.calls < MIN_EDGE_CALLS && Date.now() < deadline) await sleep(50);
+      if (withJourney && !error && edge.calls < MIN_EDGE_CALLS) error = `timeout: ${edge.calls} edge calls after 8 s`;
       await sleep(400);
-      metrics = { ...(await page.evaluate(COLLECT)), journey_ms: j.journey_ms, edge_calls: j.edge_calls };
-      return metrics;
+      sample = {
+        ...(await page.evaluate(COLLECT)),
+        complete: withJourney ? !error && j.rendered === true : null,
+        error,
+        edge_calls: edge.calls,
+        journey_ms: j.journey_ms,
+        first_edge_ms: edge.firstAt === null ? null : edge.firstAt - startedAt,
+        render_ms: j.render_ms,
+        rendered: j.rendered,
+      };
+      return sample;
     },
   });
-  return metrics;
-}
-
-export const median = (xs) => {
-  const s = [...xs].filter((x) => x !== null).sort((a, b) => a - b);
-  if (!s.length) return null;
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
-const round = (x) => (x === null ? null : Math.round(x * 1000) / 1000);
-
-/** The reused bands, with the metric each applies to; the rest are reported, not budgeted. */
-export const BANDS = { tbt_ms: { band: TIGHT_BAND.tbtMs, kind: "delta<=" }, cls: { band: TIGHT_BAND.clsAbs, kind: "abs<=" }, inp_ms: { band: INP_BAND_MS, kind: "abs<=" } };
-
-export function summarise(samples) {
-  const median_ = {};
-  for (const arm of ARMS) median_[arm] = Object.fromEntries(METRICS.map((m) => [m, round(median(samples[arm][m]))]));
-  const delta = (a, b) => Object.fromEntries(METRICS.map((m) => [m, median_[a][m] === null || median_[b][m] === null ? null : round(median_[a][m] - median_[b][m])]));
-  const deltas = { "stock-none": delta("stock", "none"), "chamber-none": delta("chamber", "none"), "chamber-stock": delta("chamber", "stock") };
-  const bandResult = {};
-  for (const [pair, d] of Object.entries(deltas)) {
-    bandResult[pair] = Object.fromEntries(Object.entries(BANDS).map(([m, { band, kind }]) => [m, kind === "delta<=" ? d[m] <= band : Math.abs(d[m]) <= band]));
-  }
-  return { median: median_, deltas, bandResult };
+  return sample;
 }
 
 async function main() {
   const n = Number(process.env.ADOBE_PATH_N || 5);
   const delayMs = Number(process.env.ADOBE_PATH_DELAY_MS || 100);
+  const g = governing();
   const [index, acdl, alloy] = await Promise.all([ensureMartechAsset("index.js"), ensureMartechAsset("acdl.min.js"), ensureAlloyBundle()]);
   await loadFixture("s10-base");
   const serve = {
@@ -146,42 +174,43 @@ async function main() {
     stock: { "/martech/index.js": index, "/martech/acdl.min.js": acdl, "/martech/alloy.min.js": alloy.toString("utf8") },
     chamber: { "/martech/index.js": index, "/martech/acdl.min.js": acdl, "/martech/alloy.min.js": SHIM },
   };
-  const git = (...a) => execFileSync("git", a, { encoding: "utf8" }).trim();
+  const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" }).trim();
   const browser = await chromium.launch();
-  const samples = Object.fromEntries(ARMS.map((a) => [a, Object.fromEntries(METRICS.map((m) => [m, []]))]));
+  const samples = Object.fromEntries(ARMS.map((a) => [a, []]));
   const errors = [];
   try {
-    await runArm(browser, "none", serve.none, delayMs); // warm-up, discarded
+    await runArm(browser, "none", serve.none, delayMs).catch(() => null); // warm-up, discarded
     for (let i = 0; i < n; i++) {
       for (const arm of ARMS) { // interleaved so drift hits every arm alike
-        try {
-          const r = await runArm(browser, arm, serve[arm], delayMs);
-          for (const m of METRICS) samples[arm][m].push(r[m]);
-        } catch (e) { errors.push(`${arm}#${i}: ${e.message}`); }
+        try { samples[arm].push(await runArm(browser, arm, serve[arm], delayMs)); } catch (e) { errors.push(`${arm}#${i}: ${e.message}`); }
       }
     }
   } finally { await browser.close(); }
-  const counts = ARMS.map((a) => samples[a].tbt_ms.length);
-  const out = {
+  const rec = {
     schema: SCHEMA,
     commit: git("rev-parse", "HEAD"),
     tree: git("rev-parse", "HEAD^{tree}"),
     dirty: git("status", "--porcelain").length > 0,
+    source_files: sourceIdentity(ROOT, "HEAD"),
     date: new Date().toISOString(),
     n,
-    sample_counts: Object.fromEntries(ARMS.map((a, i) => [a, counts[i]])),
     delay_ms: delayMs,
     delay_label: "SYNTHETIC edge latency added to the recorded s10-base answers, identical in both martech arms",
+    offer_label: OFFER_LABEL,
+    inp_ceiling_ms: INP_CEILING_MS,
     fixture: "s10-base",
     pinned: { alloy: "2.31.1", martech_commit: "1aa3dee3c4791636efa9ad2994342f861c8e149b" },
-    bands: { tbt_ms: TIGHT_BAND.tbtMs, cls: TIGHT_BAND.clsAbs, inp_ms: INP_BAND_MS, status: "reused generic bands, not approved for the Adobe path" },
+    bands: { tbt_ms: g.tbt, cls: g.cls, inp_ms: g.inp, status: "reused from rig/cwv-budget.mjs, not approved for the Adobe path" },
     samples,
-    ...summarise(samples),
     errors,
     limits: LAB_LIMITS,
   };
-  console.log(JSON.stringify(out, null, 2));
-  process.exit(errors.length || counts.some((c) => c !== n) ? 1 : 0);
+  const bad = ARMS.every((a) => samples[a].length) ? [] : ["an arm has no samples"];
+  if (!bad.length) Object.assign(rec, summarise(samples, g));
+  const invalid = [...bad, ...(bad.length ? [] : validateSamples(rec, g))];
+  console.log(JSON.stringify(rec, null, 2));
+  if (invalid.length) console.error(invalid.join("\n"));
+  process.exit(errors.length || invalid.length ? 1 : 0);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(2); });
