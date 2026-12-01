@@ -78,6 +78,7 @@ claimed_by: slice-064-15-compat-report
 - Owned elsewhere and unchanged: consent-retry and storage, B5/T9, notification/surface/null, and the accepted 064-32 limits. T5r is pre-snapshot drop/no-leak. T5p is the real wrapped host and core with a hermetic chamber side. The historical failed B4 CI stays undiagnosed. The bug 007 request-start equivalence and its separate causal assertion are untouched.
 
 ### Reconciliation sweep (draft)
+- Scope correction: the `review.py reconciliation` helper hardcodes `main...HEAD` and lists about 627 paths that are not this slice. Its output is kept as generated. The real scope is the accepted base `3fab0656aa702a9e4fcba0245415f811a4183d71` to the candidate. Those are 13 paths: the three `docs/releases/adobe-compatibility-*` records; `rig/adobe-compat-report.mjs`, `rig/adobe-compat-rows.mjs`, `rig/adobe-path-budget.mjs`, `rig/adobe-path-summary.mjs`; `test/adobe-compat-report.test.js`; the slice record; the three `reviews/slice-15-*.md` files; and `docs/specs/README.md`. Unrelated vendor/main history is not repaired here.
 - Report, budget record and Adobe-path record: `no-op` (`node rig/adobe-compat-report.mjs --check` reports the report is current; the generated report is not edited by hand).
 - Slice record Findings, DoD, Deviation log: `updated`.
 - `reviews/slice-15-compliance.md`, `reviews/slice-15-craft.md`, `reviews/slice-15-history.md`: `updated`.
