@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import {
-  SERVED_ASSET_PREFIX, armBudget, assertBaselineUnchanged, assertEquivalentArms, classifyRequest,
-  finishArm, readLedger, recordAbort, spendRequest, spentFor, startArm,
+  GUARD_DEFINITION, GUARD_SHA256, SERVED_ASSET_PREFIX, armBudget, assertBaselineUnchanged, assertDecisions, assertEffectiveConfig,
+  assertEquivalentArms, assertHostedEds, assertNoNativeDispatch, checkReadiness, classifyRequest, consumeAuthorization,
+  finishArm, findCorrelatedFetch, initLedger, preparePrivateRun, readLedger, recordAbort, spendRequest, spentFor, startArm,
 } from "../probes/adobe-compatibility/hosted-pair/guard.mjs";
-import { compareRequest, compareResponse, summarize } from "../probes/adobe-compatibility/hosted-pair/compare.mjs";
+import { compareRequest, compareResponse, compareToBaseline, summarize } from "../probes/adobe-compatibility/hosted-pair/compare.mjs";
+
+const REPO = resolve(import.meta.dirname, "..");
 
 const ORIGIN = "https://page.example";
 const DS = "11111111-2222-4333-8444-555555555555";
@@ -46,12 +50,17 @@ describe("hosted pair guard: what may leave the browser", () => {
     expect(classifyRequest(vendor("/ee/v1/interact", { spent: { interact: 1, "set-consent": 0 } })).reason).toBe("budget-exhausted:interact");
   });
 
-  it("budgets set-consent only for an Airlock arm that opted in to the governed grant", () => {
-    expect(armBudget("stock", { governedConsentRequest: true })["set-consent"]).toBe(0);
-    expect(armBudget("airlock")["set-consent"]).toBe(0);
-    expect(armBudget("airlock", { governedConsentRequest: true })["set-consent"]).toBe(1);
-    expect(classifyRequest(vendor("/ee/v1/privacy/set-consent", { arm: "airlock", budget: armBudget("airlock") })).reason).toBe("budget-exhausted:set-consent");
-    expect(classifyRequest(vendor("/ee/v1/privacy/set-consent", { arm: "airlock", budget: armBudget("airlock", { governedConsentRequest: true }) }))).toMatchObject({ kind: "set-consent", spend: true });
+  it("freezes the request-KIND guard: one stock interact; one governed set-consent plus one interact; nothing else", () => {
+    expect(armBudget("stock")).toEqual({ interact: 1, "set-consent": 0 });
+    expect(armBudget("airlock")).toEqual({ interact: 1, "set-consent": 1 });
+    expect(GUARD_DEFINITION.retries).toBe(0);
+    expect(GUARD_DEFINITION.attribution).toMatch(/agent interpretation.*not a fresh owner human_response/);
+    expect(GUARD_SHA256).toMatch(/^[0-9a-f]{64}$/);
+    expect(classifyRequest(vendor("/ee/v1/privacy/set-consent"))).toMatchObject({ action: "abort", reason: "budget-exhausted:set-consent" });
+    const air = { arm: "airlock", budget: armBudget("airlock") };
+    expect(classifyRequest(vendor("/ee/v1/privacy/set-consent", air))).toMatchObject({ kind: "set-consent", spend: true });
+    expect(classifyRequest(vendor("/ee/v1/privacy/set-consent", { ...air, spent: { interact: 0, "set-consent": 1 } })).reason).toBe("budget-exhausted:set-consent");
+    expect(classifyRequest(vendor("/ee/v1/interact", { ...air, spent: { interact: 1, "set-consent": 1 } })).reason).toBe("budget-exhausted:interact");
   });
 });
 
@@ -59,6 +68,7 @@ describe("hosted pair guard: persisted ledger", () => {
   const withDir = (fn) => { const d = mkdtempSync(join(tmpdir(), "ledger-")); try { return fn(join(d, "ledger.json")); } finally { rmSync(d, { recursive: true, force: true }); } };
 
   it("persists the spend privately and refuses a second start or an over-spend", () => withDir((p) => {
+    initLedger(p);
     startArm(p, "stock");
     expect(() => startArm(p, "stock")).toThrow(/already STARTED/);
     spendRequest(p, "stock", "interact", armBudget("stock"));
@@ -70,29 +80,86 @@ describe("hosted pair guard: persisted ledger", () => {
     expect(JSON.parse(readFileSync(p, "utf8")).arms.stock.spent.interact).toBe(1);
   }));
 
+  it("refuses a missing ledger (a deleted ledger is never a fresh budget) and a second init", () => withDir((p) => {
+    expect(() => startArm(p, "stock")).toThrow(/missing/);
+    initLedger(p);
+    expect(() => initLedger(p)).toThrow(/already initialised/);
+  }));
+
   it("refuses a spend before the arm started and keeps abort reasons", () => withDir((p) => {
+    initLedger(p);
     expect(() => spendRequest(p, "airlock", "interact", armBudget("airlock"))).toThrow(/not started/);
     recordAbort(p, "airlock", "wrong-target-datastream");
     expect(readLedger(p).aborts[0]).toMatchObject({ arm: "airlock", reason: "wrong-target-datastream" });
   }));
 });
 
-describe("hosted pair guard: arm equivalence and baseline", () => {
+describe("hosted pair guard: arm equivalence, effective config and baseline", () => {
   const input = { url: "https://page.example/?x", viewport: { width: 1280, height: 800 }, locale: "en-US", timezone: "America/New_York", headed: true, referrer: null };
-  const stock = { input, config: { datastreamId: DS, orgId: "o", clickCollectionEnabled: false } };
-  const airlock = { input, config: { datastreamId: DS, orgId: "o", clickCollectionEnabled: false, consent: { analytics_storage: "granted" } } };
+  const baseline = { datastreamId: DS, orgId: "o", defaultConsent: "in", clickCollectionEnabled: false, context: ["web", "device", "environment", "placeContext"], thirdPartyCookiesEnabled: true, edgeDomain: "edge.adobedc.net", edgeBasePath: "ee", idMigrationEnabled: true };
+  const airInit = { config: { datastreamId: DS, orgId: "o", context: baseline.context, clickCollectionEnabled: false }, consent: { analytics_storage: "granted" } };
 
-  it("accepts the equivalent pair", () => expect(assertEquivalentArms(stock, airlock)).toEqual([]));
+  it("accepts the equivalent input and effective config", () => {
+    expect(assertEquivalentArms({ input }, { input })).toEqual([]);
+    expect(assertEffectiveConfig({ baseline, stock: baseline, airlock: airInit })).toEqual([]);
+  });
 
-  it("catches the prior method defects", () => {
-    const bad = (a, patch) => assertEquivalentArms(stock, { ...a, ...patch });
-    expect(bad(airlock, { config: { ...airlock.config, clickCollectionEnabled: true } })).toContain("config.clickCollectionEnabled differs");
-    expect(bad(airlock, { config: { ...airlock.config, consentHold: false } }).join()).toMatch(/hold is off/);
-    expect(bad(airlock, { config: { datastreamId: DS, orgId: "o", clickCollectionEnabled: false } }).join()).toMatch(/no governed consent/);
-    expect(bad(airlock, { input: { ...input, headed: false } }).join()).toMatch(/not headed/);
-    expect(bad(airlock, { input: { ...input, pageReplaced: true } }).join()).toMatch(/substituted/);
-    expect(bad(airlock, { input: { ...input, url: "http://local/shell" } }).join()).toMatch(/input.url differs/);
-    expect(bad(airlock, { config: { ...airlock.config, arbitrary: 1 } }).join()).toMatch(/unexpected airlock config key arbitrary/);
+  it("catches input differences", () => {
+    const bad = (patch) => assertEquivalentArms({ input }, { input: { ...input, ...patch } }).join();
+    expect(bad({ headed: false })).toMatch(/not headed/);
+    expect(bad({ pageReplaced: true })).toMatch(/substituted/);
+    expect(bad({ url: "http://local/shell" })).toMatch(/input.url differs/);
+  });
+
+  it("rejects stock defaultConsent=out against an empty Airlock consent vector (B3 counterexample)", () => {
+    const p = assertEffectiveConfig({ baseline, stock: { ...baseline, defaultConsent: "out" }, airlock: { ...airInit, consent: {} } }).join("; ");
+    expect(p).toMatch(/stock effective defaultConsent differs/);
+    expect(p).toMatch(/does not grant analytics/);
+  });
+
+  it("rejects effective config drift on either arm, a missing vector, a lowered hold and arbitrary SDK keys", () => {
+    const air = (c, extra = {}) => assertEffectiveConfig({ baseline, airlock: { ...airInit, config: { ...airInit.config, ...c }, ...extra } }).join("; ");
+    expect(air({ clickCollectionEnabled: true })).toMatch(/clickCollectionEnabled differs/);
+    expect(air({ datastreamId: "other" })).toMatch(/datastreamId differs/);
+    expect(air({ context: ["web"] })).toMatch(/context differs/);
+    expect(air({ onBeforeEventSend: "x" })).toMatch(/unexpected airlock config key onBeforeEventSend/);
+    expect(air({}, { consent: undefined })).toMatch(/no governed consent vector/);
+    expect(air({}, { consentHold: false })).toMatch(/hold is off/);
+    expect(assertEffectiveConfig({ baseline, stock: { ...baseline, clickCollectionEnabled: true } }).join()).toMatch(/stock effective clickCollectionEnabled differs/);
+    expect(assertEffectiveConfig({ baseline: null })).toEqual(["no frozen baseline configs"]);
+  });
+
+  it("requires real hosted EDS evidence", () => {
+    const eds = { scripts: ["/scripts/aem.js"], hasMain: true, hasHlx: true };
+    expect(assertHostedEds(eds)).toEqual([]);
+    expect(assertHostedEds({ ...eds, scripts: ["/other.js"] }).join()).toMatch(/bootstrap/);
+    expect(assertHostedEds({ ...eds, hasMain: false }).join()).toMatch(/main/);
+    expect(assertHostedEds({ ...eds, hasHlx: false }).join()).toMatch(/runtime marker/);
+    expect(assertHostedEds({ ...eds, hasHlx: false, bodyAppear: true })).toEqual([]);
+    expect(assertHostedEds(null)).toEqual(["no hosted-page evidence"]);
+  });
+
+  it("flags page-native stock dispatch and any vendor request the chamber did not ask for", () => {
+    expect(assertNoNativeDispatch(["configure", "getLibraryInfo"])).toEqual([]);
+    expect(assertNoNativeDispatch(["sendEvent"])).toHaveLength(1);
+    const fetches = [{ id: 1, url: "https://adobedc.demdex.net/ee/v1/interact?configId=x", body: "{}" }];
+    expect(findCorrelatedFetch(fetches, new Set(), fetches[0].url, "{}")).toBe(0);
+    expect(findCorrelatedFetch(fetches, new Set(), fetches[0].url, "{\"other\":1}")).toBe(-1);
+    expect(findCorrelatedFetch(fetches, new Set([0]), fetches[0].url, "{}")).toBe(-1);
+  });
+
+  it("requires positive correlated decisions, not fetch/reply alone", () => {
+    const url = (k) => `https://adobedc.demdex.net/ee/v1/${k}?configId=${DS}`;
+    const reqs = [{ url: url("privacy/set-consent"), body: "a", status: 200 }, { url: url("interact"), body: "b", status: 200 }];
+    const chamber = { fetches: [{ id: 1, url: reqs[0].url, body: "a" }, { id: 2, url: reqs[1].url, body: "b" }], replies: [{ id: 1, status: 200 }, { id: 2, status: 200 }], diag: [] };
+    const budget = armBudget("airlock");
+    const ok = { vendorRequests: reqs, chamber, budget, init: airInit };
+    expect(assertDecisions(ok)).toEqual([]);
+    expect(assertDecisions({ ...ok, vendorRequests: [reqs[1]] }).join()).toMatch(/expected 2 vendor requests/);
+    expect(assertDecisions({ ...ok, chamber: { ...chamber, replies: [{ id: 1, status: 200 }] } }).join()).toMatch(/without a host reply/);
+    expect(assertDecisions({ ...ok, chamber: { ...chamber, diag: [{ kind: "consent", disposition: "held" }] } }).join()).toMatch(/consent diagnostic held/);
+    expect(assertDecisions({ ...ok, init: { consent: {} } }).join()).toMatch(/no granted governed consent/);
+    expect(assertDecisions({ ...ok, chamber: { ...chamber, fetches: [] } }).join()).toMatch(/without a chamber fetch/);
   });
 
   it("flags a changed baseline and any write into the frozen corpus", () => {
@@ -100,6 +167,46 @@ describe("hosted pair guard: arm equivalence and baseline", () => {
     expect(assertBaselineUnchanged({ expectedSha: "a", actualSha: "a", writes: ["test/fixtures/adobe-capture/s1-base.json"] }).length).toBe(1);
     expect(assertBaselineUnchanged({ expectedSha: "a", actualSha: "a", writes: ["/tmp/out/raw.json"] })).toEqual([]);
   });
+});
+
+describe("hosted pair guard: private immutable run location and authorization", () => {
+  const sandbox = () => realpathSync(mkdtempSync(join(tmpdir(), "run-")));
+  const wrap = (fn) => { const d = sandbox(); try { return fn(d); } finally { rmSync(d, { recursive: true, force: true }); } };
+
+  it("creates a fresh 0700 location outside the repository and refuses reuse", () => wrap((d) => {
+    const out = join(d, "run1");
+    expect(preparePrivateRun(out, { repo: REPO })).toBe(out);
+    expect(statSync(out).mode & 0o777).toBe(0o700);
+    writeFileSync(join(out, "ledger.json"), "{}");
+    expect(() => preparePrivateRun(out, { repo: REPO })).toThrow(/not empty/);
+  }));
+
+  it("refuses a loose, non-directory, symlinked or in-repo location, including a baseline destination", () => wrap((d) => {
+    const loose = join(d, "loose"); mkdirSync(loose, { mode: 0o755 }); chmodSync(loose, 0o755);
+    expect(() => preparePrivateRun(loose, { repo: REPO })).toThrow(/private/);
+    const real = join(d, "real"); mkdirSync(real, { mode: 0o700 });
+    symlinkSync(real, join(d, "link"));
+    expect(() => preparePrivateRun(join(d, "link", "sub"), { repo: REPO })).toThrow(/symlink/);
+    expect(() => preparePrivateRun(join(d, "link"), { repo: REPO })).toThrow(/symlink/);
+    expect(() => preparePrivateRun(join(REPO, "test/fixtures/adobe-capture"), { repo: REPO })).toThrow(/inside the repository/);
+    expect(() => preparePrivateRun(join(REPO, "new-run"), { repo: REPO })).toThrow(/inside the repository/);
+    expect(existsSync(join(REPO, "new-run"))).toBe(false);
+    expect(() => preparePrivateRun("relative/run", { repo: REPO })).toThrow(/absolute/);
+  }));
+
+  it("binds the readiness receipt to the head, the guard and the one run location, and consumes it once", () => wrap((d) => {
+    const out = join(d, "run");
+    const sha = (t) => createHash("sha256").update(t).digest("hex");
+    const r = { verdict: "pass", head: "h", guard_sha256: GUARD_SHA256, run_location_sha256: sha(out) };
+    expect(checkReadiness(r, { head: "h", guardSha: GUARD_SHA256, out })).toEqual([]);
+    expect(checkReadiness({ ...r, verdict: "needs-changes" }, { head: "h", guardSha: GUARD_SHA256, out }).join()).toMatch(/not pass/);
+    expect(checkReadiness(r, { head: "x", guardSha: GUARD_SHA256, out }).join()).toMatch(/another head/);
+    expect(checkReadiness({ ...r, guard_sha256: "old" }, { head: "h", guardSha: GUARD_SHA256, out }).join()).toMatch(/another guard/);
+    expect(checkReadiness(r, { head: "h", guardSha: GUARD_SHA256, out: join(d, "other") }).join()).toMatch(/another run location/);
+    const file = join(d, "receipt.json"); writeFileSync(file, JSON.stringify(r));
+    consumeAuthorization(file);
+    expect(() => consumeAuthorization(file)).toThrow();
+  }));
 });
 
 describe("hosted pair compare: narrow masks, nothing hidden", () => {
@@ -142,5 +249,46 @@ describe("hosted pair compare: narrow masks, nothing hidden", () => {
     const a = { status: 200, body: JSON.stringify({ handle: [{ type: "state:store" }] }) };
     const b = { status: 200, body: JSON.stringify({ handle: [{ type: "locationHint:result" }] }) };
     expect(compareResponse(a, b).body.different.length).toBeGreaterThan(0);
+  });
+});
+
+describe("hosted pair compare: presence and shape before masks, baseline drift, headers", () => {
+  const mk = (body) => ({ url: `https://adobedc.demdex.net/ee/v1/interact?configId=${DS}&requestId=r`, method: "POST", headers: { a: "1" }, body: JSON.stringify(body) });
+  const full = { events: [{ xdm: { timestamp: "t", device: { w: 1 } } }], meta: { state: { entries: [{ key: "k", value: "v" }] } } };
+
+  it("reports a one-sided masked field as a difference (missing timestamp)", () => {
+    const noTs = { ...full, events: [{ xdm: { device: { w: 1 } } }] };
+    expect(compareRequest(mk(full), mk(noTs)).body.different.map((d) => d.path)).toEqual([".events[0].xdm.timestamp"]);
+    expect(compareRequest(mk(noTs), mk(full)).body.different.map((d) => d.path)).toEqual([".events[0].xdm.timestamp"]);
+  });
+
+  it("reports a one-sided state key or value, a changed shape under a mask, and a missing incomparable identity field", () => {
+    const noState = { ...full, meta: {} };
+    expect(compareRequest(mk(full), mk(noState)).body.different.map((d) => d.path).sort()).toEqual([".meta", ".meta.state.entries[0].key", ".meta.state.entries[0].value"]);
+    const shape = { ...full, events: [{ xdm: { timestamp: 5, device: { w: 1 } } }] };
+    expect(compareRequest(mk(full), mk(shape)).body.different.map((d) => d.path)).toEqual([".events[0].xdm.timestamp"]);
+    const idResp = (payload) => ({ status: 200, body: JSON.stringify({ handle: [{ payload }] }) });
+    const c = compareResponse(idResp([{ id: "1" }]), idResp([{}]));
+    expect(c.body.different.map((d) => d.path)).toContain(".handle[0].payload[0].id");
+  });
+
+  it("compares response headers, masking only justified volatility and keeping one-sided headers visible", () => {
+    const r = (h) => ({ status: 200, headers: h, body: "{}" });
+    const c = compareResponse(r({ date: "d1", "x-request-id": "1", "content-type": "j", "x-konductor": "a" }), r({ date: "d2", "x-request-id": "2", "content-type": "j", "x-konductor": "b" }));
+    expect(c.headers.different).toEqual([]);
+    expect(c.headers.masked.map((m) => m.path).sort()).toEqual(["date", "x-request-id"]);
+    expect(c.headers.incomparable.map((m) => m.path)).toEqual(["x-konductor"]);
+    expect(compareResponse(r({ "content-type": "j", "cache-control": "x" }), r({ "content-type": "j" })).headers.different.map((d) => d.path)).toEqual(["cache-control"]);
+  });
+
+  it("compares a live exchange with the frozen recorded one", () => {
+    const recorded = { url: mk(full).url, method: "POST", request_headers: { a: "1" }, request_body: mk(full).body, status: 200, response_headers: { "content-type": "j" }, response_body: "{}" };
+    const live = { ...mk(full), status: 200, response_headers: { "content-type": "j" }, response_body: "{}" };
+    const same = compareToBaseline(recorded, live);
+    expect(same.request.body.different).toEqual([]);
+    expect(same.response.headers.different).toEqual([]);
+    const drift = compareToBaseline(recorded, { ...live, status: 500, response_headers: { "content-type": "x" } });
+    expect(drift.response.status).toEqual({ left: 200, right: 500 });
+    expect(drift.response.headers.different.map((d) => d.path)).toEqual(["content-type"]);
   });
 });
