@@ -86,3 +86,6 @@ A compare arm that is meant to be stock Alloy must load no adapter, construct no
 
 ## A shim that defers one call must queue every later call
 A page-facing shim that awaits (a Blob `text()` read) before posting lets later synchronous calls (fetch, string beacons) overtake it, so the bridge order differs from the tag's call order. Put every call of the shim family through one invocation-order queue, run synchronously when nothing is pending, fill each reserved slot on every outcome (wrap non-promise reads with `Promise.resolve`), and never wait on network completion. Assert order at the bridge-post boundary against the stock SDK call order; request-start order is variable even for stock. See `connectors/alloy/alloy-chamber.worker.js` and bug 007.
+
+## A chamber option must be forwarded by name or it silently reverts to the SDK default
+`bootAlloy` used `clickCollectionEnabled` only for the main-thread listener, so the chamber's Alloy ran with its default and the stock and Airlock arms were configured differently. Forward each supported SDK option explicitly: typed check, conditional spread only when given, and a test that reads the init message's config for the true, false and absent cases. Never spread arbitrary config. (Bug 008)

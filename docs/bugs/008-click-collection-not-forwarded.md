@@ -1,14 +1,14 @@
 ---
-status: FIXING
+status: DONE
 tier: standard
 severity: medium
 claimed_by: corrected-adobe-harness
-regression_test: npx vitest run test/alloy-adobe-consent.test.js -t "bug 008"
+regression_test: bug 008: the clickCollectionEnabled boot option
 main_repro_checked_at: 2026-12-01
 main_repro_ref: origin/vendor-adobe@7ae9c951
 main_repro_result: reproduces
 red_confirmed_at: 2026-12-01
-green_confirmed_at:
+green_confirmed_at: 2026-12-01
 fix_class: structural_fix
 security_surface: false
 escalated_to:
@@ -81,6 +81,7 @@ Command, run for both: `npx vitest run test/alloy-adobe-consent.test.js -t "bug 
 The consent and martech files also pass in the full run.
 
 ## Learning
+A chamber option must be forwarded by name, typed and only when given, or it silently reverts to the SDK default. See `docs/memory/learnings.md` (bug 008).
 
 ## Main recheck
 
