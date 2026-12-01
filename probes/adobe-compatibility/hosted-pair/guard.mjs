@@ -158,7 +158,21 @@ export function assertEffectiveConfig({ baseline, stock, airlock }) {
   return p;
 }
 
-// Evidence that the loaded document is a real hosted EDS page, not a substitute. Collected from the live page.
+// In-page collector (serialised into the page, so it must stay self-contained). It reports whether the page's own EDS
+// bootstrap has COMPLETED: the bootstrap script ran, the body is revealed (`body.appear`), every section and every block
+// reached status "loaded", and nothing is still "loading". It only reads the DOM; it sends nothing.
+export function collectEdsEvidence(w) {
+  const d = w.document;
+  const scripts = [...d.scripts].map((s) => { try { return new URL(s.src, w.location.href).pathname; } catch { return ""; } }).filter(Boolean);
+  const status = (sel, attr) => { const all = [...d.querySelectorAll(sel)]; return { total: all.length, loaded: all.filter((e) => e.getAttribute(attr) === "loaded").length, loading: all.filter((e) => e.getAttribute(attr) === "loading").length }; };
+  return {
+    scripts, hasMain: Boolean(d.querySelector("main")), hasHlx: typeof w.hlx === "object" && w.hlx !== null,
+    bodyAppear: Boolean(d.body && d.body.classList.contains("appear")), readyState: d.readyState,
+    sections: status("main .section", "data-section-status"), blocks: status(".block", "data-block-status"),
+  };
+}
+
+// Evidence that the loaded document is a real, fully booted hosted EDS page, not a substitute or a half-booted shell.
 export function assertHostedEds(e) {
   const p = [];
   if (!e || typeof e !== "object") return ["no hosted-page evidence"];
@@ -166,6 +180,12 @@ export function assertHostedEds(e) {
   if (!e.hasMain) p.push("no <main> block container");
   if (!e.hasHlx && !e.bodyAppear) p.push("no EDS runtime marker (window.hlx / body.appear)");
   if (e.pageReplaced) p.push("page document is substituted");
+  if (e.readyState !== "complete") p.push("EDS bootstrap not complete: document not loaded");
+  if (!e.bodyAppear) p.push("EDS bootstrap not complete: body not revealed");
+  const sec = e.sections ?? {}, blk = e.blocks ?? {};
+  if (!(sec.total >= 1)) p.push("EDS bootstrap not complete: no decorated section");
+  else if (sec.loaded !== sec.total) p.push("EDS bootstrap not complete: a section is not loaded");
+  if (blk.loaded !== blk.total || blk.loading > 0) p.push("EDS bootstrap not complete: a block is not loaded");
   return p;
 }
 
@@ -182,27 +202,66 @@ export function findCorrelatedFetch(fetches, used, url, body) {
 }
 
 const NEGATIVE = new Set(["held", "dropped", "overridden", "skipped", "not-bridged"]);
-// Positive, correlated evidence after the Airlock arm: every vendor request has a chamber fetch and a host reply with
-// the same id and status, consent was granted through the governed vector, and no seal/consent/allowlist diagnostic
-// held, dropped, overrode or skipped anything. Fetch/reply alone are never enough.
-export function assertDecisions({ vendorRequests, chamber, budget, init }) {
-  const p = [];
-  const fetches = chamber?.fetches ?? [], replies = chamber?.replies ?? [], diag = chamber?.diag ?? [];
+const EDGE_PATH = { "set-consent": /^\/ee\/(?:[^/]+\/)?v1\/privacy\/set-consent$/, interact: /^\/ee\/(?:[^/]+\/)?v1\/interact$/ };
+const kindOfUrl = (u) => { const path = new URL(u).pathname; return Object.keys(EDGE_PATH).find((k) => EDGE_PATH[k].test(path)) ?? null; };
+
+// The chamber's diagnostics channel only reports NEGATIVE outcomes (held, dropped, overridden, skipped, not-bridged), so a
+// positive decision cannot be read from it and an empty diagnostics list proves nothing. Positive evidence is assembled
+// per vendor request from independent, correlated, passive observations, and a missing piece is a failure:
+//   allowlist  the request is a known Adobe edge endpoint on a vendor host, and the host answered the chamber's fetch;
+//   seal       the same chamber fetch (same url and body) was posted to the host, and the host reply carries the same id
+//              and the status the network observed, while the worker reported its egress confinement active;
+//   consent    the governed grant was delivered at boot, the set-consent body itself grants collection, and it was the
+//              first request, ahead of the event.
+export function buildDecisions({ vendorRequests, chamber, init }) {
+  const fetches = chamber?.fetches ?? [], replies = chamber?.replies ?? [];
   const used = new Set();
+  const out = [];
   for (const r of vendorRequests) {
     const i = findCorrelatedFetch(fetches, used, r.url, r.body);
-    if (i < 0) { p.push("vendor request without a chamber fetch"); continue; }
-    used.add(i);
-    const reply = replies.find((x) => x.id === fetches[i].id);
-    if (!reply) p.push("chamber fetch without a host reply");
-    else if (reply.status !== r.status) p.push("host reply status differs from the observed response");
-    if (!VENDOR_HOSTS.includes(new URL(r.url).hostname)) p.push("vendor request outside the allowlist");
+    if (i >= 0) used.add(i);
+    const f = i >= 0 ? fetches[i] : null;
+    const reply = f ? replies.find((x) => x.id === f.id) : null;
+    let kind = null, vendorHost = false;
+    try { kind = kindOfUrl(r.url); vendorHost = VENDOR_HOSTS.includes(new URL(r.url).hostname); } catch { /* malformed url stays unclassified */ }
+    let grants = null;
+    if (kind === "set-consent") { try { grants = JSON.parse(r.body)?.consent?.[0]?.value?.collect?.val === "y"; } catch { grants = false; } }
+    out.push({
+      kind, fetch_index: i, allowlist: Boolean(kind && vendorHost && reply), seal: Boolean(f && reply && reply.status === r.status),
+      consent_grants: grants, reply_status: reply?.status ?? null, observed_status: r.status ?? null,
+    });
   }
+  return { decisions: out, delivered_grant: init?.consent?.analytics_storage === "granted", confined: chamber?.result?.summary?.egressConfined === true };
+}
+
+export function assertDecisions({ vendorRequests, chamber, budget, init }) {
+  const p = [];
+  const { decisions, delivered_grant, confined } = buildDecisions({ vendorRequests, chamber, init });
+  decisions.forEach((d, n) => {
+    if (d.fetch_index < 0) p.push("vendor request without a chamber fetch");
+    else if (d.reply_status === null) p.push("chamber fetch without a host reply");
+    else if (!d.seal) p.push("host reply status differs from the observed response");
+    if (!d.kind) p.push("vendor request is not a known edge endpoint");
+    else if (!d.allowlist && d.fetch_index >= 0 && d.reply_status !== null) p.push("vendor request outside the allowlist");
+    if (d.kind === "set-consent") {
+      if (n !== 0) p.push("set-consent was not the first vendor request");
+      if (d.consent_grants !== true) p.push("set-consent body does not grant collection");
+    }
+  });
   const total = (budget?.interact ?? 0) + (budget?.["set-consent"] ?? 0);
   if (vendorRequests.length !== total) p.push(`expected ${total} vendor requests, observed ${vendorRequests.length}`);
-  if (init?.consent?.analytics_storage !== "granted") p.push("no granted governed consent was delivered to the chamber");
-  for (const d of diag) if (NEGATIVE.has(d.disposition)) p.push(`${d.kind} diagnostic ${d.disposition}`);
+  const want = Object.keys(budget ?? {}).flatMap((k) => Array(budget[k]).fill(k)).sort().join();
+  if (decisions.map((d) => d.kind).sort().join() !== want) p.push("observed request kinds differ from the arm budget");
+  if (!delivered_grant) p.push("no granted governed consent was delivered to the chamber");
+  if (!confined) p.push("no worker report of active egress confinement");
+  for (const d of chamber?.diag ?? []) if (NEGATIVE.has(d.disposition)) p.push(`${d.kind} diagnostic ${d.disposition}`);
   return p;
+}
+
+// The page_view the Airlock arm pushes: the supported top-level `xdm` (the adapter nests everything else under params
+// itself, so a pre-nested `params.xdm` would be double-nested and the connector would fall back to a minimal XDM).
+export function pageViewEvent(xdm) {
+  return { event: "page_view", xdm };
 }
 
 export function assertBaselineUnchanged({ expectedSha, actualSha, writes = [] }) {
@@ -234,14 +293,41 @@ export function preparePrivateRun(out, { repo }) {
   return target;
 }
 
-// The readiness receipt authorizes exactly this head, this guard and this run location, once.
-export function checkReadiness(receipt, { head, guardSha, out }) {
+// The readiness receipt authorizes exactly this head, source tree, guard, executable assets, approved target and run
+// location, once.
+export function checkReadiness(receipt, { head, tree, guardSha, out, assets, target }) {
   const p = [];
   if (!receipt || receipt.verdict !== "pass") p.push("readiness verdict is not pass");
   if (receipt?.head !== head) p.push("readiness receipt is for another head");
+  if (receipt?.tree !== tree) p.push("readiness receipt is for another source tree");
   if (receipt?.guard_sha256 !== guardSha) p.push("readiness receipt is for another guard");
   if (receipt?.run_location_sha256 !== sha256(out)) p.push("readiness receipt is bound to another run location");
+  if (JSON.stringify(receipt?.assets_sha256 ?? null) !== JSON.stringify(assets ?? undefined)) p.push("readiness receipt is for other executable assets");
+  if (receipt?.target_sha256 !== target) p.push("readiness receipt is for another approved page target");
   return p;
+}
+
+// The approved page target is the baseline page URL (origin, path and every parameter) minus only the per-run marker.
+export function normalizeTarget(url) {
+  const u = new URL(url);
+  u.searchParams.delete("run");
+  u.searchParams.sort();
+  u.hash = "";
+  return sha256(`${u.origin}${u.pathname}?${u.searchParams.toString()}`);
+}
+
+// Public failure codes only: raw browser/runtime errors can carry the page URL, the datastream or a profile path, so they
+// stay in the sealed run directory and only a code is ever printed.
+const CODES = [
+  [/timeout/i, "E_TIMEOUT"], [/arm deadline/, "E_DEADLINE"], [/readiness/, "E_READINESS"],
+  [/run location|symlink|not empty|private to this user/i, "E_CUSTODY"], [/working tree|source tree|not clean/i, "E_SOURCE_NOT_CLEAN"],
+  [/hosted EDS|EDS bootstrap/, "E_NOT_HOSTED_EDS"], [/approved page target|page target/i, "E_TARGET"], [/sdk call failed/, "E_SDK_CALL"],
+  [/effective .*config/i, "E_CONFIG"], [/alloy bytes/, "E_ASSET_PIN"], [/capture gate/, "E_CAPTURE_GATE"],
+  [/net::|navigat|ERR_/i, "E_NAVIGATION"], [/launch|executable|browserType/i, "E_BROWSER"],
+];
+export function errCode(e) {
+  const m = String(e?.message ?? e ?? "");
+  return (CODES.find(([re]) => re.test(m)) ?? [null, "E_UNCLASSIFIED"])[1];
 }
 
 export function consumeAuthorization(receiptPath) {

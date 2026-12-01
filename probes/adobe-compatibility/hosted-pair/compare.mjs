@@ -35,14 +35,19 @@ export const INCOMPARABLE_RESPONSE_PATHS = [
   /^\.handle\[\d+\]\.payload\[\d+\]\.scopeDetails/,
 ];
 
-export function flatten(value, path = "", out = {}) {
+const kindOf = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
+
+// Leaves and empty containers keep a value; `types` records the structural kind of EVERY node (containers included),
+// so an empty object, an empty array and the strings "{}" / "[]" are never conflated.
+export function flatten(value, path = "", out = {}, types = {}) {
+  types[path] = kindOf(value);
   if (Array.isArray(value)) {
     if (value.length === 0) out[path] = "[]";
-    value.forEach((v, i) => flatten(v, `${path}[${i}]`, out));
+    value.forEach((v, i) => flatten(v, `${path}[${i}]`, out, types));
   } else if (value && typeof value === "object") {
     const keys = Object.keys(value);
     if (keys.length === 0) out[path] = "{}";
-    for (const k of keys) flatten(value[k], `${path}.${k}`, out);
+    for (const k of keys) flatten(value[k], `${path}.${k}`, out, types);
   } else out[path] = value;
   return out;
 }
@@ -52,16 +57,40 @@ function parse(text) {
   try { return JSON.parse(text); } catch { return text; }
 }
 
-// Presence and shape are checked BEFORE any mask: a field present on one side only, or present with a different type,
-// is always a difference. A mask or incomparable rule applies only to a field present on both sides with the same shape.
-function diffMaps(a, b, masks, incomparable = []) {
+const shaped = (text) => { const types = {}; const values = flatten(parse(text), "", {}, types); return { values, types }; };
+const plain = (o) => ({ values: o, types: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, kindOf(v)])) });
+
+// A mask never hides a malformed value: a masked field must also have its required format.
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+export const MASK_FORMATS = Object.freeze({
+  ".events[0].xdm.timestamp": (v) => typeof v === "string" && ISO_TIME.test(v),
+  ".events[0].xdm.placeContext.localTime": (v) => typeof v === "string" && ISO_TIME.test(v),
+  ".meta.queueTimeMillis": (v) => typeof v === "number" && Number.isFinite(v) && v >= 0,
+  requestId: (v) => typeof v === "string" && v.length > 0,
+  date: (v) => typeof v === "string" && !Number.isNaN(Date.parse(v)),
+  "x-request-id": (v) => typeof v === "string" && v.length > 0,
+  "content-length": (v) => /^\d+$/.test(String(v)),
+});
+
+// Presence, structural kind and required format are checked BEFORE any mask: a field present on one side only, present
+// with a different structural kind, or malformed for its mask, is always a difference. A mask or incomparable rule only
+// applies to a field present on both sides with the same kind and a valid format.
+function diffMaps(A, B, masks, incomparable = []) {
+  const a = A.values, b = B.values;
   const result = { identical: 0, masked: [], incomparable: [], different: [] };
-  for (const p of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    const inA = p in a, inB = p in b;
+  const paths = new Set([...Object.keys(A.types), ...Object.keys(B.types)]);
+  for (const p of paths) {
+    const inA = p in A.types, inB = p in B.types;
     if (inA !== inB) { result.different.push({ path: p, why: "present on one side only", left: inA ? a[p] : undefined, right: inB ? b[p] : undefined }); continue; }
+    if (A.types[p] !== B.types[p]) { result.different.push({ path: p, why: "different structural kind", left: A.types[p], right: B.types[p] }); continue; }
+    if (!(p in a) && !(p in b)) continue; // a non-empty container: its children carry the comparison
     if (a[p] === b[p]) { result.identical += 1; continue; }
-    if (typeof a[p] !== typeof b[p]) { result.different.push({ path: p, why: "different shape", left: a[p], right: b[p] }); continue; }
-    if (p in masks) { result.masked.push({ path: p, reason: masks[p] }); continue; }
+    if (p in masks) {
+      const ok = MASK_FORMATS[p];
+      if (!ok || !ok(a[p]) || !ok(b[p])) { result.different.push({ path: p, why: "masked field is malformed", left: a[p], right: b[p] }); continue; }
+      result.masked.push({ path: p, reason: masks[p] });
+      continue;
+    }
     if (incomparable.some((re) => re.test(p))) { result.incomparable.push({ path: p, why: "fresh profile per arm; identity/state value" }); continue; }
     result.different.push({ path: p, left: a[p], right: b[p] });
   }
@@ -77,17 +106,17 @@ function urlParts(url) {
 
 export function compareRequest(stock, airlock) {
   const s = urlParts(stock.url), a = urlParts(airlock.url);
-  const url = diffMaps({ host: s.host, path: s.path, ...s.query }, { host: a.host, path: a.path, ...a.query }, REQUEST_URL_MASKS);
+  const url = diffMaps(plain({ host: s.host, path: s.path, ...s.query }), plain({ host: a.host, path: a.path, ...a.query }), REQUEST_URL_MASKS);
   const lower = (h) => Object.fromEntries(Object.entries(h ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
-  const headers = diffMaps(lower(stock.headers), lower(airlock.headers), REQUEST_HEADER_MASKS);
-  const body = diffMaps(flatten(parse(stock.body)), flatten(parse(airlock.body)), REQUEST_BODY_MASKS);
+  const headers = diffMaps(plain(lower(stock.headers)), plain(lower(airlock.headers)), REQUEST_HEADER_MASKS);
+  const body = diffMaps(shaped(stock.body), shaped(airlock.body), REQUEST_BODY_MASKS);
   return { method: stock.method === airlock.method ? "identical" : { left: stock.method, right: airlock.method }, url, headers, body };
 }
 
 export function compareResponse(stock, airlock) {
-  const body = diffMaps(flatten(parse(stock.body)), flatten(parse(airlock.body)), {}, INCOMPARABLE_RESPONSE_PATHS);
+  const body = diffMaps(shaped(stock.body), shaped(airlock.body), {}, INCOMPARABLE_RESPONSE_PATHS);
   const lower = (h) => Object.fromEntries(Object.entries(h ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
-  const headers = diffMaps(lower(stock.headers), lower(airlock.headers), RESPONSE_HEADER_MASKS, INCOMPARABLE_RESPONSE_HEADERS);
+  const headers = diffMaps(plain(lower(stock.headers)), plain(lower(airlock.headers)), RESPONSE_HEADER_MASKS, INCOMPARABLE_RESPONSE_HEADERS);
   return { status: stock.status === airlock.status ? "identical" : { left: stock.status, right: airlock.status }, headers, body };
 }
 

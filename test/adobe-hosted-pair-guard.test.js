@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { bootAlloy } from "../adapters/eds/index.js";
+import { createAlloyConnector } from "../connectors/alloy/connector.js";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   GUARD_DEFINITION, GUARD_SHA256, SERVED_ASSET_PREFIX, armBudget, assertBaselineUnchanged, assertDecisions, assertEffectiveConfig,
-  assertEquivalentArms, assertHostedEds, assertNoNativeDispatch, checkReadiness, classifyRequest, consumeAuthorization,
+  assertEquivalentArms, assertHostedEds, buildDecisions, assertNoNativeDispatch, checkReadiness, classifyRequest, collectEdsEvidence, consumeAuthorization,
+  errCode, normalizeTarget, pageViewEvent,
   finishArm, findCorrelatedFetch, initLedger, preparePrivateRun, readLedger, recordAbort, spendRequest, spentFor, startArm,
 } from "../probes/adobe-compatibility/hosted-pair/guard.mjs";
 import { compareRequest, compareResponse, compareToBaseline, summarize } from "../probes/adobe-compatibility/hosted-pair/compare.mjs";
@@ -129,14 +132,30 @@ describe("hosted pair guard: arm equivalence, effective config and baseline", ()
     expect(assertEffectiveConfig({ baseline: null })).toEqual(["no frozen baseline configs"]);
   });
 
-  it("requires real hosted EDS evidence", () => {
-    const eds = { scripts: ["/scripts/aem.js"], hasMain: true, hasHlx: true };
+  it("requires a COMPLETED hosted EDS bootstrap, not just markers", () => {
+    const eds = { scripts: ["/scripts/aem.js"], hasMain: true, hasHlx: true, bodyAppear: true, readyState: "complete", sections: { total: 2, loaded: 2, loading: 0 }, blocks: { total: 3, loaded: 3, loading: 0 } };
     expect(assertHostedEds(eds)).toEqual([]);
-    expect(assertHostedEds({ ...eds, scripts: ["/other.js"] }).join()).toMatch(/bootstrap/);
+    expect(assertHostedEds({ ...eds, scripts: ["/other.js"] }).join()).toMatch(/bootstrap script/);
     expect(assertHostedEds({ ...eds, hasMain: false }).join()).toMatch(/main/);
-    expect(assertHostedEds({ ...eds, hasHlx: false }).join()).toMatch(/runtime marker/);
-    expect(assertHostedEds({ ...eds, hasHlx: false, bodyAppear: true })).toEqual([]);
+    expect(assertHostedEds({ ...eds, hasHlx: false, bodyAppear: false }).join()).toMatch(/runtime marker/);
+    expect(assertHostedEds({ ...eds, bodyAppear: false }).join()).toMatch(/body not revealed/);
+    expect(assertHostedEds({ ...eds, readyState: "loading" }).join()).toMatch(/document not loaded/);
+    expect(assertHostedEds({ ...eds, sections: { total: 0, loaded: 0, loading: 0 } }).join()).toMatch(/no decorated section/);
+    expect(assertHostedEds({ ...eds, sections: { total: 2, loaded: 1, loading: 1 } }).join()).toMatch(/section is not loaded/);
+    expect(assertHostedEds({ ...eds, blocks: { total: 3, loaded: 2, loading: 1 } }).join()).toMatch(/block is not loaded/);
     expect(assertHostedEds(null)).toEqual(["no hosted-page evidence"]);
+  });
+
+  it("collects the bootstrap state from a document without sending anything", () => {
+    const el = (attrs) => ({ getAttribute: (k) => attrs[k] ?? null });
+    const doc = {
+      scripts: [{ src: "https://p.example/scripts/aem.js" }], readyState: "complete", body: { classList: { contains: (c) => c === "appear" } },
+      querySelector: (q) => (q === "main" ? {} : null),
+      querySelectorAll: (q) => (q === "main .section" ? [el({ "data-section-status": "loaded" })] : [el({ "data-block-status": "loaded" }), el({ "data-block-status": "loading" })]),
+    };
+    const e = collectEdsEvidence({ document: doc, location: { href: "https://p.example/" }, hlx: {} });
+    expect(e).toMatchObject({ hasMain: true, hasHlx: true, bodyAppear: true, sections: { total: 1, loaded: 1 }, blocks: { total: 2, loaded: 1, loading: 1 } });
+    expect(assertHostedEds(e).join()).toMatch(/block is not loaded/);
   });
 
   it("flags page-native stock dispatch and any vendor request the chamber did not ask for", () => {
@@ -148,18 +167,30 @@ describe("hosted pair guard: arm equivalence, effective config and baseline", ()
     expect(findCorrelatedFetch(fetches, new Set([0]), fetches[0].url, "{}")).toBe(-1);
   });
 
-  it("requires positive correlated decisions, not fetch/reply alone", () => {
-    const url = (k) => `https://adobedc.demdex.net/ee/v1/${k}?configId=${DS}`;
-    const reqs = [{ url: url("privacy/set-consent"), body: "a", status: 200 }, { url: url("interact"), body: "b", status: 200 }];
-    const chamber = { fetches: [{ id: 1, url: reqs[0].url, body: "a" }, { id: 2, url: reqs[1].url, body: "b" }], replies: [{ id: 1, status: 200 }, { id: 2, status: 200 }], diag: [] };
+  it("requires positive correlated allowlist, seal and consent decisions; an empty diagnostics list proves nothing", () => {
+    const url = (k) => `https://adobedc.demdex.net/ee/or2/v1/${k}?configId=${DS}`;
+    const consentBody = JSON.stringify({ consent: [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }] });
+    const reqs = [{ url: url("privacy/set-consent"), body: consentBody, status: 200 }, { url: url("interact"), body: "b", status: 200 }];
+    const chamber = { fetches: [{ id: 1, url: reqs[0].url, body: consentBody }, { id: 2, url: reqs[1].url, body: "b" }], replies: [{ id: 1, status: 200 }, { id: 2, status: 200 }], diag: [], result: { summary: { egressConfined: true } } };
     const budget = armBudget("airlock");
     const ok = { vendorRequests: reqs, chamber, budget, init: airInit };
     expect(assertDecisions(ok)).toEqual([]);
+    expect(buildDecisions(ok).decisions).toMatchObject([{ kind: "set-consent", allowlist: true, seal: true, consent_grants: true }, { kind: "interact", allowlist: true, seal: true }]);
     expect(assertDecisions({ ...ok, vendorRequests: [reqs[1]] }).join()).toMatch(/expected 2 vendor requests/);
     expect(assertDecisions({ ...ok, chamber: { ...chamber, replies: [{ id: 1, status: 200 }] } }).join()).toMatch(/without a host reply/);
     expect(assertDecisions({ ...ok, chamber: { ...chamber, diag: [{ kind: "consent", disposition: "held" }] } }).join()).toMatch(/consent diagnostic held/);
     expect(assertDecisions({ ...ok, init: { consent: {} } }).join()).toMatch(/no granted governed consent/);
     expect(assertDecisions({ ...ok, chamber: { ...chamber, fetches: [] } }).join()).toMatch(/without a chamber fetch/);
+    expect(assertDecisions({ ...ok, chamber: { ...chamber, result: null } }).join()).toMatch(/egress confinement/);
+    expect(assertDecisions({ ...ok, chamber: { ...chamber, result: { summary: { egressConfined: false } } } }).join()).toMatch(/egress confinement/);
+    expect(assertDecisions({ ...ok, vendorRequests: [{ ...reqs[0], body: "{}" }, reqs[1]], chamber: { ...chamber, fetches: [{ id: 1, url: reqs[0].url, body: "{}" }, chamber.fetches[1]] } }).join()).toMatch(/does not grant collection/);
+    expect(assertDecisions({ ...ok, vendorRequests: [reqs[1], reqs[0]], chamber: { ...chamber, fetches: [chamber.fetches[1], chamber.fetches[0]], replies: [{ id: 2, status: 200 }, { id: 1, status: 200 }] } }).join()).toMatch(/not the first/);
+    expect(assertDecisions({ ...ok, vendorRequests: [reqs[0], { ...reqs[1], status: 500 }] }).join()).toMatch(/differs from the observed response/);
+    expect(assertDecisions({ ...ok, vendorRequests: [reqs[0], { ...reqs[1], url: "https://adobedc.demdex.net/ee/v1/other" }] }).join()).toMatch(/not a known edge endpoint/);
+  });
+
+  it("builds the page_view with the supported top-level xdm (no double nesting)", () => {
+    expect(pageViewEvent({ a: 1 })).toEqual({ event: "page_view", xdm: { a: 1 } });
   });
 
   it("flags a changed baseline and any write into the frozen corpus", () => {
@@ -194,15 +225,24 @@ describe("hosted pair guard: private immutable run location and authorization", 
     expect(() => preparePrivateRun("relative/run", { repo: REPO })).toThrow(/absolute/);
   }));
 
-  it("binds the readiness receipt to the head, the guard and the one run location, and consumes it once", () => wrap((d) => {
+  it("binds the readiness receipt to head, tree, guard, executable assets, approved target and the one run location, and consumes it once", () => wrap((d) => {
     const out = join(d, "run");
     const sha = (t) => createHash("sha256").update(t).digest("hex");
-    const r = { verdict: "pass", head: "h", guard_sha256: GUARD_SHA256, run_location_sha256: sha(out) };
-    expect(checkReadiness(r, { head: "h", guardSha: GUARD_SHA256, out })).toEqual([]);
-    expect(checkReadiness({ ...r, verdict: "needs-changes" }, { head: "h", guardSha: GUARD_SHA256, out }).join()).toMatch(/not pass/);
-    expect(checkReadiness(r, { head: "x", guardSha: GUARD_SHA256, out }).join()).toMatch(/another head/);
-    expect(checkReadiness({ ...r, guard_sha256: "old" }, { head: "h", guardSha: GUARD_SHA256, out }).join()).toMatch(/another guard/);
-    expect(checkReadiness(r, { head: "h", guardSha: GUARD_SHA256, out: join(d, "other") }).join()).toMatch(/another run location/);
+    const assets = { "/a.js": "1", alloy: "2" };
+    const tgt = normalizeTarget("https://page.example/p?x=1&run=abc");
+    const r = { verdict: "pass", head: "h", tree: "t", guard_sha256: GUARD_SHA256, run_location_sha256: sha(out), assets_sha256: assets, target_sha256: tgt };
+    const ctx = { head: "h", tree: "t", guardSha: GUARD_SHA256, out, assets, target: tgt };
+    expect(checkReadiness(r, ctx)).toEqual([]);
+    expect(checkReadiness({ ...r, verdict: "needs-changes" }, ctx).join()).toMatch(/not pass/);
+    expect(checkReadiness(r, { ...ctx, head: "x" }).join()).toMatch(/another head/);
+    expect(checkReadiness(r, { ...ctx, tree: "x" }).join()).toMatch(/another source tree/);
+    expect(checkReadiness({ ...r, guard_sha256: "old" }, ctx).join()).toMatch(/another guard/);
+    expect(checkReadiness(r, { ...ctx, out: join(d, "other") }).join()).toMatch(/another run location/);
+    expect(checkReadiness(r, { ...ctx, assets: { ...assets, "/a.js": "changed" } }).join()).toMatch(/executable assets/);
+    expect(checkReadiness({ ...r, assets_sha256: undefined }, { ...ctx, assets: undefined }).join()).toMatch(/executable assets/);
+    expect(checkReadiness(r, { ...ctx, target: normalizeTarget("https://page.example/p?x=2") }).join()).toMatch(/another approved page target/);
+    expect(normalizeTarget("https://page.example/p?run=1&x=1")).toBe(normalizeTarget("https://page.example/p?x=1&run=2"));
+    expect(normalizeTarget("https://other.example/p?x=1")).not.toBe(tgt);
     const file = join(d, "receipt.json"); writeFileSync(file, JSON.stringify(r));
     consumeAuthorization(file);
     expect(() => consumeAuthorization(file)).toThrow();
@@ -211,14 +251,14 @@ describe("hosted pair guard: private immutable run location and authorization", 
 
 describe("hosted pair compare: narrow masks, nothing hidden", () => {
   const body = (over = {}) => JSON.stringify({
-    events: [{ xdm: { timestamp: "t1", placeContext: { localTime: "l1" }, device: { screenWidth: 1280 }, ...over } }],
+    events: [{ xdm: { timestamp: "2026-10-01T10:00:00.000Z", placeContext: { localTime: "2026-10-01T10:00:00.000+02:00" }, device: { screenWidth: 1280 }, ...over } }],
     meta: { queueTimeMillis: 4, state: { domain: "d" } },
   });
   const req = (b, headers = { "content-length": "10", "user-agent": "ua" }, requestId = "r1") =>
     ({ url: `https://adobedc.demdex.net/ee/v1/interact?configId=${DS}&requestId=${requestId}`, method: "POST", headers, body: b });
 
   it("masks only the justified volatile fields", () => {
-    const c = compareRequest(req(body()), { ...req(body().replace('"t1"', '"t2"').replace('"l1"', '"l2"').replace(":4", ":9"), { "content-length": "11", "user-agent": "ua" }, "r2") });
+    const c = compareRequest(req(body()), { ...req(body().replace("10:00:00.000Z", "10:00:05.000Z").replace("10:00:00.000+02:00", "10:00:05.000+02:00").replace(":4", ":9"), { "content-length": "11", "user-agent": "ua" }, "r2") });
     expect(c.body.different).toEqual([]);
     expect(c.body.masked.map((m) => m.path).sort()).toEqual([".events[0].xdm.placeContext.localTime", ".events[0].xdm.timestamp", ".meta.queueTimeMillis"]);
     expect(c.url.masked.map((m) => m.path)).toEqual(["requestId"]);
@@ -254,7 +294,7 @@ describe("hosted pair compare: narrow masks, nothing hidden", () => {
 
 describe("hosted pair compare: presence and shape before masks, baseline drift, headers", () => {
   const mk = (body) => ({ url: `https://adobedc.demdex.net/ee/v1/interact?configId=${DS}&requestId=r`, method: "POST", headers: { a: "1" }, body: JSON.stringify(body) });
-  const full = { events: [{ xdm: { timestamp: "t", device: { w: 1 } } }], meta: { state: { entries: [{ key: "k", value: "v" }] } } };
+  const full = { events: [{ xdm: { timestamp: "2026-10-01T10:00:00.000Z", device: { w: 1 } } }], meta: { state: { entries: [{ key: "k", value: "v" }] } } };
 
   it("reports a one-sided masked field as a difference (missing timestamp)", () => {
     const noTs = { ...full, events: [{ xdm: { device: { w: 1 } } }] };
@@ -264,17 +304,38 @@ describe("hosted pair compare: presence and shape before masks, baseline drift, 
 
   it("reports a one-sided state key or value, a changed shape under a mask, and a missing incomparable identity field", () => {
     const noState = { ...full, meta: {} };
-    expect(compareRequest(mk(full), mk(noState)).body.different.map((d) => d.path).sort()).toEqual([".meta", ".meta.state.entries[0].key", ".meta.state.entries[0].value"]);
-    const shape = { ...full, events: [{ xdm: { timestamp: 5, device: { w: 1 } } }] };
+    expect(compareRequest(mk(full), mk(noState)).body.different.map((d) => d.path).sort()).toEqual([".meta", ".meta.state", ".meta.state.entries", ".meta.state.entries[0]", ".meta.state.entries[0].key", ".meta.state.entries[0].value"]);
+    const shape = { ...full, events: [{ xdm: { timestamp: "not-a-time", device: { w: 1 } } }] };
     expect(compareRequest(mk(full), mk(shape)).body.different.map((d) => d.path)).toEqual([".events[0].xdm.timestamp"]);
     const idResp = (payload) => ({ status: 200, body: JSON.stringify({ handle: [{ payload }] }) });
     const c = compareResponse(idResp([{ id: "1" }]), idResp([{}]));
     expect(c.body.different.map((d) => d.path)).toContain(".handle[0].payload[0].id");
   });
 
+  it("keeps empty containers structurally distinct from strings and never masks a malformed value", () => {
+    const ts = (v) => mk({ events: [{ xdm: { timestamp: v } }] });
+    expect(compareRequest(ts("2026-10-01T10:00:00Z"), ts({})).body.different.map((d) => d.path)).toContain(".events[0].xdm.timestamp");
+    expect(compareRequest(ts("2026-10-01T10:00:00Z"), ts([])).body.masked).toEqual([]);
+    expect(compareRequest(ts("2026-10-01T10:00:00Z"), ts("garbage")).body.different[0].why).toMatch(/malformed/);
+    const a = compareRequest(mk({ a: {} }), mk({ a: "{}" }));
+    expect(a.body.different.map((d) => d.path)).toEqual([".a"]);
+    expect(compareRequest(mk({ a: [] }), mk({ a: "[]" })).body.different.map((d) => d.path)).toEqual([".a"]);
+    expect(compareRequest(mk({ a: {} }), mk({ a: {} })).body.different).toEqual([]);
+    expect(compareRequest(mk({ a: {} }), mk({ a: [] })).body.different.map((d) => d.path)).toEqual([".a"]);
+    const h = (d) => compareResponse({ status: 200, headers: { date: "Thu, 01 Oct 2026 10:00:00 GMT" }, body: "{}" }, { status: 200, headers: { date: d }, body: "{}" });
+    expect(h("nonsense").headers.different.map((x) => x.path)).toEqual(["date"]);
+  });
+
+  it("prints only public failure codes", () => {
+    expect(errCode(new Error("page.goto: net::ERR_NAME_NOT_RESOLVED at https://secret.example/?c=1"))).toBe("E_NAVIGATION");
+    expect(errCode(new Error("timeout: dispatch+response"))).toBe("E_TIMEOUT");
+    expect(errCode(new Error("something at /Users/x/profile"))).toBe("E_UNCLASSIFIED");
+    expect(errCode(new Error("x"))).not.toMatch(/\/|\./);
+  });
+
   it("compares response headers, masking only justified volatility and keeping one-sided headers visible", () => {
     const r = (h) => ({ status: 200, headers: h, body: "{}" });
-    const c = compareResponse(r({ date: "d1", "x-request-id": "1", "content-type": "j", "x-konductor": "a" }), r({ date: "d2", "x-request-id": "2", "content-type": "j", "x-konductor": "b" }));
+    const c = compareResponse(r({ date: "Thu, 01 Oct 2026 10:00:00 GMT", "x-request-id": "1", "content-type": "j", "x-konductor": "a" }), r({ date: "Thu, 01 Oct 2026 10:00:03 GMT", "x-request-id": "2", "content-type": "j", "x-konductor": "b" }));
     expect(c.headers.different).toEqual([]);
     expect(c.headers.masked.map((m) => m.path).sort()).toEqual(["date", "x-request-id"]);
     expect(c.headers.incomparable.map((m) => m.path)).toEqual(["x-konductor"]);
@@ -290,5 +351,43 @@ describe("hosted pair compare: presence and shape before masks, baseline drift, 
     const drift = compareToBaseline(recorded, { ...live, status: 500, response_headers: { "content-type": "x" } });
     expect(drift.response.status).toEqual({ left: 200, right: 500 });
     expect(drift.response.headers.different.map((d) => d.path)).toEqual(["content-type"]);
+  });
+});
+
+describe("hosted pair: the page_view the Airlock arm pushes reaches Alloy as the frozen S1 xdm (B3 production path)", () => {
+  const S1_XDM = { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } };
+  class FakeWorker {
+    constructor() { this.handlers = []; this.messages = []; FakeWorker.last = this; }
+    addEventListener(t, fn) { if (t === "message") this.handlers.push(fn); }
+    removeEventListener() {}
+    terminate() {}
+    emit(msg) { for (const h of this.handlers.slice()) h({ data: msg }); }
+    postMessage(m) {
+      this.messages.push(m);
+      if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0);
+    }
+  }
+  beforeEach(() => { vi.stubGlobal("Worker", FakeWorker); vi.stubGlobal("window", {}); });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const finalXdm = async (pushed) => {
+    const handle = await bootAlloy({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: DS, orgId: "ORG@AdobeOrg", clickCollectionEnabled: false, consent: { analytics_storage: "granted", personalization: "granted" } });
+    handle.push(pushed);
+    await new Promise((r) => setTimeout(r, 30));
+    const posted = FakeWorker.last.messages.find((m) => m.type === "event");
+    const calls = [];
+    const connector = createAlloyConnector({ datastreamId: DS, orgId: "ORG@AdobeOrg", alloy: (command, options) => { calls.push({ command, options }); return Promise.resolve(); } });
+    await connector.init({});
+    await connector.handle({ seq: 1, ts: 1, payload: {}, snapshot: {}, ...posted.event });
+    return calls.find((c) => c.command === "sendEvent").options.xdm;
+  };
+
+  it("the runner's push yields the frozen S1 xdm in the final sendEvent", async () => {
+    expect(await finalXdm(pageViewEvent(S1_XDM))).toEqual(S1_XDM);
+  });
+
+  it("the earlier nested shape would have fallen back to the minimal xdm (regression witness)", async () => {
+    const xdm = await finalXdm({ event: "page_view", page_location: "https://p.example/", params: { xdm: S1_XDM } });
+    expect(xdm).not.toEqual(S1_XDM);
   });
 });

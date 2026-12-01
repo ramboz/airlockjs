@@ -18,7 +18,7 @@ import { closeSync, constants, fsyncSync, mkdirSync, openSync, readFileSync, rmS
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  GUARD_SHA256, SERVED_ASSET_PREFIX, VENDOR_HOSTS, armBudget, assertBaselineUnchanged, assertDecisions, assertEffectiveConfig,
+  GUARD_SHA256, SERVED_ASSET_PREFIX, VENDOR_HOSTS, armBudget, assertBaselineUnchanged, assertDecisions, assertEffectiveConfig, collectEdsEvidence, errCode, normalizeTarget, pageViewEvent,
   assertEquivalentArms, assertHostedEds, assertNoNativeDispatch, checkReadiness, classifyRequest, consumeAuthorization,
   finishArm, findCorrelatedFetch, initLedger, preparePrivateRun, recordAbort, spendRequest, spentFor, startArm,
 } from "./guard.mjs";
@@ -35,6 +35,7 @@ const GOVERNED_CONSENT = Object.freeze({ analytics_storage: "granted", personali
 const ARM_TIMEOUT_MS = 90000;
 const EXIT_INCOMPLETE = 3;
 
+export const hashAssets = (assets) => ({ ...Object.fromEntries(Object.entries(assets).map(([k, v]) => [k, createHash("sha256").update(v).digest("hex")])), alloy: ALLOY_SHA });
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`timeout: ${what}`)), ms))]);
 
@@ -79,7 +80,7 @@ export async function bundleAssets(repo = REPO) {
 // Main-thread, passive: watches the production chamber's messages (init, fetches) and the host's replies, and records
 // which commands the page's own stock `alloy` receives. It never alters a message or a call.
 const OBSERVER = `
-window.__pair = { init: null, fetches: [], replies: [], other: [], diag: [], nativeCalls: [] };
+window.__pair = { init: null, result: null, fetches: [], replies: [], other: [], diag: [], nativeCalls: [] };
 (() => {
   let v;
   Object.defineProperty(window, "alloy", { configurable: true, get() { return v; }, set(f) {
@@ -98,6 +99,7 @@ window.Worker = class extends NW {
     };
     this.addEventListener("message", (e) => { const m = e.data || {};
       if (m.type === "intercepted-fetch") window.__pair.fetches.push({ id: m.id, url: m.url, method: m.method, headers: m.headers, body: m.body, beacon: !!m.beacon });
+      else if (m.type === "result") window.__pair.result = { summary: { egressConfined: m.summary && m.summary.egressConfined, importScriptsRevoked: m.summary && m.summary.importScriptsRevoked, sendEventSettled: m.summary && m.summary.sendEventSettled } };
       else if (m.type === "fatal") window.__pair.other.push({ type: m.type, phase: m.phase }); });
   }
 };`;
@@ -115,21 +117,35 @@ async function runArm({ arm, mode, ctx, out, ledger, base, assets, budget, heade
   const used = new Set(); // chamber fetches already matched to a vendor request
   const gate = { verified: arm === "airlock" };
   const records = [];
+  const pageLog = [];
+  const byReq = new Map();
+  const pending = new Set();
   let context, page, killer;
   try {
     context = await chromium.launchPersistentContext(profile, {
       headless: !headed, viewport: base.input.viewport, locale: base.input.locale, timezoneId: base.input.timezone,
       serviceWorkers: "block",
     });
-    killer = setTimeout(() => { rec.error ??= "arm deadline exceeded"; context.close().catch(() => {}); }, ARM_TIMEOUT_MS);
-    context.on("requestfinished", async (req) => {
+    killer = setTimeout(() => { rec.error ??= "arm deadline exceeded"; rec.error_code ??= "E_DEADLINE"; context.close().catch(() => {}); }, ARM_TIMEOUT_MS);
+    // Request evidence (url, method, headers, body) is captured when the request is issued, before any response or failure
+    // can lose it; later events only add to the same record. Observer tasks are tracked and drained before close.
+    const track = (p) => { const t = p.catch(() => {}).finally(() => pending.delete(t)); pending.add(t); };
+    context.on("request", (req) => {
       if (!isVendor(req.url())) return;
-      try {
-        const res = await req.response();
-        records.push({ url: req.url(), method: req.method(), headers: await req.allHeaders(), body: req.postData(), status: res.status(), response_headers: await res.allHeaders(), response_body: await res.text() });
-      } catch (e) { records.push({ url: req.url(), method: req.method(), observe_error: String(e.message || e) }); }
+      const r0 = { url: req.url(), method: req.method(), headers: req.headers(), body: req.postData() };
+      byReq.set(req, r0); records.push(r0);
+      track((async () => { r0.headers = await req.allHeaders(); })());
     });
-    context.on("requestfailed", (req) => { if (isVendor(req.url())) records.push({ url: req.url(), method: req.method(), failure: req.failure()?.errorText }); });
+    context.on("requestfinished", (req) => {
+      const r0 = byReq.get(req); if (!r0) return;
+      track((async () => {
+        try {
+          const res = await req.response();
+          r0.status = res.status(); r0.response_headers = await res.allHeaders(); r0.response_body = await res.text();
+        } catch (e) { r0.observe_error = errCode(e); r0.observe_detail = String(e?.message || e); }
+      })());
+    });
+    context.on("requestfailed", (req) => { const r0 = byReq.get(req); if (r0) r0.failure = req.failure()?.errorText ?? "failed"; });
     await context.route("**/*", async (route) => {
       const req = route.request();
       const refuse = (reason) => {
@@ -170,8 +186,7 @@ async function runArm({ arm, mode, ctx, out, ledger, base, assets, budget, heade
     });
     await context.addInitScript(OBSERVER);
     page = context.pages()[0] ?? await context.newPage();
-    const pageLog = [];
-    const step = async (name, p) => {
+        const step = async (name, p) => {
       const r = await withTimeout(p, 25000, name);
       const ok = r && typeof r === "object" && "ok" in r ? r.ok : true;
       rec.steps.push({ step: name, at_ms: Date.now() - started, ok, ...(ok ? {} : { error: r.error }) });
@@ -183,13 +198,13 @@ async function runArm({ arm, mode, ctx, out, ledger, base, assets, budget, heade
     await withTimeout(page.goto(ctx.pageUrl, { waitUntil: "load" }), 30000, "goto");
     await withTimeout(page.waitForFunction(() => window.__airlockCapture || window.__airlockCaptureFailure, null, { timeout: 30000 }), 35000, "capture gate");
     if (await page.evaluate(() => window.__airlockCaptureFailure)) throw new Error("capture gate failed to start");
-    // The document must be the hosted EDS page (its own bootstrap has run); live mode refuses anything else.
-    const eds = await page.evaluate(() => ({
-      scripts: [...document.scripts].map((s) => { try { return new URL(s.src, location.href).pathname; } catch { return ""; } }).filter(Boolean),
-      hasMain: Boolean(document.querySelector("main")), hasHlx: typeof window.hlx === "object" && window.hlx !== null, bodyAppear: document.body.classList.contains("appear"),
-    }));
+    // The document must be the hosted EDS page with its OWN bootstrap completed (sections and blocks loaded, body revealed);
+    // live mode waits for that, then refuses anything else. Reading the DOM sends nothing.
+    const collect = () => page.evaluate(`(${collectEdsEvidence.toString()})(window)`);
+    let eds = await collect();
+    for (let n = 0; n < 40 && assertHostedEds(eds).length && mode === "live"; n++) { await page.waitForTimeout(500); eds = await collect(); }
     rec.eds = { evidence: eds, problems: assertHostedEds(eds) };
-    if (mode === "live" && rec.eds.problems.length) throw new Error(`not a hosted EDS page: ${rec.eds.problems.join("; ")}`);
+    if (mode === "live" && rec.eds.problems.length) throw new Error(`hosted EDS bootstrap not complete: ${rec.eds.problems.length} check(s) failed`);
     // The hosted vendored Alloy must be the pinned bytes before anything is sent.
     const alloyHash = await page.evaluate(async (p) => {
       const buf = await (await fetch(p)).arrayBuffer();
@@ -217,17 +232,19 @@ async function runArm({ arm, mode, ctx, out, ledger, base, assets, budget, heade
         });
       }, { bundleUrl: base.alloyPath, workerUrl: `${SERVED_ASSET_PREFIX}chamber.js`, datastreamId: base.datastreamId, orgId: base.orgId, consent: GOVERNED_CONSENT });
       rec.steps.push({ step: "bootAlloy", at_ms: Date.now() - started, ok: true });
-      await page.evaluate((xdm) => window.__handle.push({ event: "page_view", page_location: location.href, params: { xdm } }), PV.xdm);
+      await page.evaluate((ev) => window.__handle.push(ev), pageViewEvent(PV.xdm));
       rec.steps.push({ step: "push(page_view)", at_ms: Date.now() - started, ok: true });
       const want = budget.interact + budget["set-consent"];
       await withTimeout(page.waitForFunction((n) => window.__pair.replies.length >= n, want, { timeout: 40000 }), 45000, "dispatch+response");
     }
     await page.waitForTimeout(2500);
-    rec.page_log = pageLog;
   } catch (e) {
     rec.error ??= String(e.message || e);
+    rec.error_code ??= errCode(e);
   } finally {
     clearTimeout(killer);
+    rec.page_log = pageLog;
+    await Promise.allSettled([...pending]);
     if (page) {
       try { rec.chamber = await page.evaluate(() => window.__pair); } catch { /* context already closed */ }
       if (arm === "airlock") try { rec.stats = await page.evaluate(() => JSON.parse(JSON.stringify(window.__handle.stats()))); } catch { rec.stats = null; }
@@ -243,7 +260,7 @@ async function runArm({ arm, mode, ctx, out, ledger, base, assets, budget, heade
     rec.problems.push(...assertNoNativeDispatch(rec.chamber.nativeCalls));
     rec.problems.push(...assertDecisions({ vendorRequests: records.filter((q) => q.method === "POST" && q.status !== undefined), chamber: rec.chamber, budget, init: rec.chamber.init }));
   }
-  if (rec.requests.some((q) => q.observe_error || q.failure)) rec.problems.push("a vendor request failed or was not observed");
+  if (rec.requests.some((q) => q.observe_error || q.failure || (q.method === "POST" && q.status === undefined))) rec.problems.push("a vendor request failed or was not observed");
   if (rec.spent.interact !== budget.interact || rec.spent["set-consent"] !== budget["set-consent"]) rec.problems.push(`spend ${JSON.stringify(rec.spent)} differs from the arm budget`);
   const file = writePrivate(out, `raw-${arm}.json`, JSON.stringify(rec, null, 2));
   finishArm(ledger, arm, rec.error ? "ERROR" : rec.safety_stop ? "SAFETY_STOP" : rec.problems.length ? "INCOMPLETE" : "COMPLETED");
@@ -257,28 +274,34 @@ export async function runPair({ mode, pageUrl, out, headed, readiness, repo = RE
   const host = new URL(base.pageUrl).hostname;
   const loopback = host === "127.0.0.1" || host === "localhost";
   if (mode === "dry" && !loopback) throw new Error("dry mode only runs against a loopback page");
-  const head = execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const git = (...a) => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8" }).trim();
+  const head = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
+  const dirty = git("status", "--porcelain", "--untracked-files=all").length > 0;
+  const assets = await bundleAssets(repo);
+  const assetHashes = hashAssets(assets);
+  const target = normalizeTarget(base.pageUrl);
   if (mode === "live") {
     if (loopback) throw new Error("live mode needs the hosted page");
     if (!headed) throw new Error("live mode is headed only");
+    if (dirty) throw new Error("source tree is not clean: the reviewed commit is not what would run");
     let r;
     try { r = JSON.parse(readFileSync(readiness ?? "", "utf8")); } catch { throw new Error("live mode needs the readiness receipt"); }
-    const bad = checkReadiness(r, { head, guardSha: GUARD_SHA256, out });
-    if (bad.length) throw new Error(`readiness receipt refused: ${bad.join("; ")}`);
+    const bad = checkReadiness(r, { head, tree, guardSha: GUARD_SHA256, out, assets: assetHashes, target });
+    if (bad.length) throw new Error(`readiness receipt refused: ${bad.length} binding(s) differ`);
   }
   const inputOf = (arm) => ({ url: base.pageUrl, viewport: base.input.viewport, locale: base.input.locale, timezone: base.input.timezone, headed: Boolean(headed), referrer: null, pageReplaced: false, arm });
   const problems = assertEquivalentArms({ input: inputOf("stock") }, { input: inputOf("airlock") });
   if (mode === "dry" && !headed) problems.splice(0, problems.length, ...problems.filter((p) => !/not headed|\.headed differs/.test(p)));
   if (problems.length) throw new Error(`arms not equivalent: ${problems.join("; ")}`);
 
-  const assets = await bundleAssets(repo);
   const runDir = preparePrivateRun(out, { repo });
   if (mode === "live") consumeAuthorization(readiness);
   const ledger = join(runDir, "ledger.json");
   initLedger(ledger, { guardSha: GUARD_SHA256, runSha: sha(runDir) });
-  writePrivate(runDir, "run.json", JSON.stringify({ mode, head, guard_sha256: GUARD_SHA256, run_location_sha256: sha(runDir), created: new Date().toISOString() }, null, 2));
+  writePrivate(runDir, "run.json", JSON.stringify({ mode, head, tree, source_dirty: dirty, assets_sha256: assetHashes, target_sha256: target, guard_sha256: GUARD_SHA256, run_location_sha256: sha(runDir), created: new Date().toISOString() }, null, 2));
   const results = {};
   const failures = [];
+  const sealedErrors = [];
   let comparison = null;
   const files = {};
   try {
@@ -287,7 +310,7 @@ export async function runPair({ mode, pageUrl, out, headed, readiness, repo = RE
       results[arm] = await runArm({ ...shared, arm, budget: armBudget(arm) });
       files[arm] = results[arm].file;
       const r = results[arm].rec;
-      if (r.error) failures.push(`${arm}: ${r.error}`);
+      if (r.error) failures.push(`${arm}: ${r.error_code ?? "E_UNCLASSIFIED"}`);
       if (r.safety_stop) failures.push(`${arm}: safety stop ${r.safety_stop}`);
       for (const p of r.problems) failures.push(`${arm}: ${p}`);
       if (r.error || r.safety_stop) break;
@@ -304,24 +327,36 @@ export async function runPair({ mode, pageUrl, out, headed, readiness, repo = RE
       files.comparison = writePrivate(runDir, "comparison.json", JSON.stringify(comparison, null, 2));
     } else failures.push("no stock/airlock interact pair to compare");
   } catch (e) {
-    failures.push(`runner: ${String(e.message || e)}`);
+    failures.push(`runner: ${errCode(e)}`);
+    sealedErrors.push(String(e?.stack || e));
   }
   const outcome = failures.length ? "incomplete" : "complete";
   const result = {
     mode, outcome, failures, guard_sha256: GUARD_SHA256, head, files,
-    arms: Object.fromEntries(Object.entries(results).map(([n, r]) => [n, { error: r.rec.error, safety_stop: r.rec.safety_stop, aborts: r.rec.aborts.length, requests: r.rec.requests.length, spent: r.rec.spent, steps: r.rec.steps.map((st) => `${st.step}:${st.ok}`) }])),
+    live_evidence: mode === "live" && outcome === "complete",
+    hosted_eds_complete: Object.fromEntries(Object.entries(results).map(([n, x]) => [n, (x.rec.eds?.problems ?? ["not collected"]).length === 0])),
+    arms: Object.fromEntries(Object.entries(results).map(([n, r]) => [n, { error: r.rec.error_code ?? null, safety_stop: r.rec.safety_stop, aborts: r.rec.aborts.length, requests: r.rec.requests.length, spent: r.rec.spent, steps: r.rec.steps.map((st) => `${st.step}:${st.ok}`) }])),
     summary: comparison ? { arms: summarize(comparison.arms), stock_vs_baseline: summarize(comparison.stock_vs_baseline), airlock_vs_baseline: summarize(comparison.airlock_vs_baseline) } : null,
   };
+  if (sealedErrors.length) files.sealed_errors = writePrivate(runDir, "sealed-errors.txt", sealedErrors.join("\n"));
   files.result = writePrivate(runDir, "result.json", JSON.stringify(result, null, 2));
   return result;
 }
 
-const CLI_FLAGS = new Set(["--dry", "--live", "--headed", "--page", "--out", "--readiness"]);
+const CLI_FLAGS = new Set(["--dry", "--live", "--headed", "--page", "--out", "--readiness", "--describe"]);
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2);
   const unknown = a.filter((x) => x.startsWith("--") && !CLI_FLAGS.has(x));
   if (unknown.length) { console.error(`unknown option ${unknown.join(", ")}`); process.exit(2); }
   const arg = (n) => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : undefined; };
+  if (a.includes("--describe")) {
+    // Offline: the bindings a readiness receipt must carry (hashes only; nothing private, nothing sent).
+    const g = (...x) => execFileSync("git", ["-C", REPO, ...x], { encoding: "utf8" }).trim();
+    bundleAssets(REPO).then((as) => {
+      console.log(JSON.stringify({ head: g("rev-parse", "HEAD"), tree: g("rev-parse", "HEAD^{tree}"), source_clean: g("status", "--porcelain", "--untracked-files=all") === "", guard_sha256: GUARD_SHA256, assets_sha256: hashAssets(as), target_sha256: normalizeTarget(loadBaseline(REPO).pageUrl) }, null, 1));
+      process.exit(0);
+    }).catch((e) => { console.error(errCode(e)); process.exit(1); });
+  } else {
   const dry = a.includes("--dry"), live = a.includes("--live");
   if (dry === live) { console.error("choose exactly one of --dry / --live"); process.exit(2); }
   const out = arg("--out");
@@ -329,5 +364,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   setTimeout(() => { console.error("global watchdog"); process.exit(4); }, 240000).unref();
   runPair({ mode: dry ? "dry" : "live", pageUrl: arg("--page"), out: resolve(out), headed: live || a.includes("--headed"), readiness: arg("--readiness") })
     .then((r) => { console.log(JSON.stringify(r, null, 1)); process.exit(r.outcome === "complete" ? 0 : EXIT_INCOMPLETE); })
-    .catch((e) => { console.error(String(e.message || e)); process.exit(1); });
+    .catch((e) => { console.error(errCode(e)); process.exit(1); });
+}
 }
