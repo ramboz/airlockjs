@@ -1,7 +1,7 @@
 ---
-status: REVIEWED
+status: RECONCILED
 dependencies: [064-17, 064-18, 064-19, 064-20, 064-21, 064-22]
-last_verified:
+last_verified: 2026-11-30
 claimed_by: slice-064-15-compat-report
 ---
 
