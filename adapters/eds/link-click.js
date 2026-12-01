@@ -1,6 +1,7 @@
 /**
- * Main-thread link-click collection — spec 064-20 (B4). The chamber sets `clickCollectionEnabled:false`
- * (no DOM there, ADR-0014), so the click side of stock Alloy's ActivityCollector runs HERE: one capture-phase
+ * Main-thread link-click collection — spec 064-20 (B4). The chamber has no DOM (ADR-0014), so Alloy's own
+ * click collection cannot run there; a page's `clickCollectionEnabled` is forwarded unchanged to the chamber's
+ * config (bug 008) and is left unset when absent. The click side of stock Alloy's ActivityCollector runs HERE: one capture-phase
  * `document` click listener that reads the clicked link and hands ONE event to the mediated queue: the
  * `web.webinteraction.linkClicks` details with, when personalization rendered a click-tracked or decorated item, the
  * `decisioning.propositionInteract` data merged in (064-25; a click on a non-link sends the interact alone). Nothing leaves the page from here; the event goes through the same seam gate as every other push.

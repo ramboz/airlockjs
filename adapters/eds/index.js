@@ -1694,6 +1694,8 @@ function probeApexDomain(granted) {
  *                                         Passed to alloy `configure`, and its `/ee/...` paths join the seam's
  *                                         endpoint ceiling and the tenant pin. Host-owned: the chamber cannot
  *                                         add a host.
+ * @param {boolean}  [opts.clickCollectionEnabled] Bug 008: Alloy's `clickCollectionEnabled`, passed to `configure` unchanged
+ *                                         and only when given; it also gates the main-thread link-click details.
  * @param {boolean}  [opts.thirdPartyCookiesEnabled] 064-30: Alloy's `thirdPartyCookiesEnabled`, passed to `configure`
  *                                         unchanged. While on (Alloy's default) Alloy sends identity-bearing requests
  *                                         (the set-consent among them) to `adobedc.demdex.net`; `false` keeps them on the
@@ -1730,7 +1732,7 @@ function probeApexDomain(granted) {
  * @returns {Promise<{ push: Function, pushCritical: Function, setConsent: Function, getState: Function, stats: Function, dispose: Function, applyPropositions: Function, subscribeRulesetItems: Function, command: Function }>}
  */
 export async function bootAlloy(opts = {}) {
-  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled } = opts;
+  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled } = opts;
 
   const context = Array.isArray(opts.context) ? opts.context : ALLOY_DEFAULT_CONTEXT;
 
@@ -1760,6 +1762,10 @@ export async function bootAlloy(opts = {}) {
   // 064-30 (ADR-0064 point 7): Alloy's own `thirdPartyCookiesEnabled`, mirrored as a host option.
   if (thirdPartyCookiesEnabled !== undefined && typeof thirdPartyCookiesEnabled !== "boolean") {
     throw new Error("airlock bootAlloy: `thirdPartyCookiesEnabled` must be a boolean");
+  }
+  // Bug 008: Alloy's own `clickCollectionEnabled`, passed to `configure` as given (the main-thread listener below reads it too).
+  if (clickCollectionEnabled !== undefined && typeof clickCollectionEnabled !== "boolean") {
+    throw new Error("airlock bootAlloy: `clickCollectionEnabled` must be a boolean");
   }
   const edgeDomainHost = edgeDomain == null ? null : (allowlistForEdgeDomain(edgeDomain), String(edgeDomain).trim().toLowerCase());
   if (typeof resolvedDatastreamId !== "string" || resolvedDatastreamId.length === 0) {
@@ -2039,7 +2045,7 @@ export async function bootAlloy(opts = {}) {
   // crosses into the untrusted chamber — so createSyncCookieCache is seeded with
   // nothing the connector didn't declare, and a chamber read can never surface a
   // foreign cookie (closes the live whole-jar READ leak).
-  const config = { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) };
+  const config = { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) };
   const rawSeedCookie = (typeof document !== "undefined" && document.cookie) || "";
   const seedCookie = scopeSeedCookies(rawSeedCookie, resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).names);
   // 067-08 (ADR-0062 point 2): feed Alloy's listed `context` groups from the stock-context
