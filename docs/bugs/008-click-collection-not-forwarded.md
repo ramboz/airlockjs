@@ -73,7 +73,12 @@ Validate the option as a boolean, and spread it into the chamber config only whe
 `test/alloy-adobe-consent.test.js`, describe `bug 008`.
 
 ## Proof
-Red on the unmodified adapter, green with the fix; 127 tests in the consent and martech files pass.
+Command, run for both: `npx vitest run test/alloy-adobe-consent.test.js -t "bug 008"`.
+
+- Base: `adapters/eds/index.js` from `7ae9c951` (sha256 prefix `519e2c896f40d24c`) -> exit 1, 2 failed, 67 skipped.
+- Candidate: the fixed file (sha256 prefix `9f42b6cd8a7ea237`) -> exit 0, 2 passed, 67 skipped.
+
+The consent and martech files also pass in the full run.
 
 ## Learning
 
