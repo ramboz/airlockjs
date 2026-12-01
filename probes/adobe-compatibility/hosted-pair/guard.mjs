@@ -1,0 +1,426 @@
+// Fail-closed safety layer for the hosted stock-vs-Airlock pair (spec 064-16 live check).
+// Pure decisions plus a persisted budget ledger; no browser, no network. The runner calls these before any request
+// leaves the browser, and the offline tests drive them directly.
+import { createHash } from "node:crypto";
+import { closeSync, constants, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, writeSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { dirname, resolve, sep } from "node:path";
+import { compareBodies } from "./compare.mjs";
+import { shapeAlloyBoot } from "../../../connectors/alloy/consent.js";
+
+export const VENDOR_HOSTS = Object.freeze(["adobedc.demdex.net", "edge.adobedc.net"]);
+export const STOCK_ALLOY_SHA256 = "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8";
+export const ARMS = Object.freeze(["stock", "airlock"]);
+
+// The frozen request-KIND guard. One stock run (at most one interact) and one Airlock run (at most one governed
+// privacy set-consent plus one interact); no other POST, no retry, no repeat capture. The Airlock boot yields an absent
+// `defaultConsent` (Alloy's default "in") and one real governed set-consent before the interact; that is observed
+// passively through the product's own state and the browser's network, never bypassed, pre-seeded or fulfilled.
+// Attribution: the broader recovery was relayed by the coordinator from the owner's standing approval; the exact
+// budgets below are an agent interpretation, not a fresh owner human_response.
+export const GUARD_DEFINITION = Object.freeze({
+  version: 2,
+  vendor_hosts: VENDOR_HOSTS,
+  vendor_methods: Object.freeze(["POST"]),
+  endpoints: Object.freeze(["interact", "set-consent"]),
+  budgets: Object.freeze({ stock: Object.freeze({ interact: 1, "set-consent": 0 }), airlock: Object.freeze({ interact: 1, "set-consent": 1 }) }),
+  retries: 0,
+  repeat_captures: 0,
+  attribution: "agent interpretation of the existing one-stock-run/one-Airlock-run grant relayed by the coordinator; not a fresh owner human_response",
+});
+
+const canonical = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1))) : x));
+export const GUARD_SHA256 = createHash("sha256").update(canonical(GUARD_DEFINITION)).digest("hex");
+
+export function armBudget(arm) {
+  if (!ARMS.includes(arm)) throw new Error(`unknown arm ${arm}`);
+  return { ...GUARD_DEFINITION.budgets[arm] };
+}
+
+const ENDPOINT = /^\/ee\/(?:[^/]+\/)?v1\/(interact|privacy\/set-consent)$/;
+
+// Decide what to do with one browser request. `spent` is the persisted ledger view for the arm.
+export function classifyRequest({ url, method, pageOrigin, datastreamId, budget, spent }) {
+  const deny = (reason) => ({ action: "abort", reason });
+  let u;
+  try { u = new URL(url); } catch { return deny("unparseable-url"); }
+  if (u.origin === pageOrigin) {
+    // The hosted document and its own resources pass through untouched: nothing is substituted or served for the page.
+    return method === "GET" || method === "HEAD" ? { action: "continue", kind: "page" } : deny("page-origin-non-get");
+  }
+  if (VENDOR_HOSTS.includes(u.hostname)) {
+    if (u.protocol !== "https:") return deny("vendor-not-https");
+    const m = ENDPOINT.exec(u.pathname);
+    if (!m) return deny("vendor-unexpected-endpoint");
+    if (method !== "POST") return deny("vendor-not-post");
+    if (u.searchParams.get("configId") !== datastreamId) return deny("wrong-target-datastream");
+    const kind = m[1] === "interact" ? "interact" : "set-consent";
+    if ((spent?.[kind] ?? 0) >= (budget?.[kind] ?? 0)) return deny(`budget-exhausted:${kind}`);
+    return { action: "continue", kind, spend: true };
+  }
+  return deny("host-outside-allowlist");
+}
+
+// ---- persisted ledger: the spend is written (and synced) BEFORE the request is allowed to continue ----
+function writeAtomic(path, text) {
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  const tmp = `${path}.tmp`;
+  const fd = openSync(tmp, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW, 0o600);
+  writeSync(fd, text); fsyncSync(fd); closeSync(fd);
+  renameSync(tmp, path);
+}
+
+// The ledger is created once with the run; a missing ledger is a refusal, never a fresh budget.
+export function initLedger(path, { guardSha = GUARD_SHA256, runSha = null } = {}) {
+  if (existsSync(path)) throw new Error("ledger refuses: already initialised");
+  writeAtomic(path, JSON.stringify({ guard_sha256: guardSha, run_location_sha256: runSha, arms: {}, aborts: [] }, null, 2));
+}
+
+export function readLedger(path) {
+  if (!existsSync(path)) throw new Error("ledger refuses: missing (a run location is never reset)");
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+export function startArm(path, arm) {
+  const l = readLedger(path);
+  if (l.arms[arm]) throw new Error(`ledger refuses: ${arm} already ${l.arms[arm].state}`);
+  l.arms[arm] = { state: "STARTED", spent: { interact: 0, "set-consent": 0 }, at: new Date().toISOString() };
+  writeAtomic(path, JSON.stringify(l, null, 2));
+}
+
+export function spendRequest(path, arm, kind, budget) {
+  const l = readLedger(path);
+  const a = l.arms[arm];
+  if (!a || a.state !== "STARTED") throw new Error(`ledger refuses: ${arm} not started`);
+  if ((a.spent[kind] ?? 0) >= (budget[kind] ?? 0)) throw new Error(`ledger refuses: ${arm} ${kind} budget exhausted`);
+  a.spent[kind] += 1;
+  writeAtomic(path, JSON.stringify(l, null, 2));
+}
+
+export function recordAbort(path, arm, reason) {
+  const l = readLedger(path);
+  l.aborts.push({ arm, reason, at: new Date().toISOString() });
+  writeAtomic(path, JSON.stringify(l, null, 2));
+}
+
+export function finishArm(path, arm, outcome) {
+  const l = readLedger(path);
+  if (!l.arms[arm]) throw new Error(`ledger refuses: ${arm} not started`);
+  l.arms[arm] = { ...l.arms[arm], state: "FINISHED", outcome, finished_at: new Date().toISOString() };
+  writeAtomic(path, JSON.stringify(l, null, 2));
+}
+
+export function spentFor(path, arm) {
+  return readLedger(path).arms[arm]?.spent ?? { interact: 0, "set-consent": 0 };
+}
+
+// ---- preconditions ----
+const sha256 = (t) => createHash("sha256").update(t).digest("hex");
+
+// The two arms must carry the same page input; governance must stay on and the page must be the hosted one.
+export function assertEquivalentArms(stock, airlock) {
+  const problems = [];
+  for (const k of ["url", "viewport", "locale", "timezone", "headed", "referrer"]) {
+    if (JSON.stringify(stock.input?.[k]) !== JSON.stringify(airlock.input?.[k])) problems.push(`input.${k} differs`);
+  }
+  if (stock.input?.headed !== true) problems.push("stock arm is not headed");
+  if (airlock.input?.headed !== true) problems.push("airlock arm is not headed");
+  if (airlock.input?.pageReplaced || stock.input?.pageReplaced) problems.push("page document is substituted");
+  return problems;
+}
+
+const CONFIG_REQUIRED = ["datastreamId", "orgId", "context", "clickCollectionEnabled"];
+const CONFIG_OPTIONAL = ["edgeDomain", "edgeBasePath", "thirdPartyCookiesEnabled", "idMigrationEnabled"];
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const fail = (code, detail) => `${code}: ${detail}`;
+export const GRANTED_VECTOR = Object.freeze({ analytics_storage: "granted", personalization: "granted" });
+
+// Passive effective-configuration check from the product's own resolved snapshot (`getState().controls`/`.sdkConfig`),
+// read after the real governed boot. `baseline` is the stock arm's effective `getLibraryInfo().configs` (frozen S1 shape).
+// The granted vector must resolve to an ABSENT defaultConsent (Alloy then defaults to "in", like stock); every other
+// effective key must equal the stock one. Nothing is invented, injected or pre-seeded.
+export function assertEffectiveConfig({ baseline, state, expected }) {
+  const p = [];
+  if (!baseline) return [fail("config-divergence", "no stock effective configs to compare")];
+  if (baseline.defaultConsent !== "in") p.push(fail("config-divergence", "stock defaultConsent is not in"));
+  const c = state?.controls;
+  if (!c || typeof c !== "object") return [...p, fail("controls-unwired", "no resolved controls snapshot")];
+  if (c.consentHold === false || c.consentGateWired !== true) p.push(fail("consent-bypass", "consent hold is off or the consent gate is not wired"));
+  if (!same(c.consentAtBoot, GRANTED_VECTOR)) p.push(fail("consent-bypass", "consent at boot is not the governed granted vector"));
+  else if (shapeAlloyBoot(c.consentAtBoot).defaultConsent !== undefined) p.push(fail("config-divergence", "the granted vector would not leave defaultConsent absent"));
+  if (!Array.isArray(c.endpointCeiling) || c.endpointCeiling.length === 0) p.push(fail("controls-unwired", "endpoint ceiling is not set"));
+  if (!c.configIntegrity || c.configIntegrity.pinComplete !== true) p.push(fail("controls-unwired", "config integrity pin is not complete"));
+  if (expected) {
+    if (expected.endpointCeiling && !same(c.endpointCeiling, expected.endpointCeiling)) p.push(fail("controls-unwired", "endpoint ceiling differs from the approved one"));
+    if (expected.pinnedHosts && !same(c.configIntegrity?.pinnedHosts, expected.pinnedHosts)) p.push(fail("controls-unwired", "pinned hosts differ from the approved ones"));
+    if (expected.disposition && c.configIntegrity?.disposition !== expected.disposition) p.push(fail("controls-unwired", "config integrity disposition differs"));
+    if (expected.egressPurposes && !same(c.egressPurposes, expected.egressPurposes)) p.push(fail("controls-unwired", "egress purposes differ"));
+  }
+  const cfg = state?.sdkConfig;
+  if (!cfg || typeof cfg !== "object") return [...p, fail("config-divergence", "no effective sdk config")];
+  if ("defaultConsent" in cfg) p.push(fail("config-divergence", "airlock sdk config carries defaultConsent; the governed grant must leave it absent"));
+  for (const k of CONFIG_REQUIRED) if (!(k in cfg) || !same(cfg[k], baseline[k])) p.push(fail("config-divergence", `effective ${k} is missing or differs from stock`));
+  for (const k of Object.keys(cfg)) {
+    if (CONFIG_REQUIRED.includes(k)) continue;
+    if (!CONFIG_OPTIONAL.includes(k)) p.push(fail("config-divergence", `unexpected effective config key ${k}`));
+    else if (!same(cfg[k], baseline[k])) p.push(fail("config-divergence", `effective ${k} differs from stock`));
+  }
+  return p;
+}
+
+// In-page collector (serialised into the page, so it must stay self-contained). It reports whether the page's own EDS
+// bootstrap has COMPLETED: the bootstrap script ran, the body is revealed (`body.appear`), every section and every block
+// reached status "loaded", and nothing is still "loading". It only reads the DOM; it sends nothing.
+export function collectEdsEvidence(w) {
+  const d = w.document;
+  const scripts = [...d.scripts].map((s) => { try { return new URL(s.src, w.location.href).pathname; } catch { return ""; } }).filter(Boolean);
+  const status = (sel, attr) => { const all = [...d.querySelectorAll(sel)]; return { total: all.length, loaded: all.filter((e) => e.getAttribute(attr) === "loaded").length, loading: all.filter((e) => e.getAttribute(attr) === "loading").length }; };
+  return {
+    scripts, hasMain: Boolean(d.querySelector("main")), hasHlx: typeof w.hlx === "object" && w.hlx !== null,
+    bodyAppear: Boolean(d.body && d.body.classList.contains("appear")), readyState: d.readyState,
+    sections: status("main .section", "data-section-status"), blocks: status(".block", "data-block-status"),
+  };
+}
+
+// Evidence that the loaded document is a real, fully booted hosted EDS page, not a substitute or a half-booted shell.
+export function assertHostedEds(e) {
+  const p = [];
+  if (!e || typeof e !== "object") return ["no hosted-page evidence"];
+  if (!(e.scripts ?? []).some((s) => /\/scripts\/(aem|scripts|lib-franklin)\.js(\?|$)/.test(s))) p.push("no EDS bootstrap script (aem.js / scripts.js)");
+  if (!e.hasMain) p.push("no <main> block container");
+  if (!e.hasHlx && !e.bodyAppear) p.push("no EDS runtime marker (window.hlx / body.appear)");
+  if (e.pageReplaced) p.push("page document is substituted");
+  if (e.readyState !== "complete") p.push("EDS bootstrap not complete: document not loaded");
+  if (!e.bodyAppear) p.push("EDS bootstrap not complete: body not revealed");
+  const sec = e.sections ?? {}, blk = e.blocks ?? {};
+  if (!(sec.total >= 1)) p.push("EDS bootstrap not complete: no decorated section");
+  else if (sec.loaded !== sec.total) p.push("EDS bootstrap not complete: a section is not loaded");
+  if (blk.loaded !== blk.total || blk.loading > 0) p.push("EDS bootstrap not complete: a block is not loaded");
+  return p;
+}
+
+// The page-native stock `alloy` must stay silent on the Airlock arm; dispatching commands would spend the allowance.
+export const DISPATCHING_COMMANDS = Object.freeze(["sendEvent", "setConsent", "sendMediaEvent", "applyPropositions", "sendConversationEvent", "sendPushSubscription"]);
+export function assertNoNativeDispatch(calls = []) {
+  return calls.filter((c) => DISPATCHING_COMMANDS.includes(c)).map((c) => `page-native stock alloy called ${c} on the airlock arm`);
+}
+
+const bodyText = (b) => (b == null ? "" : String(b));
+const vendorKind = (url) => {
+  try {
+    const u = new URL(url);
+    if (!VENDOR_HOSTS.includes(u.hostname)) return null;
+    return ENDPOINT.exec(u.pathname)?.[1] === "interact" ? "interact" : ENDPOINT.exec(u.pathname) ? "set-consent" : "other";
+  } catch { return null; }
+};
+
+// Airlock-boundary governance, decided from passive evidence only (no per-request gate inference):
+//   every vendor request seen on the wire (page and auto-attached worker CDP targets, plus sockets) must correspond 1:1
+//   to one trusted `mainDispatch` serialisation and have a main-frame initiator whose script is the digest-verified
+//   Airlock bundle; a worker-originated vendor request, a socket, the stock alloy on the main thread, an uncorrelated or
+//   unsent dispatch all fail. Budget is checked against the cap with set-consent first.
+export function assertGovernance({ state, wire = [], sockets = [], budget, bundleSha, scriptSha = {}, alloyShas = [], mainScripts = [], frozenConsent = null, stockAlloyPath = "/tools/airlock-stock/vendor/aem-martech/alloy.min.js" }) {
+  const p = [];
+  const vendor = wire.filter((w) => vendorKind(w.url) !== null);
+  const dispatch = (state?.mainDispatch?.requests ?? []).slice();
+  const used = new Set();
+  for (const w of vendor) {
+    if (w.target !== "page") { p.push(fail("chamber-direct-egress", `vendor request from a ${w.target} target`)); continue; }
+    const i = dispatch.findIndex((d, n) => !used.has(n) && d.url === w.url && (d.method ?? "POST") === w.method && bodyText(d.body) === bodyText(w.body));
+    if (i < 0) { p.push(fail("uncorrelated-wire", `vendor ${w.method} request without a trusted serialised dispatch`)); continue; }
+    used.add(i);
+    if (!(w.initiatorScripts ?? []).some((u) => bundleSha && scriptSha[u] === bundleSha)) p.push(fail("uncorrelated-egress", "vendor request initiator is not the digest-verified Airlock bundle"));
+  }
+  dispatch.forEach((d, n) => { if (!used.has(n)) p.push(fail("dispatch-not-on-wire", "a trusted dispatch never reached the wire")); });
+  if (sockets.length) p.push(fail("socket-opened", `${sockets.length} websocket(s) opened`));
+  if (!alloyShas.includes(STOCK_ALLOY_SHA256)) p.push(fail("asset-pin", "the chamber alloy digest is not the stock pin"));
+  if (mainScripts.some((u) => u.endsWith(stockAlloyPath))) p.push(fail("stock-alloy-on-main-thread", "the stock alloy loaded on the Airlock main thread"));
+
+  const kinds = vendor.map((w) => vendorKind(w.url));
+  if (kinds.includes("other")) p.push(fail("vendor-unexpected-endpoint", "a vendor request is not interact or set-consent"));
+  const count = (k) => kinds.filter((x) => x === k).length;
+  for (const k of ["interact", "set-consent"]) {
+    if (count(k) > (budget?.[k] ?? 0)) p.push(fail("over-budget", `${k} exceeds the cap`));
+    else if (count(k) < (budget?.[k] ?? 0)) p.push(fail("scenario-incomplete", `${k} below the scenario minimum`));
+  }
+  const firstConsent = kinds.indexOf("set-consent"), firstInteract = kinds.indexOf("interact");
+  if (firstConsent >= 0 && firstInteract >= 0 && firstConsent > firstInteract) p.push(fail("scenario-incomplete", "set-consent was not ahead of the interact"));
+  if (frozenConsent) {
+    const sc = vendor.find((w) => vendorKind(w.url) === "set-consent");
+    if (sc) {
+      const d = compareBodies(frozenConsent, sc.body);
+      if (d.different.length) p.push(fail("consent-divergence", "set-consent body differs from the frozen governed request"));
+    }
+  }
+  return p;
+}
+
+// Run outcome: any rejected or unsettled SDK step, fatal/chamber error, HTTP >= 400, failed/lost request or failed
+// consent drive fails the arm. Evidence is never success-shaped when something is missing.
+export function assertRunOutcome({ arm, steps = [], state = null, wire = [], settled = true }) {
+  const p = [];
+  if (!settled) p.push(fail("unsettled", "the event did not settle before the deadline"));
+  for (const s of steps) if (s.status !== "fulfilled") p.push(fail("sdk-step-failed", `${s.name} ${s.status ?? "unsettled"}`));
+  if (arm === "airlock") {
+    if (!state) p.push(fail("evidence-lost", "no airlock state was read"));
+    else {
+      if (state.fatal) p.push(fail("fatal", "the chamber reported a fatal"));
+      const sum = state.summary;
+      if (!sum) p.push(fail("evidence-lost", "no chamber summary"));
+      else {
+        if (sum.consentDriven !== "fulfilled") p.push(fail("consent-failed", "the governed consent drive did not fulfil"));
+        if (sum.sendEventSettled !== "fulfilled") p.push(fail("sdk-step-failed", "the chamber sendEvent did not fulfil"));
+      }
+    }
+  }
+  for (const w of wire) {
+    if (vendorKind(w.url) === null) continue;
+    if (w.failed || !(w.status >= 100)) p.push(fail("wire-failed", "a vendor request failed or lost its response"));
+    else if (w.status >= 400) p.push(fail("http-error", `vendor status ${w.status}`));
+  }
+  return p;
+}
+
+// Stock arm: one interact from the page target; no set-consent; the page's own configure -> getLibraryInfo -> sendEvent.
+export function assertStockRun({ wire = [], steps = [] }) {
+  const p = [];
+  const vendor = wire.filter((w) => vendorKind(w.url) !== null);
+  const kinds = vendor.map((w) => vendorKind(w.url));
+  if (kinds.filter((k) => k === "interact").length !== 1) p.push(fail("scenario-incomplete", "stock arm needs exactly one interact"));
+  if (kinds.some((k) => k !== "interact")) p.push(fail("over-budget", "stock arm sent a non-interact vendor request"));
+  if (vendor.some((w) => w.target !== "page")) p.push(fail("chamber-direct-egress", "stock vendor request from a worker target"));
+  if (steps.map((s) => s.name).join() !== "configure,getLibraryInfo,sendEvent") p.push(fail("scenario-incomplete", "stock steps are not configure, getLibraryInfo, sendEvent"));
+  return p;
+}
+
+// The page_view the Airlock arm pushes: the supported top-level `xdm` (the adapter nests everything else under params
+// itself, so a pre-nested `params.xdm` would be double-nested and the connector would fall back to a minimal XDM).
+export function pageViewEvent(xdm) {
+  return { event: "page_view", xdm };
+}
+
+export function assertBaselineUnchanged({ expectedSha, actualSha, writes = [] }) {
+  const problems = [];
+  if (expectedSha !== actualSha) problems.push("baseline hash mismatch");
+  for (const w of writes) if (/test\/fixtures\//.test(w)) problems.push(`write into frozen fixtures: ${w}`);
+  return problems;
+}
+
+// ---- custody: one immutable private run location ----
+export const ledgerPath = (out) => resolve(out, "ledger.json");
+export const profilePath = (out) => resolve(out, "profile");
+
+// Every ancestor must be a real directory owned by root or this user, and not writable by anyone else (a root-owned
+// sticky directory such as /tmp is the one allowed exception).
+export function assertAncestors(target, { uid = process.getuid(), lstat = lstatSync } = {}) {
+  let d = dirname(target);
+  for (;;) {
+    const st = lstat(d);
+    if (st.isSymbolicLink()) throw new Error(`run location ancestor is a symlink`);
+    if (!st.isDirectory()) throw new Error("run location ancestor is not a directory");
+    if (st.uid !== 0 && st.uid !== uid) throw new Error("run location ancestor is owned by another user");
+    if ((st.mode & 0o022) !== 0 && !(st.uid === 0 && (st.mode & 0o1000) !== 0)) throw new Error("run location ancestor is writable by other users");
+    const up = dirname(d);
+    if (up === d) break;
+    d = up;
+  }
+}
+
+// Fresh, private, real (no symlink anywhere on the path), outside the repository and never a baseline destination.
+export function preparePrivateRun(out, { repo, lstat = lstatSync, uid = process.getuid() }) {
+  const target = resolve(out);
+  if (target !== out) throw new Error("run location must be an absolute normalized path");
+  const repoReal = realpathSync(repo);
+  const inside = (p) => p === repoReal || p.startsWith(repoReal + sep);
+  if (inside(target)) throw new Error("run location is inside the repository (baseline and fixtures are never a destination)");
+  let anc = target;
+  while (!existsSync(anc)) anc = dirname(anc);
+  if (realpathSync(anc) !== anc) throw new Error("run location has a symlinked ancestor; pass the real path");
+  if (existsSync(target)) {
+    const st = lstatSync(target);
+    if (st.isSymbolicLink() || !st.isDirectory()) throw new Error("run location is not a real directory");
+    if ((st.mode & 0o077) !== 0 || st.uid !== process.getuid()) throw new Error("run location is not private to this user (0700)");
+    if (readdirSync(target).length) throw new Error("run location is not empty: a run location is used once and never reset");
+  } else mkdirSync(target, { recursive: true, mode: 0o700 });
+  assertAncestors(target, { uid, lstat });
+  if (realpathSync(target) !== target) throw new Error("run location resolved through a symlink");
+  if (inside(realpathSync(target))) throw new Error("run location is inside the repository");
+  return target;
+}
+
+// The whole run tree (ledger, profile, evidence): this user, 0700 directories, 0600 files, no symlinks, and the browser
+// profile lives inside it (never the OS temp directory).
+export function assertPrivateTree(root, { profile = profilePath(root), uid = process.getuid() } = {}) {
+  const real = realpathSync(root);
+  if (real !== root) throw new Error("run location resolved through a symlink");
+  const pr = resolve(profile);
+  if (pr !== root && !pr.startsWith(root + sep)) throw new Error("run location does not contain the browser profile");
+  const walk = (d) => {
+    for (const name of readdirSync(d)) {
+      const f = resolve(d, name);
+      const st = lstatSync(f);
+      if (st.isSymbolicLink()) throw new Error(`run location contains a symlink`);
+      if (st.uid !== uid) throw new Error("run location entry is not private to this user");
+      if (st.isDirectory()) { if ((st.mode & 0o777) !== 0o700) throw new Error("run location directory is not 0700"); walk(f); }
+      else if (st.isFile()) { if ((st.mode & 0o777) !== 0o600) throw new Error("run location file is not 0600"); }
+      else throw new Error("run location contains a special file");
+    }
+  };
+  walk(root);
+}
+
+// Source custody, checked before ANY browser, ledger or network work: the exact clean head and tree the readiness
+// receipt names. `git` failures are reported, never treated as clean.
+export function gitPreflight(repo, { head, tree, run = (args) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }) } = {}) {
+  const p = [];
+  const out = (args) => run(args).trim();
+  let h, t, dirty;
+  try { h = out(["rev-parse", "HEAD"]); t = out(["rev-parse", "HEAD^{tree}"]); dirty = run(["status", "--porcelain", "--untracked-files=all"]); }
+  catch { return [fail("git-failed", "git could not report the head, tree or working tree state")]; }
+  if (dirty.trim() !== "") p.push(fail("dirty-tree", "the working tree is not clean"));
+  if (head !== undefined && h !== head) p.push(fail("head-mismatch", "HEAD is not the head the receipt names"));
+  if (tree !== undefined && t !== tree) p.push(fail("tree-mismatch", "the source tree is not the tree the receipt names"));
+  return p;
+}
+
+// The readiness receipt authorizes exactly this head, source tree, guard, executable assets, approved target and run
+// location, once.
+export function checkReadiness(receipt, { head, tree, guardSha, out, assets, target }) {
+  const p = [];
+  if (!receipt || receipt.verdict !== "pass") p.push("readiness verdict is not pass");
+  if (receipt?.head !== head) p.push("readiness receipt is for another head");
+  if (receipt?.tree !== tree) p.push("readiness receipt is for another source tree");
+  if (receipt?.guard_sha256 !== guardSha) p.push("readiness receipt is for another guard");
+  if (receipt?.run_location_sha256 !== sha256(out)) p.push("readiness receipt is bound to another run location");
+  if (JSON.stringify(receipt?.assets_sha256 ?? null) !== JSON.stringify(assets ?? undefined)) p.push("readiness receipt is for other executable assets");
+  if (receipt?.target_sha256 !== target) p.push("readiness receipt is for another approved page target");
+  return p;
+}
+
+// The approved page target is the baseline page URL (origin, path and every parameter) minus only the per-run marker.
+export function normalizeTarget(url) {
+  const u = new URL(url);
+  u.searchParams.delete("run");
+  u.searchParams.sort();
+  u.hash = "";
+  return sha256(`${u.origin}${u.pathname}?${u.searchParams.toString()}`);
+}
+
+// Public failure codes only: raw browser/runtime errors can carry the page URL, the datastream or a profile path, so they
+// stay in the sealed run directory and only a code is ever printed.
+const CODES = [
+  [/timeout/i, "E_TIMEOUT"], [/arm deadline/, "E_DEADLINE"], [/readiness/, "E_READINESS"],
+  [/run location|symlink|not empty|private to this user/i, "E_CUSTODY"], [/working tree|source tree|not clean/i, "E_SOURCE_NOT_CLEAN"],
+  [/hosted EDS|EDS bootstrap/, "E_NOT_HOSTED_EDS"], [/approved page target|page target/i, "E_TARGET"], [/sdk call failed/, "E_SDK_CALL"],
+  [/effective .*config/i, "E_CONFIG"], [/alloy bytes/, "E_ASSET_PIN"], [/capture gate/, "E_CAPTURE_GATE"],
+  [/net::|navigat|ERR_/i, "E_NAVIGATION"], [/launch|executable|browserType/i, "E_BROWSER"],
+];
+export function errCode(e) {
+  const m = String(e?.message ?? e ?? "");
+  return (CODES.find(([re]) => re.test(m)) ?? [null, "E_UNCLASSIFIED"])[1];
+}
+
+export function consumeAuthorization(receiptPath) {
+  const fd = openSync(`${receiptPath}.consumed`, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
+  writeSync(fd, new Date().toISOString()); fsyncSync(fd); closeSync(fd);
+}

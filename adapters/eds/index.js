@@ -2531,7 +2531,7 @@ export async function bootAlloy(opts = {}) {
       applyVector(r.vector);
       return outcome;
     },
-    getState: () => host.getState(),
+    getState: () => ({ ...host.getState(), sdkConfig: structuredClone(config) }),
     stats: () => host.getState(),
     dispose: () => {
       if (disposed) return; // idempotent (021-01 AC1)

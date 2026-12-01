@@ -1,0 +1,160 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+// Executes the REAL runner against a throwaway git checkout of the working tree (never the repository itself), with a
+// preload that makes any browser import fail, so "no traffic before the gate" is witnessed rather than assumed.
+const REPO = resolve(import.meta.dirname, "..");
+const HP = "probes/adobe-compatibility/hosted-pair";
+const sh = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8" }).trim();
+const sha = (t) => createHash("sha256").update(t).digest("hex");
+
+let root, repo, trap;
+const fresh = (name) => join(root, name);
+
+beforeAll(() => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), "pair-exec-")));
+  repo = join(root, "repo");
+  mkdirSync(repo);
+  const files = ["core", "connectors", "adapters", "test/fixtures/adobe-capture", "build.mjs", "package.json"];
+  for (const f of files) { mkdirSync(join(repo, f, ".."), { recursive: true }); cpSync(join(REPO, f), join(repo, f), { recursive: true }); }
+  cpSync(join(REPO, HP), join(repo, HP), { recursive: true });
+  execFileSync("git", ["init", "-q", repo]);
+  sh(repo, "add", "-A");
+  sh(repo, "-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "fixture");
+  trap = join(root, "trap.mjs");
+  writeFileSync(trap, "import { register } from 'node:module';\nregister('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { if (/^(playwright|playwright-core)(\\\\/|$)/.test(s)) throw new Error('BROWSER_TOUCHED'); return n(s, c); }`));\n");
+});
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+const run = (args, cwd = repo) => spawnSync(process.execPath, ["--import", trap, join(cwd, HP, "runner.mjs"), ...args], { cwd, encoding: "utf8", env: { ...process.env, NODE_OPTIONS: "" } });
+
+describe("real runner: source custody before any traffic (B7/B8)", () => {
+  it("refuses a dirty tree with exit 5, creates no run location and touches no browser", () => {
+    writeFileSync(join(repo, "stray.txt"), "x");
+    try {
+      const out = fresh("dirty-out");
+      const r = run(["--live", "--readiness", join(root, "none.json"), "--out", out]);
+      expect(r.status).toBe(5);
+      expect(r.stderr).toMatch(/dirty-tree/);
+      expect(r.stderr).not.toMatch(/BROWSER_TOUCHED/);
+      expect(existsSync(out)).toBe(false);
+    } finally { rmSync(join(repo, "stray.txt")); }
+  });
+
+  it("refuses describe too when the tree is dirty (no side effect before preflight)", () => {
+    writeFileSync(join(repo, "stray.txt"), "x");
+    try { expect(run(["--describe"]).status).toBe(5); } finally { rmSync(join(repo, "stray.txt")); }
+  });
+
+  it("refuses a clean tree without a readiness receipt (exit 2) and without creating a run location", () => {
+    const out = fresh("noreceipt-out");
+    const r = run(["--live", "--readiness", join(root, "none.json"), "--out", out]);
+    expect(r.status).toBe(2);
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it("refuses unknown usage and the retired allow flag", () => {
+    expect(run(["--allow-vendor"]).status).toBe(1);
+  });
+});
+
+async function load() { return import(pathToFileURL(join(repo, HP, "runner.mjs")).href); }
+const guardOf = async () => import(pathToFileURL(join(repo, HP, "guard.mjs")).href);
+
+async function receipt(over = {}) {
+  const g = await guardOf();
+  const { loadBaseline } = await load();
+  const base = loadBaseline(repo);
+  const out = fresh(`out-${Math.random().toString(36).slice(2)}`);
+  const bundle = sha("bundle");
+  const r = {
+    verdict: "pass", head: sh(repo, "rev-parse", "HEAD"), tree: sh(repo, "rev-parse", "HEAD^{tree}"), guard_sha256: g.GUARD_SHA256,
+    run_location_sha256: sha(out), assets_sha256: { bundle }, target_sha256: g.normalizeTarget(base.pageUrl), ...over,
+  };
+  const file = fresh(`receipt-${Math.random().toString(36).slice(2)}.json`);
+  writeFileSync(file, JSON.stringify(r));
+  return { file, out, bundle };
+}
+
+describe("real runner: head and tree custody are bound to the receipt", () => {
+  it("refuses a receipt for another head and for another tree, spending nothing", async () => {
+    const { runPair } = await load();
+    for (const over of [{ head: "0".repeat(40) }, { tree: "0".repeat(40) }]) {
+      const r = await receipt(over);
+      let called = 0;
+      await expect(runPair({ out: r.out, readiness: r.file, repo, bundleSha: r.bundle, driver: async () => { called++; } })).rejects.toThrow(/readiness/);
+      expect(called).toBe(0);
+      expect(existsSync(r.out)).toBe(false);
+    }
+  });
+});
+
+describe("real runner: failures are never success-shaped and always leave a final record (B7)", () => {
+  const ledgerOf = (out) => JSON.parse(readFileSync(join(out, "ledger.json"), "utf8"));
+  const resultOf = (out) => JSON.parse(readFileSync(join(out, "result.json"), "utf8"));
+
+  it("a driver that throws ends the arm in the ledger, writes a result, stops, and is not complete", async () => {
+    const { runPair } = await load();
+    const r = await receipt();
+    const res = await runPair({ out: r.out, readiness: r.file, repo, driver: async () => { throw new Error("launch failed"); } });
+    expect(res.outcome).toBe("incomplete");
+    expect(res.live_evidence).toBe(false);
+    expect(ledgerOf(r.out).arms.stock).toMatchObject({ state: "FINISHED", outcome: "ERROR:E_BROWSER" });
+    expect(ledgerOf(r.out).arms.airlock).toBeUndefined();
+    expect(resultOf(r.out).failures.join()).toMatch(/E_BROWSER/);
+  });
+
+  it("an empty driver result (lost evidence) is incomplete, not success", async () => {
+    const { runPair } = await load();
+    const r = await receipt();
+    const res = await runPair({ out: r.out, readiness: r.file, repo, driver: async () => ({ steps: [], settled: false, evidence: {}, snapshot: { wire: [], sockets: [], scriptSha: {}, errors: [] } }) });
+    expect(res.outcome).toBe("incomplete");
+    expect(res.unsettled).toBe(true);
+    expect(res.failures.join()).toMatch(/unsettled|scenario-incomplete/);
+  });
+
+  it("a failed pre-vendor gate keeps vendor traffic closed, spends nothing and stops before the other arm", async () => {
+    const { runPair } = await load();
+    const r = await receipt();
+    const seen = [];
+    const res = await runPair({
+      out: r.out, readiness: r.file, repo,
+      driver: async ({ arm, gate }) => { seen.push(arm); const problems = gate.verify({ eds: {}, config: null, alloyShas: [] }); return { steps: [], settled: false, gateProblems: problems, evidence: {} }; },
+    });
+    expect(seen).toEqual(["stock"]);
+    expect(res.outcome).toBe("incomplete");
+    expect(ledgerOf(r.out).arms.stock.spent).toEqual({ interact: 0, "set-consent": 0 });
+    expect(res.failures.length).toBeGreaterThan(0);
+  });
+
+  it("a rejected SDK step and an HTTP error fail the arm", async () => {
+    const { runPair } = await load();
+    const r = await receipt();
+    const wire = [{ target: "page", method: "POST", url: "https://edge.adobedc.net/ee/v1/interact?configId=x", body: "{}", status: 500, failed: false, initiatorScripts: [] }];
+    const res = await runPair({ out: r.out, readiness: r.file, repo, driver: async () => ({ steps: [{ name: "configure", status: "rejected" }], settled: true, evidence: {}, snapshot: { wire, sockets: [], scriptSha: {}, errors: [] } }) });
+    expect(res.outcome).toBe("incomplete");
+    expect(res.failures.join()).toMatch(/sdk-step-failed|http-error/);
+  });
+
+  it("the run location is used once: a second run into it is refused and the ledger is never reset", async () => {
+    const { runPair } = await load();
+    const r = await receipt();
+    await runPair({ out: r.out, readiness: r.file, repo, driver: async () => { throw new Error("launch failed"); } });
+    const before = readFileSync(join(r.out, "ledger.json"), "utf8");
+    await expect(runPair({ out: r.out, readiness: r.file, repo, driver: async () => ({}) })).rejects.toThrow();
+    expect(readFileSync(join(r.out, "ledger.json"), "utf8")).toBe(before);
+  });
+
+  it("the run tree is private: 0700 directories, 0600 files, no symlinks", async () => {
+    const { runPair } = await load();
+    const g = await guardOf();
+    const r = await receipt();
+    await runPair({ out: r.out, readiness: r.file, repo, driver: async () => { throw new Error("launch failed"); } });
+    expect(() => g.assertPrivateTree(r.out)).not.toThrow();
+  });
+});

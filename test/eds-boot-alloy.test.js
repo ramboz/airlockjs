@@ -1248,3 +1248,31 @@ describe("boot(config) — AC5 (spec 034-02): 2 placements → both scopes fetch
     expect(recsEl.getAttribute("data-airlock-filled")).toBe("1");
   });
 });
+
+describe("bootAlloy handle — sdkConfig and controls observation (spec 064-16 recovery)", () => {
+  beforeEach(() => {
+    RecordingWorker.instances = [];
+    vi.stubGlobal("Worker", RecordingWorker);
+    vi.stubGlobal("window", {});
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("exposes the config handed to Alloy as a clone, including clickCollectionEnabled, and no defaultConsent for a granted boot", async () => {
+    const handle = await bootAlloy({ ...alloyEntry(), consentHold: undefined, consent: { analytics_storage: "granted", personalization: "granted" }, clickCollectionEnabled: true });
+    const s = handle.getState();
+    expect(s.sdkConfig).toMatchObject({ datastreamId: DATASTREAM_ID, orgId: "ORG@AdobeOrg", clickCollectionEnabled: true });
+    expect("defaultConsent" in s.sdkConfig).toBe(false);
+    s.sdkConfig.context.push("evil");
+    expect(handle.getState().sdkConfig.context).not.toContain("evil");
+    expect(s.controls.consentAtBoot).toEqual({ analytics_storage: "granted", personalization: "granted" });
+    expect(s.controls.consentGateWired).toBe(true);
+    handle.dispose();
+  });
+
+  it("a later setConsent does not rewrite consentAtBoot", async () => {
+    const handle = await bootAlloy({ ...alloyEntry(), consentHold: undefined, consent: { analytics_storage: "denied" } });
+    handle.setConsent({ analytics_storage: "granted" });
+    expect(handle.getState().controls.consentAtBoot).toEqual({ analytics_storage: "denied" });
+    handle.dispose();
+  });
+});

@@ -332,6 +332,26 @@ export function createWrappedSdkHost({
           : "consent vector wired with empty egressPurposes — holding on analytics_storage until it is granted; declare egressPurposes to govern the connector's purposes",
     });
   }
+  // Resolved controls, captured once and frozen: what the seam actually enforces, for passive observation
+  // (never a live reference, never a secret).
+  const pinnedHostList = configIntegrity ? [configIntegrity.pinnedHost, ...(configIntegrity.extraHosts || [])] : [];
+  const controlsSnapshot = Object.freeze(structuredClone({
+    egressPurposes: [...egressPurposes],
+    denylist: { list: [...effectiveDenylist], overridden: resolvedDenylist.overridden, reason: resolvedDenylist.reason ?? null },
+    endpointCeiling: endpointCeiling ? [...endpointCeiling] : null,
+    configIntegrity: configIntegrity
+      ? {
+          pinnedHosts: pinnedHostList,
+          disposition: configIntegrity.disposition ?? "hold",
+          pinComplete: !!(configIntegrity.pinnedHost && configIntegrity.tenantKey && configIntegrity.pinnedTenant),
+          pinnedTenant: configIntegrity.pinnedTenant ?? null,
+        }
+      : null,
+    consentGateWired: egressPurposes.length > 0,
+    consentHold: consentHold !== false,
+    flushOnGrant: Boolean(flushOnGrant),
+    consentAtBoot: consent ? { ...consent } : null,
+  }));
   const state = {
     phases: [],
     writeBacks: [],
@@ -902,6 +922,7 @@ export function createWrappedSdkHost({
         cookieConsentHeld: state.cookieConsentHeld,
         storageScopeHeld: state.storageScopeHeld,
         storageConsentHeld: state.storageConsentHeld,
+        controls: structuredClone(controlsSnapshot),
       };
     },
   };

@@ -1,0 +1,323 @@
+// Hosted stock-vs-Airlock pair runner (spec 064-16, scenario S1 page-view-library).
+//   node runner.mjs --describe
+//   node runner.mjs --live --readiness <receipt.json> --out <new private dir outside the repo>
+// Both arms load the REAL hosted page, headed. The stock arm drives the page's own stock Alloy; the Airlock arm drives the
+// page's own opted-in Airlock bootstrap through its public `window.airlock` API only. Nothing is fulfilled, replaced,
+// injected or pre-seeded: the harness observes the page's and workers' network over the browser DevTools endpoint and
+// reads the product's own state. Vendor requests are aborted until the executable pre-vendor gate has passed; the spend
+// is persisted before a vendor request continues. The gate and the run outcome are decided by guard.mjs from trusted
+// product state plus the passive wire evidence. Exit codes: 0 complete, 1 usage, 2 refused, 3 incomplete, 4 unsettled,
+// 5 source custody (dirty tree / head / tree / git failure). A final ledger record and result are written on every path.
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { closeSync, constants, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  GUARD_SHA256, STOCK_ALLOY_SHA256, armBudget, assertBaselineUnchanged, assertEffectiveConfig, assertEquivalentArms, assertGovernance,
+  assertHostedEds, assertPrivateTree, assertRunOutcome, assertStockRun, checkReadiness, classifyRequest, collectEdsEvidence, consumeAuthorization,
+  errCode, finishArm, gitPreflight, initLedger, ledgerPath, normalizeTarget, pageViewEvent, preparePrivateRun, profilePath, recordAbort,
+  spendRequest, spentFor, startArm,
+} from "./guard.mjs";
+import { compareBodies, compareRequest, compareResponse, compareToBaseline, summarize } from "./compare.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = resolve(HERE, "../../..");
+const BASELINE = "test/fixtures/adobe-capture/s1-base.json";
+const BASELINE_SHA = "e4da26251b69efe5fb72da4ba3ac5d8856701f8ab414c3a677c6a8c1a5515019";
+const CONSENT_FIXTURE = "test/fixtures/adobe-capture/s6-in.json";
+const PV = { xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } } };
+const ARM_DEADLINE_MS = 120000;
+const SETTLE_MS = 45000;
+export const EXIT = Object.freeze({ OK: 0, USAGE: 1, REFUSED: 2, INCOMPLETE: 3, UNSETTLED: 4, SOURCE: 5 });
+// The edge region is identity-bearing: only these path regions are accepted, and both arms must resolve the same one.
+export const ALLOWED_REGIONS = Object.freeze(["", "or2"]);
+
+const sha = (b) => createHash("sha256").update(b).digest("hex");
+const withTimeout = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(`timeout: ${what}`)), ms); })]).finally(() => clearTimeout(t)); };
+
+export function writePrivate(dir, name, text) {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const fd = openSync(join(dir, name), constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW, 0o600);
+  writeSync(fd, text); fsyncSync(fd); closeSync(fd);
+  return { name, sha256: sha(text), bytes: Buffer.byteLength(text) };
+}
+
+export function loadBaseline(repo = REPO) {
+  const bytes = readFileSync(join(repo, BASELINE));
+  const problems = assertBaselineUnchanged({ expectedSha: BASELINE_SHA, actualSha: sha(bytes) });
+  if (problems.length) throw new Error(problems.join("; "));
+  const fixture = JSON.parse(bytes.toString("utf8"));
+  const recorded = fixture.requests.find((r) => r.method === "POST");
+  const input = fixture.manifest.input_state;
+  const pageUrl = new URL(input.url);
+  const libInfo = fixture.capture.steps.find((x) => x.step === "getLibraryInfo")?.result?.libraryInfo;
+  const consentFixture = JSON.parse(readFileSync(join(repo, CONSENT_FIXTURE), "utf8"));
+  const frozenConsent = consentFixture.requests.find((r) => r.method === "POST" && /\/privacy\/set-consent/.test(r.url));
+  return {
+    fixture, recorded, input, baselineConfigs: libInfo?.configs ?? null, pageUrl: pageUrl.toString(), frozenConsent,
+    datastreamId: new URL(recorded.url).searchParams.get("configId"),
+    orgId: "908936ED5D35CC220A495CD4@AdobeOrg",
+  };
+}
+
+export const regionOf = (url) => { const m = /^\/ee\/(?:([^/]+)\/)?v1\//.exec(new URL(url).pathname); return m ? (m[1] ?? "") : null; };
+const interactOf = (wire) => wire.filter((w) => w.method === "POST" && /\/v1\/interact$/.test(new URL(w.url).pathname));
+const consentOf = (wire) => wire.find((w) => w.method === "POST" && /\/privacy\/set-consent$/.test(new URL(w.url).pathname));
+const asRecord = (w) => w && ({ url: w.url, method: w.method, headers: w.headers, body: w.body, status: w.status, response_headers: w.responseHeaders, response_body: w.responseBody });
+
+// Compare the live interacts with each other and each live exchange with its applicable frozen baseline. Any region
+// outside the allowed set, or a region that differs between the arms, is a failure, never a mask.
+export function compareArms({ base, stockWire, airlockWire }) {
+  const problems = [];
+  const s = interactOf(stockWire), a = interactOf(airlockWire);
+  if (s.length !== 1 || a.length !== 1) return { comparison: null, problems: ["no stock/airlock interact pair to compare"] };
+  const rs = regionOf(s[0].url), ra = regionOf(a[0].url), rb = regionOf(base.recorded.url);
+  for (const r of [rs, ra, rb]) if (r === null || !ALLOWED_REGIONS.includes(r)) problems.push("edge region is outside the allowed set");
+  if (rs !== ra) problems.push("edge region differs between the arms");
+  const S = asRecord(s[0]), A = asRecord(a[0]);
+  const comparison = {
+    arms: { request: compareRequest(S, A), response: compareResponse({ status: S.status, headers: S.response_headers, body: S.response_body }, { status: A.status, headers: A.response_headers, body: A.response_body }) },
+    stock_vs_baseline: compareToBaseline(base.recorded, S),
+    airlock_vs_baseline: compareToBaseline(base.recorded, A),
+  };
+  const consent = consentOf(airlockWire);
+  if (base.frozenConsent && consent) {
+    const C = asRecord(consent);
+    comparison.airlock_consent_vs_baseline = compareToBaseline(base.frozenConsent, C);
+  } else if (consent) problems.push("no frozen set-consent baseline to compare");
+  const all = [comparison.arms.request, comparison.arms.response, comparison.stock_vs_baseline.request, comparison.stock_vs_baseline.response, comparison.airlock_vs_baseline.request, comparison.airlock_vs_baseline.response, ...(comparison.airlock_consent_vs_baseline ? [comparison.airlock_consent_vs_baseline.request, comparison.airlock_consent_vs_baseline.response] : [])];
+  const bad = (d) => d && typeof d === "object" && ((d.different?.length ?? 0) > 0 || (d.malformed?.length ?? 0) > 0);
+  for (const c of all) for (const part of [c.url, c.headers, c.body]) if (bad(part)) problems.push("drift in a comparable field");
+  for (const c of all) if (c.status && typeof c.status === "object") problems.push("status differs");
+  for (const c of all) if (c.method && typeof c.method === "object") problems.push("method differs");
+  return { comparison, problems: [...new Set(problems)] };
+}
+
+// Pre-vendor executable gate. Nothing vendor-bound may leave before it passes; it reads only the product's own resolved
+// state and the digests of what the browser actually loaded.
+export function preVendorGate({ arm, base, evidence, bundleSha }) {
+  const p = [];
+  const eds = assertHostedEds(evidence.eds ?? {});
+  for (const e of eds) p.push(String(e));
+  if (arm === "stock") {
+    const cfg = evidence.config;
+    if (!cfg || cfg.defaultConsent !== "in") p.push("effective config: stock defaultConsent is not in");
+    for (const k of ["datastreamId", "orgId", "clickCollectionEnabled"]) if (!cfg || JSON.stringify(cfg[k]) !== JSON.stringify(base.baselineConfigs?.[k])) p.push(`effective config: ${k} differs`);
+    if (!evidence.alloyShas?.includes(STOCK_ALLOY_SHA256)) p.push("alloy bytes do not match the pin");
+    return p;
+  }
+  if (!bundleSha || evidence.bundleSha !== bundleSha) p.push("bundle digest does not match the clean-head build digest");
+  p.push(...assertEffectiveConfig({ baseline: base.baselineConfigs, state: evidence.state }).map(String));
+  return p;
+}
+
+// ---- the real browser driver (Playwright launches the headed browser; every observation is passive) ----
+async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVendor, deadline }) {
+  const { chromium } = await import("playwright");
+  const { connectCollector } = await import("./cdp.mjs");
+  const context = await chromium.launchPersistentContext(profile, {
+    headless: false, viewport: base.input.viewport, locale: base.input.locale, timezoneId: base.input.timezone, serviceWorkers: "block",
+    args: ["--remote-debugging-port=0"],
+  });
+  let collector;
+  const out = { steps: [], settled: false, evidence: { eds: null, config: null, state: null, alloyShas: [], bundleSha: null, mainScripts: [] } };
+  try {
+    const pageOrigin = new URL(pageUrl).origin;
+    await context.route("**/*", async (route) => {
+      const req = route.request();
+      const d = classifyRequest({ url: req.url(), method: req.method(), pageOrigin, datastreamId: base.datastreamId, budget: gate.budget, spent: spentFor(gate.ledger, arm) });
+      if (d.action === "abort") { recordAbort(gate.ledger, arm, d.reason); return route.abort("blockedbyclient"); }
+      if (d.spend) {
+        if (!gate.open) { recordAbort(gate.ledger, arm, "pre-vendor-gate-closed"); return route.abort("blockedbyclient"); }
+        try { spendRequest(gate.ledger, arm, d.kind, gate.budget); } catch { return route.abort("blockedbyclient"); }
+        onVendor?.(d.kind);
+      }
+      return route.continue();
+    });
+    const page = context.pages()[0] ?? await context.newPage();
+    const [port, wsPath] = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n");
+    const wsUrl = `ws://127.0.0.1:${port}${wsPath}`;
+    collector = await connectCollector(wsUrl);
+    await withTimeout(page.goto(pageUrl, { waitUntil: "load" }), 30000, "goto");
+    const collectEds = () => page.evaluate(`(${collectEdsEvidence.toString()})(window)`);
+    let eds = await collectEds();
+    for (let n = 0; n < 40 && assertHostedEds(eds).length; n++) { await page.waitForTimeout(500); eds = await collectEds(); }
+    out.evidence.eds = eds;
+    out.evidence.mainScripts = await page.evaluate(() => [...document.scripts].map((s) => s.src).filter(Boolean));
+    const step = async (name, fn) => {
+      try { const v = await withTimeout(fn(), 25000, name); out.steps.push({ name, status: "fulfilled" }); return v; }
+      catch (e) { out.steps.push({ name, status: "rejected", error: errCode(e) }); throw new Error(`sdk call failed: ${name}`); }
+    };
+    if (arm === "stock") {
+      const call = (c, o) => page.evaluate(async ([c, o]) => JSON.parse(JSON.stringify((await window.alloy(c, o)) ?? null)), [c, o]);
+      await step("configure", () => call("configure", { datastreamId: base.datastreamId, orgId: base.orgId, defaultConsent: "in", clickCollectionEnabled: false }));
+      const info = await step("getLibraryInfo", () => call("getLibraryInfo"));
+      out.evidence.config = info?.libraryInfo?.configs ?? null;
+    } else {
+      await withTimeout(page.waitForFunction(() => window.airlock && window.airlock.getState && window.airlock.getState().ready, null, { timeout: 40000 }), 45000, "airlock ready");
+      out.evidence.state = await page.evaluate(() => JSON.parse(JSON.stringify(window.airlock.getState())));
+    }
+    await collector.drain();
+    const snap0 = collector.snapshot();
+    out.evidence.alloyShas = Object.entries(snap0.scriptSha).filter(([u]) => /alloy/i.test(u)).map(([, h]) => h);
+    out.evidence.bundleSha = Object.entries(snap0.scriptSha).find(([u]) => /\/eds\.js(\?|$)/.test(u))?.[1] ?? null;
+    out.evidence.snap0 = snap0;
+    const problems = gate.verify(out.evidence);
+    if (problems.length) { out.gateProblems = problems; return out; }
+    gate.open = true;
+    if (arm === "stock") await step("sendEvent", () => page.evaluate((ev) => window.alloy("sendEvent", ev).then(() => null), PV));
+    else await step("push(page_view)", () => page.evaluate((ev) => { window.airlock.push(ev); return null; }, pageViewEvent(PV.xdm)));
+    const until = Date.now() + SETTLE_MS;
+    if (arm === "airlock") {
+      for (;;) {
+        const s = await page.evaluate(() => JSON.parse(JSON.stringify(window.airlock.getState())));
+        const sum = s.summary ?? {};
+        if (s.fatal || (sum.sendEventSettled && sum.consentDriven)) { out.settled = true; out.evidence.state = s; break; }
+        if (Date.now() > Math.min(until, deadline)) { out.evidence.state = s; break; }
+        await page.waitForTimeout(500);
+      }
+    } else {
+      for (;;) {
+        await collector.drain();
+        if (collector.snapshot().wire.some((w) => /\/v1\/interact$/.test(new URL(w.url).pathname) && (w.status !== undefined || w.failed))) { out.settled = true; break; }
+        if (Date.now() > Math.min(until, deadline)) break;
+        await page.waitForTimeout(500);
+      }
+    }
+    await page.waitForTimeout(1500);
+    await collector.drain();
+    return out;
+  } finally {
+    if (collector) { out.snapshot = collector.snapshot(); collector.close(); }
+    await context.close().catch((e) => { out.closeError = errCode(e); });
+  }
+}
+
+// One arm: persist the start, run the driver, always persist a final outcome (every exit path loses no evidence).
+async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, deadline }) {
+  startArm(ledger, arm);
+  const gate = { open: false, ledger, budget: armBudget(arm), verify: (evidence) => preVendorGate({ arm, base, evidence, bundleSha }) };
+  const rec = { arm, error: null, error_code: null, problems: [], gate_problems: [], steps: [], wire: [], settled: false };
+  let result = null;
+  try {
+    result = await driver({ arm, base, pageUrl, profile: profilePath(runDir), gate, deadline });
+  } catch (e) {
+    rec.error = String(e?.message ?? e); rec.error_code = errCode(e);
+  }
+  if (result) {
+    Object.assign(rec, { steps: result.steps ?? [], settled: Boolean(result.settled), gate_problems: result.gateProblems ?? [], closeError: result.closeError ?? null });
+    const snap = result.snapshot ?? result.evidence?.snap0 ?? { wire: [], sockets: [], scriptSha: {}, errors: [] };
+    rec.wire = snap.wire; rec.sockets = snap.sockets; rec.observeErrors = snap.errors;
+    const ev = result.evidence ?? {};
+    if (rec.gate_problems.length) rec.problems.push(...rec.gate_problems);
+    else if (arm === "stock") rec.problems.push(...assertStockRun({ wire: snap.wire, steps: rec.steps }), ...assertRunOutcome({ arm, steps: rec.steps, wire: snap.wire, settled: rec.settled }).map(String));
+    else rec.problems.push(
+      ...assertGovernance({ state: ev.state, wire: snap.wire, sockets: snap.sockets, budget: armBudget(arm), bundleSha, scriptSha: snap.scriptSha, alloyShas: ev.alloyShas ?? [], mainScripts: ev.mainScripts ?? [], frozenConsent: base.frozenConsent?.request_body }).map(String),
+      ...assertRunOutcome({ arm, steps: rec.steps, state: ev.state, wire: snap.wire, settled: rec.settled }).map(String),
+    );
+    rec.problems = rec.problems.map(String);
+    rec.state = ev.state ?? null;
+    if (snap.errors?.length) rec.problems.push("evidence-lost: devtools observer error");
+  } else rec.problems.push("evidence-lost: the driver returned nothing");
+  rec.spent = spentFor(ledger, arm);
+  const outcome = rec.error ? `ERROR:${rec.error_code}` : rec.problems.length ? "INCOMPLETE" : "COMPLETED";
+  const file = writePrivate(runDir, `raw-${arm}.json`, JSON.stringify(rec, null, 2));
+  finishArm(ledger, arm, outcome);
+  return { rec, file };
+}
+
+export async function runPair({ out, readiness, repo = REPO, driver = playwrightDriver, bundleSha = null, headed = true, mode = "live", clock = () => Date.now() }) {
+  const base = loadBaseline(repo);
+  if (!base.baselineConfigs) throw new Error("frozen baseline has no recorded library info");
+  if (!headed) throw new Error("live mode is headed only");
+  const pre = gitPreflight(repo);
+  if (pre.length) { const e = new Error(`source tree: ${pre.join("; ")}`); e.preflight = pre; throw e; }
+  const git = (...a) => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8" }).trim();
+  const head = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
+  const target = normalizeTarget(base.pageUrl);
+  let receipt;
+  try { receipt = JSON.parse(readFileSync(readiness ?? "", "utf8")); } catch { throw new Error("live mode needs the readiness receipt"); }
+  const bad = checkReadiness(receipt, { head, tree, guardSha: GUARD_SHA256, out, assets: { bundle: bundleSha ?? receipt.assets_sha256?.bundle }, target });
+  if (bad.length) throw new Error(`readiness receipt refused: ${bad.length} binding(s) differ`);
+  const expectedBundle = receipt.assets_sha256?.bundle;
+  if (!expectedBundle) throw new Error("readiness receipt carries no bundle digest");
+  const inputOf = (arm) => ({ url: base.pageUrl, viewport: base.input.viewport, locale: base.input.locale, timezone: base.input.timezone, headed: true, referrer: null, pageReplaced: false, arm });
+  const eq = assertEquivalentArms({ input: inputOf("stock") }, { input: inputOf("airlock") });
+  if (eq.length) throw new Error(`arms not equivalent: ${eq.join("; ")}`);
+
+  const runDir = preparePrivateRun(out, { repo });
+  consumeAuthorization(readiness);
+  const ledger = ledgerPath(runDir);
+  initLedger(ledger, { guardSha: GUARD_SHA256, runSha: sha(runDir) });
+  writePrivate(runDir, "run.json", JSON.stringify({ mode, head, tree, source_dirty: false, bundle_sha256: expectedBundle, target_sha256: target, guard_sha256: GUARD_SHA256, run_location_sha256: sha(runDir), created: new Date().toISOString() }, null, 2));
+  const results = {}, failures = [], files = {};
+  let comparison = null, unsettled = false;
+  let armNow = null;
+  const abortAll = (reason) => { if (armNow) { try { finishArm(ledger, armNow, `ABORTED:${reason}`); } catch { /* arm already finished */ } } };
+  const onSignal = (sig) => { abortAll(String(sig)); process.exit(EXIT.INCOMPLETE); };
+  process.once("SIGINT", onSignal); process.once("SIGTERM", onSignal);
+  try {
+    for (const arm of ["stock", "airlock"]) {
+      armNow = arm;
+      const r = await runArm({ arm, base, pageUrl: base.pageUrl, runDir, ledger, driver, bundleSha: expectedBundle, deadline: clock() + ARM_DEADLINE_MS });
+      armNow = null;
+      results[arm] = r; files[arm] = r.file;
+      if (r.rec.error) failures.push(`${arm}: ${r.rec.error_code}`);
+      if (!r.rec.settled) unsettled = true;
+      for (const p of r.rec.problems) failures.push(`${arm}: ${p}`);
+      if (r.rec.error || r.rec.gate_problems.length) break;
+    }
+    if (results.stock && results.airlock) {
+      const c = compareArms({ base, stockWire: results.stock.rec.wire, airlockWire: results.airlock.rec.wire });
+      comparison = c.comparison;
+      for (const p of c.problems) failures.push(`compare: ${p}`);
+      if (comparison) files.comparison = writePrivate(runDir, "comparison.json", JSON.stringify(comparison, null, 2));
+    } else failures.push("no stock/airlock pair to compare");
+  } catch (e) {
+    abortAll(errCode(e));
+    failures.push(`runner: ${errCode(e)}`);
+    files.sealed_errors = writePrivate(runDir, "sealed-errors.txt", String(e?.stack || e));
+  }
+  process.off("SIGINT", onSignal); process.off("SIGTERM", onSignal);
+  const outcome = failures.length ? "incomplete" : "complete";
+  const result = {
+    outcome, failures, guard_sha256: GUARD_SHA256, head, tree, files, unsettled, live_evidence: outcome === "complete",
+    arms: Object.fromEntries(Object.entries(results).map(([n, r]) => [n, { error: r.rec.error_code, spent: r.rec.spent, steps: r.rec.steps.map((s) => `${s.name}:${s.status}`), problems: r.rec.problems.length }])),
+    summary: comparison ? { arms: summarize(comparison.arms), stock_vs_baseline: summarize(comparison.stock_vs_baseline), airlock_vs_baseline: summarize(comparison.airlock_vs_baseline) } : null,
+  };
+  files.result = writePrivate(runDir, "result.json", JSON.stringify(result, null, 2));
+  assertPrivateTree(runDir);
+  return result;
+}
+
+export async function describe(repo = REPO) {
+  const { buildAirlock } = await import(join(repo, "build.mjs"));
+  const outdir = mkdtempSync(join(tmpdir(), "airlock-describe-"));
+  try {
+    await buildAirlock({ outdir });
+    const base = loadBaseline(repo);
+    const git = (...a) => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8" }).trim();
+    return { head: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}"), guard_sha256: GUARD_SHA256, target_sha256: normalizeTarget(base.pageUrl), bundle_sha256: sha(readFileSync(join(outdir, "eds.js"))) };
+  } finally { rmSync(outdir, { recursive: true, force: true }); }
+}
+
+export async function main(argv = process.argv.slice(2), repo = REPO) {
+  const flag = (n) => { const i = argv.indexOf(n); return i < 0 ? undefined : argv[i + 1]; };
+  // Source custody first: no argument side effect, ledger, bundle or browser work before the exact clean head and tree.
+  const pre = gitPreflight(repo);
+  if (pre.length) { console.error(`refused: ${pre.map((x) => String(x).split(":")[0]).join(",")}`); return EXIT.SOURCE; }
+  if (argv.includes("--describe")) { console.log(JSON.stringify(await describe(repo), null, 2)); return EXIT.OK; }
+  if (!argv.includes("--live") || !flag("--readiness") || !flag("--out")) { console.error("usage: runner.mjs --describe | --live --readiness <receipt> --out <dir>"); return EXIT.USAGE; }
+  try {
+    const result = await runPair({ out: flag("--out"), readiness: flag("--readiness"), repo });
+    console.log(JSON.stringify({ outcome: result.outcome, failures: result.failures, arms: result.arms, summary: result.summary }, null, 2));
+    return result.outcome === "complete" ? EXIT.OK : result.unsettled ? EXIT.UNSETTLED : EXIT.INCOMPLETE;
+  } catch (e) {
+    console.error(`refused: ${errCode(e)}`);
+    return e.preflight ? EXIT.SOURCE : EXIT.REFUSED;
+  }
+}
+
+if (fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = await main();

@@ -2176,3 +2176,49 @@ describe("createWrappedSdkHost — the opt-out forward checks the registered con
     expect(dispatched).toHaveLength(1);
   });
 });
+
+// Trusted observation snapshot (spec 064-16 recovery): resolved controls, read passively via getState().
+describe("getState().controls — resolved, defensive snapshot", () => {
+  const caps = { egress: { dispatch: async () => ({ status: 200, statusText: "OK", headers: {}, body: "{}" }) } };
+  const pin = { pinnedHost: "adobedc.demdex.net", extraHosts: ["edge.adobedc.net"], tenantKey: "configId", pinnedTenant: "ds-1", disposition: "hold" };
+  const build = (extra = {}) => createWrappedSdkHost({ chamber: { postMessage() {}, onMessage() {} }, caps, configIntegrity: pin, endpointCeiling: ["https://adobedc.demdex.net/ee/v1/interact"], consent: { analytics_storage: "granted" }, flushOnGrant: true, ...extra });
+
+  it("mutating a returned snapshot (nested arrays too) leaves a later read unchanged", () => {
+    const host = build({ egressPurposes: ["analytics_storage"] });
+    const first = host.getState().controls;
+    first.egressPurposes.push("x");
+    first.configIntegrity.pinnedHosts.push("evil.example");
+    first.consentAtBoot.analytics_storage = "denied";
+    first.endpointCeiling.push("https://evil.example/");
+    const again = host.getState().controls;
+    expect(again.egressPurposes).toEqual(["analytics_storage"]);
+    expect(again.configIntegrity.pinnedHosts).toEqual(["adobedc.demdex.net", "edge.adobedc.net"]);
+    expect(again.consentAtBoot).toEqual({ analytics_storage: "granted" });
+    expect(again.endpointCeiling).toEqual(["https://adobedc.demdex.net/ee/v1/interact"]);
+  });
+
+  it("mutating the live consent object after construction leaves consentAtBoot unchanged", () => {
+    const consent = { analytics_storage: "granted" };
+    const host = build({ consent });
+    consent.analytics_storage = "denied";
+    expect(host.getState().controls.consentAtBoot).toEqual({ analytics_storage: "granted" });
+  });
+
+  it("shows resolved values: a consent with empty purposes resolves to analytics_storage and the gate is wired", () => {
+    const c = build({ egressPurposes: [] }).getState().controls;
+    expect(c.egressPurposes).toEqual(["analytics_storage"]);
+    expect(c).toMatchObject({ consentGateWired: true, flushOnGrant: true, consentHold: true });
+    expect(c.configIntegrity).toEqual({ pinnedHosts: ["adobedc.demdex.net", "edge.adobedc.net"], disposition: "hold", pinComplete: true, pinnedTenant: "ds-1" });
+  });
+
+  it("shows the resolved denylist: override false is overridden with an empty list", () => {
+    const c = build({ payloadDenylistOverride: false }).getState().controls;
+    expect(c.denylist).toEqual({ list: [], overridden: true, reason: "built-in-off" });
+    expect(build().getState().controls.denylist.overridden).toBe(false);
+  });
+
+  it("consentHold:false with no purposes reports the gate unwired and the hold off", () => {
+    const c = build({ consentHold: false, egressPurposes: [] }).getState().controls;
+    expect(c).toMatchObject({ consentGateWired: false, consentHold: false, egressPurposes: [] });
+  });
+});
