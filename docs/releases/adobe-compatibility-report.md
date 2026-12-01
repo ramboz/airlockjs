@@ -8,8 +8,8 @@ This report lists every row of the frozen spec 064 inventory (123 rows in 7 fami
 
 | Status | Rows | Meaning |
 |---|---|---|
-| `compared-clean` | 54 | Recorded corpus replayed through the real chamber; no unexplained difference |
-| `differential` | 9 | Proven against stock Alloy 2.31.1 in a differential test, not against recorded vendor traffic |
+| `compared-clean` | 51 | Recorded corpus replayed through the real chamber; no unexplained difference |
+| `differential` | 12 | Proven against stock Alloy 2.31.1 in a differential test, not against recorded vendor traffic |
 | `recorded` | 20 | Captured in the corpus; not replayed through the chamber |
 | `source-derived` | 5 | Read from the pinned Alloy 2.31.1 source or bundle; no recording |
 | `synthetic` | 2 | In-memory inputs built for the check (SYNTHETIC) |
@@ -73,7 +73,7 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 | A-08 | Personalization | host-side | `s4-base.json`, `s4-active-base.json`, _differential against stock Alloy 2.31.1_ | `differential` | Not full parity for Personalization. Closed: SPA view cache (064-23), redirect display (064-24), interact notification (064-25), applyResponse view cache (064-28), first push (064-29). Open: see the residuals. |
 | A-09 | Lifecycle | mixed | `s7-base.json`, `s7-repeat.json` | `differential` | Page view and link-click collection are built as differentials. SPA-view lifecycle is not full parity (see A-08). S7 SPA and link-click inputs replay through the chamber (064-19). |
 | A-10 | Errors | worker-native | `s8-blocked.json`, `s8-non200.json` | `compared-clean` | Blocked network and non-200 (S8) compare clean. |
-| A-11 | Launch and aem-martech | host-side (verdict: wrapper inside ADR-0063) | `s10-base.json`, _SYNTHETIC collect bodies_, _live-only Launch bridge_ | `compared-clean` | S10 compares clean through the wrapper and the test-only shim (set-consent, interact, collect, collect in order). The collect bodies are a SYNTHETIC differential. The Launch extension bridge is live-only. |
+| A-11 | Launch and aem-martech | host-side (verdict: wrapper inside ADR-0063) | `s10-base.json`, _SYNTHETIC collect bodies_, _live-only Launch bridge_ | `differential` | The recorded S10 set-consent and interact bodies replay through the wrapper and the test-only shim against stock. The two collects have no capture: their bodies are a SYNTHETIC differential against stock. The row is not compared-clean for that reason. The Launch extension bridge is live-only. |
 | A-12 | Components outside the default surface | incompatible or live-only | _source-derived_, _test/adobe-b6-surface.test.js_ | `incompatible` | Media, Push, BrandConcierge streaming and Advertising are incompatible in v1.0. Audience activation pixels are live-only (tagged pixel-not-bridged). ActivityCollector config is incompatible as configured. The BrandConcierge bc_session_id cookie is covered by the cookie scope and unused. |
 | A-13 | Debug | mixed | `s1-base.json`, _SYNTHETIC page inputs_, _live-only Assurance session_ | `synthetic` | The Assurance request side (adobeAepValidationToken) is checked with SYNTHETIC page inputs built in memory from s1-base with fake values. The Assurance session itself is live-only. |
 
@@ -101,7 +101,7 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 | ID | Row | Class | Fixture reference | Status | Result |
 |---|---|---|---|---|---|
 | R-01 | URL template and action | fixed | `s1-base.json`, `s3-base.json` | `compared-clean` | Compares clean on every replayed state. |
-| R-02 | interact vs collect | input-derived | `s3-base.json`, `s10-base.json` | `compared-clean` | interact for sendEvent, collect for the S10 collects (SYNTHETIC collect bodies). |
+| R-02 | interact vs collect | input-derived | `s3-base.json`, `s10-base.json`, _SYNTHETIC collect bodies_ | `differential` | interact for sendEvent matches the recording (S3). collect for the S10 collects has no capture and is a SYNTHETIC differential against stock. |
 | R-03 | requestId | generated | `s1-base.json` | `compared-clean` | UUID shape matches. |
 | R-04 | Fetch init | fixed | `s3-base.json` | `compared-clean` | Carried by the bridge since 064-18. |
 | R-05 | Content-Type | fixed | `s3-base.json` | `compared-clean` | text/plain; charset=UTF-8 matches. |
@@ -144,7 +144,7 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 | S-07 | S7 link click and SPA view change | lifecycle | `s7-base.json`, `s7-repeat.json` | `compared-clean` | Base and repeat replay clean. The S7 manifest records the post-pushState URL. |
 | S-08 | S8 error shapes | errors | `s8-blocked.json`, `s8-non200.json` | `compared-clean` | Blocked network and non-200 compare clean. |
 | S-09 | S9 datastream config states (13 recordings) | datastream | `s9-00.json`, `s9-01.json`, `s9-02.json`, `s9-03.json`, `s9-04.json`, `s9-05.json`, `s9-06.json`, `s9-09.json`, `s9-10.json`, `s9-11.json`, `s9-12.json` | `recorded` | Recorded once per state (D12). Only S9-05 replays through the chamber. S9-07 and S9-08 were never recorded. See the datastream rows. |
-| S-10 | S10 aem-martech POC site | launch | `s10-base.json`, `s10-repeat.json`, _SYNTHETIC collect bodies_ | `compared-clean` | set-consent, interact and two collects, in order. The collect bodies are a SYNTHETIC differential. |
+| S-10 | S10 aem-martech POC site | launch | `s10-base.json`, `s10-repeat.json`, _SYNTHETIC collect bodies_ | `differential` | set-consent and interact replay from the recording. The two collects have no capture and are a SYNTHETIC differential against stock, so the row is not compared-clean. |
 | S-11 | S11 second-day drift | drift | `s11-s1.json`, `s11-s3.json` | `compared-clean` | The day-2 S1 and S3 replay through the chamber with the recorded transport and the x-adobe-edge header, and no unknown handle. |
 | S-12 | S12 normal-browser reference | reference | `s12-owner.json` | `recorded` | A partial input state (owner HAR, demdex interact call only). The owner accepted the differences as capture setup. |
 | S-13 | S13 egress response-field pair | reference | `s13-default.json`, `s13-vpn-ch.json` | `recorded` | No response-field differences between the US default and the CH VPN exits, recorded with the datastream at baseline. |
@@ -230,7 +230,7 @@ These stay open and keep their own owners. Nothing here closes them.
 
 INP p75 samples (ms, N=3 per mode): deferred=[8,8,8] (median=8ms) worker=[8,8,8] (median=8ms) delta=0ms
 
-Run: npm run cwv:budget, generic worker-deferral budget, one desktop Chromium, committed tree Commit `e1720c5735a7`, tree `72ebf32af91b`, 2026-12-01, N=3.
+Run: npm run cwv:budget, desktop Chromium, one machine. Commit `dcc1382598f3`, tree `2fd064e1b27e`, 2026-12-01, N=3.
 
 **Scope.** `cwv:budget` measures the generic airlock worker path against the deferred control on the test page and the EDS testbed. It does not run Alloy or an Adobe flow. It is the generic budget, not the Adobe-path measurement below. The enqueued-last-beacon loss on unload (OQ10) is outside this budget, as in `rig/cwv-budget.mjs`. The check is advisory in CI.
 
@@ -238,29 +238,33 @@ Run: npm run cwv:budget, generic worker-deferral budget, one desktop Chromium, c
 
 Spec 057 and `docs/releases/adobe-compatibility.md` section 4 ask for three arms on equivalent content: no martech, pinned stock `aem-martech` with Alloy 2.31.1, and the same journey through the airlock chamber. `rig/adobe-path-budget.mjs` runs them offline in desktop Chromium on the recorded `s10-base` page, with the recorded edge answers plus a SYNTHETIC delay. Reproduce with `node rig/adobe-path-budget.mjs`.
 
-Commit `e1720c5735a7`, tree `72ebf32af91b`, 2026-12-01, N=5 per arm after one discarded warm-up, arms interleaved. SYNTHETIC edge latency added to the recorded s10-base answers, identical in both martech arms: 100 ms.
+Measured source commit `dcc1382598f3`, tree `2fd064e1b27e`, 2026-12-01, N=5 per arm after one discarded warm-up, arms interleaved. Later documentation commits do not change the measured files: the record carries the git object id of every measured source path and the check fails if any differs from the tree it runs on. SYNTHETIC edge latency added to the recorded s10-base answers, identical in both martech arms: 100 ms. SYNTHETIC offer: one dom-action setHtml proposition added to the propositionFetch answer, identical in both martech arms (the corpus has no recorded offer).
 
-**Bands.** The TBT, CLS and INP bands are the generic ones from `rig/cwv-budget.mjs`, reused unchanged. They are **not approved for the Adobe path**: spec 057 is a draft and has approved no band. LCP, journey time and first edge request start are reported with no threshold.
+**Bands.** The TBT, CLS and INP bands are the ones from `rig/cwv-budget.mjs`, read from it by the checker and reused unchanged. They are **not approved for the Adobe path**: spec 057 is a draft and has approved no band. LCP, journey time, first edge request start and render time are reported with no threshold.
 
-| Arm | TBT (ms) | INP proxy (ms) | LCP (ms) | CLS | Journey (ms) | First edge start (ms) |
-|---|---|---|---|---|---|---|
-| none | 0 | 0 | 16 | 0 | 0 | n/a |
-| stock | 0 | 0 | 16 | 0 | 385.4 | 32.6 |
-| chamber | 0 | 0 | 28 | 0 | 431.2 | 42.1 |
+**INP is censored below 16 ms.** Event timing reports only interactions of at least 16 ms, so a missing entry means "shorter than 16 ms", not zero. Every sample proves a trusted click happened. The INP column shows the observed median or the ceiling as an upper bound, with how many samples were observed or censored.
+
+| Arm | TBT (ms) | INP upper bound (ms) | INP observed / censored | LCP (ms) | CLS | Journey (ms) | First edge start (ms) | Render (ms) |
+|---|---|---|---|---|---|---|---|---|
+| none | 0 | <16 | 0 / 5 | 16 | 0 | n/a | n/a | n/a |
+| stock | 0 | <16 | 0 / 5 | 20 | 0 | 265.4 | 34 | 1.5 |
+| chamber | 0 | <16 | 0 / 5 | 28 | 0 | 337.8 | 12 | 0.7 |
 
 Medians. Differences between arms:
 
-| Pair | TBT | INP | LCP | CLS | Journey | First edge | Within the reused bands |
-|---|---|---|---|---|---|---|---|
-| stock-none | 0 | 0 | 0 | 0 | 385.4 | n/a | yes |
-| chamber-none | 0 | 0 | 12 | 0 | 431.2 | n/a | yes |
-| chamber-stock | 0 | 0 | 12 | 0 | 45.8 | 9.5 | yes |
+| Pair | TBT | INP upper bound | LCP | CLS | Journey | First edge | Render | Within the reused bands |
+|---|---|---|---|---|---|---|---|---|
+| stock-none | 0 | 0 | 4 | 0 | n/a | n/a | n/a | yes |
+| chamber-none | 0 | 0 | 12 | 0 | n/a | n/a | n/a | yes |
+| chamber-stock | 0 | 0 | 8 | 0 | 72.4 | -22 | -0.8 | yes |
 
 **Lab limits.**
 
 - One desktop Chromium on one machine, no CPU or network throttling, so values are lab-relative, not field data.
-- The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured.
-- The journey is the S10 POC page's call sequence (init, consent, propositionFetch, page view, one data layer link event). The recorded answers carry no offer, so host rendering cost is not measured here.
-- TBT sums main-thread long tasks over the whole run, load included, so it is not a Lighthouse TBT. Worker time is off the main thread and is not counted.
-- INP is a single trusted click sent while the journey runs, read from event timing (8 ms resolution), so it is an INP proxy for one interaction.
-- The bands are reused generic bands, not approved Adobe-path bands (spec 057 is a draft with none).
+- The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured. The one offer is SYNTHETIC.
+- The journey is the S10 POC page's call sequence (init, consent, propositionFetch with one decision scope, page view, one data layer link event) and the render of the SYNTHETIC offer. Render time runs from the propositionFetch result to the offer text being in the page; stock applies the returned propositions with applyPropositions, the chamber renders its declared placement itself, so the two render mechanisms differ as the two paths do. Only one offer shape (setHtml) is rendered.
+- Observers start in the document head before boot, so the chamber's startup (adapter and worker boot) is in TBT, LCP and CLS. Worker startup time itself is not timed separately, and Worker CPU is off the main thread and not counted.
+- TBT sums main-thread long tasks over the whole run, load included, so it is not a Lighthouse TBT.
+- INP is a proxy for one trusted click sent while the journey runs. Event timing does not report an interaction shorter than 16 ms (about 8 ms resolution above that), so a missing entry is censored below 16 ms, never zero. A censored arm is bounded by 16 ms and its delta cannot be resolved below that.
+- The edge call count is taken from the requests the page and its Worker start, counted in the harness; at least 4 are required in every martech sample or the run fails.
+- The bands are reused from rig/cwv-budget.mjs, not approved Adobe-path bands (spec 057 is a draft with none).

@@ -1,17 +1,28 @@
 {
-  "schema": "airlock.adobe-path-budget.v1",
-  "commit": "e1720c5735a78859ccce082df82c8ec4573e948d",
-  "tree": "72ebf32af91be80b1bb4f71aea1f8cfdc25b05a8",
+  "schema": "airlock.adobe-path-budget.v2",
+  "commit": "dcc1382598f3735890a956d896e59e2fd5bf8e89",
+  "tree": "2fd064e1b27e0d036e682ac3e683c27eef2c52b9",
   "dirty": false,
-  "date": "2026-12-01T00:01:28.244Z",
-  "n": 5,
-  "sample_counts": {
-    "none": 5,
-    "stock": 5,
-    "chamber": 5
+  "source_files": {
+    "rig/adobe-path-budget.mjs": "706083cfb7482e52729d79f27ca325769eb33157",
+    "rig/adobe-path-summary.mjs": "3a3838279be2ed85da7127fd570fc66d7508c1fb",
+    "rig/adobe-b1-replay.mjs": "ba4db2a7ba72776403b33e2a64769b1fd491aa41",
+    "rig/adobe-b5-martech.mjs": "fe651949b5f2e22d1f678158dec917faf0495369",
+    "rig/b1-chamber-entry.js": "7c819316c6de5c8ad01d6012f7968b33406c3a7c",
+    "rig/lh-core.mjs": "4e428dffec4d6ac3b2dad8ea3bca7ecfcfc917c9",
+    "rig/alloy-queue-shim.mjs": "d76a43869e3ec1391fc66e028582257019d3c4f3",
+    "rig/cwv-budget.mjs": "08f3e87dd8ada7782bac08db660f8532fc2501a9",
+    "adapters": "a3ef6f1ec89be131411ada756ee13134c987901c",
+    "connectors": "8007634a73486b5113b8013cdc9c58533a44a827",
+    "core": "2fd7b0e9e7c661b3779b15ccea499fed49bd850e",
+    "drivers": "9e4f13efadd29f92d2d5a58cea17dc3f58e78411"
   },
+  "date": "2026-12-01T00:57:45.188Z",
+  "n": 5,
   "delay_ms": 100,
   "delay_label": "SYNTHETIC edge latency added to the recorded s10-base answers, identical in both martech arms",
+  "offer_label": "SYNTHETIC offer: one dom-action setHtml proposition added to the propositionFetch answer, identical in both martech arms (the corpus has no recorded offer)",
+  "inp_ceiling_ms": 16,
   "fixture": "s10-base",
   "pinned": {
     "alloy": "2.31.1",
@@ -21,192 +32,329 @@
     "tbt_ms": 50,
     "cls": 0.01,
     "inp_ms": 30,
-    "status": "reused generic bands, not approved for the Adobe path"
+    "status": "reused from rig/cwv-budget.mjs, not approved for the Adobe path"
   },
   "samples": {
-    "none": {
-      "tbt_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "inp_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "lcp_ms": [
-        16,
-        20,
-        16,
-        16,
-        16
-      ],
-      "cls": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "journey_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "first_edge_ms": [
-        null,
-        null,
-        null,
-        null,
-        null
-      ]
-    },
-    "stock": {
-      "tbt_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "inp_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "lcp_ms": [
-        16,
-        16,
-        16,
-        16,
-        16
-      ],
-      "cls": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "journey_ms": [
-        341,
-        333.69999998807907,
-        386.7999999523163,
-        389.89999997615814,
-        385.4000000357628
-      ],
-      "first_edge_ms": [
-        33.799999952316284,
-        32.60000002384186,
-        32.40000003576279,
-        33.5,
-        29.899999976158142
-      ]
-    },
-    "chamber": {
-      "tbt_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "inp_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "lcp_ms": [
-        28,
-        28,
-        28,
-        24,
-        28
-      ],
-      "cls": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "journey_ms": [
-        431.2000000476837,
-        429,
-        427.5,
-        440.19999998807907,
-        436.19999998807907
-      ],
-      "first_edge_ms": [
-        47,
-        42.10000002384186,
-        42.30000001192093,
-        42.09999996423721,
-        41.90000003576279
-      ]
-    }
+    "none": [
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 20,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": null,
+        "error": null,
+        "edge_calls": 0,
+        "journey_ms": null,
+        "first_edge_ms": null,
+        "render_ms": null,
+        "rendered": null
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 16,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": null,
+        "error": null,
+        "edge_calls": 0,
+        "journey_ms": null,
+        "first_edge_ms": null,
+        "render_ms": null,
+        "rendered": null
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 16,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": null,
+        "error": null,
+        "edge_calls": 0,
+        "journey_ms": null,
+        "first_edge_ms": null,
+        "render_ms": null,
+        "rendered": null
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 16,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": null,
+        "error": null,
+        "edge_calls": 0,
+        "journey_ms": null,
+        "first_edge_ms": null,
+        "render_ms": null,
+        "rendered": null
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 16,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": null,
+        "error": null,
+        "edge_calls": 0,
+        "journey_ms": null,
+        "first_edge_ms": null,
+        "render_ms": null,
+        "rendered": null
+      }
+    ],
+    "stock": [
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 16,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": true,
+        "error": null,
+        "edge_calls": 4,
+        "journey_ms": 269.5,
+        "first_edge_ms": 49,
+        "render_ms": 3.300000011920929,
+        "rendered": true
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 24,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": true,
+        "error": null,
+        "edge_calls": 4,
+        "journey_ms": 248.69999998807907,
+        "first_edge_ms": 30,
+        "render_ms": 1.2999999523162842,
+        "rendered": true
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 20,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": true,
+        "error": null,
+        "edge_calls": 4,
+        "journey_ms": 246.70000004768372,
+        "first_edge_ms": 34,
+        "render_ms": 1.4000000357627869,
+        "rendered": true
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 20,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": true,
+        "error": null,
+        "edge_calls": 4,
+        "journey_ms": 284.5,
+        "first_edge_ms": 76,
+        "render_ms": 1.5,
+        "rendered": true
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 20,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": true,
+        "error": null,
+        "edge_calls": 4,
+        "journey_ms": 265.39999997615814,
+        "first_edge_ms": 31,
+        "render_ms": 1.5,
+        "rendered": true
+      }
+    ],
+    "chamber": [
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 28,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": true,
+        "error": null,
+        "edge_calls": 5,
+        "journey_ms": 342.19999998807907,
+        "first_edge_ms": 20,
+        "render_ms": 0.8999999761581421,
+        "rendered": true
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 32,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": true,
+        "error": null,
+        "edge_calls": 5,
+        "journey_ms": 331.80000001192093,
+        "first_edge_ms": 10,
+        "render_ms": 0.699999988079071,
+        "rendered": true
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 28,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": true,
+        "error": null,
+        "edge_calls": 5,
+        "journey_ms": 366.4000000357628,
+        "first_edge_ms": 11,
+        "render_ms": 0.6000000238418579,
+        "rendered": true
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 28,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": true,
+        "error": null,
+        "edge_calls": 5,
+        "journey_ms": 337.80000001192093,
+        "first_edge_ms": 13,
+        "render_ms": 0.6000000238418579,
+        "rendered": true
+      },
+      {
+        "tbt_ms": 0,
+        "trusted_clicks": 1,
+        "inp_state": "censored",
+        "inp_ms": null,
+        "lcp_ms": 36,
+        "cls": 0,
+        "long_tasks": 0,
+        "complete": true,
+        "error": null,
+        "edge_calls": 5,
+        "journey_ms": 333.9000000357628,
+        "first_edge_ms": 12,
+        "render_ms": 0.800000011920929,
+        "rendered": true
+      }
+    ]
   },
+  "errors": [],
+  "limits": [
+    "One desktop Chromium on one machine, no CPU or network throttling, so values are lab-relative, not field data.",
+    "The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured. The one offer is SYNTHETIC.",
+    "The journey is the S10 POC page's call sequence (init, consent, propositionFetch with one decision scope, page view, one data layer link event) and the render of the SYNTHETIC offer. Render time runs from the propositionFetch result to the offer text being in the page; stock applies the returned propositions with applyPropositions, the chamber renders its declared placement itself, so the two render mechanisms differ as the two paths do. Only one offer shape (setHtml) is rendered.",
+    "Observers start in the document head before boot, so the chamber's startup (adapter and worker boot) is in TBT, LCP and CLS. Worker startup time itself is not timed separately, and Worker CPU is off the main thread and not counted.",
+    "TBT sums main-thread long tasks over the whole run, load included, so it is not a Lighthouse TBT.",
+    "INP is a proxy for one trusted click sent while the journey runs. Event timing does not report an interaction shorter than 16 ms (about 8 ms resolution above that), so a missing entry is censored below 16 ms, never zero. A censored arm is bounded by 16 ms and its delta cannot be resolved below that.",
+    "The edge call count is taken from the requests the page and its Worker start, counted in the harness; at least 4 are required in every martech sample or the run fails.",
+    "The bands are reused from rig/cwv-budget.mjs, not approved Adobe-path bands (spec 057 is a draft with none)."
+  ],
   "median": {
     "none": {
       "tbt_ms": 0,
-      "inp_ms": 0,
       "lcp_ms": 16,
       "cls": 0,
-      "journey_ms": 0,
-      "first_edge_ms": null
+      "journey_ms": null,
+      "first_edge_ms": null,
+      "render_ms": null,
+      "inp_upper_ms": 16,
+      "inp_observed": 0,
+      "inp_censored": 5
     },
     "stock": {
       "tbt_ms": 0,
-      "inp_ms": 0,
-      "lcp_ms": 16,
+      "lcp_ms": 20,
       "cls": 0,
-      "journey_ms": 385.4,
-      "first_edge_ms": 32.6
+      "journey_ms": 265.4,
+      "first_edge_ms": 34,
+      "render_ms": 1.5,
+      "inp_upper_ms": 16,
+      "inp_observed": 0,
+      "inp_censored": 5
     },
     "chamber": {
       "tbt_ms": 0,
-      "inp_ms": 0,
       "lcp_ms": 28,
       "cls": 0,
-      "journey_ms": 431.2,
-      "first_edge_ms": 42.1
+      "journey_ms": 337.8,
+      "first_edge_ms": 12,
+      "render_ms": 0.7,
+      "inp_upper_ms": 16,
+      "inp_observed": 0,
+      "inp_censored": 5
     }
   },
   "deltas": {
     "stock-none": {
       "tbt_ms": 0,
-      "inp_ms": 0,
-      "lcp_ms": 0,
+      "lcp_ms": 4,
       "cls": 0,
-      "journey_ms": 385.4,
-      "first_edge_ms": null
+      "journey_ms": null,
+      "first_edge_ms": null,
+      "render_ms": null,
+      "inp_upper_ms": 0
     },
     "chamber-none": {
       "tbt_ms": 0,
-      "inp_ms": 0,
       "lcp_ms": 12,
       "cls": 0,
-      "journey_ms": 431.2,
-      "first_edge_ms": null
+      "journey_ms": null,
+      "first_edge_ms": null,
+      "render_ms": null,
+      "inp_upper_ms": 0
     },
     "chamber-stock": {
       "tbt_ms": 0,
-      "inp_ms": 0,
-      "lcp_ms": 12,
+      "lcp_ms": 8,
       "cls": 0,
-      "journey_ms": 45.8,
-      "first_edge_ms": 9.5
+      "journey_ms": 72.4,
+      "first_edge_ms": -22,
+      "render_ms": -0.8,
+      "inp_upper_ms": 0
     }
   },
   "bandResult": {
@@ -225,14 +373,5 @@
       "cls": true,
       "inp_ms": true
     }
-  },
-  "errors": [],
-  "limits": [
-    "One desktop Chromium on one machine, no CPU or network throttling, so values are lab-relative, not field data.",
-    "The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured.",
-    "The journey is the S10 POC page's call sequence (init, consent, propositionFetch, page view, one data layer link event). The recorded answers carry no offer, so host rendering cost is not measured here.",
-    "TBT sums main-thread long tasks over the whole run, load included, so it is not a Lighthouse TBT. Worker time is off the main thread and is not counted.",
-    "INP is a single trusted click sent while the journey runs, read from event timing (8 ms resolution), so it is an INP proxy for one interaction.",
-    "The bands are reused generic bands, not approved Adobe-path bands (spec 057 is a draft with none)."
-  ]
+  }
 }

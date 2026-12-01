@@ -1,9 +1,9 @@
 {
   "schema": "airlock.adobe-compat-budget",
-  "run": "npm run cwv:budget, generic worker-deferral budget, one desktop Chromium, committed tree",
-  "commit": "e1720c5735a78859ccce082df82c8ec4573e948d",
-  "tree": "72ebf32af91be80b1bb4f71aea1f8cfdc25b05a8",
-  "date": "2026-12-01T00:04:04.367Z",
+  "run": "npm run cwv:budget, desktop Chromium, one machine",
+  "commit": "dcc1382598f3735890a956d896e59e2fd5bf8e89",
+  "tree": "2fd064e1b27e0d036e682ac3e683c27eef2c52b9",
+  "date": "2026-12-01T01:00:22.459Z",
   "n": 3,
   "metrics": [
     {
