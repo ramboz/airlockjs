@@ -25,5 +25,9 @@ Review rounds 1 and 2 each led to one repair round. Review round 3 is the final 
 
 - Source reads in the original build, repair 1 and parts of repair 2 were native rather than Scout. That evidence is UNINDEXED.
 - The round-3 compliance reviewer had no shell and no Scout, and read a 6506-line packet delivered in full. It did not see `test/adobe-b6-surface.test.js` or `test/adobe-b4-*.test.js`, which back only source-derived and differential rows.
-- The round-3 craft PASS was recorded at 2026-12-01T01:42:34Z, before its reviewer read the Adobe-path record lines 121-279 and report lines 61-199. It read them from 01:49:24Z to 01:49:28Z in the same pass, and the verdict did not change. Earlier coverage is not claimed retroactively.
+- The round-3 craft PASS was returned at 2026-12-01T01:42:34Z, before its reviewer read the Adobe-path record lines 121-279 and report lines 61-199. It read them at about 01:49Z in the same pass, and the verdict did not change. The coordinator's native audit puts the deliveries at 01:49:24.933Z, 01:49:24.940Z and 01:49:28.054Z. Earlier coverage is not claimed retroactively.
 - The servo gate once returned `composite=0.5` and then passed twice on the same tree. The cause was not found.
+
+## Reconciliation review, round 1
+
+A fresh reconciliation review (native general-purpose Opus 5.5 task `call_d39837e51f0c4073a699457967b9341c`, 2026-12-01T02:20:20.022Z to 02:23:09.166Z, chosen by the review.py helper; not a jig task) returned needs-changes at b299980d. It found the substance true and the records inexact. The findings were: the two "as returned" sections were edited text (one with an invented severity), `reviewed_at` was the recording time, residuals had no owner or trigger, five runnable paths and the front doors had no sweep disposition, the DoD was wrongly called updated, one wording adoption was not logged, and the memory line was stale. This history keeps that failure. The corrections are in the slice Deviation log and sweep.
