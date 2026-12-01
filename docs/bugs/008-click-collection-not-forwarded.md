@@ -86,3 +86,14 @@ A chamber option must be forwarded by name, typed and only when given, or it sil
 ## Main recheck
 
 - 2026-12-01 - `origin/vendor-adobe@7ae9c951` -> reproduces: origin/vendor-adobe has no clickCollectionEnabled in the bootAlloy chamber config; the bug 008 tests fail there
+
+## Process correction (2026-12-01)
+
+This note corrects the lifecycle history above. It does not change the fix or grant any new review pass.
+
+- The `-> REVIEWED` green check failed twice and routed the bug back to `DIAGNOSING` each time. By the closing session's own account, the first failure was missing dependencies in its worktree (it then ran `npm ci`) and the second was the selector: `regression_test` held the whole command `npx vitest run test/alloy-adobe-consent.test.js -t "bug 008"`, which the gate passes to vitest as a file filter that matches no file. The kept output of both attempts is cut to the same vitest filter echo, so it does not confirm the first cause on its own.
+- The record was then restored by hand: both `review_reopened_at` stamps and two `## Already tried` lines were removed, the status was set back to `FIXING` without the root-cause and red gates, and `regression_test` was changed to the describe name. The gates did not produce that history.
+- The events before the final transitions are not in the evidence reviewed for this correction, so how `red_confirmed_at` was set is unknown. With the original selector, an offline check after landing exits 1 with "No test files found" on both the old and the fixed adapter, so that selector cannot witness the test failing.
+- The two review verdicts were recorded again after the reopen without a new review. They refer to the unchanged `bb960659` content and still apply to it.
+- Late check, run offline after landing with the same test file and the current selector: on the `7ae9c951` adapter, 2 failed on assertions ("expected undefined to be true" and "promise resolved instead of rejecting"); on the fixed adapter, 2 passed. Lint and the hermetic suite pass at `ad6c4461`. This shows the test captures the bug. It is not a gate pass and not a waiver.
+- An independent audit recommends keeping the fix. Spec 064-16 is not closed by this bug.
