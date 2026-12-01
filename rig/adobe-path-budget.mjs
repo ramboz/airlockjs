@@ -35,7 +35,7 @@ export const OFFER_LABEL = "SYNTHETIC offer: one dom-action setHtml proposition 
 export const LAB_LIMITS = [
   "One desktop Chromium on one machine, no CPU or network throttling, so values are lab-relative, not field data.",
   "The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured. The one offer is SYNTHETIC.",
-  "The journey is the S10 POC page's call sequence (init, consent, propositionFetch with one decision scope, page view, one data layer link event) plus one applyPropositions call that renders the SYNTHETIC offer. Render time is from that call to the text being in the page. Only one offer shape (setHtml) is rendered.",
+  "The journey is the S10 POC page's call sequence (init, consent, propositionFetch with one decision scope, page view, one data layer link event) and the render of the SYNTHETIC offer. Render time runs from the propositionFetch result to the offer text being in the page; stock applies the returned propositions with applyPropositions, the chamber renders its declared placement itself, so the two render mechanisms differ as the two paths do. Only one offer shape (setHtml) is rendered.",
   "Observers start in the document head before boot, so the chamber's startup (adapter and worker boot) is in TBT, LCP and CLS. Worker startup time itself is not timed separately, and Worker CPU is off the main thread and not counted.",
   "TBT sums main-thread long tasks over the whole run, load included, so it is not a Lighthouse TBT.",
   `INP is a proxy for one trusted click sent while the journey runs. Event timing does not report an interaction shorter than ${INP_CEILING_MS} ms (about 8 ms resolution above that), so a missing entry is censored below ${INP_CEILING_MS} ms, never zero. A censored arm is bounded by ${INP_CEILING_MS} ms and its delta cannot be resolved below that.`,
@@ -66,10 +66,10 @@ const journey = (page) => page.evaluate(async ({ orgId, datastreamId, scope, lin
   m.pushEventToDataLayer(link, { web: { webInteraction: { name: "airlock-stock-link", type: "other", linkClicks: { value: 1 } } } },
     { __adobe: { analytics: { linkType: "o", linkName: "airlock-stock-link" } } }, {});
   const propositions = fetched && fetched.propositions;
-  if (!Array.isArray(propositions) || !propositions.length) throw new Error("the propositionFetch result carried no proposition");
   const target = document.querySelector("#offer");
   const r0 = performance.now();
-  await window.alloy("applyPropositions", { propositions });
+  // Stock returns the propositions to the page, which applies them; the chamber arm renders its declared placement itself.
+  if (Array.isArray(propositions) && propositions.length) await window.alloy("applyPropositions", { propositions });
   const deadline = r0 + 3000;
   while (!target.textContent.includes(mark) && performance.now() < deadline) await new Promise((r) => requestAnimationFrame(r));
   const rendered = target.textContent.includes(mark);
@@ -123,7 +123,7 @@ async function runArm(browser, arm, serve, delayMs) {
   let startedAt = null;
   let sample;
   await replayFixture(browser, "s10-base", {
-    event: null, skipSteps: true, boot: arm === "chamber", bootOptions: arm === "chamber" ? AIRLOCK_BOOT : {}, serve, bodyHtml: BODY,
+    event: null, skipSteps: true, boot: arm === "chamber", bootOptions: arm === "chamber" ? { ...AIRLOCK_BOOT, placements: [{ scope: SCOPE, selector: "#offer", minHeight: 0 }] } : {}, serve, bodyHtml: BODY,
     headHtml: `<script>(${OBSERVE.toString()})()</script>`,
     respond: async (req) => {
       edge.calls += 1;
