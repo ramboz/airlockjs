@@ -33,7 +33,8 @@ claimed_by: slice-064-15-compat-report
 - [x] Measured the pinned budget (`npm run cwv:budget`, exit 0).
 - [x] Report rendered and checked.
 - [x] Compliance and craft passes recorded (round 3, both pass): `reviews/slice-15-compliance.md`, `reviews/slice-15-craft.md`; earlier rounds in `reviews/slice-15-history.md`.
-- [ ] Reconciliation review, RECONCILED and DONE (not owned by the implementer).
+- [x] Reconciliation review: first broad review needs-changes (fixed), narrow correction verification pass: `reviews/slice-15-reconciliation.md`; history in `reviews/slice-15-history.md`.
+- [x] RECONCILED and DONE, after the final-head gate, `land.py prepare` and CI named in the DoD.
 
 **AC links:**
 - AC1: `docs/releases/adobe-compatibility-report.md` (123 rows, each with class, fixture reference or label, status, result); validated by `validateRows`.
@@ -54,7 +55,7 @@ claimed_by: slice-064-15-compat-report
 - The row `status` is this slice's own summary of the recorded outcomes in slices 064-17..22 and later closures. It adds no new measurement.
 - No runtime or shared-core change was needed.
 
-### Deviation log (draft)
+### Deviation log
 - Review history: compliance needs-changes in review rounds 1 and 2, then pass in round 3 (two repair rounds, inside the cumulative cap of 3). Craft passed in round 3. The round-1 red file is an import error with 0 tests run, so it is failed setup; the behavior red is the repair-2 run (5 assertion failures on f2f0d892). See `reviews/slice-15-history.md`.
 - A-11, R-02 and S-10 moved from compared-clean to differential, because their assertions are SYNTHETIC. C-10 and A-08 are reported differential on purpose, which is more conservative than the 2.1 amendment allows ("may report as parity").
 - The class vocabulary differs by family (handle rows, state rows, datastream section 6.1 dispositions). None of them is the spec 064 class list.
@@ -62,7 +63,7 @@ claimed_by: slice-064-15-compat-report
 - Evidence is SYNTHETIC where noted: the 100 ms edge latency and the setHtml offer. Stock renders through `applyPropositions` and the chamber through its declared placement, so the render step differs by design.
 - Worker startup and clone cost are not timed separately. Real edge latency and field data are not measured. No live traffic, no release claim, no full Adobe compatibility claim.
 - The servo gate returned `composite=0.5` once, then passed twice on the same tree. The cause was not found.
-- Non-blocking residuals from the round-3 reviews. None is fixed or waived. Each one is owned by this slice's own follow-up list (next section), with a bounded trigger. They are not handed to 064-16 or any other live slice:
+- Non-blocking residuals from the round-3 reviews. None is fixed or waived. Each one is owned by this slice's own follow-up list (next section), with a named trigger (an event, not a deadline). They are not handed to 064-16 or any other live slice:
   - `cwv:budget` record is bound to a commit but not to the source files at HEAD, so its source binding is weaker than the Adobe-path record's.
   - `SOURCE_PATHS` leaves out `rig/adobe-compat-report.mjs`, which the producer imports for the bands. The band re-check in the validator partly covers it.
   - The fixture check needs only the quoted stem to appear in a listed test file, and several rows share one generic fragment. The mapping is real today but is an approximation the validator cannot prove. `asserted()` ties a fragment to the nearest `it()` by line scan.
@@ -96,7 +97,7 @@ Owner: slice 064-15. Nothing here is a new spec, an accepted-record amendment or
 | All-censored INP (16 ms floor vs 30 ms band) | A |
 | Reused bands not approved; SYNTHETIC offer and latency; render mechanisms differ; startup and clone cost not separated | A |
 
-### Reconciliation sweep (draft)
+### Reconciliation sweep
 - Scope correction: the `review.py reconciliation` helper hardcodes `main...HEAD` and lists about 627 paths that are not this slice. Its output is kept as generated. The real scope is the accepted base `3fab0656aa702a9e4fcba0245415f811a4183d71` to the candidate. Those are 13 paths: the three `docs/releases/adobe-compatibility-*` records; `rig/adobe-compat-report.mjs`, `rig/adobe-compat-rows.mjs`, `rig/adobe-path-budget.mjs`, `rig/adobe-path-summary.mjs`; `test/adobe-compat-report.test.js`; the slice record; the three `reviews/slice-15-*.md` files; and `docs/specs/README.md`. Unrelated vendor/main history is not repaired here.
 - Generated report, `docs/releases/adobe-compatibility-budget.json`, `docs/releases/adobe-compatibility-adobe-path.json`: `no-op` since 993fbf00 (`node rig/adobe-compat-report.mjs --check` reports the report is current; not edited by hand). They were new in this slice's first implementation, so they are not no-op against the base.
 - `rig/adobe-compat-report.mjs`, `rig/adobe-compat-rows.mjs`, `rig/adobe-path-budget.mjs`, `rig/adobe-path-summary.mjs`, `test/adobe-compat-report.test.js`: `no-op` since 993fbf00. Git diff shows no change in 993fbf00..candidate, and the measured-source git object ids at the candidate equal those at dcc13825 and those in the record. Their earlier changes belong to the implementation and two repairs, and are in the history file.
@@ -107,6 +108,6 @@ Owner: slice 064-15. Nothing here is a new spec, an accepted-record amendment or
 - `docs/releases/README.md`, `docs/releases/adobe-compatibility.md`, `CLAUDE.md`, `docs/inbox.md`, `docs/refinement-todo.md`: `no-op`. The residuals are owned by the follow-up list above, so nothing is parked in the inbox or refinement list, and no release plan text, primer or deferred decision changed.
 - `CHANGELOG.md`, `docs/architecture.md`, `docs/conventions.md`, ADRs: `no-op` (no module boundary, contract or rule changed; no runnable change since measurement).
 - `docs/memory`: `no-op`. The coordinator ran memory-sync. The skill classified the candidate as skip (the nits are already in the slice, with no new durable term or decision). `memory.py summary` and `team-check` ended with exit 0, with the existing opt-out and no advisory. Nothing was written. The raw receipts are held by the coordinator.
-- Terminal reconciliation, the reconciliation review, RECONCILED and DONE: `deferred` to a fresh isolated review.
+- Reconciliation review: recorded in `reviews/slice-15-reconciliation.md` (pass); the first failure is in the history file. RECONCILED and DONE follow it.
 
 **Anti-horizontal-phasing check:** Vertical: inventory to evidence to report.
