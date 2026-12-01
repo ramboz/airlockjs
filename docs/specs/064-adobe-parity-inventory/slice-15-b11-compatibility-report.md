@@ -18,12 +18,13 @@ claimed_by: slice-064-15-compat-report
 2. A performance budget is stated and measured.
 
 **DoD:**
-- [x] Tests, lint and servo gate pass. On the candidate tree: focused `test/adobe-compat-report.test.js` 9/9; `npm test` 154 files passed, 3253 tests passed, exit 0 (a first run failed on a missing `prismjs` install; after `npm ci` the full run was clean); `npm run lint` exit 0; `spec_lint.py` on spec 064 exit 0; `workflow.py check-board` clean; servo quality-gate `composite=1.0 threshold=1.0 status=pass`. Raw outputs are kept privately by the implementer. CI on the pushed head is reported in the handoff.
+- [ ] Tests, lint and servo gate pass. Round-1 results are recorded under Findings once the final tree is gated; the round-0 gate ran before its last doc edits and is not exact-head evidence.
 
 **Plan:**
 - `rig/adobe-compat-rows.mjs` holds one entry per frozen inventory row (17 commands, 6 function options, 13 area rows, 10 handle types, 27 field rules, 14 states, 36 datastream rows): class, fixture reference, status, result.
 - `rig/adobe-compat-report.mjs` validates the rows and renders `docs/releases/adobe-compatibility-report.md`. `--check` fails on a stale report.
-- `docs/releases/adobe-compatibility-budget.json` is the parsed output of one real `npm run cwv:budget` run.
+- `docs/releases/adobe-compatibility-budget.json` is the parsed output of one real `npm run cwv:budget` run, with commit, tree, date and sample count.
+- `rig/adobe-path-budget.mjs` measures three arms (no martech, pinned stock aem-martech, chamber) offline on the S10 page; its record is `docs/releases/adobe-compatibility-adobe-path.json`.
 - `test/adobe-compat-report.test.js` covers both ACs, including negative cases.
 
 **Tasks:**
@@ -35,17 +36,23 @@ claimed_by: slice-064-15-compat-report
 
 **AC links:**
 - AC1: `docs/releases/adobe-compatibility-report.md` (123 rows, each with class, fixture reference or label, status, result); validated by `validateRows`.
-- AC2: the report's Performance budget section and `docs/releases/adobe-compatibility-budget.json`; thresholds are the ones in `rig/cwv-budget.mjs`, checked by `validateBudget`.
+- AC2: the report's Performance budget and Adobe-path measurement sections, `docs/releases/adobe-compatibility-budget.json` and `docs/releases/adobe-compatibility-adobe-path.json`; thresholds are read from `rig/cwv-budget.mjs`, checked by `validateBudget` and `validateAdobePath`.
 
 **Findings:**
-- The report shows incomplete parity: 52 rows compared clean, and the rest are differential, recorded, source-derived, synthetic, incompatible, gap, live-only or not claimed.
-- The seven datastream gap rows (DS-17, 18, 19, 20, 22, 24, 34) stay gap. S9-07 and S9-08 were never captured.
-- `cwv:budget` passed every metric, but it measures the generic worker path against the deferred control. It is not an Alloy/Adobe-path budget, and spec 057 has no approved Adobe bands. The Adobe-path TBT and INP against stock Alloy remain unmeasured.
+- The report shows incomplete parity: 54 of 123 rows compared clean (round 1 moved S-11, DS-36 and A-03 to compared-clean with qualified results), 20 recorded, 9 differential, 5 source-derived, 2 synthetic, 10 incompatible, 7 gap, 1 live-only, 15 not claimed.
+- The seven datastream gap rows (DS-17, 18, 19, 20, 22, 24, 34) stay gap. S9-07 and S9-08 were never captured. The first-party CNAME was never recorded, so DS-36 does not claim it.
+- Round 1 repair of the first compliance review (needs-changes): the checker now parses the observed budget column, rejects FAIL, a non-zero exit, values outside the governing thresholds read from `rig/cwv-budget.mjs`, and records without commit, tree, date or sample count. Every compared-clean row names the test assertion that backs it, and label paths must exist. Classes for A-04, A-07, A-13, C-05 and C-08 follow the inventory and the 064-19 amendment. New regressions fail against the old checker (the pre-fix run is kept privately).
+- AC2 now includes the Adobe-path measurement from spec 057 section 4: three arms, offline desktop Chromium, N=5 per arm after a discarded warm-up, recorded s10-base answers plus a SYNTHETIC 100 ms edge latency. All three deltas sit inside the reused generic bands. Those bands are not approved for the Adobe path, because spec 057 is a draft with none; the report says so. LCP, journey time and first-edge time are shown without a threshold.
+- Lab limits stay visible: one machine, no throttling, an INP proxy at 8 ms resolution, recorded answers carry no offer so host rendering is not measured, and real edge latency is not measured. This is not field data and not a full Adobe compatibility claim.
+- The measurement ran on a clean committed tree (`dirty: false`, commit and tree in the record). The generic `cwv:budget` run passed every metric on the same tree.
+- Source reads in the original round-0 session and part of round 1 were native (not Scout); that evidence is UNINDEXED.
 - The row `status` is this slice's own summary of the recorded outcomes in slices 064-17..22 and later closures. It adds no new measurement.
 - No runtime or shared-core change was needed.
 
 ### Deviation log (draft)
-- None known yet. Review passes have not run.
+- Round-1 changes follow the first compliance review (needs-changes); the review record is not part of this slice yet and no later pass has run.
+- Datastream "class" values are the section 6.1 dispositions, not 064-19 classes.
+- The Adobe-path bands are reused, not approved.
 
 ### Reconciliation sweep (draft)
 - Not started. To be written after the review passes.

@@ -129,7 +129,7 @@ export function validateBudget(rec, g = governing()) {
     if (hit.status !== "PASS") errors.push(`budget: ${m.key} status is ${hit.status}, expected PASS`);
     const v = String(hit.observed ?? "");
     const n = parseFloat(v);
-    let ok = false;
+    let ok;
     if (m.key === "tbt") ok = Number.isFinite(n) && n <= g.tbt;
     else if (m.key === "cls") ok = Number.isFinite(n) && Math.abs(n) <= g.cls;
     else if (m.key === "inp") ok = /^-?[0-9.]+ms$/.test(v) && Math.abs(n) <= g.inp;

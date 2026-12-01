@@ -8,9 +8,9 @@ This report lists every row of the frozen spec 064 inventory (123 rows in 7 fami
 
 | Status | Rows | Meaning |
 |---|---|---|
-| `compared-clean` | 52 | Recorded corpus replayed through the real chamber; no unexplained difference |
-| `differential` | 8 | Proven against stock Alloy 2.31.1 in a differential test, not against recorded vendor traffic |
-| `recorded` | 23 | Captured in the corpus; not replayed through the chamber |
+| `compared-clean` | 54 | Recorded corpus replayed through the real chamber; no unexplained difference |
+| `differential` | 9 | Proven against stock Alloy 2.31.1 in a differential test, not against recorded vendor traffic |
+| `recorded` | 20 | Captured in the corpus; not replayed through the chamber |
 | `source-derived` | 5 | Read from the pinned Alloy 2.31.1 source or bundle; no recording |
 | `synthetic` | 2 | In-memory inputs built for the check (SYNTHETIC) |
 | `incompatible` | 10 | Does not work through the airlock in v1.0 |
@@ -30,11 +30,11 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 | C-02 | setDebug | worker-native | _none: no wire effect, no fixture_ | `not-claimed` | No wire field and no row-specific comparison is recorded. Nothing is claimed beyond the command being in the matrix. |
 | C-03 | sendEvent | mediated (chamber-native; egress mediated by the seal) | `s3-base.json`, `s3-repeat.json` | `compared-clean` | S3 base and repeat compare clean (custom XDM, mergeId). The wrapper matches stock for the hook argument and result (064-31). |
 | C-04 | applyResponse | worker-native; site-callable through handle.command (064-26) | `s4-active-base.json`, _differential against stock Alloy 2.31.1_ | `differential` | View cache (064-28) and first push (064-29) match stock in differentials. Edge cases of the first push are in C-10. |
-| C-05 | getIdentity | mediated; site-callable through handle.command (064-26) | `s5-fresh.json`, `s5-returning.json` | `compared-clean` | S5 fresh and returning compare clean. |
+| C-05 | getIdentity | mediated (chamber-native; egress mediated by the seal); site-callable through handle.command (064-26) | `s5-fresh.json`, `s5-returning.json` | `compared-clean` | S5 fresh and returning compare clean. |
 | C-06 | appendIdentityToUrl | worker-native; site-callable through handle.command (064-26) | `s5-fresh.json`, `s5-returning.json` | `compared-clean` | S5 compares clean: adobe_mc carries TS, MCMID (the ECID) and MCORGID, with no network after the acquire. |
-| C-07 | getLibraryInfo | worker-native; site-callable through handle.command (064-26) | `s1-base.json` | `compared-clean` | Reports version 2.31.1 in the S1 self-enumeration check. |
-| C-08 | setConsent | mediated | `s6-in.json`, `s6-out.json`, `s6-pending-in.json` | `compared-clean` | S6 out, in and pending-then-in compare clean. The set-consent body and host match stock (064-30). Opt-out forwarding was settled by 068-02, 064-33 and 064-34. |
-| C-09 | createEventMergeId | worker-native; site-callable through handle.command (064-26) | `s3-base.json` | `compared-clean` | Returns a UUID and sends nothing. It has no fixture of its own and is checked on the S3 replay. |
+| C-07 | getLibraryInfo | worker-native; site-callable through handle.command (064-26) | `s3-base.json` | `compared-clean` | Reports version 2.31.1 on the S3 replay, with no request of its own. |
+| C-08 | setConsent | mediated (chamber-native; egress mediated by the seal) | `s6-in.json`, `s6-out.json`, `s6-pending-in.json` | `compared-clean` | S6 out, in and pending-then-in compare clean. The set-consent body and host match stock (064-30). Opt-out forwarding was settled by 068-02, 064-33 and 064-34. |
+| C-09 | createEventMergeId | worker-native; site-callable through handle.command (064-26) | `s3-base.json` | `compared-clean` | Returns a UUID and sends nothing. It has no fixture of its own and is checked on the S3 replay (the UUID shape only). |
 | C-10 | applyPropositions | host-side | `s4-base.json`, `s4-active-base.json`, _differential against stock Alloy 2.31.1_ | `differential` | Rendering, prehiding and link-click collection are built and proven against stock in differentials (064-20, 064-23 to 064-25, 064-28, 064-29, 064-32). This is not full parity. A notification-shaped push does not deliver its decisions to the page, the default web://host/ surface differs in the query, and three smaller gaps are carried (see the residuals). |
 | C-11 | evaluateRulesets | worker-native; rig-only (ADR-0063, not in the handle.command allowlist) | _differential, rig command; no recorded fixture_ | `differential` | Runs a rule set against a host-supplied context in the rig. It is not site-callable. |
 | C-12 | subscribeRulesetItems | worker-native; callback mediated as data through decisions | _differential against stock Alloy 2.31.1_ | `differential` | Rule-set items reach the page as data. The function-valued callback does not cross the airlock. |
@@ -63,19 +63,19 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 
 | ID | Row | Class | Fixture reference | Status | Result |
 |---|---|---|---|---|---|
-| A-01 | Network | mediated | `s0-headless.json`, `s1-base.json`, `s3-base.json`, `s11-s1.json` | `compared-clean` | interact, collect, set-consent and identity/acquire compare clean across S0, S3, S5, S6, S8 and S11. Both the adobedc.demdex.net first call and the edge.adobedc.net calls are covered. |
+| A-01 | Network | mediated | `s0-headless.json`, `s3-base.json`, `s5-fresh.json`, `s6-in.json`, `s11-s1.json` | `compared-clean` | interact, collect, set-consent and identity/acquire compare clean across S0, S3, S5, S6, S8 and S11. Both the adobedc.demdex.net first call and the edge.adobedc.net calls are covered. |
 | A-02 | Transport | mediated | `s0-headless.json`, `s3-base.json` | `compared-clean` | Fetch init (cache, credentials, referrerPolicy, keepalive) is whitelisted and carried; sendBeacon routes as a keepalive POST through the seal. Pixel, script and iframe loads are tagged pixel-not-bridged, script-not-bridged and iframe-not-bridged and do not run. Carried: Blob type (C3), SCRIPT/IFRAME over-report (C4), C5, C7, C8. |
-| A-03 | Response handling | worker-native (8 consumed handle types) | `s1-base.json`, `s9-05.json` | `recorded` | See the handle-type rows. Four of the eight consumed types appear in the corpus. The other four are source-derived or incompatible. |
-| A-04 | Storage | worker-native over host grant | `s1-base.json`, `s2-base.json`, `s5-returning.json` | `compared-clean` | Cookie, localStorage and sessionStorage before-state reach the chamber as real host values (064-17, 064-27). The consent-retry/storage residual is carried by 064-35 and stays open. |
-| A-05 | Identity | mixed | `s1-base.json`, `s2-base.json`, `s5-fresh.json`, `s9-05.json` | `compared-clean` | ECID mint on a fresh profile and reuse on a returning one compare clean (S1, S2, S5). Third-party ID sync was recorded once (S9-05) and its identity:exchange handle replays through the chamber. |
+| A-03 | Response handling | worker-native | `s1-base.json`, `s9-05.json` | `compared-clean` | The corpus handle types replay with no unknown-handle diagnostic. Four of the eight consumed types appear in the corpus. The other four are source-derived or incompatible (see the handle rows). |
+| A-04 | Storage | mediated | `s2-base.json`, `s5-returning.json` | `compared-clean` | Cookie before-state reaches the chamber as real host values: the S2 meta.state.entries equal the recorded kndctr_ cookies (064-17). localStorage and sessionStorage have no row-specific assertion in this report. The consent-retry/storage residual is carried by 064-35 and stays open. |
+| A-05 | Identity | mixed | `s2-base.json`, `s5-fresh.json`, `s9-05.json` | `compared-clean` | ECID mint on a fresh profile and reuse on a returning one compare clean (S1, S2, S5). Third-party ID sync was recorded once (S9-05) and its identity:exchange handle replays through the chamber. |
 | A-06 | Consent | mediated | `s6-in.json`, `s6-out.json`, `s6-pending-in.json` | `compared-clean` | defaultConsent, in, out and pending compare clean (S6). The hold at the seal is a deliberate exception (D8). |
-| A-07 | Context | worker-native over real host values | `s1-base.json`, `s1-viewport.json`, `s1-locale.json`, `s1-timezone.json`, `s1-referrer.json` | `compared-clean` | Default context is the stock web, device, environment, placeContext set, fed from real host values. Client hints are not collected (carried). |
+| A-07 | Context | mediated | `s1-base.json`, `s1-viewport.json`, `s1-locale.json`, `s1-timezone.json`, `s1-referrer.json` | `compared-clean` | Default context is the stock web, device, environment, placeContext set, fed from real host values. Client hints are not collected (carried). |
 | A-08 | Personalization | host-side | `s4-base.json`, `s4-active-base.json`, _differential against stock Alloy 2.31.1_ | `differential` | Not full parity for Personalization. Closed: SPA view cache (064-23), redirect display (064-24), interact notification (064-25), applyResponse view cache (064-28), first push (064-29). Open: see the residuals. |
 | A-09 | Lifecycle | mixed | `s7-base.json`, `s7-repeat.json` | `differential` | Page view and link-click collection are built as differentials. SPA-view lifecycle is not full parity (see A-08). S7 SPA and link-click inputs replay through the chamber (064-19). |
 | A-10 | Errors | worker-native | `s8-blocked.json`, `s8-non200.json` | `compared-clean` | Blocked network and non-200 (S8) compare clean. |
 | A-11 | Launch and aem-martech | host-side (verdict: wrapper inside ADR-0063) | `s10-base.json`, _SYNTHETIC collect bodies_, _live-only Launch bridge_ | `compared-clean` | S10 compares clean through the wrapper and the test-only shim (set-consent, interact, collect, collect in order). The collect bodies are a SYNTHETIC differential. The Launch extension bridge is live-only. |
 | A-12 | Components outside the default surface | incompatible or live-only | _source-derived_, _test/adobe-b6-surface.test.js_ | `incompatible` | Media, Push, BrandConcierge streaming and Advertising are incompatible in v1.0. Audience activation pixels are live-only (tagged pixel-not-bridged). ActivityCollector config is incompatible as configured. The BrandConcierge bc_session_id cookie is covered by the cookie scope and unused. |
-| A-13 | Debug | request-side field (synthetic check) | `s1-base.json`, _SYNTHETIC page inputs_, _live-only Assurance session_ | `synthetic` | The Assurance request side (adobeAepValidationToken) is checked with SYNTHETIC page inputs built in memory from s1-base with fake values. The Assurance session itself is live-only. |
+| A-13 | Debug | mixed | `s1-base.json`, _SYNTHETIC page inputs_, _live-only Assurance session_ | `synthetic` | The Assurance request side (adobeAepValidationToken) is checked with SYNTHETIC page inputs built in memory from s1-base with fake values. The Assurance session itself is live-only. |
 
 ## Response handle types (spec 2.2, 6.5)
 
@@ -86,7 +86,7 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 | H-01 | state:store | consumed | `s1-base.json` | `compared-clean` | Appears in S1; replays clean. |
 | H-02 | identity:result | consumed | `s1-base.json`, `s5-fresh.json` | `compared-clean` | Appears in S1 and S5; replays clean. |
 | H-03 | identity:exchange | consumed | `s9-05.json` | `compared-clean` | Appears in S9-05; replays through the chamber. |
-| H-04 | personalization:decisions | consumed | `s4-active-base.json` | `compared-clean` | Appears in S4; replays through the chamber. Rendering is not full parity. |
+| H-04 | personalization:decisions | consumed | `s4-active-base.json`, _differential against stock Alloy 2.31.1_ | `differential` | Appears in S4. The B3 replay asserts the request side only. Handling and rendering are proven in B4 differentials, which are not full parity. |
 | H-05 | activation:push | consumed | _source-derived_, _test/adobe-b6-surface.test.js_ | `source-derived` | Not in the corpus. Cookie destinations are dropped as un-granted names unless kndctr_ prefixed; URL destinations tag pixel-not-bridged. |
 | H-06 | activation:pull | consumed | _source-derived_ | `source-derived` | Not in the corpus. Edge Segmentation is DS-18. |
 | H-07 | media-analytics:new-session | consumed | _source-derived_ | `incompatible` | Media is incompatible in v1.0. |
@@ -101,7 +101,7 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 | ID | Row | Class | Fixture reference | Status | Result |
 |---|---|---|---|---|---|
 | R-01 | URL template and action | fixed | `s1-base.json`, `s3-base.json` | `compared-clean` | Compares clean on every replayed state. |
-| R-02 | interact vs collect | input-derived | `s3-base.json`, `s10-base.json` | `compared-clean` | interact for sendEvent, collect for the S10 collects. |
+| R-02 | interact vs collect | input-derived | `s3-base.json`, `s10-base.json` | `compared-clean` | interact for sendEvent, collect for the S10 collects (SYNTHETIC collect bodies). |
 | R-03 | requestId | generated | `s1-base.json` | `compared-clean` | UUID shape matches. |
 | R-04 | Fetch init | fixed | `s3-base.json` | `compared-clean` | Carried by the bridge since 064-18. |
 | R-05 | Content-Type | fixed | `s3-base.json` | `compared-clean` | text/plain; charset=UTF-8 matches. |
@@ -111,7 +111,7 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 | R-09 | meta.state.entries | input-derived | `s2-base.json` | `compared-clean` | Matches on the returning profile and with state. |
 | R-10 | meta.queueTimeMillis | generated | `s1-base.json` | `compared-clean` | Shape matches; the value is volatile. |
 | R-11 | query.identity.fetch | fixed | `s1-base.json`, `s10-base.json` | `compared-clean` | Matches. 064-30 sets thirdPartyCookiesEnabled:false for the aem-martech path (S10). |
-| R-12 | ECID | server-context-derived (fresh), input-derived (returning) | `s1-base.json`, `s2-base.json` | `compared-clean` | Minted by the first response; reused on a returning profile. |
+| R-12 | ECID | server-context-derived (fresh), input-derived (returning) | `s5-fresh.json`, `s5-returning.json` | `compared-clean` | Minted by the first response; reused on a returning profile. |
 | R-13 | web.webPageDetails.URL | input-derived | `s1-base.json` | `compared-clean` | Real host value, no longer the shim. |
 | R-14 | web.webReferrer.URL | input-derived | `s1-referrer.json` | `compared-clean` | Real host value; the referrer variant compares clean. |
 | R-15 | environment.browserDetails.viewportWidth/Height | input-derived | `s1-viewport.json` | `compared-clean` | Real host value; the viewport variant compares clean. |
@@ -124,8 +124,8 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 | R-22 | adobeAepValidationToken | input-derived | _SYNTHETIC page inputs_, _source-derived_ | `synthetic` | Checked with SYNTHETIC page inputs only (064-22). |
 | R-23 | Consent endpoint | fixed | `s6-in.json`, `s10-base.json` | `compared-clean` | privacy/set-consent matches (S6, S10). |
 | R-24 | Identity endpoint | fixed | `s5-fresh.json` | `compared-clean` | identity/acquire matches (S5). |
-| R-25 | Apex probe cookie | generated | `s1-base.json` | `compared-clean` | The chamber receives the real registrable domain measured on the main thread (064-17). No wire field. |
-| R-26 | Caller-supplied fields | caller-supplied | `s3-base.json`, `s4-base.json` | `compared-clean` | xdm, data, type, mergeId and decisionScopes reach the wire (S3, S4). |
+| R-25 | Apex probe cookie | generated | `s2-base.json` | `compared-clean` | The S2 replay carries the real host domain in meta.state.domain (064-17). The probe cookie has no wire field and no row-specific assertion. |
+| R-26 | Caller-supplied fields | caller-supplied | `s3-base.json`, `s4-base.json` | `compared-clean` | xdm, mergeId and decisionScopes reach the wire (S3, S4). |
 | R-27 | x-adobe-edge header | server-context-derived | `s1-base.json`, _carried F2_ | `recorded` | Delivered to the chamber but not acted on (F2, carried). |
 
 ## Capture states (spec 5)
@@ -145,7 +145,7 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 | S-08 | S8 error shapes | errors | `s8-blocked.json`, `s8-non200.json` | `compared-clean` | Blocked network and non-200 compare clean. |
 | S-09 | S9 datastream config states (13 recordings) | datastream | `s9-00.json`, `s9-01.json`, `s9-02.json`, `s9-03.json`, `s9-04.json`, `s9-05.json`, `s9-06.json`, `s9-09.json`, `s9-10.json`, `s9-11.json`, `s9-12.json` | `recorded` | Recorded once per state (D12). Only S9-05 replays through the chamber. S9-07 and S9-08 were never recorded. See the datastream rows. |
 | S-10 | S10 aem-martech POC site | launch | `s10-base.json`, `s10-repeat.json`, _SYNTHETIC collect bodies_ | `compared-clean` | set-consent, interact and two collects, in order. The collect bodies are a SYNTHETIC differential. |
-| S-11 | S11 second-day drift | drift | `s11-s1.json`, `s11-s3.json` | `recorded` | No drift in status, handle types, cluster or location hint (S11 replay on the chamber). |
+| S-11 | S11 second-day drift | drift | `s11-s1.json`, `s11-s3.json` | `compared-clean` | The day-2 S1 and S3 replay through the chamber with the recorded transport and the x-adobe-edge header, and no unknown handle. |
 | S-12 | S12 normal-browser reference | reference | `s12-owner.json` | `recorded` | A partial input state (owner HAR, demdex interact call only). The owner accepted the differences as capture setup. |
 | S-13 | S13 egress response-field pair | reference | `s13-default.json`, `s13-vpn-ch.json` | `recorded` | No response-field differences between the US default and the CH VPN exits, recorded with the datastream at baseline. |
 
@@ -190,7 +190,7 @@ Fixtures are the frozen real-tag corpus in `test/fixtures/adobe-capture/`. Where
 | DS-33 | Bot detection rules | no effect (C) | `s9-11.json` | `not-claimed` | The rule used the referer header, which the page sets to its own URL, so it probably never fired. Unverified. |
 | DS-34 | Dynamic datastream configuration rules | gap, live-only | _source-derived_, _live-only_ | `gap` | Evaluated Edge-side; not read. Outside v1.0 (D11). |
 | DS-35 | Page-sent edgeConfigOverrides | S9-00 | `s9-00.json` | `recorded` | The page sends enabled:false for Target and Analytics with no IDs. Recorded. |
-| DS-36 | Edge domain (first-party CNAME or Adobe) | S1 edge-domain variant | `s1-edge-domain.json` | `recorded` | The Adobe-default variant compares clean (S1). A first-party CNAME was never recorded. |
+| DS-36 | Edge domain (first-party CNAME or Adobe) | S1 edge-domain variant | `s1-edge-domain.json` | `compared-clean` | The Adobe-default variant compares clean (S1). A first-party CNAME was never recorded, so that case is not claimed. |
 
 ## Carried residuals
 
@@ -230,6 +230,37 @@ These stay open and keep their own owners. Nothing here closes them.
 
 INP p75 samples (ms, N=3 per mode): deferred=[8,8,8] (median=8ms) worker=[8,8,8] (median=8ms) delta=0ms
 
-Run: Measured once on the slice branch at its starting commit, with Node 22 and the defaults (INP_N=3), against the deferred control.
+Run: npm run cwv:budget, generic worker-deferral budget, one desktop Chromium, committed tree Commit `e1720c5735a7`, tree `72ebf32af91b`, 2026-12-01, N=3.
 
-**Scope.** `cwv:budget` measures the generic airlock worker path against the deferred control on the test page and the EDS testbed. It does not run Alloy or an Adobe flow. So it states and measures the pinned budget, but it is **not** an Alloy/Adobe-path budget. Total blocking time and INP of the Adobe path against stock Alloy remain unmeasured. The enqueued-last-beacon loss on unload (OQ10) is outside this budget, as in `rig/cwv-budget.mjs`. The check is advisory in CI.
+**Scope.** `cwv:budget` measures the generic airlock worker path against the deferred control on the test page and the EDS testbed. It does not run Alloy or an Adobe flow. It is the generic budget, not the Adobe-path measurement below. The enqueued-last-beacon loss on unload (OQ10) is outside this budget, as in `rig/cwv-budget.mjs`. The check is advisory in CI.
+
+## Adobe-path measurement
+
+Spec 057 and `docs/releases/adobe-compatibility.md` section 4 ask for three arms on equivalent content: no martech, pinned stock `aem-martech` with Alloy 2.31.1, and the same journey through the airlock chamber. `rig/adobe-path-budget.mjs` runs them offline in desktop Chromium on the recorded `s10-base` page, with the recorded edge answers plus a SYNTHETIC delay. Reproduce with `node rig/adobe-path-budget.mjs`.
+
+Commit `e1720c5735a7`, tree `72ebf32af91b`, 2026-12-01, N=5 per arm after one discarded warm-up, arms interleaved. SYNTHETIC edge latency added to the recorded s10-base answers, identical in both martech arms: 100 ms.
+
+**Bands.** The TBT, CLS and INP bands are the generic ones from `rig/cwv-budget.mjs`, reused unchanged. They are **not approved for the Adobe path**: spec 057 is a draft and has approved no band. LCP, journey time and first edge request start are reported with no threshold.
+
+| Arm | TBT (ms) | INP proxy (ms) | LCP (ms) | CLS | Journey (ms) | First edge start (ms) |
+|---|---|---|---|---|---|---|
+| none | 0 | 0 | 16 | 0 | 0 | n/a |
+| stock | 0 | 0 | 16 | 0 | 385.4 | 32.6 |
+| chamber | 0 | 0 | 28 | 0 | 431.2 | 42.1 |
+
+Medians. Differences between arms:
+
+| Pair | TBT | INP | LCP | CLS | Journey | First edge | Within the reused bands |
+|---|---|---|---|---|---|---|---|
+| stock-none | 0 | 0 | 0 | 0 | 385.4 | n/a | yes |
+| chamber-none | 0 | 0 | 12 | 0 | 431.2 | n/a | yes |
+| chamber-stock | 0 | 0 | 12 | 0 | 45.8 | 9.5 | yes |
+
+**Lab limits.**
+
+- One desktop Chromium on one machine, no CPU or network throttling, so values are lab-relative, not field data.
+- The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured.
+- The journey is the S10 POC page's call sequence (init, consent, propositionFetch, page view, one data layer link event). The recorded answers carry no offer, so host rendering cost is not measured here.
+- TBT sums main-thread long tasks over the whole run, load included, so it is not a Lighthouse TBT. Worker time is off the main thread and is not counted.
+- INP is a single trusted click sent while the journey runs, read from event timing (8 ms resolution), so it is an INP proxy for one interaction.
+- The bands are reused generic bands, not approved Adobe-path bands (spec 057 is a draft with none).

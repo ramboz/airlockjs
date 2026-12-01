@@ -1,0 +1,238 @@
+{
+  "schema": "airlock.adobe-path-budget.v1",
+  "commit": "e1720c5735a78859ccce082df82c8ec4573e948d",
+  "tree": "72ebf32af91be80b1bb4f71aea1f8cfdc25b05a8",
+  "dirty": false,
+  "date": "2026-12-01T00:01:28.244Z",
+  "n": 5,
+  "sample_counts": {
+    "none": 5,
+    "stock": 5,
+    "chamber": 5
+  },
+  "delay_ms": 100,
+  "delay_label": "SYNTHETIC edge latency added to the recorded s10-base answers, identical in both martech arms",
+  "fixture": "s10-base",
+  "pinned": {
+    "alloy": "2.31.1",
+    "martech_commit": "1aa3dee3c4791636efa9ad2994342f861c8e149b"
+  },
+  "bands": {
+    "tbt_ms": 50,
+    "cls": 0.01,
+    "inp_ms": 30,
+    "status": "reused generic bands, not approved for the Adobe path"
+  },
+  "samples": {
+    "none": {
+      "tbt_ms": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "inp_ms": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "lcp_ms": [
+        16,
+        20,
+        16,
+        16,
+        16
+      ],
+      "cls": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "journey_ms": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_edge_ms": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "stock": {
+      "tbt_ms": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "inp_ms": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "lcp_ms": [
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "cls": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "journey_ms": [
+        341,
+        333.69999998807907,
+        386.7999999523163,
+        389.89999997615814,
+        385.4000000357628
+      ],
+      "first_edge_ms": [
+        33.799999952316284,
+        32.60000002384186,
+        32.40000003576279,
+        33.5,
+        29.899999976158142
+      ]
+    },
+    "chamber": {
+      "tbt_ms": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "inp_ms": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "lcp_ms": [
+        28,
+        28,
+        28,
+        24,
+        28
+      ],
+      "cls": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "journey_ms": [
+        431.2000000476837,
+        429,
+        427.5,
+        440.19999998807907,
+        436.19999998807907
+      ],
+      "first_edge_ms": [
+        47,
+        42.10000002384186,
+        42.30000001192093,
+        42.09999996423721,
+        41.90000003576279
+      ]
+    }
+  },
+  "median": {
+    "none": {
+      "tbt_ms": 0,
+      "inp_ms": 0,
+      "lcp_ms": 16,
+      "cls": 0,
+      "journey_ms": 0,
+      "first_edge_ms": null
+    },
+    "stock": {
+      "tbt_ms": 0,
+      "inp_ms": 0,
+      "lcp_ms": 16,
+      "cls": 0,
+      "journey_ms": 385.4,
+      "first_edge_ms": 32.6
+    },
+    "chamber": {
+      "tbt_ms": 0,
+      "inp_ms": 0,
+      "lcp_ms": 28,
+      "cls": 0,
+      "journey_ms": 431.2,
+      "first_edge_ms": 42.1
+    }
+  },
+  "deltas": {
+    "stock-none": {
+      "tbt_ms": 0,
+      "inp_ms": 0,
+      "lcp_ms": 0,
+      "cls": 0,
+      "journey_ms": 385.4,
+      "first_edge_ms": null
+    },
+    "chamber-none": {
+      "tbt_ms": 0,
+      "inp_ms": 0,
+      "lcp_ms": 12,
+      "cls": 0,
+      "journey_ms": 431.2,
+      "first_edge_ms": null
+    },
+    "chamber-stock": {
+      "tbt_ms": 0,
+      "inp_ms": 0,
+      "lcp_ms": 12,
+      "cls": 0,
+      "journey_ms": 45.8,
+      "first_edge_ms": 9.5
+    }
+  },
+  "bandResult": {
+    "stock-none": {
+      "tbt_ms": true,
+      "cls": true,
+      "inp_ms": true
+    },
+    "chamber-none": {
+      "tbt_ms": true,
+      "cls": true,
+      "inp_ms": true
+    },
+    "chamber-stock": {
+      "tbt_ms": true,
+      "cls": true,
+      "inp_ms": true
+    }
+  },
+  "errors": [],
+  "limits": [
+    "One desktop Chromium on one machine, no CPU or network throttling, so values are lab-relative, not field data.",
+    "The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured.",
+    "The journey is the S10 POC page's call sequence (init, consent, propositionFetch, page view, one data layer link event). The recorded answers carry no offer, so host rendering cost is not measured here.",
+    "TBT sums main-thread long tasks over the whole run, load included, so it is not a Lighthouse TBT. Worker time is off the main thread and is not counted.",
+    "INP is a single trusted click sent while the journey runs, read from event timing (8 ms resolution), so it is an INP proxy for one interaction.",
+    "The bands are reused generic bands, not approved Adobe-path bands (spec 057 is a draft with none)."
+  ]
+}
