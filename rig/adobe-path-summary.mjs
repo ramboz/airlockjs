@@ -26,8 +26,7 @@ const upper = (s) => (s.inp_state === "observed" ? s.inp_ms : INP_CEILING_MS);
 
 /** Git object ids (blob or tree) of the measurement-relevant paths at a ref; docs-only commits leave them unchanged. */
 export function sourceIdentity(root, ref = "HEAD") {
-  const ids = execFileSync("git", ["rev-parse", ...SOURCE_PATHS.map((p) => `${ref}:${p}`)], { cwd: root, encoding: "utf8" }).trim().split("\n");
-  return Object.fromEntries(SOURCE_PATHS.map((p, i) => [p, ids[i]]));
+  return Object.fromEntries(SOURCE_PATHS.map((p) => [p, execFileSync("git", ["rev-parse", `${ref}:${p}`], { cwd: root, encoding: "utf8" }).trim()]));
 }
 
 export function summarise(samples, g) {

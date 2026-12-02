@@ -2,8 +2,7 @@
 // result, and states and measures the pinned performance budget. Hermetic: reads the rows, the corpus and the report.
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-import { summarise, sourceIdentity, SOURCE_PATHS, INP_CEILING_MS } from "../rig/adobe-path-summary.mjs";
+import { summarise, sourceIdentity, INP_CEILING_MS } from "../rig/adobe-path-summary.mjs";
 import { ASSERTS, FAMILIES } from "../rig/adobe-compat-rows.mjs";
 import { ADOBE_PATH, BUDGET_METRICS, BUDGET_PATH, REPORT_PATH, governing, parseBudgetOutput, render, validateAdobePath, validateBudget, validateRows } from "../rig/adobe-compat-report.mjs";
 
@@ -130,10 +129,11 @@ describe("compatibility report budget (AC2, generic)", () => {
 
 const sample = (over = {}) => ({ tbt_ms: 0, lcp_ms: 10, cls: 0, inp_ms: null, inp_state: "censored", trusted_clicks: 1, edge_calls: 4, complete: true, error: null, journey_ms: 300, first_edge_ms: 120, render_ms: 5, rendered: true, ...over });
 const none = (over = {}) => sample({ edge_calls: 0, complete: null, journey_ms: null, first_edge_ms: null, render_ms: null, rendered: null, ...over });
+let identity;
 const build = (stockOver) => {
   const samples = { none: [none(), none(), none()], stock: [sample(stockOver), sample(), sample()], chamber: [sample(), sample(), sample()] };
   return {
-    schema: "airlock.adobe-path-budget.v2", ...prov, dirty: false, source_files: sourceIdentity(ROOT, "HEAD"), n: 3,
+    schema: "airlock.adobe-path-budget.v2", ...prov, dirty: false, source_files: (identity ??= sourceIdentity(ROOT, "HEAD")), n: 3,
     delay_ms: 100, delay_label: "SYNTHETIC edge latency", offer_label: "SYNTHETIC offer", inp_ceiling_ms: INP_CEILING_MS,
     bands: { tbt_ms: 50, cls: 0.01, inp_ms: 30, status: "reused generic bands, not approved for the Adobe path" },
     samples, ...summarise(samples, governing()), errors: [], limits: [],
@@ -163,13 +163,6 @@ describe("compatibility report budget (AC2, Adobe path)", () => {
     expect(text).toMatch(/not approved for the Adobe path/);
     expect(text).toMatch(/Lab limits/);
     expect(text).toContain(`N=${adobe.n} per arm`);
-  });
-});
-
-describe("source identity", () => {
-  it("returns the same object ids as one rev-parse per path, from a single git call", () => {
-    const one = Object.fromEntries(SOURCE_PATHS.map((p) => [p, execFileSync("git", ["rev-parse", `HEAD:${p}`], { cwd: ROOT, encoding: "utf8" }).trim()]));
-    expect(sourceIdentity(ROOT, "HEAD")).toEqual(one);
   });
 });
 
