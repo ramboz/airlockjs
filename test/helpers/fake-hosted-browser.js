@@ -113,12 +113,14 @@ export function makeFake({ base, airlockState, tweak }) {
         });
       }
     } else {
-      w.alloy = async (cmd, opts) => {
+      const alloy = async (cmd, opts) => {
         f.calls.push({ cmd, opts });
         if (cmd === "getLibraryInfo") return { libraryInfo: { configs: structuredClone(f.stockConfigs) } };
         if (cmd === "sendEvent") { const r = await request({ url: f.interactUrl, body: f.interactBody }); if (!r.ok) throw new Error("blocked"); }
         return {};
       };
+      // A real page defines window.alloy from its own entry after load (config fetch), not at navigation time.
+      if (f.stockAlloyDelayMs) setTimeout(() => { w.alloy = alloy; }, f.stockAlloyDelayMs); else w.alloy = alloy;
     }
     return w;
   }
@@ -126,7 +128,14 @@ export function makeFake({ base, airlockState, tweak }) {
   const page = {
     goto: async (url) => { f.gotos.push(url); if (f.holdGoto) await f.holdGoto; f.window = buildWindow(url); globalThis.window = f.window; globalThis.document = f.window.document; },
     evaluate: async (fn, arg) => (typeof fn === "string" ? new Function("window", "document", `return ${fn}`)(f.window, f.window.document) : fn(arg)),
-    waitForFunction: async (fn, arg) => { if (!(await fn(arg))) throw new Error("waitForFunction would time out"); },
+    // Polls like Playwright's waitForFunction, bounded by the caller's timeout (and f.waitCapMs so negatives stay fast).
+    waitForFunction: async (fn, arg, opts = {}) => {
+      const until = Date.now() + Math.min(opts.timeout ?? 30000, f.waitCapMs ?? 2000);
+      while (!(await fn(arg))) {
+        if (Date.now() > until) throw new Error("waitForFunction would time out");
+        await new Promise((r) => setTimeout(r, 5));
+      }
+    },
     waitForTimeout: async () => nextTick(),
   };
   const context = {

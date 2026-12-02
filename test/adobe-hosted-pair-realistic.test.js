@@ -65,6 +65,22 @@ describe("live-shaped comparison", () => {
   });
 });
 
+describe("stock page defines window.alloy after load", () => {
+  it("waits for the page's own entry to define window.alloy before the first SDK call", async () => {
+    const r = await pair((f) => { f.stockAlloyDelayMs = 40; });
+    expect(r.result.failures).toEqual([]);
+    expect(r.result.outcome).toBe("complete");
+    expect(r.f.calls.map((c) => c.cmd)).toEqual(["configure", "getLibraryInfo", "sendEvent"]);
+  });
+
+  it("fails closed with no vendor request when the page never defines window.alloy", async () => {
+    const r = await pair((f) => { f.stockAlloyDelayMs = 3_600_000; f.waitCapMs = 200; });
+    expect(r.result.outcome).toBe("incomplete");
+    expect(r.f.calls).toEqual([]);
+    expect(r.result.arms.stock.spent).toEqual({ interact: 0, "set-consent": 0 });
+  });
+});
+
 describe("page identity and :path strictness", () => {
   const run = "airlock064-" + "a".repeat(32);
   const stockUrl = `https://h.example/?airlock-capture=v1&run=${run}&state=S1&google-ads=off`;

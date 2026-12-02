@@ -174,6 +174,8 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
       catch (e) { out.steps.push({ name, status: "rejected", error: errCode(e) }); throw new Error(`sdk call failed: ${name}`); }
     };
     if (arm === "stock") {
+      // The page's own entry defines window.alloy after load (config fetch), so a call right after navigation can precede it.
+      await live(withTimeout(page.waitForFunction(() => typeof window.alloy === "function", null, { timeout: 40000 }), 45000, "stock alloy api"));
       const call = (c, o) => page.evaluate(async ([c, o]) => JSON.parse(JSON.stringify((await window.alloy(c, o)) ?? null)), [c, o]);
       await step("configure", () => call("configure", { datastreamId: base.datastreamId, orgId: base.orgId, defaultConsent: "in", clickCollectionEnabled: false }));
       const info = await step("getLibraryInfo", () => call("getLibraryInfo"));
