@@ -76,12 +76,18 @@ describe("real driver: the settled controls are actually enforced (F4)", () => {
     });
   }
 
-  it("fails a completed run whose state shows held / overridden / mismatched dispatch counters", async () => {
-    for (const mutate of [(s) => { s.held = 1; }, (s) => { s.consentHeld = 1; }, (s) => { s.overridden = 1; }, (s) => { s.mainDispatch.count = 7; }]) {
+  const settledStateMutations = {
+    held: (s) => { s.held = 1; },
+    consentHeld: (s) => { s.consentHeld = 1; },
+    overridden: (s) => { s.overridden = 1; },
+    "mismatched main dispatch count": (s) => { s.mainDispatch.count = 7; },
+  };
+  for (const [name, mutate] of Object.entries(settledStateMutations)) {
+    it(`fails a completed run whose state shows ${name}`, async () => {
       const { raw } = await pair((s) => { s.afterRun = (st) => mutate(st); });
       expect(raw("airlock").problems.length).toBeGreaterThan(0);
-    }
-  });
+    });
+  }
 });
 
 describe("real driver: failures keep every accumulated receipt (F7)", () => {

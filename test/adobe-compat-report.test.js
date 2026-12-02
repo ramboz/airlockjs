@@ -2,7 +2,8 @@
 // result, and states and measures the pinned performance budget. Hermetic: reads the rows, the corpus and the report.
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
-import { summarise, sourceIdentity, INP_CEILING_MS } from "../rig/adobe-path-summary.mjs";
+import { execFileSync } from "node:child_process";
+import { summarise, sourceIdentity, SOURCE_PATHS, INP_CEILING_MS } from "../rig/adobe-path-summary.mjs";
 import { ASSERTS, FAMILIES } from "../rig/adobe-compat-rows.mjs";
 import { ADOBE_PATH, BUDGET_METRICS, BUDGET_PATH, REPORT_PATH, governing, parseBudgetOutput, render, validateAdobePath, validateBudget, validateRows } from "../rig/adobe-compat-report.mjs";
 
@@ -162,6 +163,13 @@ describe("compatibility report budget (AC2, Adobe path)", () => {
     expect(text).toMatch(/not approved for the Adobe path/);
     expect(text).toMatch(/Lab limits/);
     expect(text).toContain(`N=${adobe.n} per arm`);
+  });
+});
+
+describe("source identity", () => {
+  it("returns the same object ids as one rev-parse per path, from a single git call", () => {
+    const one = Object.fromEntries(SOURCE_PATHS.map((p) => [p, execFileSync("git", ["rev-parse", `HEAD:${p}`], { cwd: ROOT, encoding: "utf8" }).trim()]));
+    expect(sourceIdentity(ROOT, "HEAD")).toEqual(one);
   });
 });
 
