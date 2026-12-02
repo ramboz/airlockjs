@@ -1,59 +1,20 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve, sep } from "node:path";
-import { pathToFileURL } from "node:url";
-import { BUNDLE_SHA, makeFake, realAirlockState } from "./helpers/fake-hosted-browser.js";
+import { existsSync, readFileSync } from "node:fs";
+import { join, sep } from "node:path";
+import { makeFake } from "./helpers/fake-hosted-browser.js";
+import { setupPairRepo } from "./helpers/pair-repo.js";
 
 // Executes the REAL production `playwrightDriver` (through the real `runPair`/`runArm`) against a fake browser, fake
-// network routes and a fake DevTools collector. No browser, page or vendor is ever contacted.
-const REPO = resolve(import.meta.dirname, "..");
-const HP = "probes/adobe-compatibility/hosted-pair";
-const sh = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8" }).trim();
-const sha = (t) => createHash("sha256").update(t).digest("hex");
+// network routes and the real DevTools collector fed by a scripted endpoint. No browser, page or vendor is ever contacted.
 const AIRLOCK_URL = /^https:\/\/main--aem-eds-airlock-poc--adobe-rnd\.aem\.page\/\?airlock-pair=v1&arm=airlock&run=airlock064-[a-f0-9]{32}&state=S1&google-ads=off&meta-pixel=off$/;
 
-let root, repo, mod, guard, base, airlockState;
+let ctx, base, airlockState, mod, repo, receipt, pair;
 beforeAll(async () => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), "pair-driver-")));
-  repo = join(root, "repo");
-  mkdirSync(repo);
-  for (const f of ["core", "connectors", "adapters", "test/fixtures/adobe-capture", "build.mjs", "package.json"]) {
-    mkdirSync(dirname(join(repo, f)), { recursive: true });
-    cpSync(join(REPO, f), join(repo, f), { recursive: true });
-  }
-  cpSync(join(REPO, HP), join(repo, HP), { recursive: true });
-  execFileSync("git", ["init", "-q", repo]);
-  sh(repo, "add", "-A");
-  sh(repo, "-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "fixture");
-  mod = await import(pathToFileURL(join(repo, HP, "runner.mjs")).href);
-  guard = await import(pathToFileURL(join(repo, HP, "guard.mjs")).href);
-  base = mod.loadBaseline(repo);
-  airlockState = await realAirlockState({ datastreamId: base.datastreamId, orgId: base.orgId });
+  ctx = await setupPairRepo();
+  ({ base, airlockState, mod, repo, receipt, pair } = ctx);
 });
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => ctx.cleanup());
 
-async function receipt() {
-  const out = join(root, `out-${Math.random().toString(36).slice(2)}`);
-  const r = {
-    verdict: "pass", head: sh(repo, "rev-parse", "HEAD"), tree: sh(repo, "rev-parse", "HEAD^{tree}"), guard_sha256: guard.GUARD_SHA256,
-    run_location_sha256: sha(out), assets_sha256: { bundle: BUNDLE_SHA }, target_sha256: guard.normalizeTarget(base.pageUrl),
-  };
-  const file = join(root, `receipt-${Math.random().toString(36).slice(2)}.json`);
-  writeFileSync(file, JSON.stringify(r));
-  return { file, out };
-}
-
-async function pair(tweak) {
-  const f = makeFake({ base, airlockState, tweak });
-  const r = await receipt();
-  const result = await mod.runPair({ out: r.out, readiness: r.file, repo, driver: (a) => mod.playwrightDriver(a, f.deps) });
-  const dir = r.out;
-  const raw = (arm) => (existsSync(join(dir, `raw-${arm}.json`)) ? JSON.parse(readFileSync(join(dir, `raw-${arm}.json`), "utf8")) : null);
-  return { f, result, raw, dir, out: r.out };
-}
 describe("real driver: the Airlock arm loads the pair URL (F1)", () => {
   it("navigates the stock arm to the baseline URL and the Airlock arm to the airlock-pair opt-in URL", async () => {
     const { f } = await pair();

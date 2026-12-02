@@ -20,7 +20,7 @@ import {
   errCode, finishArm, gitPreflight, initLedger, ledgerPath, normalizeTarget, pageViewEvent, preparePrivateRun, profilePath, recordAbort,
   spendRequest, spentFor, startArm,
 } from "./guard.mjs";
-import { compareBodies, compareRequest, compareResponse, compareToBaseline, summarize } from "./compare.mjs";
+import { pageUrlInfo, compareBodies, compareRequest, compareResponse, compareToBaseline, summarize } from "./compare.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../../..");
@@ -69,7 +69,21 @@ const asRecord = (w) => w && ({ url: w.url, method: w.method, headers: w.headers
 
 // Compare the live interacts with each other and each live exchange with its applicable frozen baseline. Any region
 // outside the allowed set, or a region that differs between the arms, is a failure, never a mask.
-export function compareArms({ base, stockWire, airlockWire }) {
+// The page a request claims (referer, interact body URL) must be the page that arm actually loaded: a wire value that
+// merely looks equivalent to the other arm's page is never accepted in place of it.
+const headerOf = (h, name) => Object.entries(h ?? {}).find(([k]) => k.toLowerCase() === name)?.[1];
+const bodyPageUrl = (body) => { try { return JSON.parse(body)?.events?.[0]?.xdm?.web?.webPageDetails?.URL; } catch { return undefined; } };
+function pageProblems(pageUrls, arm, interact, consent) {
+  const loaded = pageUrls?.[arm];
+  const info = typeof loaded === "string" ? pageUrlInfo(loaded) : null;
+  if (!info || info.kind !== arm) return [`${arm} page URL is not a valid ${arm} opt-in page`];
+  const out = [];
+  if (interact && (headerOf(interact.headers, "referer") !== loaded || bodyPageUrl(interact.body) !== loaded)) out.push(`${arm} request page identity is not the loaded page`);
+  if (consent && headerOf(consent.headers, "referer") !== loaded) out.push(`${arm} consent page identity is not the loaded page`);
+  return out;
+}
+
+export function compareArms({ base, stockWire, airlockWire, pageUrls = null }) {
   const problems = [];
   const s = interactOf(stockWire), a = interactOf(airlockWire);
   if (s.length !== 1 || a.length !== 1) return { comparison: null, problems: ["no stock/airlock interact pair to compare"] };
@@ -77,6 +91,7 @@ export function compareArms({ base, stockWire, airlockWire }) {
   for (const r of [rs, ra, rb]) if (r === null || !ALLOWED_REGIONS.includes(r)) problems.push("edge region is outside the allowed set");
   if (rs !== ra) problems.push("edge region differs between the arms");
   const S = asRecord(s[0]), A = asRecord(a[0]);
+  if (pageUrls) problems.push(...pageProblems(pageUrls, "stock", S, consentOf(stockWire)), ...pageProblems(pageUrls, "airlock", A, consentOf(airlockWire)));
   const comparison = {
     arms: { request: compareRequest(S, A), response: compareResponse({ status: S.status, headers: S.response_headers, body: S.response_body }, { status: A.status, headers: A.response_headers, body: A.response_body }) },
     stock_vs_baseline: compareToBaseline(base.recorded, S),
@@ -271,7 +286,9 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   if (bad.length) throw new Error(`readiness receipt refused: ${bad.length} binding(s) differ`);
   const expectedBundle = receipt.assets_sha256?.bundle;
   if (!expectedBundle) throw new Error("readiness receipt carries no bundle digest");
-  const inputOf = (arm) => ({ url: base.pageUrl, viewport: base.input.viewport, locale: base.input.locale, timezone: base.input.timezone, headed: true, referrer: null, pageReplaced: false, arm });
+  const pageUrls = { stock: base.pageUrl, airlock: airlockPageUrl(base) };
+  const canonical = (arm) => { const i = pageUrlInfo(pageUrls[arm]); return i && i.kind === arm ? `${i.base}|${i.run}|${i.state}` : `invalid ${arm} page`; };
+  const inputOf = (arm) => ({ url: canonical(arm), viewport: base.input.viewport, locale: base.input.locale, timezone: base.input.timezone, headed: true, referrer: null, pageReplaced: false, arm });
   const eq = assertEquivalentArms({ input: inputOf("stock") }, { input: inputOf("airlock") });
   if (eq.length) throw new Error(`arms not equivalent: ${eq.join("; ")}`);
 
@@ -293,7 +310,7 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   try {
     for (const arm of ["stock", "airlock"]) {
       armNow = arm;
-      const r = await runArm({ arm, base, pageUrl: arm === "airlock" ? airlockPageUrl(base) : base.pageUrl, runDir, ledger, driver, bundleSha: expectedBundle, deadline: clock() + ARM_DEADLINE_MS, signal: cancel.signal });
+      const r = await runArm({ arm, base, pageUrl: pageUrls[arm], runDir, ledger, driver, bundleSha: expectedBundle, deadline: clock() + ARM_DEADLINE_MS, signal: cancel.signal });
       armNow = null;
       results[arm] = r; files[arm] = r.file;
       if (r.rec.error) failures.push(`${arm}: ${r.rec.error_code}`);
@@ -302,7 +319,7 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
       if (r.rec.error || r.rec.gate_problems.length) break;
     }
     if (results.stock && results.airlock) {
-      const c = compareArms({ base, stockWire: results.stock.rec.wire, airlockWire: results.airlock.rec.wire });
+      const c = compareArms({ base, stockWire: results.stock.rec.wire, airlockWire: results.airlock.rec.wire, pageUrls });
       comparison = c.comparison;
       for (const p of c.problems) failures.push(`compare: ${p}`);
       if (comparison) files.comparison = writePrivate(runDir, "comparison.json", JSON.stringify(comparison, null, 2));

@@ -14,7 +14,13 @@ export const REQUEST_URL_MASKS = Object.freeze({
 
 export const REQUEST_HEADER_MASKS = Object.freeze({
   "content-length": "derived from the body; any body difference is reported by the body comparison",
+  ":path?requestId": "the :path pseudo-header repeats the request URL; its requestId is the same random per-request id the URL mask covers",
 });
+
+// The only fields that carry the page the arm loaded. The two arms legitimately load different opt-in URLs of the same
+// page (stock `airlock-capture=v1`, Airlock `airlock-pair=v1&arm=airlock`), so these, and only these, are compared as
+// page identities instead of as raw strings.
+export const PAGE_URL_FIELDS = Object.freeze(["referer", ".events[0].xdm.web.webPageDetails.URL"]);
 
 export const RESPONSE_HEADER_MASKS = Object.freeze({
   date: "response wall-clock time",
@@ -85,14 +91,44 @@ export const MASK_FORMATS = Object.freeze({
   date: (v) => typeof v === "string" && !Number.isNaN(Date.parse(v)),
   "x-request-id": (v) => typeof v === "string" && v.length > 0,
   "content-length": (v) => /^\d+$/.test(String(v)),
+  ":path?requestId": (v) => typeof v === "string" && v.length > 0,
 });
+
+const RUN_ID = /^airlock064-[a-f0-9]{32}$/;
+const STATE_ID = /^S\d+$/;
+// Parse a page URL into its arm kind plus everything that must match exactly. Any selector shape other than the two
+// known opt-ins, or a missing/malformed run or state, yields null (never equivalent).
+export function pageUrlInfo(url) {
+  let u;
+  try { u = new URL(url); } catch { return null; }
+  const q = u.searchParams;
+  const capture = q.get("airlock-capture"), pair = q.get("airlock-pair"), arm = q.get("arm");
+  let kind = null;
+  if (capture === "v1" && pair === null && arm === null) kind = "stock";
+  else if (pair === "v1" && arm === "airlock" && capture === null) kind = "airlock";
+  const run = q.get("run"), state = q.get("state");
+  if (!kind || !RUN_ID.test(run ?? "") || !STATE_ID.test(state ?? "")) return null;
+  const rest = new URLSearchParams();
+  for (const [k, v] of q) if (!["airlock-capture", "airlock-pair", "arm", "run", "state"].includes(k)) rest.append(k, v);
+  rest.sort();
+  return { kind, run, state, base: `${u.origin}${u.pathname}?${rest.toString()}` };
+}
+
+// Page-URL equivalence. "arms": stock page vs Airlock page of the same run and state. "baseline": a live page vs the
+// frozen capture, which was recorded in another run (and, for consent, another state) - only run/state may differ.
+const pageEquivalence = (mode) => (a, b) => {
+  const l = typeof a === "string" ? pageUrlInfo(a) : null, r = typeof b === "string" ? pageUrlInfo(b) : null;
+  if (!l || !r || l.kind !== "stock" || l.base !== r.base) return false;
+  if (mode === "arms") return r.kind === "airlock" && l.run === r.run && l.state === r.state;
+  return true;
+};
 
 // Presence, structural kind and required format are checked BEFORE any mask: a field present on one side only, present
 // with a different structural kind, or malformed for its mask, is always a difference. A mask or incomparable rule only
 // applies to a field present on both sides with the same kind and a valid format.
-function diffMaps(A, B, masks, incomparable = []) {
+function diffMaps(A, B, masks, incomparable = [], equivalences = {}) {
   const a = A.values, b = B.values;
-  const result = { identical: 0, masked: [], incomparable: [], different: [], malformed: [] };
+  const result = { identical: 0, masked: [], equivalent: [], incomparable: [], different: [], malformed: [] };
   const paths = new Set([...Object.keys(A.types), ...Object.keys(B.types)]);
   for (const p of paths) {
     const inA = p in A.types, inB = p in B.types;
@@ -115,6 +151,7 @@ function diffMaps(A, B, masks, incomparable = []) {
       }
     } else if (incomparable.some((re) => re.test(p))) { result.incomparable.push({ path: p, why: "fresh profile per arm; identity/state value, never treated as equal" }); continue; }
     if (a[p] === b[p]) { result.identical += 1; continue; }
+    if (equivalences[p]?.(a[p], b[p])) { result.equivalent.push({ path: p, why: "same page, arm-specific opt-in selector" }); continue; }
     result.different.push({ path: p, left: a[p], right: b[p] });
   }
   return result;
@@ -129,12 +166,36 @@ function urlParts(url) {
 
 export const compareBodies = (left, right) => diffMaps(shaped(left), shaped(right), REQUEST_BODY_MASKS);
 
-export function compareRequest(stock, airlock) {
+// The `:path` pseudo-header carries the request line. It must equal the request URL's own path and query, and is then
+// compared per component so only its requestId is masked.
+function expandPath(headers, url) {
+  const out = { ...headers };
+  const bad = [];
+  if (":path" in out) {
+    const raw = String(out[":path"]);
+    const u = new URL(url);
+    if (raw !== u.pathname + u.search) bad.push(":path");
+    delete out[":path"];
+    let p;
+    try { p = new URL(raw, "https://x.invalid"); } catch { p = null; }
+    out[":path"] = p ? p.pathname : raw;
+    if (p) for (const [k, v] of p.searchParams) out[`:path?${k}`] = v;
+  }
+  return { headers: out, bad };
+}
+
+export function compareRequest(stock, airlock, { mode = "arms" } = {}) {
   const s = urlParts(stock.url), a = urlParts(airlock.url);
   const url = diffMaps(plain({ host: s.host, path: s.path, ...s.query }), plain({ host: a.host, path: a.path, ...a.query }), REQUEST_URL_MASKS);
   const lower = (h) => Object.fromEntries(Object.entries(h ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
-  const headers = diffMaps(plain(lower(stock.headers)), plain(lower(airlock.headers)), REQUEST_HEADER_MASKS);
-  const body = diffMaps(shaped(stock.body), shaped(airlock.body), REQUEST_BODY_MASKS);
+  const eqv = pageEquivalence(mode);
+  const sp = expandPath(lower(stock.headers), stock.url), ap = expandPath(lower(airlock.headers), airlock.url);
+  const headers = diffMaps(plain(sp.headers), plain(ap.headers), REQUEST_HEADER_MASKS, [], { referer: eqv });
+  for (const [side, bad] of [["left", sp.bad], ["right", ap.bad]]) for (const path of bad) {
+    const m = { path, why: "does not match the request URL", side };
+    headers.malformed.push(m); headers.different.push(m);
+  }
+  const body = diffMaps(shaped(stock.body), shaped(airlock.body), REQUEST_BODY_MASKS, [], { ".events[0].xdm.web.webPageDetails.URL": eqv });
   return { method: stock.method === airlock.method ? "identical" : { left: stock.method, right: airlock.method }, url, headers, body };
 }
 
@@ -148,14 +209,14 @@ export function compareResponse(stock, airlock) {
 // Compare one live arm with the frozen recorded S1 exchange (live drift against the baseline).
 export function compareToBaseline(recorded, live) {
   return {
-    request: compareRequest({ url: recorded.url, method: recorded.method, headers: recorded.request_headers, body: recorded.request_body }, live),
+    request: compareRequest({ url: recorded.url, method: recorded.method, headers: recorded.request_headers, body: recorded.request_body }, live, { mode: "baseline" }),
     response: compareResponse({ status: recorded.status, headers: recorded.response_headers, body: recorded.response_body }, { status: live.status, headers: live.response_headers, body: live.response_body }),
   };
 }
 
 // Summary that is safe to print: counts and paths only, never values.
 export function summarize(cmp) {
-  const count = (d) => ({ identical: d.identical, masked: d.masked.length, malformed: d.malformed.length, incomparable: d.incomparable.length, different: d.different.map((x) => x.path) });
+  const count = (d) => ({ identical: d.identical, masked: d.masked.length, equivalent: d.equivalent.length, malformed: d.malformed.length, incomparable: d.incomparable.length, different: d.different.map((x) => x.path) });
   return {
     method: cmp.request?.method,
     request: cmp.request && { url: count(cmp.request.url), headers: count(cmp.request.headers), body: count(cmp.request.body) },

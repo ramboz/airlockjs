@@ -5,7 +5,9 @@
 // driver's own. The Airlock `getState()` is the REAL `bootAlloy(...).getState()` of the adapter.
 import { mkdirSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import { STOCK_ALLOY_SHA256 } from "../../probes/adobe-compatibility/hosted-pair/guard.mjs";
+import { connectCollector as realConnectCollector } from "../../probes/adobe-compatibility/hosted-pair/cdp.mjs";
 
 const ORIGIN = "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page";
 export const BUNDLE_URL = `${ORIGIN}/tools/airlock-stock/vendor/airlock/eds.js`;
@@ -38,25 +40,46 @@ export function makeFake({ base, airlockState, tweak }) {
     state: structuredClone(airlockState), scriptSha: { [ALLOY_URL]: STOCK_ALLOY_SHA256, [BUNDLE_URL]: BUNDLE_SHA },
     stockConfigs: structuredClone(base.baselineConfigs), routes: [], bootConsent: true, interactBody: base.recorded.request_body,
     consentBody: base.frozenConsent?.request_body, interactUrl: base.recorded.url,
-    consentUrl: `https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=${base.datastreamId}&requestId=11111111-2222-3333-4444-555555555555`,
+    consentUrl: `${new URL(base.frozenConsent?.url ?? base.recorded.url).origin}/ee/v1/privacy/set-consent?configId=${base.datastreamId}&requestId=11111111-2222-3333-4444-555555555555`,
     armsSeen: [], archive: [], window: null, closed: 0, collectorClosed: 0, connectCalls: 0, gateOpenedAt: null,
   };
   tweak?.(f);
   const seedState = structuredClone(f.state);
-  const cleanHeaders = (h) => Object.fromEntries(Object.entries(h ?? {}).filter(([k]) => !k.startsWith(":")));
+  
+  // What a live page deterministically produces for one vendor request, derived from the page the arm actually loaded:
+  // a fresh Alloy requestId in the URL AND the `:path` pseudo-header, the page URL in the referer and in the event's
+  // webPageDetails.URL, and the full recorded header set (pseudo-headers included). Nothing here is a fixed wire dataset.
+  function liveShape(kind, url, body) {
+    const recorded = kind === "set-consent" ? f.base.frozenConsent : f.base.recorded;
+    const page = f.window?.location?.href;
+    const u = new URL(url);
+    if (u.searchParams.has("requestId")) u.searchParams.set("requestId", randomUUID());
+    let out = body;
+    if (typeof body === "string" && kind === "interact") {
+      const parsed = JSON.parse(body);
+      if (parsed.events?.[0]?.xdm?.web?.webPageDetails) parsed.events[0].xdm.web.webPageDetails.URL = page;
+      out = JSON.stringify(parsed);
+    }
+    const headers = { ...recorded.request_headers, ":path": u.pathname + u.search, referer: page };
+    if (typeof out === "string") headers["content-length"] = String(Buffer.byteLength(out));
+    const shaped = { url: u.toString(), body: out, headers };
+    return f.mutate ? (f.mutate({ kind, arm: f.windowArm, page, ...shaped }) ?? shaped) : shaped;
+  }
 
   async function request({ url, method = "POST", body = null, target = "page", initiator = f.windowArm === "airlock" ? BUNDLE_URL : ALLOY_URL }) {
-    let decision = null;
-    const route = { request: () => ({ url: () => url, method: () => method }), continue: async () => { decision = { action: "continue" }; }, abort: async (reason) => { decision = { action: "abort", reason }; } };
-    for (const h of f.routes) await h(route);
-    f.routeLog.push({ url, method, decision });
     const rec = /\/privacy\/set-consent/.test(url) ? "set-consent" : /\/interact/.test(url) ? "interact" : "other";
-    const entry = { target, method, url, body, headers: cleanHeaders(f.base.recorded.request_headers), initiatorScripts: [initiator], type: "Fetch" };
+    const shaped = rec === "other" ? { url, body, headers: {} } : liveShape(rec, url, body);
+    let decision = null;
+    const route = { request: () => ({ url: () => shaped.url, method: () => method }), continue: async () => { decision = { action: "continue" }; }, abort: async (reason) => { decision = { action: "abort", reason }; } };
+    for (const h of f.routes) await h(route);
+    f.routeLog.push({ url: shaped.url, method, decision });
+    const entry = { target, method, url: shaped.url, body: shaped.body, headers: shaped.headers, initiatorScripts: [initiator], type: "Fetch" };
     if (decision?.action === "continue") {
       f.order.push(`wire:${rec}`);
       Object.assign(entry, { status: 200, responseHeaders: f.base.recorded.response_headers, responseBody: rec === "interact" ? f.base.recorded.response_body : f.base.frozenConsent?.response_body ?? "{}", failed: false });
     } else { f.aborted.push({ rec, reason: decision?.reason }); Object.assign(entry, { failed: true, failure: "net::ERR_BLOCKED_BY_CLIENT", responseHeaders: {}, responseBody: null }); }
     f.wire.push(entry);
+    f.onWire?.(entry);
     return { rec, ok: decision?.action === "continue", entry };
   }
   f.request = request;
@@ -79,13 +102,13 @@ export function makeFake({ base, airlockState, tweak }) {
     if (isPair) {
       w.airlock = {
         getState: () => structuredClone(f.state),
-        push: (ev) => { if (f.failPush) throw new Error("page push failed"); f.pushes.push(ev); f.order.push("push"); f.pending = f.pending.then(async () => { const r = await request({ url: f.interactUrl, body: f.interactBody }); if (r.ok) { f.state.mainDispatch.requests.push({ url: f.interactUrl, method: "POST", body: f.interactBody }); f.state.mainDispatch.count++; } f.state.summary = { ...(f.state.summary ?? {}), sendEventSettled: r.ok ? "fulfilled" : "rejected: blocked" }; f.state.ready = [{ ok: true }]; f.afterRun?.(f.state); }); },
+        push: (ev) => { if (f.failPush) throw new Error("page push failed"); f.pushes.push(ev); f.order.push("push"); f.pending = f.pending.then(async () => { const r = await request({ url: f.interactUrl, body: f.interactBody }); if (r.ok) { f.state.mainDispatch.requests.push({ url: r.entry.url, method: "POST", body: r.entry.body }); f.state.mainDispatch.count++; } f.state.summary = { ...(f.state.summary ?? {}), sendEventSettled: r.ok ? "fulfilled" : "rejected: blocked" }; f.state.ready = [{ ok: true }]; f.afterRun?.(f.state); }); },
       };
       f.pending = Promise.resolve();
       if (f.bootConsent) {
         f.pending = nextTick().then(async () => {
           const r = await request({ url: f.consentUrl, body: f.consentBody });
-          if (r.ok) { f.state.mainDispatch.requests.push({ url: f.consentUrl, method: "POST", body: f.consentBody }); f.state.mainDispatch.count++; }
+          if (r.ok) { f.state.mainDispatch.requests.push({ url: r.entry.url, method: "POST", body: r.entry.body }); f.state.mainDispatch.count++; }
           f.state.summary = { ...(f.state.summary ?? {}), configureSettled: "fulfilled", consentDriven: r.ok ? "fulfilled" : "rejected: blocked" };
         });
       }
@@ -121,9 +144,42 @@ export function makeFake({ base, airlockState, tweak }) {
       return context;
     },
   };
+  // The REAL CDP collector, fed DevTools events for each wire entry over a scripted WebSocket. Only the script digests
+  // are injected: bytes that hash to the pinned Alloy / bundle digests cannot be produced hermetically.
   const connectCollector = async () => {
     f.connectCalls++;
-    return { drain: async () => { await nextTick(); }, snapshot: () => ({ wire: structuredClone(f.wire), sockets: [], scriptSha: { ...f.scriptSha }, errors: [] }), close: () => { f.collectorClosed++; } };
+    const prior = globalThis.WebSocket;
+    let ws;
+    globalThis.WebSocket = class {
+      constructor() { this.l = {}; ws = this; setImmediate(() => this.emit("open", {})); }
+      addEventListener(t, fn) { (this.l[t] ??= []).push(fn); }
+      emit(t, ev) { for (const fn of this.l[t] ?? []) fn(ev); }
+      send(text) {
+        const m = JSON.parse(text);
+        const result = m.method === "Network.getResponseBody" ? { body: bodies.get(m.params.requestId) ?? "", base64Encoded: false } : {};
+        setImmediate(() => this.emit("message", { data: JSON.stringify({ id: m.id, result }) }));
+      }
+      close() {}
+    };
+    const bodies = new Map();
+    let n = 0;
+    let real;
+    try { real = await realConnectCollector("ws://127.0.0.1:1/devtools/browser/fake"); } finally { globalThis.WebSocket = prior; }
+    const push = (method, params) => ws.emit("message", { data: JSON.stringify({ method, params, sessionId: "s1" }) });
+    ws.emit("message", { data: JSON.stringify({ method: "Target.attachedToTarget", params: { sessionId: "s1", targetInfo: { type: "page" } } }) });
+    f.onWire = (e) => {
+      const id = `req${++n}`;
+      bodies.set(id, e.responseBody ?? "");
+      push("Network.requestWillBeSent", { requestId: id, type: "Fetch", request: { method: e.method, url: e.url, postData: e.body ?? undefined, hasPostData: e.body != null }, initiator: { url: e.initiatorScripts[0] } });
+      push("Network.requestWillBeSentExtraInfo", { requestId: id, headers: e.headers });
+      if (e.failed) push("Network.loadingFailed", { requestId: id, errorText: e.failure });
+      else { push("Network.responseReceived", { requestId: id, response: { status: e.status, headers: e.responseHeaders } }); push("Network.loadingFinished", { requestId: id }); }
+    };
+    return {
+      drain: async () => { await nextTick(); await real.drain(); },
+      snapshot: () => ({ ...real.snapshot(), scriptSha: { ...f.scriptSha } }),
+      close: () => { f.collectorClosed++; real.close(); },
+    };
   };
   f.deps = { chromium, connectCollector };
   return f;
