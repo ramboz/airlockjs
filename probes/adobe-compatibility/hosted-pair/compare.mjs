@@ -24,15 +24,31 @@ export const RESPONSE_HEADER_MASKS = Object.freeze({
 
 export const INCOMPARABLE_RESPONSE_HEADERS = [/^set-cookie$/, /^x-adobe-edge$/, /^x-konductor$/];
 
-// Fields whose values legitimately differ because each arm starts a fresh profile; they stay visible.
-export const INCOMPARABLE_RESPONSE_PATHS = [
-  /^\.requestId$/,
-  /^\.handle\[\d+\]\.payload\[\d+\]\.id$/,
-  /^\.handle\[\d+\]\.payload\[\d+\]\.key$/,
-  /^\.handle\[\d+\]\.payload\[\d+\]\.value$/,
-  /^\.handle\[\d+\]\.payload\[\d+\]\.maxAge$/,
-  /^\.handle\[\d+\]\.payload\[\d+\]\.cookies\[\d+\]\.(key|value|maxAge)$/,
-];
+// Fields whose values legitimately differ because each arm starts a fresh profile; they stay visible. A rule only applies
+// to the handle type that owns the field and to a value of the required format: a malformed value is a difference even
+// when both arms agree on it, and a same-named field under another handle type is compared exactly.
+const nonEmpty = (v) => typeof v === "string" && v.length > 0;
+const REQUEST_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(-[0-9a-f]{8,32})?$/i;
+export const INCOMPARABLE_RESPONSE_RULES = Object.freeze([
+  { re: /^\.requestId$/, type: null, valid: (v) => typeof v === "string" && REQUEST_ID.test(v) },
+  { re: /^\.handle\[(\d+)\]\.payload\[\d+\]\.id$/, type: "identity:result", valid: (v) => typeof v === "string" && /^\d{18,}$/.test(v) },
+  { re: /^\.handle\[(\d+)\]\.payload\[\d+\]\.(key|value)$/, type: "state:store", valid: nonEmpty },
+  { re: /^\.handle\[(\d+)\]\.payload\[\d+\]\.maxAge$/, type: "state:store", valid: (v) => Number.isInteger(v) && v >= 0 },
+  { re: /^\.handle\[(\d+)\]\.payload\[\d+\]\.cookies\[\d+\]\.key$/, type: "state:store", valid: nonEmpty },
+  { re: /^\.handle\[(\d+)\]\.payload\[\d+\]\.cookies\[\d+\]\.value$/, type: "state:store", valid: nonEmpty },
+  { re: /^\.handle\[(\d+)\]\.payload\[\d+\]\.cookies\[\d+\]\.maxAge$/, type: "state:store", valid: (v) => Number.isInteger(v) && v >= 0 },
+]);
+export const INCOMPARABLE_RESPONSE_PATHS = INCOMPARABLE_RESPONSE_RULES.map((r) => r.re);
+const responseRule = (p, A, B) => {
+  for (const r of INCOMPARABLE_RESPONSE_RULES) {
+    const m = r.re.exec(p);
+    if (!m) continue;
+    if (r.type === null) return r;
+    const t = `.handle[${m[1]}].type`;
+    if (A.values[t] === r.type && B.values[t] === r.type) return r;
+  }
+  return null;
+};
 
 const kindOf = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
 
@@ -90,7 +106,14 @@ function diffMaps(A, B, masks, incomparable = []) {
       result.masked.push({ path: p, reason: masks[p] });
       continue;
     }
-    if (incomparable.some((re) => re.test(p))) { result.incomparable.push({ path: p, why: "fresh profile per arm; identity/state value, never treated as equal" }); continue; }
+    if (typeof incomparable === "function") {
+      const rule = incomparable(p, A, B);
+      if (rule) {
+        if (!rule.valid(a[p]) || !rule.valid(b[p])) { const m = { path: p, why: "identity/state value is malformed", left: a[p], right: b[p] }; result.malformed.push(m); result.different.push(m); continue; }
+        result.incomparable.push({ path: p, why: "fresh profile per arm; identity/state value, never treated as equal" });
+        continue;
+      }
+    } else if (incomparable.some((re) => re.test(p))) { result.incomparable.push({ path: p, why: "fresh profile per arm; identity/state value, never treated as equal" }); continue; }
     if (a[p] === b[p]) { result.identical += 1; continue; }
     result.different.push({ path: p, left: a[p], right: b[p] });
   }
@@ -116,7 +139,7 @@ export function compareRequest(stock, airlock) {
 }
 
 export function compareResponse(stock, airlock) {
-  const body = diffMaps(shaped(stock.body), shaped(airlock.body), {}, INCOMPARABLE_RESPONSE_PATHS);
+  const body = diffMaps(shaped(stock.body), shaped(airlock.body), {}, responseRule);
   const lower = (h) => Object.fromEntries(Object.entries(h ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
   const headers = diffMaps(plain(lower(stock.headers)), plain(lower(airlock.headers)), RESPONSE_HEADER_MASKS, INCOMPARABLE_RESPONSE_HEADERS);
   return { status: stock.status === airlock.status ? "identical" : { left: stock.status, right: airlock.status }, headers, body };

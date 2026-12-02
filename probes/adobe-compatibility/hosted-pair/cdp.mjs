@@ -67,7 +67,7 @@ export async function connectCollector(wsUrl, { timeoutMs = 10000 } = {}) {
       Object.assign(r, { method: params.request.method, url: params.request.url, body: params.request.postData ?? null, hasBody: Boolean(params.request.hasPostData), type: params.type, initiatorScripts: initiatorScripts(params.initiator) });
       if (r.hasBody && r.body == null) track(send("Network.getRequestPostData", { requestId: params.requestId }, sessionId).then((x) => { r.body = x.postData; }));
     } else if (method === "Network.requestWillBeSentExtraInfo") {
-      Object.assign(record(sessionId, params.requestId).headers, Object.fromEntries(Object.entries(params.headers ?? {}).filter(([k]) => !k.startsWith(":"))));
+      Object.assign(record(sessionId, params.requestId).headers, params.headers ?? {});
     } else if (method === "Network.responseReceived") {
       const r = record(sessionId, params.requestId);
       r.status = params.response.status; r.mimeType = params.response.mimeType;

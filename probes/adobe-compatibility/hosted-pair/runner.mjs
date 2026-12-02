@@ -114,15 +114,21 @@ export function preVendorGate({ arm, base, evidence, bundleSha }) {
 }
 
 // ---- the real browser driver (Playwright launches the headed browser; every observation is passive) ----
-async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVendor, deadline }) {
-  const { chromium } = await import("playwright");
-  const { connectCollector } = await import("./cdp.mjs");
+export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVendor, deadline, signal }, deps = {}) {
+  const chromium = deps.chromium ?? (await import("playwright")).chromium;
+  const connectCollector = deps.connectCollector ?? (await import("./cdp.mjs")).connectCollector;
   const context = await chromium.launchPersistentContext(profile, {
     headless: false, viewport: base.input.viewport, locale: base.input.locale, timezoneId: base.input.timezone, serviceWorkers: "block",
     args: ["--remote-debugging-port=0"],
   });
   let collector;
   const out = { steps: [], settled: false, evidence: { eds: null, config: null, state: null, alloyShas: [], bundleSha: null, mainScripts: [] } };
+  const cancelled = new Promise((_, rej) => {
+    const stop = () => rej(new Error("arm cancelled by signal"));
+    if (signal?.aborted) stop(); else signal?.addEventListener("abort", stop, { once: true });
+  });
+  cancelled.catch(() => {});
+  const live = (p) => Promise.race([p, cancelled]);
   try {
     const pageOrigin = new URL(pageUrl).origin;
     await context.route("**/*", async (route) => {
@@ -130,7 +136,9 @@ async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVendor, d
       const d = classifyRequest({ url: req.url(), method: req.method(), pageOrigin, datastreamId: base.datastreamId, budget: gate.budget, spent: spentFor(gate.ledger, arm) });
       if (d.action === "abort") { recordAbort(gate.ledger, arm, d.reason); return route.abort("blockedbyclient"); }
       if (d.spend) {
-        if (!gate.open) { recordAbort(gate.ledger, arm, "pre-vendor-gate-closed"); return route.abort("blockedbyclient"); }
+        // Held, not aborted: the page's governed boot consent is real and must reach the wire once the gate verdict is in.
+        const released = gate.open || await gate.decision;
+        if (!released) { recordAbort(gate.ledger, arm, "pre-vendor-gate-closed"); return route.abort("blockedbyclient"); }
         try { spendRequest(gate.ledger, arm, d.kind, gate.budget); } catch { return route.abort("blockedbyclient"); }
         onVendor?.(d.kind);
       }
@@ -140,14 +148,14 @@ async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVendor, d
     const [port, wsPath] = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n");
     const wsUrl = `ws://127.0.0.1:${port}${wsPath}`;
     collector = await connectCollector(wsUrl);
-    await withTimeout(page.goto(pageUrl, { waitUntil: "load" }), 30000, "goto");
-    const collectEds = () => page.evaluate(`(${collectEdsEvidence.toString()})(window)`);
+    await live(withTimeout(page.goto(pageUrl, { waitUntil: "load" }), 30000, "goto"));
+    const collectEds = () => live(page.evaluate(`(${collectEdsEvidence.toString()})(window)`));
     let eds = await collectEds();
-    for (let n = 0; n < 40 && assertHostedEds(eds).length; n++) { await page.waitForTimeout(500); eds = await collectEds(); }
+    for (let n = 0; n < 40 && assertHostedEds(eds).length; n++) { await live(page.waitForTimeout(500)); eds = await collectEds(); }
     out.evidence.eds = eds;
     out.evidence.mainScripts = await page.evaluate(() => [...document.scripts].map((s) => s.src).filter(Boolean));
     const step = async (name, fn) => {
-      try { const v = await withTimeout(fn(), 25000, name); out.steps.push({ name, status: "fulfilled" }); return v; }
+      try { const v = await live(withTimeout(fn(), 25000, name)); out.steps.push({ name, status: "fulfilled" }); return v; }
       catch (e) { out.steps.push({ name, status: "rejected", error: errCode(e) }); throw new Error(`sdk call failed: ${name}`); }
     };
     if (arm === "stock") {
@@ -156,10 +164,12 @@ async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVendor, d
       const info = await step("getLibraryInfo", () => call("getLibraryInfo"));
       out.evidence.config = info?.libraryInfo?.configs ?? null;
     } else {
-      await withTimeout(page.waitForFunction(() => window.airlock && window.airlock.getState && window.airlock.getState().ready, null, { timeout: 40000 }), 45000, "airlock ready");
+      // The boot is synchronous and the chamber settles asynchronously (held behind the gate), so only the API's presence is
+      // awaited here; `ready` is an empty-array vacuity and is not evidence. The chamber outcome is asserted after the run.
+      await live(withTimeout(page.waitForFunction(() => Boolean(window.airlock && window.airlock.getState), null, { timeout: 40000 }), 45000, "airlock api"));
       out.evidence.state = await page.evaluate(() => JSON.parse(JSON.stringify(window.airlock.getState())));
     }
-    await collector.drain();
+    await live(collector.drain());
     const snap0 = collector.snapshot();
     out.evidence.alloyShas = Object.entries(snap0.scriptSha).filter(([u]) => /alloy/i.test(u)).map(([, h]) => h);
     out.evidence.bundleSha = Object.entries(snap0.scriptSha).find(([u]) => /\/eds\.js(\?|$)/.test(u))?.[1] ?? null;
@@ -167,45 +177,53 @@ async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVendor, d
     const problems = gate.verify(out.evidence);
     if (problems.length) { out.gateProblems = problems; return out; }
     gate.open = true;
+    gate.decide(true);
     if (arm === "stock") await step("sendEvent", () => page.evaluate((ev) => window.alloy("sendEvent", ev).then(() => null), PV));
     else await step("push(page_view)", () => page.evaluate((ev) => { window.airlock.push(ev); return null; }, pageViewEvent(PV.xdm)));
     const until = Date.now() + SETTLE_MS;
     if (arm === "airlock") {
       for (;;) {
-        const s = await page.evaluate(() => JSON.parse(JSON.stringify(window.airlock.getState())));
+        const s = await live(page.evaluate(() => JSON.parse(JSON.stringify(window.airlock.getState()))));
         const sum = s.summary ?? {};
         if (s.fatal || (sum.sendEventSettled && sum.consentDriven)) { out.settled = true; out.evidence.state = s; break; }
         if (Date.now() > Math.min(until, deadline)) { out.evidence.state = s; break; }
-        await page.waitForTimeout(500);
+        await live(page.waitForTimeout(500));
       }
     } else {
       for (;;) {
-        await collector.drain();
+        await live(collector.drain());
         if (collector.snapshot().wire.some((w) => /\/v1\/interact$/.test(new URL(w.url).pathname) && (w.status !== undefined || w.failed))) { out.settled = true; break; }
         if (Date.now() > Math.min(until, deadline)) break;
-        await page.waitForTimeout(500);
+        await live(page.waitForTimeout(500));
       }
     }
-    await page.waitForTimeout(1500);
-    await collector.drain();
+    await live(page.waitForTimeout(1500));
+    await live(collector.drain());
     return out;
+  } catch (e) {
+    // Everything accumulated so far (steps, wire, evidence) travels with the failure; nothing is lost to the throw.
+    if (e && typeof e === "object") e.partial = out;
+    throw e;
   } finally {
+    gate.decide(Boolean(gate.open));
     if (collector) { out.snapshot = collector.snapshot(); collector.close(); }
     await context.close().catch((e) => { out.closeError = errCode(e); });
   }
 }
 
 // One arm: persist the start, run the driver, always persist a final outcome (every exit path loses no evidence).
-async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, deadline }) {
+async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, deadline, signal }) {
   startArm(ledger, arm);
   const gate = { open: false, ledger, budget: armBudget(arm), verify: (evidence) => preVendorGate({ arm, base, evidence, bundleSha }) };
+  gate.decision = new Promise((resolve) => { gate.decide = resolve; });
   const rec = { arm, error: null, error_code: null, problems: [], gate_problems: [], steps: [], wire: [], settled: false };
   let result = null;
   try {
-    result = await driver({ arm, base, pageUrl, profile: profilePath(runDir), gate, deadline });
+    result = await driver({ arm, base, pageUrl, profile: profilePath(runDir, arm), gate, deadline, signal });
   } catch (e) {
     rec.error = String(e?.message ?? e); rec.error_code = errCode(e);
-  }
+    result = e?.partial ?? null;
+  } finally { gate.decide(Boolean(gate.open)); }
   if (result) {
     Object.assign(rec, { steps: result.steps ?? [], settled: Boolean(result.settled), gate_problems: result.gateProblems ?? [], closeError: result.closeError ?? null });
     const snap = result.snapshot ?? result.evidence?.snap0 ?? { wire: [], sockets: [], scriptSha: {}, errors: [] };
@@ -226,6 +244,16 @@ async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, d
   const file = writePrivate(runDir, `raw-${arm}.json`, JSON.stringify(rec, null, 2));
   finishArm(ledger, arm, outcome);
   return { rec, file };
+}
+
+// The Airlock arm loads the page's own opt-in URL (the pair marker plus the per-run id the stock arm carries).
+export function airlockPageUrl(base) {
+  const src = new URL(base.pageUrl);
+  const u = new URL(src.origin);
+  u.pathname = "/";
+  const run = src.searchParams.get("run");
+  u.search = `?airlock-pair=v1&arm=airlock&run=${run}&state=S1&google-ads=off&meta-pixel=off`;
+  return u.toString();
 }
 
 export async function runPair({ out, readiness, repo = REPO, driver = playwrightDriver, bundleSha = null, headed = true, mode = "live", clock = () => Date.now() }) {
@@ -256,12 +284,16 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   let comparison = null, unsettled = false;
   let armNow = null;
   const abortAll = (reason) => { if (armNow) { try { finishArm(ledger, armNow, `ABORTED:${reason}`); } catch { /* arm already finished */ } } };
-  const onSignal = (sig) => { abortAll(String(sig)); process.exit(EXIT.INCOMPLETE); };
+  // A signal cancels the in-flight arm; the normal path below then records the arm, writes the result and cleans up
+  // before the process exits.
+  const cancel = new AbortController();
+  let signalled = null;
+  const onSignal = (sig) => { signalled = String(sig); cancel.abort(); };
   process.once("SIGINT", onSignal); process.once("SIGTERM", onSignal);
   try {
     for (const arm of ["stock", "airlock"]) {
       armNow = arm;
-      const r = await runArm({ arm, base, pageUrl: base.pageUrl, runDir, ledger, driver, bundleSha: expectedBundle, deadline: clock() + ARM_DEADLINE_MS });
+      const r = await runArm({ arm, base, pageUrl: arm === "airlock" ? airlockPageUrl(base) : base.pageUrl, runDir, ledger, driver, bundleSha: expectedBundle, deadline: clock() + ARM_DEADLINE_MS, signal: cancel.signal });
       armNow = null;
       results[arm] = r; files[arm] = r.file;
       if (r.rec.error) failures.push(`${arm}: ${r.rec.error_code}`);
@@ -281,6 +313,7 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
     files.sealed_errors = writePrivate(runDir, "sealed-errors.txt", String(e?.stack || e));
   }
   process.off("SIGINT", onSignal); process.off("SIGTERM", onSignal);
+  if (signalled) failures.push(`runner: terminated by ${signalled}`);
   const outcome = failures.length ? "incomplete" : "complete";
   const result = {
     outcome, failures, guard_sha256: GUARD_SHA256, head, tree, files, unsettled, live_evidence: outcome === "complete",
@@ -289,6 +322,7 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   };
   files.result = writePrivate(runDir, "result.json", JSON.stringify(result, null, 2));
   assertPrivateTree(runDir);
+  if (signalled) process.exit(EXIT.INCOMPLETE);
   return result;
 }
 

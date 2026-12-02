@@ -1269,6 +1269,18 @@ describe("bootAlloy handle — sdkConfig and controls observation (spec 064-16 r
     handle.dispose();
   });
 
+  it("the observed sdkConfig is the serialized boot snapshot even when the caller mutates its context array afterwards", async () => {
+    const context = ["web", "device", "environment", "placeContext"];
+    const handle = await bootAlloy({ ...alloyEntry(), consentHold: undefined, consent: { analytics_storage: "granted", personalization: "granted" }, context });
+    const sent = structuredClone(RecordingWorker.instances.at(-1).messages.find((m) => m.type === "init").config.context); // what a real postMessage serialized
+    context.push("after-boot-change");
+    context[0] = "mutated";
+    expect(handle.getState().sdkConfig.context).toEqual(["web", "device", "environment", "placeContext"]);
+    expect(handle.getState().sdkConfig.context).toEqual(sent);
+    expect(sent).not.toContain("after-boot-change");
+    handle.dispose();
+  });
+
   it("a later setConsent does not rewrite consentAtBoot", async () => {
     const handle = await bootAlloy({ ...alloyEntry(), consentHold: undefined, consent: { analytics_storage: "denied" } });
     handle.setConsent({ analytics_storage: "granted" });

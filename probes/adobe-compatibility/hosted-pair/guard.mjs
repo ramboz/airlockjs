@@ -134,6 +134,18 @@ const CONFIG_OPTIONAL = ["edgeDomain", "edgeBasePath", "thirdPartyCookiesEnabled
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const fail = (code, detail) => `${code}: ${detail}`;
 export const GRANTED_VECTOR = Object.freeze({ analytics_storage: "granted", personalization: "granted" });
+// The settled Airlock controls the hosted pair must find in force; a state that differs is refused before any vendor spend.
+export const EXPECTED_CONTROLS = Object.freeze({
+  egressPurposes: Object.freeze(["analytics_storage", "personalization"]),
+  denylist: Object.freeze(["password", "passwd", "pwd", "cvv", "cvv2", "cvc", "ssn", "social_security_number", "card_number", "cardnumber", "credit_card", "creditcard", "cc_number"]),
+  pinnedHosts: Object.freeze(["adobedc.demdex.net", "edge.adobedc.net"]),
+  disposition: "hold",
+  endpointCeiling: Object.freeze([
+    "https://adobedc.demdex.net/ee/v1/interact", "https://adobedc.demdex.net/ee/v1/identity/acquire", "https://adobedc.demdex.net/ee/v1/privacy/set-consent",
+    "https://edge.adobedc.net/ee/v1/interact", "https://edge.adobedc.net/ee/v1/collect", "https://edge.adobedc.net/ee/v1/privacy/set-consent",
+    "https://edge.adobedc.net/ee/{hint}/v1/interact", "https://edge.adobedc.net/ee/{hint}/v1/collect", "https://edge.adobedc.net/ee/{hint}/v1/identity/acquire", "https://edge.adobedc.net/ee/{hint}/v1/privacy/set-consent",
+  ]),
+});
 
 // Passive effective-configuration check from the product's own resolved snapshot (`getState().controls`/`.sdkConfig`),
 // read after the real governed boot. `baseline` is the stock arm's effective `getLibraryInfo().configs` (frozen S1 shape).
@@ -150,12 +162,14 @@ export function assertEffectiveConfig({ baseline, state, expected }) {
   else if (shapeAlloyBoot(c.consentAtBoot).defaultConsent !== undefined) p.push(fail("config-divergence", "the granted vector would not leave defaultConsent absent"));
   if (!Array.isArray(c.endpointCeiling) || c.endpointCeiling.length === 0) p.push(fail("controls-unwired", "endpoint ceiling is not set"));
   if (!c.configIntegrity || c.configIntegrity.pinComplete !== true) p.push(fail("controls-unwired", "config integrity pin is not complete"));
-  if (expected) {
-    if (expected.endpointCeiling && !same(c.endpointCeiling, expected.endpointCeiling)) p.push(fail("controls-unwired", "endpoint ceiling differs from the approved one"));
-    if (expected.pinnedHosts && !same(c.configIntegrity?.pinnedHosts, expected.pinnedHosts)) p.push(fail("controls-unwired", "pinned hosts differ from the approved ones"));
-    if (expected.disposition && c.configIntegrity?.disposition !== expected.disposition) p.push(fail("controls-unwired", "config integrity disposition differs"));
-    if (expected.egressPurposes && !same(c.egressPurposes, expected.egressPurposes)) p.push(fail("controls-unwired", "egress purposes differ"));
-  }
+  const want = { ...EXPECTED_CONTROLS, ...(expected ?? {}) };
+  if (!same(c.endpointCeiling, want.endpointCeiling)) p.push(fail("controls-unwired", "endpoint ceiling differs from the approved one"));
+  if (!same(c.configIntegrity?.pinnedHosts, want.pinnedHosts)) p.push(fail("controls-unwired", "pinned hosts differ from the approved ones"));
+  if (c.configIntegrity?.disposition !== want.disposition) p.push(fail("controls-unwired", "config integrity disposition differs"));
+  if (!same(c.egressPurposes, want.egressPurposes)) p.push(fail("controls-unwired", "egress purposes differ"));
+  if (c.denylist?.overridden !== false || !same(c.denylist?.list, want.denylist)) p.push(fail("controls-unwired", "the sensitive-field denylist is overridden or differs from the default"));
+  const tenant = expected?.pinnedTenant ?? baseline.datastreamId;
+  if (c.configIntegrity?.pinnedTenant !== tenant) p.push(fail("controls-unwired", "the pinned tenant is not the approved datastream"));
   const cfg = state?.sdkConfig;
   if (!cfg || typeof cfg !== "object") return [...p, fail("config-divergence", "no effective sdk config")];
   if ("defaultConsent" in cfg) p.push(fail("config-divergence", "airlock sdk config carries defaultConsent; the governed grant must leave it absent"));
@@ -231,6 +245,10 @@ export function assertGovernance({ state, wire = [], sockets = [], budget, bundl
     used.add(i);
     if (!(w.initiatorScripts ?? []).some((u) => bundleSha && scriptSha[u] === bundleSha)) p.push(fail("uncorrelated-egress", "vendor request initiator is not the digest-verified Airlock bundle"));
   }
+  for (const k of ["held", "consentHeld", "overridden", "ceilingHeld", "cookieScopeHeld", "cookieConsentHeld", "storageScopeHeld", "storageConsentHeld"]) {
+    if (state?.[k] !== 0) p.push(fail("governance-counter", `${k} is not zero`));
+  }
+  if (state?.mainDispatch?.count !== dispatch.length) p.push(fail("governance-counter", "the dispatch count does not match the recorded requests"));
   dispatch.forEach((d, n) => { if (!used.has(n)) p.push(fail("dispatch-not-on-wire", "a trusted dispatch never reached the wire")); });
   if (sockets.length) p.push(fail("socket-opened", `${sockets.length} websocket(s) opened`));
   if (!alloyShas.includes(STOCK_ALLOY_SHA256)) p.push(fail("asset-pin", "the chamber alloy digest is not the stock pin"));
@@ -268,6 +286,7 @@ export function assertRunOutcome({ arm, steps = [], state = null, wire = [], set
       const sum = state.summary;
       if (!sum) p.push(fail("evidence-lost", "no chamber summary"));
       else {
+        if (sum.configureSettled !== "fulfilled") p.push(fail("sdk-step-failed", "the chamber configure did not fulfil"));
         if (sum.consentDriven !== "fulfilled") p.push(fail("consent-failed", "the governed consent drive did not fulfil"));
         if (sum.sendEventSettled !== "fulfilled") p.push(fail("sdk-step-failed", "the chamber sendEvent did not fulfil"));
       }
@@ -308,7 +327,7 @@ export function assertBaselineUnchanged({ expectedSha, actualSha, writes = [] })
 
 // ---- custody: one immutable private run location ----
 export const ledgerPath = (out) => resolve(out, "ledger.json");
-export const profilePath = (out) => resolve(out, "profile");
+export const profilePath = (out, arm) => resolve(out, arm ? `profile-${arm}` : "profile");
 
 // Every ancestor must be a real directory owned by root or this user, and not writable by anyone else (a root-owned
 // sticky directory such as /tmp is the one allowed exception).
@@ -409,7 +428,7 @@ export function normalizeTarget(url) {
 // Public failure codes only: raw browser/runtime errors can carry the page URL, the datastream or a profile path, so they
 // stay in the sealed run directory and only a code is ever printed.
 const CODES = [
-  [/timeout/i, "E_TIMEOUT"], [/arm deadline/, "E_DEADLINE"], [/readiness/, "E_READINESS"],
+  [/cancelled by signal|terminated by/i, "E_SIGNAL"], [/timeout/i, "E_TIMEOUT"], [/arm deadline/, "E_DEADLINE"], [/readiness/, "E_READINESS"],
   [/run location|symlink|not empty|private to this user/i, "E_CUSTODY"], [/working tree|source tree|not clean/i, "E_SOURCE_NOT_CLEAN"],
   [/hosted EDS|EDS bootstrap/, "E_NOT_HOSTED_EDS"], [/approved page target|page target/i, "E_TARGET"], [/sdk call failed/, "E_SDK_CALL"],
   [/effective .*config/i, "E_CONFIG"], [/alloy bytes/, "E_ASSET_PIN"], [/capture gate/, "E_CAPTURE_GATE"],

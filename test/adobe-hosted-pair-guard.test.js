@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
-  GUARD_DEFINITION, GUARD_SHA256, GRANTED_VECTOR, STOCK_ALLOY_SHA256, armBudget, assertAncestors, assertBaselineUnchanged, assertEffectiveConfig,
+  EXPECTED_CONTROLS, GUARD_DEFINITION, GUARD_SHA256, GRANTED_VECTOR, STOCK_ALLOY_SHA256, armBudget, assertAncestors, assertBaselineUnchanged, assertEffectiveConfig,
   assertEquivalentArms, assertGovernance, assertHostedEds, assertNoNativeDispatch, assertPrivateTree, assertRunOutcome, assertStockRun, checkReadiness,
   classifyRequest, collectEdsEvidence, consumeAuthorization, errCode, gitPreflight, ledgerPath, normalizeTarget, pageViewEvent,
   finishArm, initLedger, preparePrivateRun, readLedger, recordAbort, spendRequest, spentFor, startArm,
@@ -17,6 +17,8 @@ const REPO = resolve(import.meta.dirname, "..");
 
 const ORIGIN = "https://page.example";
 const DS = "11111111-2222-4333-8444-555555555555";
+const RID = "629869c5-50e9-4ca1-9498-0e1ecfda5ba6-f63cdfeabcec4170";
+const SAME_ID = "90788002028931837542708237246032680644";
 const base = { arm: "stock", pageOrigin: ORIGIN, datastreamId: DS, budget: armBudget("stock"), spent: { interact: 0, "set-consent": 0 } };
 const vendor = (path, extra = {}) => ({ ...base, url: `https://adobedc.demdex.net${path}?configId=${DS}&requestId=r`, method: "POST", ...extra });
 
@@ -95,7 +97,7 @@ describe("hosted pair guard: arm equivalence, effective config and baseline", ()
   const baseline = { datastreamId: DS, orgId: "o", defaultConsent: "in", clickCollectionEnabled: false, context: ["web", "device", "environment", "placeContext"], thirdPartyCookiesEnabled: true, edgeDomain: "edge.adobedc.net", edgeBasePath: "ee", idMigrationEnabled: true };
   const airState = {
     sdkConfig: { datastreamId: DS, orgId: "o", context: baseline.context, clickCollectionEnabled: false },
-    controls: { egressPurposes: ["analytics"], denylist: { list: [], overridden: false, reason: null }, endpointCeiling: ["adobedc.demdex.net", "edge.adobedc.net"], configIntegrity: { pinnedHosts: ["edge.adobedc.net"], disposition: "fail-closed", pinComplete: true, pinnedTenant: "t" }, consentGateWired: true, consentHold: true, flushOnGrant: true, consentAtBoot: { ...GRANTED_VECTOR } },
+    controls: { egressPurposes: [...EXPECTED_CONTROLS.egressPurposes], denylist: { list: [...EXPECTED_CONTROLS.denylist], overridden: false, reason: null }, endpointCeiling: [...EXPECTED_CONTROLS.endpointCeiling], configIntegrity: { pinnedHosts: [...EXPECTED_CONTROLS.pinnedHosts], disposition: "hold", pinComplete: true, pinnedTenant: DS }, consentGateWired: true, consentHold: true, flushOnGrant: true, consentAtBoot: { ...GRANTED_VECTOR } },
   };
 
   it("accepts the equivalent input and the passive effective config", () => {
@@ -135,7 +137,7 @@ describe("hosted pair guard: arm equivalence, effective config and baseline", ()
     expect(assertEffectiveConfig({ baseline, state: {} }).join()).toMatch(/controls-unwired/);
     expect(assertEffectiveConfig({ baseline, state: { controls: airState.controls } }).join()).toMatch(/no effective sdk config/);
     expect(assertEffectiveConfig({ baseline: null, state: airState })).toEqual(["config-divergence: no stock effective configs to compare"]);
-    const exp = { endpointCeiling: airState.controls.endpointCeiling, pinnedHosts: airState.controls.configIntegrity.pinnedHosts, disposition: "fail-closed", egressPurposes: airState.controls.egressPurposes };
+    const exp = { endpointCeiling: airState.controls.endpointCeiling, pinnedHosts: airState.controls.configIntegrity.pinnedHosts, disposition: "hold", egressPurposes: airState.controls.egressPurposes };
     expect(assertEffectiveConfig({ baseline, state: airState, expected: exp })).toEqual([]);
     expect(assertEffectiveConfig({ baseline, state: airState, expected: { ...exp, pinnedHosts: ["x"] } }).join()).toMatch(/pinned hosts/);
     expect(assertEffectiveConfig({ baseline, state: airState, expected: { ...exp, disposition: "warn" } }).join()).toMatch(/disposition/);
@@ -259,12 +261,12 @@ describe("hosted pair compare: narrow masks, nothing hidden", () => {
   });
 
   it("keeps identity and state values visible as incomparable, and prints no values", () => {
-    const resp = (id) => ({ status: 200, body: JSON.stringify({ requestId: "q", handle: [{ type: "identity:result", payload: [{ id, namespace: { code: "ECID" } }] }] }) });
-    const c = compareResponse(resp("111"), resp("222"));
+    const resp = (id) => ({ status: 200, body: JSON.stringify({ requestId: RID, handle: [{ type: "identity:result", payload: [{ id, namespace: { code: "ECID" } }] }] }) });
+    const c = compareResponse(resp("11111111111111111111"), resp("22222222222222222222"));
     expect(c.body.incomparable.map((i) => i.path)).toContain(".handle[0].payload[0].id");
     expect(c.body.different).toEqual([]);
     const out = JSON.stringify(summarize({ request: compareRequest(req(body()), req(body())), response: c }));
-    expect(out).not.toMatch(/111|222/);
+    expect(out).not.toMatch(/11111111111111111111|22222222222222222222/);
     expect(out).toMatch(/not a parity claim/);
   });
 
@@ -385,7 +387,7 @@ describe("hosted pair guard: passive Airlock-boundary governance (A-series)", ()
     { target: "page", method: "POST", url: url("privacy/set-consent"), body: consentBody, status: 200, initiatorScripts: [SCRIPT], ...extra },
     { target: "page", method: "POST", url: url("interact"), body: "{\"e\":1}", status: 200, initiatorScripts: [SCRIPT] },
   ];
-  const mkState = () => ({ mainDispatch: { count: 2, requests: [{ url: url("privacy/set-consent"), method: "POST", body: consentBody }, { url: url("interact"), method: "POST", body: "{\"e\":1}" }] } });
+  const mkState = () => ({ held: 0, consentHeld: 0, overridden: 0, ceilingHeld: 0, cookieScopeHeld: 0, cookieConsentHeld: 0, storageScopeHeld: 0, storageConsentHeld: 0, mainDispatch: { count: 2, requests: [{ url: url("privacy/set-consent"), method: "POST", body: consentBody }, { url: url("interact"), method: "POST", body: "{\"e\":1}" }] } });
   const ok = () => ({ state: mkState(), wire: mkWire(), sockets: [], budget: armBudget("airlock"), bundleSha: BUNDLE, scriptSha: { [SCRIPT]: BUNDLE }, alloyShas: [STOCK_ALLOY_SHA256], mainScripts: ["/scripts/aem.js"], frozenConsent: frozen });
   const run = (patch) => assertGovernance({ ...ok(), ...patch }).join("; ");
 
@@ -443,7 +445,7 @@ describe("hosted pair guard: passive Airlock-boundary governance (A-series)", ()
 
 describe("hosted pair guard: run outcome is never success-shaped (B-series)", () => {
   const steps = (st = "fulfilled") => ["configure", "getLibraryInfo", "sendEvent"].map((name) => ({ name, status: st }));
-  const state = { fatal: null, summary: { consentDriven: "fulfilled", sendEventSettled: "fulfilled" } };
+  const state = { fatal: null, summary: { configureSettled: "fulfilled", consentDriven: "fulfilled", sendEventSettled: "fulfilled" } };
   const wire = [{ url: "https://adobedc.demdex.net/ee/or2/v1/interact?configId=x", status: 200, failed: false }];
   const run = (patch) => assertRunOutcome({ arm: "airlock", steps: steps(), state, wire, settled: true, ...patch }).join("; ");
 
@@ -516,7 +518,7 @@ describe("hosted pair guard: source and private custody before traffic", () => {
 
 describe("hosted pair compare: strict ordering, identity and headers (E-series)", () => {
   const mk = (body, headers = {}) => ({ url: `https://adobedc.demdex.net/ee/v1/interact?configId=${DS}&requestId=r`, method: "POST", headers, body: JSON.stringify(body) });
-  const resp = (payload, headers = {}) => ({ status: 200, headers, body: JSON.stringify({ requestId: "q", handle: [{ type: "identity:result", payload }] }) });
+  const resp = (payload, headers = {}) => ({ status: 200, headers, body: JSON.stringify({ requestId: RID, handle: [{ type: "identity:result", payload }] }) });
 
   it("E1: a malformed masked value is malformed even when both sides are equal", () => {
     const ts = (v) => mk({ events: [{ xdm: { timestamp: v } }] });
@@ -527,7 +529,7 @@ describe("hosted pair compare: strict ordering, identity and headers (E-series)"
   });
 
   it("E2: identity and state fields are incomparable even when equal, never identical", () => {
-    const c = compareResponse(resp([{ id: "same" }]), resp([{ id: "same" }]));
+    const c = compareResponse(resp([{ id: SAME_ID }]), resp([{ id: SAME_ID }]));
     expect(c.body.incomparable.map((i) => i.path)).toContain(".handle[0].payload[0].id");
     expect(c.body.different).toEqual([]);
   });
@@ -539,7 +541,7 @@ describe("hosted pair compare: strict ordering, identity and headers (E-series)"
   });
 
   it("E4: presence is checked before any mask or incomparable rule", () => {
-    expect(compareResponse(resp([{ id: "1" }]), resp([{}])).body.different.map((d) => d.path)).toContain(".handle[0].payload[0].id");
+    expect(compareResponse(resp([{ id: SAME_ID }]), resp([{}])).body.different.map((d) => d.path)).toContain(".handle[0].payload[0].id");
     expect(compareResponse({ status: 200, headers: { date: "Thu, 01 Oct 2026 10:00:00 GMT" }, body: "{}" }, { status: 200, headers: {}, body: "{}" }).headers.different.map((d) => d.path)).toEqual(["date"]);
   });
 
