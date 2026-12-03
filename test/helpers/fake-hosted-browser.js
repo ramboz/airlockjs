@@ -38,9 +38,8 @@ export function makeFake({ base, airlockState, tweak }) {
   const f = {
     base, gotos: [], launches: [], routeLog: [], order: [], wire: [], pushes: [], aborted: [], calls: [],
     state: structuredClone(airlockState), scriptSha: { [ALLOY_URL]: STOCK_ALLOY_SHA256, [BUNDLE_URL]: BUNDLE_SHA },
-    stockConfigs: structuredClone(base.baselineConfigs), routes: [], bootConsent: true, interactBody: base.recorded.request_body,
-    consentBody: base.frozenConsent?.request_body, interactUrl: base.recorded.url,
-    consentUrl: `${new URL(base.frozenConsent?.url ?? base.recorded.url).origin}/ee/v1/privacy/set-consent?configId=${base.datastreamId}&requestId=11111111-2222-3333-4444-555555555555`,
+    stockConfigs: structuredClone(base.baselineConfigs), routes: [], bootConsent: true, interactBody: base.consented.interact.request_body,
+    consentBody: base.consented.consent.request_body, interactUrl: base.consented.interact.url, consentUrl: base.consented.consent.url,
     armsSeen: [], archive: [], window: null, closed: 0, collectorClosed: 0, connectCalls: 0, gateOpenedAt: null,
   };
   tweak?.(f);
@@ -50,7 +49,7 @@ export function makeFake({ base, airlockState, tweak }) {
   // a fresh Alloy requestId in the URL AND the `:path` pseudo-header, the page URL in the referer and in the event's
   // webPageDetails.URL, and the full recorded header set (pseudo-headers included). Nothing here is a fixed wire dataset.
   function liveShape(kind, url, body) {
-    const recorded = kind === "set-consent" ? f.base.frozenConsent : f.base.recorded;
+    const recorded = kind === "set-consent" ? f.base.consented.consent : f.base.consented.interact;
     const page = f.window?.location?.href;
     const u = new URL(url);
     if (u.searchParams.has("requestId")) u.searchParams.set("requestId", randomUUID());
@@ -76,7 +75,7 @@ export function makeFake({ base, airlockState, tweak }) {
     const entry = { target, method, url: shaped.url, body: shaped.body, headers: shaped.headers, initiatorScripts: [initiator], type: "Fetch" };
     if (decision?.action === "continue") {
       f.order.push(`wire:${rec}`);
-      Object.assign(entry, { status: 200, responseHeaders: f.base.recorded.response_headers, responseBody: rec === "interact" ? f.base.recorded.response_body : f.base.frozenConsent?.response_body ?? "{}", failed: false });
+      Object.assign(entry, { status: 200, responseHeaders: (rec === "interact" ? f.base.consented.interact : f.base.consented.consent).response_headers, responseBody: (rec === "interact" ? f.base.consented.interact : f.base.consented.consent).response_body, failed: false });
     } else { f.aborted.push({ rec, reason: decision?.reason }); Object.assign(entry, { failed: true, failure: "net::ERR_BLOCKED_BY_CLIENT", responseHeaders: {}, responseBody: null }); }
     f.wire.push(entry);
     f.onWire?.(entry);
@@ -116,6 +115,7 @@ export function makeFake({ base, airlockState, tweak }) {
       const alloy = async (cmd, opts) => {
         f.calls.push({ cmd, opts });
         if (cmd === "getLibraryInfo") return { libraryInfo: { configs: structuredClone(f.stockConfigs) } };
+        if (cmd === "setConsent") { const r = await request({ url: f.consentUrl, body: f.consentBody }); if (!r.ok) throw new Error("blocked"); }
         if (cmd === "sendEvent") { const r = await request({ url: f.interactUrl, body: f.interactBody }); if (!r.ok) throw new Error("blocked"); }
         return {};
       };

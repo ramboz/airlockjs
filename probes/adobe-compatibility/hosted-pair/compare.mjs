@@ -56,6 +56,56 @@ const responseRule = (p, A, B) => {
   return null;
 };
 
+// The request echoes the profile's identity cookie back in `.meta.state.entries[i].value`. It is minted fresh per profile
+// by the edge, so two honest runs can never carry the same bytes. It is validated against the SDK's real encoding
+// (URL-decoded, `_`/`-` normalized, standard base64, protobuf whose first field-1 is the ECID) and then reported as
+// incomparable, never as equal. Only the entry whose key is the identity key qualifies; every other state entry
+// (cluster, consent, ...) and every malformed or missing value stays an exact comparison.
+export const IDENTITY_STATE_KEY = /^kndctr_[0-9A-Za-z]+_AdobeOrg_identity$/;
+const ENTRY_VALUE = /^\.meta\.state\.entries\[(\d+)\]\.value$/;
+
+export function isValidKndctrIdentity(value) {
+  if (typeof value !== "string" || value.length === 0) return false;
+  let text;
+  try { text = decodeURIComponent(value); } catch { return false; }
+  text = text.replace(/_/g, "/").replace(/-/g, "+");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(text) || text.length % 4 !== 0) return false;
+  const bytes = Buffer.from(text, "base64");
+  if (bytes.length === 0 || bytes.toString("base64") !== text) return false;
+  const varint = (at) => {
+    let n = 0, shift = 0, i = at;
+    for (; i < bytes.length && shift < 35; i++, shift += 7) { n += (bytes[i] & 0x7f) * 2 ** shift; if (!(bytes[i] & 0x80)) return { n, next: i + 1 }; }
+    return null;
+  };
+  let at = 0;
+  while (at < bytes.length) {
+    const tag = varint(at);
+    if (!tag) return false;
+    at = tag.next;
+    const field = Math.floor(tag.n / 8), wire = tag.n % 8;
+    if (wire === 0) { const v = varint(at); if (!v) return false; at = v.next; }
+    else if (wire === 1) at += 8;
+    else if (wire === 5) at += 4;
+    else if (wire === 2) {
+      const len = varint(at);
+      if (!len || len.next + len.n > bytes.length) return false;
+      if (field === 1) return /^\d{18,}$/.test(bytes.subarray(len.next, len.next + len.n).toString("utf8"));
+      at = len.next + len.n;
+    } else return false;
+    if (at > bytes.length) return false;
+  }
+  return false;
+}
+
+const identityRule = { valid: isValidKndctrIdentity };
+const requestBodyRule = (p, A, B) => {
+  const m = ENTRY_VALUE.exec(p);
+  if (!m) return null;
+  const key = `.meta.state.entries[${m[1]}].key`;
+  const named = (S) => typeof S.values[key] === "string" && IDENTITY_STATE_KEY.test(S.values[key]);
+  return named(A) && named(B) && A.values[key] === B.values[key] ? identityRule : null;
+};
+
 const kindOf = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
 
 // Leaves and empty containers keep a value; `types` records the structural kind of EVERY node (containers included),
@@ -195,7 +245,7 @@ export function compareRequest(stock, airlock, { mode = "arms" } = {}) {
     const m = { path, why: "does not match the request URL", side };
     headers.malformed.push(m); headers.different.push(m);
   }
-  const body = diffMaps(shaped(stock.body), shaped(airlock.body), REQUEST_BODY_MASKS, [], { ".events[0].xdm.web.webPageDetails.URL": eqv });
+  const body = diffMaps(shaped(stock.body), shaped(airlock.body), REQUEST_BODY_MASKS, requestBodyRule, { ".events[0].xdm.web.webPageDetails.URL": eqv });
   return { method: stock.method === airlock.method ? "identical" : { left: stock.method, right: airlock.method }, url, headers, body };
 }
 

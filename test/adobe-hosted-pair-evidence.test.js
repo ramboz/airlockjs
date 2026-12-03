@@ -30,7 +30,7 @@ function fakeWebSocket(script) {
   return { FakeWS, sockets };
 }
 
-async function collectFrozenExchange() {
+async function collectFrozenExchange(rec = base.recorded) {
   const prior = globalThis.WebSocket;
   const { FakeWS, sockets } = fakeWebSocket({ bodyFor: () => rec.response_body });
   globalThis.WebSocket = FakeWS;
@@ -62,10 +62,10 @@ describe("real collector + comparison: the frozen exchange in DevTools shape (F5
     expect(cmp.request.headers.different.map((d) => d.path)).toEqual(expect.arrayContaining(["x-extra", "user-agent"]));
   });
 
-  it("through compareArms: an identical frozen exchange in both arms has no problems", async () => {
-    const live = await collectFrozenExchange();
-    const consent = { target: "page", method: "POST", url: base.frozenConsent.url, body: base.frozenConsent.request_body, headers: Object.fromEntries(Object.entries(base.frozenConsent.request_headers)), status: base.frozenConsent.status, responseHeaders: base.frozenConsent.response_headers, responseBody: base.frozenConsent.response_body };
-    const { problems } = compareArms({ base, stockWire: [live], airlockWire: [consent, live] });
+  it("through compareArms: the consented baseline exchanges replayed in both arms have no problems", async () => {
+    const live = await collectFrozenExchange(base.consented.interact);
+    const consent = await collectFrozenExchange(base.consented.consent);
+    const { problems } = compareArms({ base, stockWire: [consent, live], airlockWire: [consent, live] });
     expect(problems.filter((p) => /header|drift/.test(p))).toEqual([]);
   });
 });

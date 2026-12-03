@@ -28,6 +28,10 @@ const REPO = resolve(HERE, "../../..");
 const BASELINE = "test/fixtures/adobe-capture/s1-base.json";
 const BASELINE_SHA = "e4da26251b69efe5fb72da4ba3ac5d8856701f8ab414c3a677c6a8c1a5515019";
 const CONSENT_FIXTURE = "test/fixtures/adobe-capture/s6-in.json";
+// The governed, consented stock baseline: a verbatim actual stock-arm capture (consent, then interact) made by this harness.
+// It is NOT an SDK recording; its provenance block says which run it came from. Pinned so it can never be swapped silently.
+const CONSENTED_BASELINE = "test/fixtures/adobe-capture/consented-stock-attempt3.json";
+export const CONSENTED_BASELINE_SHA = "f568f1c81cac3c3154e1937a92041df983cb02dcbf96e36ad4bd9f9c4d04dcd2";
 const PV = { xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } } };
 const STOCK_CONSENT = { consent: [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }] };
 const ARM_DEADLINE_MS = 120000;
@@ -57,8 +61,12 @@ export function loadBaseline(repo = REPO) {
   const libInfo = fixture.capture.steps.find((x) => x.step === "getLibraryInfo")?.result?.libraryInfo;
   const consentFixture = JSON.parse(readFileSync(join(repo, CONSENT_FIXTURE), "utf8"));
   const frozenConsent = consentFixture.requests.find((r) => r.method === "POST" && /\/privacy\/set-consent/.test(r.url));
+  const consentedBytes = readFileSync(join(repo, CONSENTED_BASELINE));
+  if (sha(consentedBytes) !== CONSENTED_BASELINE_SHA) throw new Error("consented stock baseline changed");
+  const consentedFixture = JSON.parse(consentedBytes.toString("utf8"));
+  const consented = { consent: consentedFixture.consent, interact: consentedFixture.interact, provenance: consentedFixture.provenance, sha256: CONSENTED_BASELINE_SHA };
   return {
-    fixture, recorded, input, baselineConfigs: libInfo?.configs ?? null, pageUrl: pageUrl.toString(), frozenConsent,
+    fixture, recorded, input, consented, baselineConfigs: libInfo?.configs ?? null, pageUrl: pageUrl.toString(), frozenConsent,
     datastreamId: new URL(recorded.url).searchParams.get("configId"),
     orgId: "908936ED5D35CC220A495CD4@AdobeOrg",
   };
@@ -85,12 +93,14 @@ function pageProblems(pageUrls, arm, interact, consent) {
   return out;
 }
 
+const HISTORICAL = Object.freeze(["stock_vs_baseline", "airlock_vs_baseline", "airlock_consent_vs_baseline", "stock_consent_vs_baseline"]);
+
 export function compareArms({ base, stockWire, airlockWire, pageUrls = null }) {
   const problems = [];
   const s = interactOf(stockWire), a = interactOf(airlockWire);
   if (s.length !== 1 || a.length !== 1) return { comparison: null, problems: ["no stock/airlock interact pair to compare"] };
-  const rs = regionOf(s[0].url), ra = regionOf(a[0].url), rb = regionOf(base.recorded.url);
-  for (const r of [rs, ra, rb]) if (r === null || !ALLOWED_REGIONS.includes(r)) problems.push("edge region is outside the allowed set");
+  const rs = regionOf(s[0].url), ra = regionOf(a[0].url), rb = regionOf(base.recorded.url), rc = regionOf(base.consented.interact.url);
+  for (const r of [rs, ra, rb, rc]) if (r === null || !ALLOWED_REGIONS.includes(r)) problems.push("edge region is outside the allowed set");
   if (rs !== ra) problems.push("edge region differs between the arms");
   const S = asRecord(s[0]), A = asRecord(a[0]);
   if (pageUrls) problems.push(...pageProblems(pageUrls, "stock", S, consentOf(stockWire)), ...pageProblems(pageUrls, "airlock", A, consentOf(airlockWire)));
@@ -98,15 +108,24 @@ export function compareArms({ base, stockWire, airlockWire, pageUrls = null }) {
     arms: { request: compareRequest(S, A), response: compareResponse({ status: S.status, headers: S.response_headers, body: S.response_body }, { status: A.status, headers: A.response_headers, body: A.response_body }) },
     stock_vs_baseline: compareToBaseline(base.recorded, S),
     airlock_vs_baseline: compareToBaseline(base.recorded, A),
+    stock_vs_consented: compareToBaseline(base.consented.interact, S),
+    airlock_vs_consented: compareToBaseline(base.consented.interact, A),
   };
   const consent = consentOf(airlockWire), stockConsent = consentOf(stockWire);
   if (base.frozenConsent && consent) comparison.airlock_consent_vs_baseline = compareToBaseline(base.frozenConsent, asRecord(consent));
   else if (consent) problems.push("no frozen set-consent baseline to compare");
   if (base.frozenConsent && stockConsent) comparison.stock_consent_vs_baseline = compareToBaseline(base.frozenConsent, asRecord(stockConsent));
   else if (stockConsent) problems.push("no frozen set-consent baseline to compare");
+  if (stockConsent) comparison.stock_consent_vs_consented = compareToBaseline(base.consented.consent, asRecord(stockConsent));
+  if (consent) comparison.airlock_consent_vs_consented = compareToBaseline(base.consented.consent, asRecord(consent));
   if (!consent || !stockConsent) problems.push("matched consent: both arms must send one set-consent");
   else comparison.arms_consent = { request: compareRequest(asRecord(stockConsent), asRecord(consent)), response: compareResponse({ status: stockConsent.status, headers: stockConsent.responseHeaders, body: stockConsent.responseBody }, { status: consent.status, headers: consent.responseHeaders, body: consent.responseBody }) };
-  const all = [comparison.arms.request, comparison.arms.response, comparison.stock_vs_baseline.request, comparison.stock_vs_baseline.response, comparison.airlock_vs_baseline.request, comparison.airlock_vs_baseline.response, ...["airlock_consent_vs_baseline", "stock_consent_vs_baseline"].flatMap((k) => (comparison[k] ? [comparison[k].request, comparison[k].response] : [])), ...(comparison.arms_consent ? [comparison.arms_consent.request, comparison.arms_consent.response] : [])];
+  // Gating: the arms against each other and each live exchange against the consented stock baseline of the same step.
+  // The historical S1 (stateless, no consent) and s6 recordings describe a different scenario and a different cache
+  // environment (cache-control/pragma); they stay in the output unchanged but cannot gate a consent-then-interact run.
+  comparison.historical = { gating: false, note: "S1 and s6 recordings are a different scenario (no prior consent/state, cache enabled); reported, never masked, never gating", keys: HISTORICAL };
+  const GATING = ["arms", "arms_consent", "stock_vs_consented", "airlock_vs_consented", "stock_consent_vs_consented", "airlock_consent_vs_consented"];
+  const all = GATING.flatMap((k) => (comparison[k] ? [comparison[k].request, comparison[k].response] : []));
   const bad = (d) => d && typeof d === "object" && ((d.different?.length ?? 0) > 0 || (d.malformed?.length ?? 0) > 0);
   for (const c of all) for (const part of [c.url, c.headers, c.body]) if (bad(part)) problems.push("drift in a comparable field");
   for (const c of all) if (c.status && typeof c.status === "object") problems.push("status differs");
@@ -362,7 +381,11 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   const result = {
     outcome, failures, guard_sha256: GUARD_SHA256, head, tree, files, unsettled, live_evidence: outcome === "complete",
     arms: Object.fromEntries(Object.entries(results).map(([n, r]) => [n, { error: r.rec.error_code, spent: r.rec.spent, steps: r.rec.steps.map((s) => `${s.name}:${s.status}`), problems: r.rec.problems.length }])),
-    summary: comparison ? { arms: summarize(comparison.arms), stock_vs_baseline: summarize(comparison.stock_vs_baseline), airlock_vs_baseline: summarize(comparison.airlock_vs_baseline) } : null,
+    summary: comparison ? {
+      arms: summarize(comparison.arms), stock_vs_consented: summarize(comparison.stock_vs_consented), airlock_vs_consented: summarize(comparison.airlock_vs_consented),
+      stock_consent_vs_consented: comparison.stock_consent_vs_consented && summarize(comparison.stock_consent_vs_consented), airlock_consent_vs_consented: comparison.airlock_consent_vs_consented && summarize(comparison.airlock_consent_vs_consented),
+      historical_non_gating: Object.fromEntries(HISTORICAL.filter((k) => comparison[k]).map((k) => [k, summarize(comparison[k])])),
+    } : null,
   };
   files.result = writePrivate(runDir, "result.json", JSON.stringify(result, null, 2));
   if (signalled) process.exit(EXIT.INCOMPLETE);
@@ -376,7 +399,7 @@ export async function describe(repo = REPO) {
     await buildAirlock({ outdir });
     const base = loadBaseline(repo);
     const git = (...a) => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8" }).trim();
-    return { head: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}"), guard_sha256: GUARD_SHA256, target_sha256: normalizeTarget(base.pageUrl), bundle_sha256: sha(readFileSync(join(outdir, "eds.js"))) };
+    return { head: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}"), guard_sha256: GUARD_SHA256, target_sha256: normalizeTarget(base.pageUrl), bundle_sha256: sha(readFileSync(join(outdir, "eds.js"))), consented_baseline_sha256: base.consented.sha256, consented_baseline_provenance: base.consented.provenance.kind };
   } finally { rmSync(outdir, { recursive: true, force: true }); }
 }
 

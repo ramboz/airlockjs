@@ -20,13 +20,16 @@ export const ARMS = Object.freeze(["stock", "airlock"]);
 // Attribution: the broader recovery was relayed by the coordinator from the owner's standing approval; the exact
 // budgets below are an agent interpretation, not a fresh owner human_response.
 export const GUARD_DEFINITION = Object.freeze({
-  version: 3,
+  version: 4,
   vendor_hosts: VENDOR_HOSTS,
   vendor_methods: Object.freeze(["POST"]),
   endpoints: Object.freeze(["interact", "set-consent"]),
   budgets: Object.freeze({ stock: Object.freeze({ interact: 1, "set-consent": 1 }), airlock: Object.freeze({ interact: 1, "set-consent": 1 }) }),
   retries: 0,
   repeat_captures: 0,
+  // v4: the gating baseline is the pinned consented stock capture; the identity-cookie echo is validated then incomparable.
+  comparison_policy: "consented-stock-baseline/1+identity-echo-incomparable/1",
+  consented_baseline_sha256: "f568f1c81cac3c3154e1937a92041df983cb02dcbf96e36ad4bd9f9c4d04dcd2",
   attribution: "agent interpretation of the existing one-stock-run/one-Airlock-run grant relayed by the coordinator; not a fresh owner human_response",
 });
 

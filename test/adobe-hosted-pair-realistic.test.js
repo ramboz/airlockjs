@@ -70,7 +70,7 @@ describe("stock page defines window.alloy after load", () => {
     const r = await pair((f) => { f.stockAlloyDelayMs = 40; });
     expect(r.result.failures).toEqual([]);
     expect(r.result.outcome).toBe("complete");
-    expect(r.f.calls.map((c) => c.cmd)).toEqual(["configure", "getLibraryInfo", "sendEvent"]);
+    expect(r.f.calls.map((c) => c.cmd)).toEqual(["configure", "getLibraryInfo", "setConsent", "sendEvent"]);
   });
 
   it("fails closed with no vendor request when the page never defines window.alloy", async () => {
