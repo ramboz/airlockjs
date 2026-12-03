@@ -496,7 +496,7 @@ export async function main(argv = process.argv.slice(2), repo = REPO) {
   // Source custody first: no argument side effect, ledger, bundle or browser work before the exact clean head and tree.
   const pre = gitPreflight(repo);
   if (pre.length) { console.error(`refused: ${pre.map((x) => String(x).split(":")[0]).join(",")}`); return EXIT.SOURCE; }
-  if (argv.includes("--describe")) { console.log(JSON.stringify(await describe(repo, flag("--journey") ?? null), null, 2)); return EXIT.OK; }
+  if (argv.includes("--describe")) { const dj = flag("--journey") ?? null; if (dj !== null && !JOURNEYS.includes(dj)) { console.error(`usage: --journey must be one of ${JOURNEYS.join("|")}`); return EXIT.USAGE; } console.log(JSON.stringify(await describe(repo, flag("--journey") ?? null), null, 2)); return EXIT.OK; }
   if (!argv.includes("--live") || !flag("--readiness") || !flag("--out")) { console.error("usage: runner.mjs --describe | --live --readiness <receipt> --out <dir> [--journey proxy|native]"); return EXIT.USAGE; }
   try {
     const [ws, we] = [flag("--window-start"), flag("--window-end")];

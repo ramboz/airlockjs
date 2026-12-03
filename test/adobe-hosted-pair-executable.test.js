@@ -77,6 +77,12 @@ describe("real runner: source custody before any traffic (B7/B8)", () => {
     expect(r.stderr).toContain("--journey must be one of proxy|native");
     expect(existsSync(out)).toBe(false);
   });
+
+  it("refuses an unknown --journey for --describe", () => {
+    const r = run(["--describe", "--journey", "bogus"]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("--journey must be one of proxy|native");
+  });
 });
 
 async function load() { return import(pathToFileURL(join(repo, HP, "runner.mjs")).href); }
