@@ -145,6 +145,17 @@ describe("evidence basis and unknown visibility (064-16 round 5)", () => {
     expect(e.statement).toMatch(/unknown, not equal/);
   });
 
+  it("a failing C-03 comparison never reports no drift in the returned shape", () => {
+    const d = c03((x, req) => { req.status = 500; });
+    const r = run([d]);
+    const e = r.evidence.find((x) => x.id === "C-03");
+    expect(r.drift).toEqual([{ id: "C-03" }]);
+    expect(e.drift).toBe(true);
+    expect(e.statement).toMatch(/DRIFT detected/);
+    expect(e.statement).not.toMatch(/^no drift/);
+    expect(e.comparison.response.status).not.toBe("identical");
+  });
+
   it("an owner-attested match is labelled as an attestation with its provenance, never as a machine comparison", () => {
     const e = run(allFacts()).evidence.find((x) => x.id === "A-11");
     expect(e.basis).toBe("owner-attested");
@@ -206,6 +217,14 @@ describe("release check CLI (shipped paths)", () => {
     const out = cli(["--release", file([c03(), ...allFacts().filter((o) => o.id !== "C-03")])]).stdout;
     expect(out).toMatch(/evidence C-03: machine-compared; no drift among comparable fields; \d+ incomparable/);
     expect(out).toMatch(/evidence A-11: owner-attested \(owner, 2026-12-03T00:00:00Z, capture sha256 [0-9a-f]{64}\)/);
+  });
+
+  it("the CLI never prints no drift for a failing C-03 comparison", () => {
+    const d = c03((x, req) => { req.status = 500; });
+    const out = cli(["--release", file([d])]).stdout;
+    expect(out).toMatch(/drift: C-03/);
+    expect(out).toMatch(/evidence C-03: machine-compared; DRIFT detected/);
+    expect(out).not.toMatch(/evidence C-03: machine-compared; no drift/);
   });
 
   it("refuses to run without the explicit --release flag", () => {

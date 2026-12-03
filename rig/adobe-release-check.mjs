@@ -142,7 +142,8 @@ export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT }
       ok = !w.drift;
       evidence.push({
         id: o.id, basis: "machine-compared",
-        statement: w.unknown ? `no drift among comparable fields; ${w.unknown} incomparable identity/state field(s) are unknown, not equal` : "no drift among comparable fields",
+        drift: w.drift,
+        statement: `${w.drift ? "DRIFT detected among comparable fields (see comparison)" : "no drift among comparable fields"}${w.unknown ? `; ${w.unknown} incomparable identity/state field(s) are unknown, not equal` : ""}`,
         unknown: w.unknown, comparison: w.summary,
       });
     } else {
