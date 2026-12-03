@@ -36,7 +36,12 @@ export const PV = { xdm: { eventType: "web.webpagedetails.pageViews", web: { web
 export const STOCK_CONSENT = { consent: [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }] };
 // The one query the stock arm sends: the owned scope only, no SDK render, and no default (__view__/surface) personalization,
 // equivalent to the boot-scope query the Airlock connector emits.
-export const stockQueryOptions = (scope) => ({ renderDecisions: false, decisionScopes: [scope], personalization: { defaultPersonalizationEnabled: false }, xdm: PV.xdm });
+export const stockQueryOptions = (scope, native = false) => (native
+  ? { renderDecisions: true, xdm: PV.xdm }
+  : { renderDecisions: false, decisionScopes: [scope], personalization: { defaultPersonalizationEnabled: false }, xdm: PV.xdm });
+// "proxy": the page renders and notifies the display itself (historical). "native": the product/SDK renders the returned
+// dom-action proposition and emits its own propositionDisplay; the harness only observes (needs a renderer-eligible offer).
+export const JOURNEYS = Object.freeze(["proxy", "native"]);
 const ARM_DEADLINE_MS = 120000;
 const SETTLE_MS = 45000;
 export const EXIT = Object.freeze({ OK: 0, USAGE: 1, REFUSED: 2, INCOMPLETE: 3, UNSETTLED: 4, SOURCE: 5 });
@@ -161,7 +166,9 @@ export function preVendorGate({ arm, base, evidence, bundleSha }) {
 }
 
 // ---- the real browser driver (Playwright launches the headed browser; every observation is passive) ----
-export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVendor, deadline, signal }, deps = {}) {
+export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVendor, deadline, signal, journey = "proxy" }, deps = {}) {
+  if (!JOURNEYS.includes(journey)) throw new Error("unknown journey mode");
+  const native = journey === "native";
   const chromium = deps.chromium ?? (await import("playwright")).chromium;
   const connectCollector = deps.connectCollector ?? (await import("./cdp.mjs")).connectCollector;
   const context = await chromium.launchPersistentContext(profile, {
@@ -230,33 +237,60 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
     if (arm === "stock") {
       // Matched consent: the same single real consent the governed Airlock arm sends, ahead of the one interact.
       await step("setConsent", () => page.evaluate((c) => window.alloy("setConsent", c).then(() => null), STOCK_CONSENT));
-      const SLOT = GUARD_DEFINITION.journey_slot, SCOPE = GUARD_DEFINITION.journey_scope;
+      const SLOT = GUARD_DEFINITION.journey_slot, SCOPE = native ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope;
       await page.evaluate((sel) => {
         let s = document.querySelector(sel);
         if (!s) { s = document.createElement("div"); s.id = sel.slice(1); s.style.minHeight = "40px"; document.body.appendChild(s); }
         return null;
       }, SLOT);
       // Query: only the owned scope, never rendered by the SDK; the page-side safe render below is ours.
-      const res = await step("query", () => page.evaluate((a) => window.alloy("sendEvent", a).then((x) => JSON.parse(JSON.stringify(x ?? null))), stockQueryOptions(SCOPE)));
+      const res = await step("query", () => page.evaluate((a) => window.alloy("sendEvent", a).then((x) => JSON.parse(JSON.stringify(x ?? null))), stockQueryOptions(SCOPE, native)));
       const prop = (res?.propositions ?? []).filter((x) => x?.scope === SCOPE);
       const html = prop.length === 1 ? prop[0]?.items?.[0]?.data?.content : null;
       await step("render", async () => {
+        if (native) {
+          // The SDK rendered the returned dom-action itself; only what it left in the slot is read and hash-bound.
+          await page.waitForFunction((sel) => (document.querySelector(sel)?.innerHTML ?? "") !== "", SLOT, { timeout: 10000 }).catch(() => null);
+          const got = await page.evaluate((sel) => document.querySelector(sel)?.innerHTML ?? null, SLOT);
+          if (!validateOfferHtml(got) || got !== html) throw new Error("native render does not equal the returned offer");
+          const hash = createHash("sha256").update(got).digest("hex");
+          if (!GUARD_DEFINITION.journey_offer_hashes.includes(hash)) throw new Error("offer hash unknown");
+          (out.evidence.rendered ??= []).push({ scope: SCOPE, hash, ok: true });
+          return;
+        }
         if (!validateOfferHtml(html)) throw new Error("offer is not safe to render");
         const hash = createHash("sha256").update(html).digest("hex");
         if (!GUARD_DEFINITION.journey_offer_hashes.includes(hash)) throw new Error("offer hash unknown");
         await page.evaluate(([sel, h]) => { document.querySelector(sel).innerHTML = h; return null; }, [SLOT, html]);
         (out.evidence.rendered ??= []).push({ scope: SCOPE, hash, ok: true });
       });
-      await step("display", () => page.evaluate((a) => window.alloy("sendEvent", a).then(() => null), {
-        xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: prop[0].id, scope: prop[0].scope, scopeDetails: prop[0].scopeDetails }] } } },
-      }));
+      await step("display", native
+        ? async () => {
+          for (let n = 0; n < 60; n++) {
+            await live(collector.drain());
+            if (displayOf(collector.snapshot().wire).length) return;
+            await live(page.waitForTimeout(250));
+          }
+          throw new Error("the SDK emitted no display");
+        }
+        : () => page.evaluate((a) => window.alloy("sendEvent", a).then(() => null), {
+          xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: prop[0].id, scope: prop[0].scope, scopeDetails: prop[0].scopeDetails }] } } },
+        }));
     }
     else {
       await step("push(page_view)", () => page.evaluate((ev) => { window.airlock.push(ev); return null; }, pageViewEvent(PV.xdm)));
       // The product fills a reserved box but sends no Edge display for it (alloy-only boot), so the page notifies the display
       // through the same airlock push, from the proposition the real response returned; never from a recording.
       await step("display", async () => {
-        const SCOPE = GUARD_DEFINITION.journey_scope, SLOT = GUARD_DEFINITION.journey_slot;
+        if (native) {
+          for (let n = 0; n < 60; n++) {
+            await live(collector.drain());
+            if (displayOf(collector.snapshot().wire).length) return;
+            await live(page.waitForTimeout(250));
+          }
+          throw new Error("the product emitted no display");
+        }
+        const SCOPE = native ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope, SLOT = GUARD_DEFINITION.journey_slot;
         let prop = null;
         for (let n = 0; n < 60 && !prop; n++) {
           await live(collector.drain());
@@ -294,7 +328,7 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
     if (arm === "airlock") {
       const slot = await page.evaluate((sel) => { const s = document.querySelector(sel); return s ? { filled: s.getAttribute("data-airlock-filled"), html: s.innerHTML } : null; }, GUARD_DEFINITION.journey_slot);
       // The slot subtree the product actually rendered is hashed and must equal the returned, allowlisted offer (assertJourney).
-      if (slot && slot.filled && validateOfferHtml(slot.html)) (out.evidence.rendered ??= []).push({ scope: GUARD_DEFINITION.journey_scope, hash: createHash("sha256").update(slot.html).digest("hex"), ok: true });
+      if (slot && (native || slot.filled) && validateOfferHtml(slot.html)) (out.evidence.rendered ??= []).push({ scope: native ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope, hash: createHash("sha256").update(slot.html).digest("hex"), ok: true });
     }
     return out;
   } catch (e) {
@@ -309,14 +343,14 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
 }
 
 // One arm: persist the start, run the driver, always persist a final outcome (every exit path loses no evidence).
-async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, deadline, signal }) {
+async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, deadline, signal, journey }) {
   startArm(ledger, arm);
   const gate = { open: false, ledger, budget: armBudget(arm), verify: (evidence) => preVendorGate({ arm, base, evidence, bundleSha }) };
   gate.decision = new Promise((resolve) => { gate.decide = resolve; });
   const rec = { arm, error: null, error_code: null, problems: [], gate_problems: [], steps: [], wire: [], settled: false };
   let result = null;
   try {
-    result = await driver({ arm, base, pageUrl, profile: profilePath(runDir, arm), gate, deadline, signal });
+    result = await driver({ arm, base, pageUrl, profile: profilePath(runDir, arm), gate, deadline, signal, journey });
   } catch (e) {
     rec.error = String(e?.message ?? e); rec.error_code = errCode(e);
     result = e?.partial ?? null;
@@ -329,10 +363,10 @@ async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, d
     if (rec.gate_problems.length) rec.problems.push(...rec.gate_problems);
     else if (arm === "stock") rec.problems.push(...assertStockRun({ wire: snap.wire, steps: rec.steps, frozenConsent: base.frozenConsent?.request_body }), ...assertRunOutcome({ arm, steps: rec.steps, wire: snap.wire, settled: rec.settled }).map(String));
     else rec.problems.push(
-      ...assertGovernance({ state: ev.state, wire: snap.wire, sockets: snap.sockets, budget: armBudget(arm), bundleSha, scriptSha: snap.scriptSha, alloyShas: ev.alloyShas ?? [], mainScripts: ev.mainScripts ?? [], frozenConsent: base.frozenConsent?.request_body }).map(String),
+      ...assertGovernance({ state: ev.state, wire: snap.wire, sockets: snap.sockets, budget: armBudget(arm), bundleSha, scriptSha: snap.scriptSha, alloyShas: [...new Set([...(ev.alloyShas ?? []), ...Object.entries(snap.scriptSha ?? {}).filter(([u]) => /alloy/i.test(u)).map(([, h]) => h)])], mainScripts: ev.mainScripts ?? [], frozenConsent: base.frozenConsent?.request_body }).map(String),
       ...assertRunOutcome({ arm, steps: rec.steps, state: ev.state, wire: snap.wire, settled: rec.settled }).map(String),
     );
-    if (!rec.gate_problems.length) rec.problems.push(...assertJourney({ wire: snap.wire, scope: GUARD_DEFINITION.journey_scope, expectedOfferHashes: GUARD_DEFINITION.journey_offer_hashes, rendered: ev.rendered ?? [] }));
+    if (!rec.gate_problems.length) rec.problems.push(...assertJourney({ wire: snap.wire, scope: journey === "native" ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope, native: journey === "native" ? GUARD_DEFINITION.journey_native : null, expectedOfferHashes: GUARD_DEFINITION.journey_offer_hashes, rendered: ev.rendered ?? [] }));
     rec.problems = rec.problems.map(String);
     rec.state = ev.state ?? null;
     if (snap.errors?.length) rec.problems.push("evidence-lost: devtools observer error");
@@ -363,7 +397,7 @@ export function assertInWindow(window, now) {
   if (now < start || now >= end) throw new Error("outside the activation window");
 }
 
-export async function runPair({ out, readiness, repo = REPO, driver = playwrightDriver, bundleSha = null, headed = true, mode = "live", clock = () => Date.now(), window = null }) {
+export async function runPair({ out, readiness, repo = REPO, driver = playwrightDriver, bundleSha = null, headed = true, mode = "live", clock = () => Date.now(), window = null, journey = "proxy" }) {
   const base = loadBaseline(repo);
   if (!base.baselineConfigs) throw new Error("frozen baseline has no recorded library info");
   if (!headed) throw new Error("live mode is headed only");
@@ -403,7 +437,7 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   try {
     for (const arm of ["stock", "airlock"]) {
       armNow = arm;
-      const r = await runArm({ arm, base, pageUrl: pageUrls[arm], runDir, ledger, driver, bundleSha: expectedBundle, deadline: clock() + ARM_DEADLINE_MS, signal: cancel.signal });
+      const r = await runArm({ arm, base, pageUrl: pageUrls[arm], runDir, ledger, driver, bundleSha: expectedBundle, deadline: clock() + ARM_DEADLINE_MS, signal: cancel.signal, journey });
       armNow = null;
       results[arm] = r; files[arm] = r.file;
       if (r.rec.error) failures.push(`${arm}: ${r.rec.error_code}`);

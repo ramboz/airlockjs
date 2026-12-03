@@ -26,7 +26,7 @@ describe("journey budget and assertion", () => {
   it("budgets one consent and two interacts per arm, and the 3rd interact is refused", () => {
     expect(armBudget("stock")).toEqual({ interact: 2, "set-consent": 1 });
     expect(armBudget("airlock")).toEqual({ interact: 2, "set-consent": 1 });
-    expect(GUARD_DEFINITION.version).toBe(5);
+    expect(GUARD_DEFINITION.version).toBe(6);
     const base = { arm: "airlock", pageOrigin: "https://p.example", datastreamId: DS, budget: armBudget("airlock"), url: url("/ee/v1/interact"), method: "POST" };
     expect(classifyRequest({ ...base, spent: { interact: 1, "set-consent": 1 } }).action).toBe("continue");
     expect(classifyRequest({ ...base, spent: { interact: 2, "set-consent": 1 } }).reason).toBe("budget-exhausted:interact");
@@ -58,5 +58,22 @@ describe("journey budget and assertion", () => {
 
   it("requires consent before the query", () => {
     expect(assertJourney({ ...ok(), wire: [query, consent, display] }).join()).toMatch(/consent/);
+  });
+});
+
+describe("native __view__ journey assertion", () => {
+  const VIEW = "__view__", SEL = GUARD_DEFINITION.journey_slot, native = GUARD_DEFINITION.journey_native;
+  const act = (over = {}) => ({ ...proposition, scope: VIEW, items: [{ schema: native.schema, data: { type: native.action, selector: SEL, content: HTML, ...over } }] });
+  const run = (payload) => {
+    const q = { ...query, body: JSON.stringify({ events: [{ query: { personalization: { decisionScopes: [VIEW] } } }] }), responseBody: JSON.stringify({ handle: [{ type: "personalization:decisions", payload }] }) };
+    const d = { ...display, body: JSON.stringify({ events: [{ xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: PID, scope: VIEW }] } } } }] }) };
+    return assertJourney({ wire: [consent, q, d], scope: VIEW, native, expectedOfferHashes: [HASH], rendered: [{ scope: VIEW, hash: HASH, ok: true }] });
+  };
+  it("accepts exactly one owned dom-action setHtml on the slot", () => expect(run([act()])).toEqual([]));
+  it("rejects an unrelated extra proposition, a wrong selector, a wrong action and an unknown offer", () => {
+    expect(run([act(), { id: "x", scope: VIEW, items: [{ schema: native.schema, data: { type: "setHtml", selector: "#other", content: "<p>x</p>" } }] }]).join()).toMatch(/unrelated|offer-mismatch/);
+    expect(run([act({ selector: "#other" })]).join()).toMatch(/exactly the one owned dom-action/);
+    expect(run([act({ type: "appendHtml" })]).join()).toMatch(/exactly the one owned dom-action/);
+    expect(run([act({ content: "<div>other</div>" })]).join()).toMatch(/offer hash/);
   });
 });

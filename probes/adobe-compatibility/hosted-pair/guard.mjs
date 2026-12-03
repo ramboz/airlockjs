@@ -20,7 +20,7 @@ export const ARMS = Object.freeze(["stock", "airlock"]);
 // Attribution: the broader recovery was relayed by the coordinator from the owner's standing approval; the exact
 // budgets below are an agent interpretation, not a fresh owner human_response.
 export const GUARD_DEFINITION = Object.freeze({
-  version: 5,
+  version: 6,
   vendor_hosts: VENDOR_HOSTS,
   vendor_methods: Object.freeze(["POST"]),
   endpoints: Object.freeze(["interact", "set-consent"]),
@@ -29,6 +29,9 @@ export const GUARD_DEFINITION = Object.freeze({
   journey: "consent+query+display/1",
   journey_scope: "airlock.readiness.2e2319c8",
   journey_slot: "#airlock-readiness-slot",
+  // v6 (matched native journey): both arms query the page-wide scope; ONLY the single owned dom-action (slot selector, setHtml,
+  // allowlisted offer hash) is acceptable among the returned propositions, so the wider scope never admits unrelated offers.
+  journey_native: Object.freeze({ scope: "__view__", schema: "https://ns.adobe.com/personalization/dom-action", action: "setHtml", propositions: 1 }),
   journey_offer_hashes: Object.freeze(["c65f915d72563354d19b043e5a2a9a94046733b25e7f3d9ecf03d04df38f3a6d", "3be4b843a29cf50fe2efb99b1ae6d44230c8ccaec783248bbd9cebd788cb52cf"]),
   retries: 0,
   repeat_captures: 0,
@@ -185,6 +188,12 @@ export function assertEffectiveConfig({ baseline, state, expected }) {
   for (const k of CONFIG_REQUIRED) if (!(k in cfg) || !same(cfg[k], baseline[k])) p.push(fail("config-divergence", `effective ${k} is missing or differs from stock`));
   for (const k of Object.keys(cfg)) {
     if (CONFIG_REQUIRED.includes(k)) continue;
+    // The product derives the declared placement scope into the effective config; it must be exactly one approved journey scope
+    // (the wire query is separately held to the mode's scope by assertJourney).
+    if (k === "decisionScopes") {
+      if (!(Array.isArray(cfg[k]) && cfg[k].length === 1 && [GUARD_DEFINITION.journey_scope, GUARD_DEFINITION.journey_native.scope].includes(cfg[k][0]))) p.push(fail("config-divergence", "effective decisionScopes is not exactly one approved journey scope"));
+      continue;
+    }
     if (!CONFIG_OPTIONAL.includes(k)) p.push(fail("config-divergence", `unexpected effective config key ${k}`));
     else if (!same(cfg[k], baseline[k])) p.push(fail("config-divergence", `effective ${k} differs from stock`));
   }
@@ -333,7 +342,7 @@ export function assertStockRun({ wire = [], steps = [], frozenConsent = null }) 
 // safely, then exactly ONE native propositionDisplay for the returned proposition. Decided from passive wire + render evidence.
 const parseJson = (t) => { try { return JSON.parse(bodyText(t)); } catch { return null; } };
 const isDisplay = (j) => j?.events?.some((e) => e?.xdm?.eventType === "decisioning.propositionDisplay");
-export function assertJourney({ wire = [], scope, expectedOfferHashes = [], rendered = [] }) {
+export function assertJourney({ wire = [], scope, expectedOfferHashes = [], rendered = [], native = null }) {
   const p = [];
   const vendor = wire.filter((w) => vendorKind(w.url) !== null);
   const kinds = vendor.map((w) => vendorKind(w.url));
@@ -354,6 +363,11 @@ export function assertJourney({ wire = [], scope, expectedOfferHashes = [], rend
     if (scopes.length !== 1 || scopes[0] !== scope) p.push(fail("scope-mismatch", "query is not for exactly the owned scope"));
     const props = (parseJson(queries[0].responseBody)?.handle ?? []).filter((h) => h?.type === "personalization:decisions").flatMap((h) => h.payload ?? []);
     const mine = props.filter((x) => x?.scope === scope);
+    if (native) {
+      const it = mine[0]?.items ?? [], d = it[0]?.data;
+      const owned = props.length === native.propositions && mine.length === 1 && it.length === 1 && it[0]?.schema === native.schema && d?.type === native.action && d?.selector === GUARD_DEFINITION.journey_slot;
+      if (!owned) p.push(fail("unrelated-proposition", "the page-wide response is not exactly the one owned dom-action for the readiness slot"));
+    }
     const html = mine[0]?.items?.[0]?.data?.content;
     const hash = typeof html === "string" ? createHash("sha256").update(html).digest("hex") : null;
     if (mine.length !== 1 || !hash || !expectedOfferHashes.includes(hash)) p.push(fail("offer-mismatch", "returned offer hash is not an expected offer hash"));
