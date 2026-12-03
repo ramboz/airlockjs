@@ -12,18 +12,19 @@ export const VENDOR_HOSTS = Object.freeze(["adobedc.demdex.net", "edge.adobedc.n
 export const STOCK_ALLOY_SHA256 = "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8";
 export const ARMS = Object.freeze(["stock", "airlock"]);
 
-// The frozen request-KIND guard. One stock run (at most one interact) and one Airlock run (at most one governed
-// privacy set-consent plus one interact); no other POST, no retry, no repeat capture. The Airlock boot yields an absent
+// The frozen request-KIND guard. One stock run (at most one page-driven set-consent plus one interact) and one Airlock
+// run (at most one governed privacy set-consent plus one interact); no other POST, no retry, no repeat capture.
+// Owner-approved matched consent: both arms perform the same one consent then one interact. The Airlock boot yields an absent
 // `defaultConsent` (Alloy's default "in") and one real governed set-consent before the interact; that is observed
 // passively through the product's own state and the browser's network, never bypassed, pre-seeded or fulfilled.
 // Attribution: the broader recovery was relayed by the coordinator from the owner's standing approval; the exact
 // budgets below are an agent interpretation, not a fresh owner human_response.
 export const GUARD_DEFINITION = Object.freeze({
-  version: 2,
+  version: 3,
   vendor_hosts: VENDOR_HOSTS,
   vendor_methods: Object.freeze(["POST"]),
   endpoints: Object.freeze(["interact", "set-consent"]),
-  budgets: Object.freeze({ stock: Object.freeze({ interact: 1, "set-consent": 0 }), airlock: Object.freeze({ interact: 1, "set-consent": 1 }) }),
+  budgets: Object.freeze({ stock: Object.freeze({ interact: 1, "set-consent": 1 }), airlock: Object.freeze({ interact: 1, "set-consent": 1 }) }),
   retries: 0,
   repeat_captures: 0,
   attribution: "agent interpretation of the existing one-stock-run/one-Airlock-run grant relayed by the coordinator; not a fresh owner human_response",
@@ -300,15 +301,23 @@ export function assertRunOutcome({ arm, steps = [], state = null, wire = [], set
   return p;
 }
 
-// Stock arm: one interact from the page target; no set-consent; the page's own configure -> getLibraryInfo -> sendEvent.
-export function assertStockRun({ wire = [], steps = [] }) {
+// Stock arm: one consent then one interact from the page target; the page's own configure -> getLibraryInfo ->
+// setConsent -> sendEvent. The consent body must equal the frozen governed consent request.
+export function assertStockRun({ wire = [], steps = [], frozenConsent = null }) {
   const p = [];
   const vendor = wire.filter((w) => vendorKind(w.url) !== null);
   const kinds = vendor.map((w) => vendorKind(w.url));
   if (kinds.filter((k) => k === "interact").length !== 1) p.push(fail("scenario-incomplete", "stock arm needs exactly one interact"));
-  if (kinds.some((k) => k !== "interact")) p.push(fail("over-budget", "stock arm sent a non-interact vendor request"));
+  if (kinds.filter((k) => k === "set-consent").length !== 1) p.push(fail("scenario-incomplete", "stock arm needs exactly one set-consent"));
+  if (kinds.some((k) => k !== "interact" && k !== "set-consent")) p.push(fail("over-budget", "stock arm sent a vendor request that is neither interact nor set-consent"));
+  const firstConsent = kinds.indexOf("set-consent"), firstInteract = kinds.indexOf("interact");
+  if (firstConsent >= 0 && firstInteract >= 0 && firstConsent > firstInteract) p.push(fail("scenario-incomplete", "set-consent was not ahead of the interact"));
   if (vendor.some((w) => w.target !== "page")) p.push(fail("chamber-direct-egress", "stock vendor request from a worker target"));
-  if (steps.map((s) => s.name).join() !== "configure,getLibraryInfo,sendEvent") p.push(fail("scenario-incomplete", "stock steps are not configure, getLibraryInfo, sendEvent"));
+  if (steps.map((s) => s.name).join() !== "configure,getLibraryInfo,setConsent,sendEvent") p.push(fail("scenario-incomplete", "stock steps are not configure, getLibraryInfo, setConsent, sendEvent"));
+  if (frozenConsent) {
+    const sc = vendor.find((w) => vendorKind(w.url) === "set-consent");
+    if (sc && compareBodies(frozenConsent, sc.body).different.length) p.push(fail("consent-divergence", "set-consent body differs from the frozen governed request"));
+  }
   return p;
 }
 

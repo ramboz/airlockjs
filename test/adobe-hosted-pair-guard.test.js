@@ -48,13 +48,15 @@ describe("hosted pair guard: what may leave the browser", () => {
     expect(classifyRequest(vendor("/ee/v1/interact", { spent: { interact: 1, "set-consent": 0 } })).reason).toBe("budget-exhausted:interact");
   });
 
-  it("freezes the request-KIND guard: one stock interact; one governed set-consent plus one interact; nothing else", () => {
-    expect(armBudget("stock")).toEqual({ interact: 1, "set-consent": 0 });
+  it("freezes the request-KIND guard: matched consent: each arm one set-consent plus one interact; nothing else", () => {
+    expect(armBudget("stock")).toEqual({ interact: 1, "set-consent": 1 });
     expect(armBudget("airlock")).toEqual({ interact: 1, "set-consent": 1 });
     expect(GUARD_DEFINITION.retries).toBe(0);
     expect(GUARD_DEFINITION.attribution).toMatch(/agent interpretation.*not a fresh owner human_response/);
     expect(GUARD_SHA256).toMatch(/^[0-9a-f]{64}$/);
-    expect(classifyRequest(vendor("/ee/v1/privacy/set-consent"))).toMatchObject({ action: "abort", reason: "budget-exhausted:set-consent" });
+    const stk = { arm: "stock", budget: armBudget("stock") };
+    expect(classifyRequest(vendor("/ee/v1/privacy/set-consent", stk))).toMatchObject({ kind: "set-consent", spend: true });
+    expect(classifyRequest(vendor("/ee/v1/privacy/set-consent", { ...stk, spent: { interact: 0, "set-consent": 1 } })).reason).toBe("budget-exhausted:set-consent");
     const air = { arm: "airlock", budget: armBudget("airlock") };
     expect(classifyRequest(vendor("/ee/v1/privacy/set-consent", air))).toMatchObject({ kind: "set-consent", spend: true });
     expect(classifyRequest(vendor("/ee/v1/privacy/set-consent", { ...air, spent: { interact: 0, "set-consent": 1 } })).reason).toBe("budget-exhausted:set-consent");
@@ -432,14 +434,19 @@ describe("hosted pair guard: passive Airlock-boundary governance (A-series)", ()
     expect(run({ wire: w, state: st })).toMatch(/vendor-unexpected-endpoint/);
   });
 
-  it("A10: the stock arm needs exactly one page interact, no set-consent and the page's own three steps", () => {
-    const w = [{ target: "page", method: "POST", url: url("interact"), body: "{}", status: 200 }];
-    const steps = ["configure", "getLibraryInfo", "sendEvent"].map((name) => ({ name, status: "fulfilled" }));
+  it("A10: the stock arm needs one page consent then one page interact and the page's own four steps", () => {
+    const c = { target: "page", method: "POST", url: url("privacy/set-consent"), body: "{}", status: 200 };
+    const w = [c, { ...c, url: url("interact") }];
+    const steps = ["configure", "getLibraryInfo", "setConsent", "sendEvent"].map((name) => ({ name, status: "fulfilled" }));
     expect(assertStockRun({ wire: w, steps })).toEqual([]);
-    expect(assertStockRun({ wire: [], steps }).join()).toMatch(/exactly one interact/);
-    expect(assertStockRun({ wire: [...w, { ...w[0], url: url("privacy/set-consent") }], steps }).join()).toMatch(/over-budget/);
-    expect(assertStockRun({ wire: [{ ...w[0], target: "worker" }], steps }).join()).toMatch(/chamber-direct-egress/);
-    expect(assertStockRun({ wire: w, steps: steps.slice(0, 2) }).join()).toMatch(/steps are not/);
+    expect(assertStockRun({ wire: [w[1]], steps }).join()).toMatch(/exactly one set-consent/);
+    expect(assertStockRun({ wire: [w[0]], steps }).join()).toMatch(/exactly one interact/);
+    expect(assertStockRun({ wire: [w[1], w[0]], steps }).join()).toMatch(/not ahead of the interact/);
+    expect(assertStockRun({ wire: [...w, w[1]], steps }).join()).toMatch(/exactly one interact/);
+    expect(assertStockRun({ wire: [w[0], { ...w[1], url: url("other") }], steps }).join()).toMatch(/over-budget/);
+    expect(assertStockRun({ wire: [c, { ...w[1], target: "worker" }], steps }).join()).toMatch(/chamber-direct-egress/);
+    expect(assertStockRun({ wire: w, steps: steps.slice(0, 3) }).join()).toMatch(/steps are not/);
+    expect(assertStockRun({ wire: [{ ...c, body: JSON.stringify({ consent: [] }) }, w[1]], steps, frozenConsent: JSON.stringify({ consent: [{ standard: "Adobe" }] }) }).join()).toMatch(/consent-divergence/);
   });
 });
 

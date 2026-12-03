@@ -29,6 +29,7 @@ const BASELINE = "test/fixtures/adobe-capture/s1-base.json";
 const BASELINE_SHA = "e4da26251b69efe5fb72da4ba3ac5d8856701f8ab414c3a677c6a8c1a5515019";
 const CONSENT_FIXTURE = "test/fixtures/adobe-capture/s6-in.json";
 const PV = { xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } } };
+const STOCK_CONSENT = { consent: [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }] };
 const ARM_DEADLINE_MS = 120000;
 const SETTLE_MS = 45000;
 export const EXIT = Object.freeze({ OK: 0, USAGE: 1, REFUSED: 2, INCOMPLETE: 3, UNSETTLED: 4, SOURCE: 5 });
@@ -98,12 +99,14 @@ export function compareArms({ base, stockWire, airlockWire, pageUrls = null }) {
     stock_vs_baseline: compareToBaseline(base.recorded, S),
     airlock_vs_baseline: compareToBaseline(base.recorded, A),
   };
-  const consent = consentOf(airlockWire);
-  if (base.frozenConsent && consent) {
-    const C = asRecord(consent);
-    comparison.airlock_consent_vs_baseline = compareToBaseline(base.frozenConsent, C);
-  } else if (consent) problems.push("no frozen set-consent baseline to compare");
-  const all = [comparison.arms.request, comparison.arms.response, comparison.stock_vs_baseline.request, comparison.stock_vs_baseline.response, comparison.airlock_vs_baseline.request, comparison.airlock_vs_baseline.response, ...(comparison.airlock_consent_vs_baseline ? [comparison.airlock_consent_vs_baseline.request, comparison.airlock_consent_vs_baseline.response] : [])];
+  const consent = consentOf(airlockWire), stockConsent = consentOf(stockWire);
+  if (base.frozenConsent && consent) comparison.airlock_consent_vs_baseline = compareToBaseline(base.frozenConsent, asRecord(consent));
+  else if (consent) problems.push("no frozen set-consent baseline to compare");
+  if (base.frozenConsent && stockConsent) comparison.stock_consent_vs_baseline = compareToBaseline(base.frozenConsent, asRecord(stockConsent));
+  else if (stockConsent) problems.push("no frozen set-consent baseline to compare");
+  if (!consent || !stockConsent) problems.push("matched consent: both arms must send one set-consent");
+  else comparison.arms_consent = { request: compareRequest(asRecord(stockConsent), asRecord(consent)), response: compareResponse({ status: stockConsent.status, headers: stockConsent.responseHeaders, body: stockConsent.responseBody }, { status: consent.status, headers: consent.responseHeaders, body: consent.responseBody }) };
+  const all = [comparison.arms.request, comparison.arms.response, comparison.stock_vs_baseline.request, comparison.stock_vs_baseline.response, comparison.airlock_vs_baseline.request, comparison.airlock_vs_baseline.response, ...["airlock_consent_vs_baseline", "stock_consent_vs_baseline"].flatMap((k) => (comparison[k] ? [comparison[k].request, comparison[k].response] : [])), ...(comparison.arms_consent ? [comparison.arms_consent.request, comparison.arms_consent.response] : [])];
   const bad = (d) => d && typeof d === "object" && ((d.different?.length ?? 0) > 0 || (d.malformed?.length ?? 0) > 0);
   for (const c of all) for (const part of [c.url, c.headers, c.body]) if (bad(part)) problems.push("drift in a comparable field");
   for (const c of all) if (c.status && typeof c.status === "object") problems.push("status differs");
@@ -196,7 +199,11 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
     if (problems.length) { out.gateProblems = problems; return out; }
     gate.open = true;
     gate.decide(true);
-    if (arm === "stock") await step("sendEvent", () => page.evaluate((ev) => window.alloy("sendEvent", ev).then(() => null), PV));
+    if (arm === "stock") {
+      // Matched consent: the same single real consent the governed Airlock arm sends, ahead of the one interact.
+      await step("setConsent", () => page.evaluate((c) => window.alloy("setConsent", c).then(() => null), STOCK_CONSENT));
+      await step("sendEvent", () => page.evaluate((ev) => window.alloy("sendEvent", ev).then(() => null), PV));
+    }
     else await step("push(page_view)", () => page.evaluate((ev) => { window.airlock.push(ev); return null; }, pageViewEvent(PV.xdm)));
     const until = Date.now() + SETTLE_MS;
     if (arm === "airlock") {
@@ -248,7 +255,7 @@ async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, d
     rec.wire = snap.wire; rec.sockets = snap.sockets; rec.observeErrors = snap.errors;
     const ev = result.evidence ?? {};
     if (rec.gate_problems.length) rec.problems.push(...rec.gate_problems);
-    else if (arm === "stock") rec.problems.push(...assertStockRun({ wire: snap.wire, steps: rec.steps }), ...assertRunOutcome({ arm, steps: rec.steps, wire: snap.wire, settled: rec.settled }).map(String));
+    else if (arm === "stock") rec.problems.push(...assertStockRun({ wire: snap.wire, steps: rec.steps, frozenConsent: base.frozenConsent?.request_body }), ...assertRunOutcome({ arm, steps: rec.steps, wire: snap.wire, settled: rec.settled }).map(String));
     else rec.problems.push(
       ...assertGovernance({ state: ev.state, wire: snap.wire, sockets: snap.sockets, budget: armBudget(arm), bundleSha, scriptSha: snap.scriptSha, alloyShas: ev.alloyShas ?? [], mainScripts: ev.mainScripts ?? [], frozenConsent: base.frozenConsent?.request_body }).map(String),
       ...assertRunOutcome({ arm, steps: rec.steps, state: ev.state, wire: snap.wire, settled: rec.settled }).map(String),
