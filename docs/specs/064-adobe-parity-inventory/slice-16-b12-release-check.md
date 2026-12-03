@@ -47,6 +47,10 @@ Round-4 compliance (800c98b2) found reporting defects: the comparator's incompar
 
 Round-5 compliance (f40cbb83): the machine-compared evidence statement said "no drift" even when the comparison drifted. It now says "DRIFT detected" with the comparison summary on a failing comparison; unknown-field and provenance reporting are unchanged. Regressions cover the returned shape and the CLI.
 
+### Revision 7 (2026-12-03)
+
+Craft review (d1a18fbe) found the nested `comparison.note` from `summarize()` still said "drift: none" on a drifting comparison. The evidence now carries a drift-aware note (`DRIFT detected ...` vs `drift: none among comparable fields ...`); counts, unknown fields and the absence of raw values are unchanged, and governed masks/identity policy are untouched. Regressions assert the serialized result and CLI never embed "drift: none" for a failing comparison.
+
 ### Revision 4 (2026-12-03)
 
 Third compliance review (d6102e1d) returned needs-changes: A-11/A-13/DS-12 had no shipped checker, and the C-03 method/status contract matched when payload or response changed. Changes: C-03 now reuses the governed whole-wire `compareToBaseline` (fixture s3-base, POST `/ee/v1/interact`; any method/status/url/header/body difference is drift; no new masks or tolerance). A-11, A-13, DS-12 and DS-02 are shipped fixtureless fact rows: each needs a supporting live capture (proxy only, labelled as such) AND a provenance-bound owner attestation `{source, fact, value, attested_by, attested_at, artifact_sha256}` whose hash equals the live capture. Missing attestation stays unchecked; `value:false` is drift (DS-02 follow-up drift). Test-injected contracts were removed; tests use the shipped paths. Hash, null, distinct-recording and fixture-copy protections are kept. No live captures exist; the journey cannot cover these rows by proxy.

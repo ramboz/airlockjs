@@ -82,7 +82,8 @@ function wireDrift(fixtureReq, liveReq) {
   const bad = (d) => d.different.length + d.malformed.length;
   const drift = cmp.request.method !== "identical" || cmp.response.status !== "identical"
     || bad(cmp.request.url) + bad(cmp.request.headers) + bad(cmp.request.body) + bad(cmp.response.headers) + bad(cmp.response.body) > 0;
-  const summary = summarize(cmp);
+  const { note: _note, ...counts } = summarize(cmp);
+  const summary = { ...counts, note: drift ? "DRIFT detected; incomparable identity/state fields are unknown, not equal; not a parity claim" : "drift: none among comparable fields; incomparable identity/state fields are unknown, not equal; not a parity claim" };
   const parts = [summary.request.url, summary.request.headers, summary.request.body, summary.response.headers, summary.response.body];
   const unknown = parts.reduce((n, d) => n + d.incomparable, 0);
   return { drift, summary, unknown };

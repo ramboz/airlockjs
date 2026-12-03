@@ -143,6 +143,7 @@ describe("evidence basis and unknown visibility (064-16 round 5)", () => {
       + e.comparison.request.url.incomparable + e.comparison.request.headers.incomparable + e.comparison.response.headers.incomparable);
     expect(e.unknown).toBeGreaterThan(0);
     expect(e.statement).toMatch(/unknown, not equal/);
+    expect(e.comparison.note).toMatch(/^drift: none among comparable fields/);
   });
 
   it("a failing C-03 comparison never reports no drift in the returned shape", () => {
@@ -154,6 +155,8 @@ describe("evidence basis and unknown visibility (064-16 round 5)", () => {
     expect(e.statement).toMatch(/DRIFT detected/);
     expect(e.statement).not.toMatch(/^no drift/);
     expect(e.comparison.response.status).not.toBe("identical");
+    expect(JSON.stringify(r)).not.toMatch(/drift: none/);
+    expect(e.comparison.note).toMatch(/^DRIFT detected/);
   });
 
   it("an owner-attested match is labelled as an attestation with its provenance, never as a machine comparison", () => {
@@ -225,6 +228,7 @@ describe("release check CLI (shipped paths)", () => {
     expect(out).toMatch(/drift: C-03/);
     expect(out).toMatch(/evidence C-03: machine-compared; DRIFT detected/);
     expect(out).not.toMatch(/evidence C-03: machine-compared; no drift/);
+    expect(JSON.stringify(run([d]))).not.toMatch(/drift: none/);
   });
 
   it("refuses to run without the explicit --release flag", () => {
