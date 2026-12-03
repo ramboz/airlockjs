@@ -3,27 +3,27 @@ slice: 064-16 — B8: release check wiring
 pass: compliance
 verdict: needs-changes
 reviewer: a4be567a-46c4-4250-85ef-4527a90009dd
-reviewed_at: 2026-12-03T18:59:34Z
-prompt_source: files/064-16/prompt-compliance.md
+reviewed_at: 2026-12-03T19:12:01Z
+prompt_source: /Users/ramboz/.copilot/session-state/562ee335-4248-4f66-b8fe-e778e2bd9ab4/files/064-16/prompt-compliance2.md
 ---
 
-# Independent compliance review
+# Independent 064-16 compliance re-review
 
-Reviewer agent a4be567a-46c4-4250-85ef-4527a90009dd, fresh Sol/default context.
-Exact reviewed revision a80bb2205c28d19e34b14d0f0e8dcd3d64be82d1.
-The following is the reviewer's returned verdict, preserved without rewriting:
+Source: same retained independent compliance agent
+`a4be567a-46c4-4250-85ef-4527a90009dd`, turn1 response.
+Candidate: `43fd5f7a38f0e3926cfe34b28ef3de81c58ab441`,
+tree `16d343e00af1d497cdb9dd79f26bf55265a6310e`.
+The following is the actual returned verdict, not coordinator-authored approval.
 
 VERDICT: needs-changes
 
 REASONING:
-AC1 compares supplied values but does not establish an end-to-end fixture/live producer-consumer path. AC2 rejects duplicates and detects omitted rows, but accepts missing evidence encoded as null; downstream follow-up drift also incorrectly blocks the check. Read-only reproductions confirmed both behaviors.
+Reviewed `43fd5f7a38f0e3926cfe34b28ef3de81c58ab441`. Null/missing rejection and nonblocking DS-02 drift are fixed, but AC1/AC2 still allow metadata equality to stand in for observed behavior. A read-only reproduction returned `pass` using only existing retained fixtures—no live observation.
 
 SPECIFIC ISSUES:
-- `rig/adobe-release-check.mjs:46-51` — **High:** Fixture comparisons are optional, caller-authored pairs with no retained-fixture/capture adapter or validated input contract. `test/adobe-release-check.test.js:65-79` exercises synthetic values only, so actual fixture/live wiring remains unproven.
-- `rig/adobe-release-check.mjs:41-43` — **High:** Checking property presence accepts `{expected:null, observed:null}` as a match. Supplying this for A-11, A-13 and DS-12 produces `pass` with no fixture comparisons. Unknown observations must remain unchecked or be rejected.
-- `rig/adobe-release-check.mjs:43-56` — **High:** DS-02 mismatches enter blocking `drift`, producing `fail`, despite its explicitly nonblocking follow-up classification. The same issue applies through `comparisons`.
+- `rig/adobe-release-check.mjs:79-92` — **High:** Arbitrary pointers, schema-name-only validation and unrestricted live-file selection allow each retained fixture to serve as its own “live” evidence. Comparing `/manifest/vendor` marks A-11, A-13 and DS-12 matched and clears `unchecked`, without checking Launch, Assurance or destination behavior. Require behavior-bearing, row-specific evidence before marking a row checked; missing evidence must remain incomplete. The positive tests at `test/adobe-release-check.test.js:20-32` reproduce this weakness by comparing only the constant vendor label.
 
 RECONCILIATION NOTES:
-This verdict concerns implementation compliance, not full-inventory release success. Tests meaningfully exercise equality and duplicate rejection, but omit the failures above; branch-wide test-quality metrics are not delta findings.
+The file-reference adapter is a real improvement, but capture metadata is not behavioral proof. This finding requires an implementation safeguard and meaningful regression tests—not an actual live run during this slice.
 
-Scout verified the exact target revision’s tracked manifest; derived graph views remained degraded, so impact/affected-test analyses are unknown. Prompt and existing test receipts are **UNINDEXED** artifacts. No writing tests or vendor traffic were run.
+Prompt SHA verified. Existing **UNINDEXED** receipts show 13/18 red and 111 related tests green; no writing tests were rerun. Scout verified this revision’s tracked manifest; derived graph/impact/affected-test evidence remains unknown. Actual release/live acceptance remains outstanding.

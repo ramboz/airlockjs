@@ -9,9 +9,9 @@
 //   - Downstream reporting rows (ADR-0039 point 6) are a nonblocking follow-up: reported (including drift), never failed.
 //   - `gap` rows are outside v1.0 and not in scope.
 //   - The verdict is `pass` only for the live-only scope. It is never a full-inventory claim.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { FAMILIES } from "./adobe-compat-rows.mjs";
@@ -30,38 +30,47 @@ export function liveOnlyItems(rows) {
 const need = (cond, msg) => { if (!cond) throw new Error(msg); };
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCHEMA = "airlock.adobe-capture";
+const CORPUS = "test/fixtures/adobe-capture";
 
-// A value is evidence only if it resolves in a capture document and is neither null nor undefined:
-// an unknown value on both sides must never compare equal.
-function pointerValue(doc, pointer, label) {
-  need(typeof pointer === "string" && (pointer === "" || pointer.startsWith("/")), `${label}: pointer must be a JSON pointer`);
-  let cur = doc;
-  for (const raw of pointer === "" ? [] : pointer.slice(1).split("/")) {
-    const key = raw.replace(/~1/g, "/").replace(/~0/g, "~");
-    need(cur !== null && typeof cur === "object" && Object.hasOwn(cur, key), `${label}: pointer ${pointer} does not resolve`);
-    cur = cur[key];
-  }
-  need(cur !== null && cur !== undefined, `${label}: value at ${pointer} is null or missing; unknown is never a match`);
-  return cur;
-}
+// Row-specific evidence contracts. A row can only be checked when a contract names which retained fixture
+// and which wire request carry its behavior; the caller never picks a pointer. Rows with no contract
+// (today: A-11 Launch bridge, A-13 Assurance session, DS-12 destination pixels, DS-02 reporting) have no
+// retained value for the live behavior, so they cannot be checked and stay unchecked.
+//   { fixture, select: { method, pathSuffix }, fields: [request fields compared] }
+export const ROW_EVIDENCE = Object.freeze({
+  "C-03": { fixture: "test/fixtures/adobe-capture/s3-base.json", select: { method: "POST", pathSuffix: "/ee/v1/interact" }, fields: ["method", "status"] },
+});
 
-function loadCapture(file, label, baseDir, sha256) {
-  need(typeof file === "string" && file, `${label}: file is required`);
-  const text = readFileSync(resolve(baseDir, file), "utf8");
-  if (sha256 !== undefined) {
-    need(createHash("sha256").update(text).digest("hex") === sha256, `${label}: sha256 does not match the file`);
-  }
+const readCapture = (path, label) => {
+  const text = readFileSync(path, "utf8");
   const doc = JSON.parse(text);
-  need(doc && doc.schema === SCHEMA, `${label}: not an ${SCHEMA} capture document`);
-  return doc;
+  need(doc && doc.schema === SCHEMA && Array.isArray(doc.requests) && doc.capture && typeof doc.capture === "object", `${label}: not an ${SCHEMA} document with capture and requests`);
+  return { text, doc };
+};
+
+// The contract's request values; a missing request or a null/undefined field is never evidence.
+function behavior(doc, contract, label) {
+  const req = doc.requests.find((r) => r && r.method === contract.select.method && new URL(r.url).pathname.endsWith(contract.select.pathSuffix));
+  need(req, `${label}: no ${contract.select.method} request ending ${contract.select.pathSuffix}`);
+  const out = {};
+  for (const f of contract.fields) {
+    need(req[f] !== null && req[f] !== undefined, `${label}: request field ${f} is null or missing; unknown is never a match`);
+    out[f] = req[f];
+  }
+  return out;
 }
+
+const corpusHashes = () => {
+  const dir = join(ROOT, CORPUS);
+  return new Set(readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => createHash("sha256").update(readFileSync(join(dir, f))).digest("hex")));
+};
 
 /**
- * observations: array of { id, fixture: { file, pointer }, live: { file, sha256, pointer } }.
- * `fixture.file` must be one of the row's retained corpus fixtures; `live.file` is a capture written by the
- * owner's live run (hash-pinned, same capture schema). Both values are read here, never supplied inline.
+ * observations: array of { id, live: { file, sha256 } }. The live file is a capture from the owner's live run.
+ * It must be hash-pinned, outside the retained corpus, a different recording of the same state as the
+ * row's fixture, and carry the row contract's request; a retained fixture can never be its own live evidence.
  */
-export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT }) {
+export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT, contracts = ROW_EVIDENCE }) {
   need(Array.isArray(observations), "observations must be an array");
   const byId = new Map(rows.map((r) => [r.id, r]));
   const items = liveOnlyItems(rows);
@@ -69,19 +78,32 @@ export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT }
   const drift = [];
   const followUpDrift = new Set();
   const seen = new Set();
+  let corpus;
 
   for (const o of observations) {
     need(o && typeof o === "object" && byId.has(o.id), `observation names an unknown row: ${o && o.id}`);
     const row = byId.get(o.id);
     need(row.status !== "gap", `observation names a gap row (outside v1.0): ${o.id}`);
     need(!seen.has(o.id), `row ${o.id} observed more than once (each row is checked once)`);
-    need(o.fixture && o.live, `observation ${o.id} needs both fixture and live references`);
-    need(row.fixtures.includes(o.fixture.file), `observation ${o.id}: ${o.fixture.file} is not a retained fixture of this row`);
-    need(typeof o.live.sha256 === "string", `observation ${o.id}: live.sha256 is required`);
+    const contract = contracts[o.id];
+    need(contract, `row ${o.id} has no row-specific evidence contract; it cannot be checked and stays unchecked`);
+    need(row.fixtures.includes(contract.fixture), `row ${o.id}: contract fixture ${contract.fixture} is not a retained fixture of the row`);
+    need(o.live && typeof o.live.file === "string" && typeof o.live.sha256 === "string", `observation ${o.id} needs live.file and live.sha256`);
     seen.add(o.id);
-    const expected = pointerValue(loadCapture(o.fixture.file, `${o.id} fixture`, ROOT), o.fixture.pointer, `${o.id} fixture`);
-    const observed = pointerValue(loadCapture(o.live.file, `${o.id} live`, baseDir, o.live.sha256), o.live.pointer, `${o.id} live`);
-    if (isDeepStrictEqual(expected, observed)) matched.push(o.id);
+
+    const livePath = resolve(baseDir, o.live.file);
+    need(!livePath.startsWith(join(ROOT, CORPUS) + sep), `observation ${o.id}: live file is inside the retained corpus`);
+    const live = readCapture(livePath, `${o.id} live`);
+    const liveHash = createHash("sha256").update(live.text).digest("hex");
+    need(liveHash === o.live.sha256, `observation ${o.id}: live sha256 does not match the file`);
+    corpus ??= corpusHashes();
+    need(!corpus.has(liveHash), `observation ${o.id}: live file is byte-identical to a retained fixture`);
+    const fixture = readCapture(join(ROOT, contract.fixture), `${o.id} fixture`);
+    need(live.doc.capture.state === fixture.doc.capture.state, `observation ${o.id}: live capture state ${live.doc.capture.state} is not the fixture's state ${fixture.doc.capture.state}`);
+    need(live.doc.capture.recording_id && live.doc.capture.recording_id !== fixture.doc.capture.recording_id, `observation ${o.id}: live capture is not a distinct recording`);
+
+    const same = isDeepStrictEqual(behavior(fixture.doc, contract, `${o.id} fixture`), behavior(live.doc, contract, `${o.id} live`));
+    if (same) matched.push(o.id);
     else if (FOLLOW_UP_IDS.has(o.id)) followUpDrift.add(o.id);
     else drift.push(o.id);
   }

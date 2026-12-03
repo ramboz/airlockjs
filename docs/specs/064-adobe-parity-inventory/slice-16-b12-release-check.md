@@ -34,3 +34,7 @@ claimed_by: adobe-swarm-integration
 ### Revision 2 (2026-12-03)
 
 Fresh compliance review of a80bb220 returned needs-changes (3 High: no fixture/capture adapter, null evidence passing, DS-02 drift blocking). Fixed with a witnessed red (13 failing) then green in this revision. The prior review artifact is preserved in `reviews/`.
+
+### Revision 3 (2026-12-03)
+
+Re-review of 43fd5f7a returned needs-changes (1 High: caller-chosen pointers let a retained fixture serve as its own live evidence, clearing A-11/A-13/DS-12 via `/manifest/vendor`). Fixed with a witnessed red (15 of 20 failing) then green. An observation is now `{id, live:{file, sha256}}`; the compared request and fields come from a code-owned per-row contract (`ROW_EVIDENCE`). The live file must be hash-pinned, outside the retained corpus, not byte-identical to any fixture, the same capture state but a distinct recording, with non-null contract fields. No contract is shipped for A-11, A-13 or DS-12 (no retained fixture holds that behavior), so they cannot be checked and the verdict stays `incomplete` until real row-specific evidence and a contract exist. One C-03 contract (sendEvent status) exercises the drift path. No live captures were produced.
