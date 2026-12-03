@@ -499,7 +499,7 @@ export function gitPreflight(repo, { head, tree, run = (args) => execFileSync("g
 
 // The readiness receipt authorizes exactly this head, source tree, guard, executable assets, approved target and run
 // location, once.
-export function checkReadiness(receipt, { head, tree, guardSha, out, assets, target }) {
+export function checkReadiness(receipt, { head, tree, guardSha, out, assets, target, journey }) {
   const p = [];
   if (!receipt || receipt.verdict !== "pass") p.push("readiness verdict is not pass");
   if (receipt?.head !== head) p.push("readiness receipt is for another head");
@@ -508,6 +508,7 @@ export function checkReadiness(receipt, { head, tree, guardSha, out, assets, tar
   if (receipt?.run_location_sha256 !== sha256(out)) p.push("readiness receipt is bound to another run location");
   if (JSON.stringify(receipt?.assets_sha256 ?? null) !== JSON.stringify(assets ?? undefined)) p.push("readiness receipt is for other executable assets");
   if (receipt?.target_sha256 !== target) p.push("readiness receipt is for another approved page target");
+  if (receipt?.journey !== journey) p.push("readiness receipt is for another journey mode");
   return p;
 }
 

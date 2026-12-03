@@ -53,8 +53,16 @@ describe("real runner: source custody before any traffic (B7/B8)", () => {
 
   it("refuses a clean tree without a readiness receipt (exit 2) and without creating a run location", () => {
     const out = fresh("noreceipt-out");
-    const r = run(["--live", "--readiness", join(root, "none.json"), "--out", out]);
+    const r = run(["--live", "--readiness", join(root, "none.json"), "--out", out, "--journey", "native"]);
     expect(r.status).toBe(2);
+    expect(r.stderr).toContain("refused:");
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it("requires an explicit --journey for --live (no silent proxy default)", () => {
+    const out = fresh("nojourney-out");
+    const r = run(["--live", "--readiness", join(root, "none.json"), "--out", out]);
+    expect(r.status).toBe(1);
     expect(existsSync(out)).toBe(false);
   });
 
@@ -82,7 +90,7 @@ async function receipt(over = {}) {
   const bundle = sha("bundle");
   const r = {
     verdict: "pass", head: sh(repo, "rev-parse", "HEAD"), tree: sh(repo, "rev-parse", "HEAD^{tree}"), guard_sha256: g.GUARD_SHA256,
-    run_location_sha256: sha(out), assets_sha256: { bundle }, target_sha256: g.normalizeTarget(base.pageUrl), ...over,
+    run_location_sha256: sha(out), assets_sha256: { bundle }, target_sha256: g.normalizeTarget(base.pageUrl), journey: "proxy", ...over,
   };
   const file = fresh(`receipt-${Math.random().toString(36).slice(2)}.json`);
   writeFileSync(file, JSON.stringify(r));
@@ -90,6 +98,17 @@ async function receipt(over = {}) {
 }
 
 describe("real runner: head and tree custody are bound to the receipt", () => {
+  it("refuses a native receipt run as proxy (and a proxy receipt run as native), spending nothing", async () => {
+    const { runPair } = await load();
+    for (const [rj, runJ] of [["native", "proxy"], ["proxy", "native"]]) {
+      const r = await receipt({ journey: rj });
+      let called = 0;
+      await expect(runPair({ out: r.out, readiness: r.file, repo, bundleSha: r.bundle, journey: runJ, driver: async () => { called++; } })).rejects.toThrow(/readiness/);
+      expect(called).toBe(0);
+      expect(existsSync(r.out)).toBe(false);
+    }
+  });
+
   it("refuses a receipt for another head and for another tree, spending nothing", async () => {
     const { runPair } = await load();
     for (const over of [{ head: "0".repeat(40) }, { tree: "0".repeat(40) }]) {
@@ -232,7 +251,7 @@ describe("real runner: browser teardown and the activation window (E_CUSTODY / e
   it("the CLI refuses an empty, malformed or half window before the receipt is consumed (never fails open)", async () => {
     for (const win of [["--window-start", "", "--window-end", ""], ["--window-start", "garbage", "--window-end", "2026-12-03T17:00:00Z"], ["--window-start", "2026-12-03T15:10:00Z"]]) {
       const r = await receipt();
-      const res = run(["--live", "--readiness", r.file, "--out", r.out, ...win]);
+      const res = run(["--live", "--readiness", r.file, "--out", r.out, "--journey", "proxy", ...win]);
       expect(res.status).toBe(win.length === 2 ? 1 : 2);
       expect(res.stderr).toMatch(win.length === 2 ? /go together/ : /E_WINDOW/);
       expect(res.stderr).not.toMatch(/BROWSER_TOUCHED/);

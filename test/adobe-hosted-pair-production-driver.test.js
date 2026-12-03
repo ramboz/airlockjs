@@ -78,7 +78,7 @@ async function pairRun(eligible) {
   const out = join(ctx.root, `out-${Math.random().toString(36).slice(2)}`);
   const sh = (...a) => execFileSync("git", ["-C", ctx.repo, ...a], { encoding: "utf8" }).trim();
   const receiptFile = join(ctx.root, `receipt-${Math.random().toString(36).slice(2)}.json`);
-  writeFileSync(receiptFile, JSON.stringify({ verdict: "pass", head: sh("rev-parse", "HEAD"), tree: sh("rev-parse", "HEAD^{tree}"), guard_sha256: ctx.guard.GUARD_SHA256, run_location_sha256: sha(out), assets_sha256: { bundle }, target_sha256: ctx.guard.normalizeTarget(ctx.base.pageUrl) }));
+  writeFileSync(receiptFile, JSON.stringify({ verdict: "pass", head: sh("rev-parse", "HEAD"), tree: sh("rev-parse", "HEAD^{tree}"), guard_sha256: ctx.guard.GUARD_SHA256, run_location_sha256: sha(out), assets_sha256: { bundle }, target_sha256: ctx.guard.normalizeTarget(ctx.base.pageUrl), journey: "native" }));
   const result = await ctx.mod.runPair({ out, readiness: receiptFile, repo: ctx.repo, journey: "native", driver: (a) => ctx.mod.playwrightDriver(a, s.deps) });
   const raw = (arm) => JSON.parse(readFileSync(join(out, `raw-${arm}.json`), "utf8"));
   return { result, raw, log: s.log, out };

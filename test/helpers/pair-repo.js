@@ -33,7 +33,7 @@ export async function setupPairRepo() {
     const out = join(root, `out-${Math.random().toString(36).slice(2)}`);
     const r = {
       verdict: "pass", head: sh(repo, "rev-parse", "HEAD"), tree: sh(repo, "rev-parse", "HEAD^{tree}"), guard_sha256: guard.GUARD_SHA256,
-      run_location_sha256: sha(out), assets_sha256: { bundle: BUNDLE_SHA }, target_sha256: guard.normalizeTarget(base.pageUrl),
+      run_location_sha256: sha(out), assets_sha256: { bundle: BUNDLE_SHA }, target_sha256: guard.normalizeTarget(base.pageUrl), journey: "proxy",
     };
     const file = join(root, `receipt-${Math.random().toString(36).slice(2)}.json`);
     writeFileSync(file, JSON.stringify(r));

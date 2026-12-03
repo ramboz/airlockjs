@@ -218,8 +218,8 @@ describe("hosted pair guard: private immutable run location and authorization", 
     const sha = (t) => createHash("sha256").update(t).digest("hex");
     const assets = { "/a.js": "1", alloy: "2" };
     const tgt = normalizeTarget("https://page.example/p?x=1&run=abc");
-    const r = { verdict: "pass", head: "h", tree: "t", guard_sha256: GUARD_SHA256, run_location_sha256: sha(out), assets_sha256: assets, target_sha256: tgt };
-    const ctx = { head: "h", tree: "t", guardSha: GUARD_SHA256, out, assets, target: tgt };
+    const r = { verdict: "pass", head: "h", tree: "t", guard_sha256: GUARD_SHA256, run_location_sha256: sha(out), assets_sha256: assets, target_sha256: tgt, journey: "native" };
+    const ctx = { head: "h", tree: "t", guardSha: GUARD_SHA256, out, assets, target: tgt, journey: "native" };
     expect(checkReadiness(r, ctx)).toEqual([]);
     expect(checkReadiness({ ...r, verdict: "needs-changes" }, ctx).join()).toMatch(/not pass/);
     expect(checkReadiness(r, { ...ctx, head: "x" }).join()).toMatch(/another head/);
@@ -228,6 +228,8 @@ describe("hosted pair guard: private immutable run location and authorization", 
     expect(checkReadiness(r, { ...ctx, out: join(d, "other") }).join()).toMatch(/another run location/);
     expect(checkReadiness(r, { ...ctx, assets: { ...assets, "/a.js": "changed" } }).join()).toMatch(/executable assets/);
     expect(checkReadiness({ ...r, assets_sha256: undefined }, { ...ctx, assets: undefined }).join()).toMatch(/executable assets/);
+    expect(checkReadiness(r, { ...ctx, journey: "proxy" }).join()).toMatch(/another journey mode/);
+    expect(checkReadiness(r, { ...ctx, journey: undefined }).join()).toMatch(/another journey mode/);
     expect(checkReadiness(r, { ...ctx, target: normalizeTarget("https://page.example/p?x=2") }).join()).toMatch(/another approved page target/);
     expect(normalizeTarget("https://page.example/p?run=1&x=1")).toBe(normalizeTarget("https://page.example/p?x=1&run=2"));
     expect(normalizeTarget("https://other.example/p?x=1")).not.toBe(tgt);

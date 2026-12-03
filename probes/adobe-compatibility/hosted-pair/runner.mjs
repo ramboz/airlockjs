@@ -408,7 +408,7 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   const target = normalizeTarget(base.pageUrl);
   let receipt;
   try { receipt = JSON.parse(readFileSync(readiness ?? "", "utf8")); } catch { throw new Error("live mode needs the readiness receipt"); }
-  const bad = checkReadiness(receipt, { head, tree, guardSha: GUARD_SHA256, out, assets: { bundle: bundleSha ?? receipt.assets_sha256?.bundle }, target });
+  const bad = checkReadiness(receipt, { head, tree, guardSha: GUARD_SHA256, out, assets: { bundle: bundleSha ?? receipt.assets_sha256?.bundle }, target, journey });
   if (bad.length) throw new Error(`readiness receipt refused: ${bad.length} binding(s) differ`);
   const expectedBundle = receipt.assets_sha256?.bundle;
   if (!expectedBundle) throw new Error("readiness receipt carries no bundle digest");
@@ -480,14 +480,14 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   return result;
 }
 
-export async function describe(repo = REPO) {
+export async function describe(repo = REPO, journey = null) {
   const { buildAirlock } = await import(join(repo, "build.mjs"));
   const outdir = mkdtempSync(join(tmpdir(), "airlock-describe-"));
   try {
     await buildAirlock({ outdir });
     const base = loadBaseline(repo);
     const git = (...a) => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8" }).trim();
-    return { head: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}"), guard_sha256: GUARD_SHA256, target_sha256: normalizeTarget(base.pageUrl), bundle_sha256: sha(readFileSync(join(outdir, "eds.js"))), consented_baseline_sha256: base.consented.sha256, consented_baseline_provenance: base.consented.provenance.kind };
+    return { journey, head: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}"), guard_sha256: GUARD_SHA256, target_sha256: normalizeTarget(base.pageUrl), bundle_sha256: sha(readFileSync(join(outdir, "eds.js"))), consented_baseline_sha256: base.consented.sha256, consented_baseline_provenance: base.consented.provenance.kind };
   } finally { rmSync(outdir, { recursive: true, force: true }); }
 }
 
@@ -496,12 +496,12 @@ export async function main(argv = process.argv.slice(2), repo = REPO) {
   // Source custody first: no argument side effect, ledger, bundle or browser work before the exact clean head and tree.
   const pre = gitPreflight(repo);
   if (pre.length) { console.error(`refused: ${pre.map((x) => String(x).split(":")[0]).join(",")}`); return EXIT.SOURCE; }
-  if (argv.includes("--describe")) { console.log(JSON.stringify(await describe(repo), null, 2)); return EXIT.OK; }
+  if (argv.includes("--describe")) { console.log(JSON.stringify(await describe(repo, flag("--journey") ?? null), null, 2)); return EXIT.OK; }
   if (!argv.includes("--live") || !flag("--readiness") || !flag("--out")) { console.error("usage: runner.mjs --describe | --live --readiness <receipt> --out <dir> [--journey proxy|native]"); return EXIT.USAGE; }
   try {
     const [ws, we] = [flag("--window-start"), flag("--window-end")];
     if ((ws === undefined) !== (we === undefined)) { console.error("usage: --window-start and --window-end go together"); return EXIT.USAGE; }
-    const journey = flag("--journey") ?? "proxy";
+    const journey = flag("--journey");
     if (!JOURNEYS.includes(journey)) { console.error(`usage: --journey must be one of ${JOURNEYS.join("|")}`); return EXIT.USAGE; }
     const result = await runPair({ out: flag("--out"), readiness: flag("--readiness"), repo, window: ws !== undefined ? { start: ws, end: we } : null, journey });
     console.log(JSON.stringify({ outcome: result.outcome, failures: result.failures, arms: result.arms, summary: result.summary }, null, 2));
