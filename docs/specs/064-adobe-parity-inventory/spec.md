@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 skill: jig:spec-workflow
 use_cases: [UC-2, UC-7, UC-8, UC-10]
 ---

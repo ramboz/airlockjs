@@ -198,7 +198,7 @@ do not grant live authority.
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-13 — B9: media commands | ABANDONED |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-14 — B10: push, conversation and debug | ABANDONED |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-15 — B7: compatibility report and perf budget | **DONE** |  |
-| [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-16 — B8: release check wiring | REVIEWED (adobe-swarm-integration) |  |
+| [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-16 — B8: release check wiring | **DONE** |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-17 — B1: Environment snapshot and storage seeding (pilot) | **DONE** |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-18 — B2: Egress bridge | **DONE** |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-19 — B3: Command coverage and callbacks | **DONE** |  |

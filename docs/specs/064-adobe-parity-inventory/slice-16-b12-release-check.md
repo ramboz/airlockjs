@@ -1,8 +1,7 @@
 ---
-status: RECONCILED
+status: DONE
 dependencies: [064-15]
 last_verified: 2026-12-03
-claimed_by: adobe-swarm-integration
 ---
 
 ## Slice 064-16 — B8: release check wiring
