@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 dependencies: [064-15]
 last_verified:
 claimed_by: adobe-swarm-integration
@@ -39,6 +39,10 @@ Fresh compliance review of a80bb220 returned needs-changes (3 High: no fixture/c
 
 Re-review of 43fd5f7a returned needs-changes (1 High: caller-chosen pointers let a retained fixture serve as its own live evidence, clearing A-11/A-13/DS-12 via `/manifest/vendor`). Fixed with a witnessed red (15 of 20 failing) then green. An observation is now `{id, live:{file, sha256}}`; the compared request and fields come from a code-owned per-row contract (`ROW_EVIDENCE`). The live file must be hash-pinned, outside the retained corpus, not byte-identical to any fixture, the same capture state but a distinct recording, with non-null contract fields. No contract is shipped for A-11, A-13 or DS-12 (no retained fixture holds that behavior), so they cannot be checked and the verdict stays `incomplete` until real row-specific evidence and a contract exist. One C-03 contract (sendEvent status) exercises the drift path. No live captures were produced.
 
+### Revision 4 (2026-12-03)
+
+Third compliance review (d6102e1d) returned needs-changes: A-11/A-13/DS-12 had no shipped checker, and the C-03 method/status contract matched when payload or response changed. Changes: C-03 now reuses the governed whole-wire `compareToBaseline` (fixture s3-base, POST `/ee/v1/interact`; any method/status/url/header/body difference is drift; no new masks or tolerance). A-11, A-13, DS-12 and DS-02 are shipped fixtureless fact rows: each needs a supporting live capture (proxy only, labelled as such) AND a provenance-bound owner attestation `{source, fact, value, attested_by, attested_at, artifact_sha256}` whose hash equals the live capture. Missing attestation stays unchecked; `value:false` is drift (DS-02 follow-up drift). Test-injected contracts were removed; tests use the shipped paths. Hash, null, distinct-recording and fixture-copy protections are kept. No live captures exist; the journey cannot cover these rows by proxy.
+
 ### Revision 5 (2026-12-03)
 
 Round-4 compliance (800c98b2) found reporting defects: the comparator's incomparable results were discarded and the evidence basis was not disclosed. The result and CLI now carry an `evidence` entry per matched row: `machine-compared` (comparison summary, `no drift among comparable fields`, unknown incomparable field count, paths/counts only) or `owner-attested` (attester, time, capture hash, labelled proxy-only support).
@@ -51,6 +55,20 @@ Round-5 compliance (f40cbb83): the machine-compared evidence statement said "no 
 
 Craft review (d1a18fbe) found the nested `comparison.note` from `summarize()` still said "drift: none" on a drifting comparison. The evidence now carries a drift-aware note (`DRIFT detected ...` vs `drift: none among comparable fields ...`); counts, unknown fields and the absence of raw values are unchanged, and governed masks/identity policy are untouched. Regressions assert the serialized result and CLI never embed "drift: none" for a failing comparison.
 
-### Revision 4 (2026-12-03)
+### Deviation log (after reconciliation)
 
-Third compliance review (d6102e1d) returned needs-changes: A-11/A-13/DS-12 had no shipped checker, and the C-03 method/status contract matched when payload or response changed. Changes: C-03 now reuses the governed whole-wire `compareToBaseline` (fixture s3-base, POST `/ee/v1/interact`; any method/status/url/header/body difference is drift; no new masks or tolerance). A-11, A-13, DS-12 and DS-02 are shipped fixtureless fact rows: each needs a supporting live capture (proxy only, labelled as such) AND a provenance-bound owner attestation `{source, fact, value, attested_by, attested_at, artifact_sha256}` whose hash equals the live capture. Missing attestation stays unchecked; `value:false` is drift (DS-02 follow-up drift). Test-injected contracts were removed; tests use the shipped paths. Hash, null, distinct-recording and fixture-copy protections are kept. No live captures exist; the journey cannot cover these rows by proxy.
+Original ACs are unchanged above. Deviations from the first implementation:
+- The observation format moved from `{fixture:{file,pointer}, live:{file,sha256,pointer}}` to `{id, live:{file,sha256}, attestation?}` (Revisions 2-4) because caller-chosen pointers let a fixture serve as its own live evidence.
+- C-03 is compared whole-wire with the governed `compareToBaseline` rather than by value equality; A-11, A-13, DS-12 and DS-02 are fixtureless fact rows that need a hash-bound owner attestation plus a supporting capture (proxy only). Matches report their evidence basis (machine-compared or owner-attested), unknown incomparable field counts and a drift-aware note (Revisions 5-7).
+- Five review rounds changed reporting, not scope: no tolerance, cadence, automatic refresh or full-inventory claim was added.
+- Not done: no live capture or owner attestation exists, so every fact row is unchecked (verdict `incomplete`) until the owner's live run supplies them. The deployed native journey is separate work in progress and is not claimed here.
+
+### Reconciliation sweep
+
+- Slice record (this file): updated (stale observation format corrected, revisions and this log added).
+- `package.json` script `release-check:adobe`: no-op (already wired, `--release` mandatory).
+- `docs/architecture.md`, `docs/conventions.md`: no-op (no module boundary, public contract or rule changed; the rig script is internal).
+- ADRs (0039, 0061): no-op (drift tolerance and cadence stay the open ADR-0061 policy; no new decision made).
+- `CHANGELOG.md`, `docs/inbox.md`, `docs/decisions/lightweight-decisions.md`: no-op (no release claim; nothing triaged or decided).
+- Leanness: no over-build found; the code-owned fact table and a single comparator reuse are the minimum for the ACs.
+- Memory and status board: board regenerated; memory-sync deferred to after RECONCILED (no new domain terms).
