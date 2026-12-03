@@ -64,6 +64,8 @@ RecordingWorker.instances = [];
 // A self-reacting chamber Worker for the AC6 round-trip: init→configured; each event
 // →intercepted-fetch(interact); on the host's response→cookie-writeback(ECID)+result.
 // Each hop is scheduled on a macrotask so the host's async caps.egress.dispatch settles.
+// Models a slow host: the chamber's interact reaches the seam this many ms after its event.
+let interactDelayMs = 0;
 class RoundTripAlloyWorker {
   constructor(url, opts) {
     RoundTripAlloyWorker.instances.push(this);
@@ -89,7 +91,7 @@ class RoundTripAlloyWorker {
       // Honest interact carries the configured datastream as ?configId (013-03: the Edge routes
       // by configId); a security test overrides interactUrlFor to model a re-tenant / off-floor URL.
       const url = interactUrlFor ? interactUrlFor(this.datastreamId) : `${INTERACT}?configId=${this.datastreamId}`;
-      setTimeout(() => this.emit({ type: "intercepted-fetch", id, url, method: "POST", headers: { "content-type": "application/json" }, body }), 0);
+      setTimeout(() => this.emit({ type: "intercepted-fetch", id, url, method: "POST", headers: { "content-type": "application/json" }, body }), interactDelayMs);
     } else if (m.type === "intercepted-fetch-response") {
       setTimeout(() => {
         // spec 035-01 finding: the AMCV_ cookie NAME carries the org id with its
@@ -271,6 +273,18 @@ const waitFor = async (pred, { timeout = 1000, interval = 5 } = {}) => {
     await new Promise((r) => setTimeout(r, interval));
   }
 };
+
+// A test must not end with an interact still in flight: its egress would land in the NEXT
+// test's fetch stub (a late, unrelated call that a zero-egress assertion then blames on the
+// seam). Every posted `event` must have been answered by its `intercepted-fetch-response`.
+afterEach(() => {
+  interactDelayMs = 0;
+  for (const w of RoundTripAlloyWorker.instances) {
+    const events = w.messages.filter((m) => m.type === "event").length;
+    const answered = w.messages.filter((m) => m.type === "intercepted-fetch-response").length;
+    expect(answered, "interact still in flight when the test ended").toBe(events);
+  }
+});
 
 // A composite-emit ref stand-in (spec 034-03 AC2): the DEFERRED `{ accepts, emit }` that
 // `boot()` populates after `createComposite` and threads into `bootAlloy` (via the entry's
@@ -525,9 +539,13 @@ describe("boot(config) — AC3 (spec 045-02): host→chamber setConsent flips th
     expect(setConsentMsg.consent).toMatchObject({ analytics_storage: "granted", personalization: "granted" });
 
     // The NEXT interact now egresses (consent granted → the seam SENDS).
+    interactDelayMs = 20;
     h.push({ event: "page_view", page_location: "https://site/granted" });
     await waitFor(() => globalThis.fetch.mock.calls.length >= 1);
     expect(String(globalThis.fetch.mock.calls[0][0])).toBe(`${INTERACT}?configId=${DATASTREAM_ID}`);
+    // The first call can be the held interact flushed by the grant; wait for the granted push's own
+    // interact too, so it cannot land in the next test.
+    await waitFor(() => w.messages.filter((m) => m.type === "intercepted-fetch-response").length === eventsOf(w).length);
     warnSpy.mockRestore();
   });
 
