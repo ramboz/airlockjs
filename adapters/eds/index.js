@@ -2140,7 +2140,7 @@ export async function bootAlloy(opts = {}) {
   let running = false;
   /** Per-event personalization context (064-23): the view it names, whether it renders, and the cache state when it started. */
   const eventContext = (event, cacheWarm) => {
-    if (isNotificationDescriptor(event)) return null;
+    if (isRenderlessNotification(event)) return null;
     const prm = (event && event.params) || {};
     const xdm = prm.xdm || {};
     const name = xdm.web && xdm.web.webPageDetails && xdm.web.webPageDetails.viewName;
@@ -2209,7 +2209,7 @@ export async function bootAlloy(opts = {}) {
     }
   };
   const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall }) => {
-    const notification = isNotificationDescriptor(event);
+    const notification = isRenderlessNotification(event);
     if (gate) await drainDisplaysUntil(gate);
     const warm = cacheWarmFor(calledWarm);
     currentEvent = personalizationConfigured ? eventContext(event, warm) : null;
@@ -2327,6 +2327,9 @@ export async function bootAlloy(opts = {}) {
     return run;
   };
   // A merged click event is classed with the notifications (its eventType is the interact's), as it renders nothing of its own.
+  // 064-32: a notification-shaped push that passes scopes, surfaces or an explicit default is a personalization query; stock treats it as any
+  // other event, so its answer renders and reaches the page (the display/interact notifications without a query stay as they are).
+  const isRenderlessNotification = (d) => isNotificationDescriptor(d) && !carriesQuery(d.params);
   const isNotificationDescriptor = (d) => !!(d && d.params && d.params.xdm && typeof d.params.xdm.eventType === "string" && /^decisioning\.proposition(Display|Interact|Dismiss|Trigger)$/.test(d.params.xdm.eventType));
   // Map a composite site event `{ event: name, ...fields }` to the chamber descriptor
   // `{ type: name, params: fields }`: routeBatch requires a string `type`, and the
