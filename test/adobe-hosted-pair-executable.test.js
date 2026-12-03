@@ -61,6 +61,14 @@ describe("real runner: source custody before any traffic (B7/B8)", () => {
   it("refuses unknown usage and the retired allow flag", () => {
     expect(run(["--allow-vendor"]).status).toBe(1);
   });
+
+  it("refuses an unknown --journey before any side effect", () => {
+    const out = fresh("badjourney-out");
+    const r = run(["--live", "--readiness", join(root, "none.json"), "--out", out, "--journey", "bogus"]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("--journey must be one of proxy|native");
+    expect(existsSync(out)).toBe(false);
+  });
 });
 
 async function load() { return import(pathToFileURL(join(repo, HP, "runner.mjs")).href); }

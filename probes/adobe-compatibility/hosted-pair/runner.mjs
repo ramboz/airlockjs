@@ -467,7 +467,7 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   }
   const outcome = failures.length ? "incomplete" : "complete";
   const result = {
-    outcome, failures, guard_sha256: GUARD_SHA256, head, tree, files, unsettled, live_evidence: outcome === "complete",
+    outcome, failures, journey, guard_sha256: GUARD_SHA256, head, tree, files, unsettled, live_evidence: outcome === "complete",
     arms: Object.fromEntries(Object.entries(results).map(([n, r]) => [n, { error: r.rec.error_code, spent: r.rec.spent, steps: r.rec.steps.map((s) => `${s.name}:${s.status}`), problems: r.rec.problems.length }])),
     summary: comparison ? {
       arms: summarize(comparison.arms), arms_display: summarize(comparison.arms_display), stock_vs_consented: summarize(comparison.stock_vs_consented), airlock_vs_consented: summarize(comparison.airlock_vs_consented),
@@ -497,11 +497,13 @@ export async function main(argv = process.argv.slice(2), repo = REPO) {
   const pre = gitPreflight(repo);
   if (pre.length) { console.error(`refused: ${pre.map((x) => String(x).split(":")[0]).join(",")}`); return EXIT.SOURCE; }
   if (argv.includes("--describe")) { console.log(JSON.stringify(await describe(repo), null, 2)); return EXIT.OK; }
-  if (!argv.includes("--live") || !flag("--readiness") || !flag("--out")) { console.error("usage: runner.mjs --describe | --live --readiness <receipt> --out <dir>"); return EXIT.USAGE; }
+  if (!argv.includes("--live") || !flag("--readiness") || !flag("--out")) { console.error("usage: runner.mjs --describe | --live --readiness <receipt> --out <dir> [--journey proxy|native]"); return EXIT.USAGE; }
   try {
     const [ws, we] = [flag("--window-start"), flag("--window-end")];
     if ((ws === undefined) !== (we === undefined)) { console.error("usage: --window-start and --window-end go together"); return EXIT.USAGE; }
-    const result = await runPair({ out: flag("--out"), readiness: flag("--readiness"), repo, window: ws !== undefined ? { start: ws, end: we } : null });
+    const journey = flag("--journey") ?? "proxy";
+    if (!JOURNEYS.includes(journey)) { console.error(`usage: --journey must be one of ${JOURNEYS.join("|")}`); return EXIT.USAGE; }
+    const result = await runPair({ out: flag("--out"), readiness: flag("--readiness"), repo, window: ws !== undefined ? { start: ws, end: we } : null, journey });
     console.log(JSON.stringify({ outcome: result.outcome, failures: result.failures, arms: result.arms, summary: result.summary }, null, 2));
     return result.outcome === "complete" ? EXIT.OK : result.unsettled ? EXIT.UNSETTLED : EXIT.INCOMPLETE;
   } catch (e) {
