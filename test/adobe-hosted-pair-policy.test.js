@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { compareRequest, isValidKndctrIdentity } from "../probes/adobe-compatibility/hosted-pair/compare.mjs";
+import { compareRequest, governedIdentityKey, isValidKndctrIdentity } from "../probes/adobe-compatibility/hosted-pair/compare.mjs";
 import { CONSENTED_BASELINE_SHA, compareArms, loadBaseline } from "../probes/adobe-compatibility/hosted-pair/runner.mjs";
 import { extractConsentedBaseline } from "../probes/adobe-compatibility/hosted-pair/extract-consented-baseline.mjs";
 import { setupPairRepo } from "./helpers/pair-repo.js";
@@ -24,7 +24,8 @@ const bodyWith = (mut) => {
   return JSON.stringify(b);
 };
 const req = (body) => ({ url: base.consented.interact.url, method: "POST", headers: base.consented.interact.request_headers, body });
-const cmp = (a, b) => compareRequest(req(a), req(b)).body;
+const IK = governedIdentityKey(base.orgId);
+const cmp = (a, b) => compareRequest(req(a), req(b), { identityKey: IK }).body;
 const idx = base.consented ? JSON.parse(base.consented.interact.request_body).meta.state.entries.findIndex((e) => /_identity$/.test(e.key)) : -1;
 
 describe("identity-cookie echo: validated, then incomparable, never equal", () => {
@@ -52,6 +53,9 @@ describe("identity-cookie echo: validated, then incomparable, never equal", () =
     ["no ECID field", Buffer.from(field(10, Buffer.alloc(18, 1))).toString("base64")],
     ["non-digit ECID", identity("x".repeat(38))],
     ["too-short ECID", identity("12345")],
+    ["37-digit ECID", identity("1".repeat(37))],
+    ["39-digit ECID", identity("1".repeat(39))],
+    ["18-digit ECID", identity("1".repeat(18))],
     ["unknown wire type", Buffer.from([0x0b, 0x01]).toString("base64")],
     ["empty", ""],
     ["length that overruns the buffer", Buffer.from([0x0a, 0x7f, 0x31]).toString("base64")],
@@ -68,6 +72,27 @@ describe("identity-cookie echo: validated, then incomparable, never equal", () =
   it("the rule needs the identity key on BOTH sides: a wrong key makes valid-looking values different", () => {
     const wrong = bodyWith((e) => { e[idx].key = "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster"; e[idx].value = identity(ECID(1)); });
     const r = cmp(wrong, bodyWith((e) => { e[idx].value = identity(ECID(2)); }));
+    expect(r.different.length).toBeGreaterThan(0);
+  });
+
+  it("the governed key is derived from the pinned org id", () => {
+    expect(IK).toBe(JSON.parse(base.consented.interact.request_body).meta.state.entries[idx].key);
+    expect(governedIdentityKey("nonsense")).toBeNull();
+  });
+
+  it("identical valid identities under a FOREIGN org key are never incomparable", () => {
+    const v = identity(ECID(1));
+    const foreign = bodyWith((e) => { e[idx].key = "kndctr_AAAAAAAAAAAAAAAAAAAAAAAA_AdobeOrg_identity"; e[idx].value = v; });
+    const r = cmp(foreign, foreign);
+    expect(r.incomparable).toEqual([]);
+    const r2 = cmp(foreign, bodyWith((e) => { e[idx].key = "kndctr_AAAAAAAAAAAAAAAAAAAAAAAA_AdobeOrg_identity"; e[idx].value = identity(ECID(2)); }));
+    expect(r2.different.map((x) => x.path)).toContain(`.meta.state.entries[${idx}].value`);
+  });
+
+  it("without a governed key supplied the identity stays an exact comparison", () => {
+    const a = bodyWith((e) => { e[idx].value = identity(ECID(1)); }), b = bodyWith((e) => { e[idx].value = identity(ECID(2)); });
+    const r = compareRequest(req(a), req(b)).body;
+    expect(r.incomparable).toEqual([]);
     expect(r.different.length).toBeGreaterThan(0);
   });
 

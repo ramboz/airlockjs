@@ -21,7 +21,7 @@ import {
   errCode, finishArm, gitPreflight, initLedger, ledgerPath, normalizeTarget, pageViewEvent, preparePrivateRun, profilePath, recordAbort,
   spendRequest, spentFor, startArm, tightenPrivateTree,
 } from "./guard.mjs";
-import { pageUrlInfo, compareBodies, compareRequest, compareResponse, compareToBaseline, summarize } from "./compare.mjs";
+import { pageUrlInfo, compareBodies, compareRequest, compareResponse, compareToBaseline, governedIdentityKey, summarize } from "./compare.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../../..");
@@ -104,22 +104,23 @@ export function compareArms({ base, stockWire, airlockWire, pageUrls = null }) {
   if (rs !== ra) problems.push("edge region differs between the arms");
   const S = asRecord(s[0]), A = asRecord(a[0]);
   if (pageUrls) problems.push(...pageProblems(pageUrls, "stock", S, consentOf(stockWire)), ...pageProblems(pageUrls, "airlock", A, consentOf(airlockWire)));
+  const ik = { identityKey: governedIdentityKey(base.orgId) };
   const comparison = {
-    arms: { request: compareRequest(S, A), response: compareResponse({ status: S.status, headers: S.response_headers, body: S.response_body }, { status: A.status, headers: A.response_headers, body: A.response_body }) },
-    stock_vs_baseline: compareToBaseline(base.recorded, S),
-    airlock_vs_baseline: compareToBaseline(base.recorded, A),
-    stock_vs_consented: compareToBaseline(base.consented.interact, S),
-    airlock_vs_consented: compareToBaseline(base.consented.interact, A),
+    arms: { request: compareRequest(S, A, ik), response: compareResponse({ status: S.status, headers: S.response_headers, body: S.response_body }, { status: A.status, headers: A.response_headers, body: A.response_body }) },
+    stock_vs_baseline: compareToBaseline(base.recorded, S, ik),
+    airlock_vs_baseline: compareToBaseline(base.recorded, A, ik),
+    stock_vs_consented: compareToBaseline(base.consented.interact, S, ik),
+    airlock_vs_consented: compareToBaseline(base.consented.interact, A, ik),
   };
   const consent = consentOf(airlockWire), stockConsent = consentOf(stockWire);
-  if (base.frozenConsent && consent) comparison.airlock_consent_vs_baseline = compareToBaseline(base.frozenConsent, asRecord(consent));
+  if (base.frozenConsent && consent) comparison.airlock_consent_vs_baseline = compareToBaseline(base.frozenConsent, asRecord(consent), ik);
   else if (consent) problems.push("no frozen set-consent baseline to compare");
-  if (base.frozenConsent && stockConsent) comparison.stock_consent_vs_baseline = compareToBaseline(base.frozenConsent, asRecord(stockConsent));
+  if (base.frozenConsent && stockConsent) comparison.stock_consent_vs_baseline = compareToBaseline(base.frozenConsent, asRecord(stockConsent), ik);
   else if (stockConsent) problems.push("no frozen set-consent baseline to compare");
-  if (stockConsent) comparison.stock_consent_vs_consented = compareToBaseline(base.consented.consent, asRecord(stockConsent));
-  if (consent) comparison.airlock_consent_vs_consented = compareToBaseline(base.consented.consent, asRecord(consent));
+  if (stockConsent) comparison.stock_consent_vs_consented = compareToBaseline(base.consented.consent, asRecord(stockConsent), ik);
+  if (consent) comparison.airlock_consent_vs_consented = compareToBaseline(base.consented.consent, asRecord(consent), ik);
   if (!consent || !stockConsent) problems.push("matched consent: both arms must send one set-consent");
-  else comparison.arms_consent = { request: compareRequest(asRecord(stockConsent), asRecord(consent)), response: compareResponse({ status: stockConsent.status, headers: stockConsent.responseHeaders, body: stockConsent.responseBody }, { status: consent.status, headers: consent.responseHeaders, body: consent.responseBody }) };
+  else comparison.arms_consent = { request: compareRequest(asRecord(stockConsent), asRecord(consent), ik), response: compareResponse({ status: stockConsent.status, headers: stockConsent.responseHeaders, body: stockConsent.responseBody }, { status: consent.status, headers: consent.responseHeaders, body: consent.responseBody }) };
   // Gating: the arms against each other and each live exchange against the consented stock baseline of the same step.
   // The historical S1 (stateless, no consent) and s6 recordings describe a different scenario and a different cache
   // environment (cache-control/pragma); they stay in the output unchanged but cannot gate a consent-then-interact run.

@@ -61,7 +61,12 @@ const responseRule = (p, A, B) => {
 // (URL-decoded, `_`/`-` normalized, standard base64, protobuf whose first field-1 is the ECID) and then reported as
 // incomparable, never as equal. Only the entry whose key is the identity key qualifies; every other state entry
 // (cluster, consent, ...) and every malformed or missing value stays an exact comparison.
-export const IDENTITY_STATE_KEY = /^kndctr_[0-9A-Za-z]+_AdobeOrg_identity$/;
+// The identity key is the governed org's own: derived from the pinned org id, never matched by pattern, so an
+// identical identity under a foreign org (or any other key) stays an exact comparison.
+export const governedIdentityKey = (orgId) => {
+  const m = /^([0-9A-Fa-f]{24})@AdobeOrg$/.exec(orgId ?? "");
+  return m ? `kndctr_${m[1]}_AdobeOrg_identity` : null;
+};
 const ENTRY_VALUE = /^\.meta\.state\.entries\[(\d+)\]\.value$/;
 
 export function isValidKndctrIdentity(value) {
@@ -89,7 +94,7 @@ export function isValidKndctrIdentity(value) {
     else if (wire === 2) {
       const len = varint(at);
       if (!len || len.next + len.n > bytes.length) return false;
-      if (field === 1) return /^\d{18,}$/.test(bytes.subarray(len.next, len.next + len.n).toString("utf8"));
+      if (field === 1) return /^\d{38}$/.test(bytes.subarray(len.next, len.next + len.n).toString("utf8"));
       at = len.next + len.n;
     } else return false;
     if (at > bytes.length) return false;
@@ -98,12 +103,11 @@ export function isValidKndctrIdentity(value) {
 }
 
 const identityRule = { valid: isValidKndctrIdentity };
-const requestBodyRule = (p, A, B) => {
+const requestBodyRule = (identityKey) => (p, A, B) => {
   const m = ENTRY_VALUE.exec(p);
-  if (!m) return null;
+  if (!m || !identityKey) return null;
   const key = `.meta.state.entries[${m[1]}].key`;
-  const named = (S) => typeof S.values[key] === "string" && IDENTITY_STATE_KEY.test(S.values[key]);
-  return named(A) && named(B) && A.values[key] === B.values[key] ? identityRule : null;
+  return A.values[key] === identityKey && B.values[key] === identityKey ? identityRule : null;
 };
 
 const kindOf = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
@@ -234,7 +238,7 @@ function expandPath(headers, url) {
   return { headers: out, bad };
 }
 
-export function compareRequest(stock, airlock, { mode = "arms" } = {}) {
+export function compareRequest(stock, airlock, { mode = "arms", identityKey = null } = {}) {
   const s = urlParts(stock.url), a = urlParts(airlock.url);
   const url = diffMaps(plain({ host: s.host, path: s.path, ...s.query }), plain({ host: a.host, path: a.path, ...a.query }), REQUEST_URL_MASKS);
   const lower = (h) => Object.fromEntries(Object.entries(h ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
@@ -245,7 +249,7 @@ export function compareRequest(stock, airlock, { mode = "arms" } = {}) {
     const m = { path, why: "does not match the request URL", side };
     headers.malformed.push(m); headers.different.push(m);
   }
-  const body = diffMaps(shaped(stock.body), shaped(airlock.body), REQUEST_BODY_MASKS, requestBodyRule, { ".events[0].xdm.web.webPageDetails.URL": eqv });
+  const body = diffMaps(shaped(stock.body), shaped(airlock.body), REQUEST_BODY_MASKS, requestBodyRule(identityKey), { ".events[0].xdm.web.webPageDetails.URL": eqv });
   return { method: stock.method === airlock.method ? "identical" : { left: stock.method, right: airlock.method }, url, headers, body };
 }
 
@@ -257,9 +261,9 @@ export function compareResponse(stock, airlock) {
 }
 
 // Compare one live arm with the frozen recorded S1 exchange (live drift against the baseline).
-export function compareToBaseline(recorded, live) {
+export function compareToBaseline(recorded, live, { identityKey = null } = {}) {
   return {
-    request: compareRequest({ url: recorded.url, method: recorded.method, headers: recorded.request_headers, body: recorded.request_body }, live, { mode: "baseline" }),
+    request: compareRequest({ url: recorded.url, method: recorded.method, headers: recorded.request_headers, body: recorded.request_body }, live, { mode: "baseline", identityKey }),
     response: compareResponse({ status: recorded.status, headers: recorded.response_headers, body: recorded.response_body }, { status: live.status, headers: live.response_headers, body: live.response_body }),
   };
 }
