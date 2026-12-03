@@ -1,6 +1,7 @@
 // Hosted stock-vs-Airlock pair runner (spec 064-16, scenario S1 page-view-library).
 //   node runner.mjs --describe
-//   node runner.mjs --live --readiness <receipt.json> --out <new private dir outside the repo>
+//   node runner.mjs --live --readiness <receipt.json> --out <new private dir outside the repo> [--window-start <iso> --window-end <iso>]
+// With a window the runner refuses (E_WINDOW, exit 2) before consuming the receipt when now is outside [start, end).
 // Both arms load the REAL hosted page, headed. The stock arm drives the page's own stock Alloy; the Airlock arm drives the
 // page's own opted-in Airlock bootstrap through its public `window.airlock` API only. Nothing is fulfilled, replaced,
 // injected or pre-seeded: the harness observes the page's and workers' network over the browser DevTools endpoint and
@@ -273,7 +274,28 @@ export function airlockPageUrl(base) {
   return u.toString();
 }
 
-export async function runPair({ out, readiness, repo = REPO, driver = playwrightDriver, bundleSha = null, headed = true, mode = "live", clock = () => Date.now() }) {
+// The browser's teardown can still be removing its own artifacts (Singleton* links, sockets) when the arm returns. The
+// private-tree check therefore retries for a bounded time; a tree that never becomes private is still a failure.
+const CUSTODY_SETTLE_MS = 10000;
+async function settlePrivateTree(runDir, settleMs, clock) {
+  const until = clock() + settleMs;
+  for (;;) {
+    try { assertPrivateTree(runDir); return null; }
+    catch (e) { if (clock() >= until) return e; }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+// The one-shot hosted activation is only served inside its window; a launch outside it can never observe the page and
+// would burn the single-use authorization, so it is refused before any custody or ledger side effect.
+export function assertInWindow(window, now) {
+  if (!window) return;
+  const start = Date.parse(window.start), end = Date.parse(window.end);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end) throw new Error("activation window is not a valid start/end range");
+  if (now < start || now >= end) throw new Error("outside the activation window");
+}
+
+export async function runPair({ out, readiness, repo = REPO, driver = playwrightDriver, bundleSha = null, headed = true, mode = "live", clock = () => Date.now(), window = null, custodySettleMs = CUSTODY_SETTLE_MS }) {
   const base = loadBaseline(repo);
   if (!base.baselineConfigs) throw new Error("frozen baseline has no recorded library info");
   if (!headed) throw new Error("live mode is headed only");
@@ -294,6 +316,7 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   const eq = assertEquivalentArms({ input: inputOf("stock") }, { input: inputOf("airlock") });
   if (eq.length) throw new Error(`arms not equivalent: ${eq.join("; ")}`);
 
+  assertInWindow(window, clock());
   const runDir = preparePrivateRun(out, { repo });
   consumeAuthorization(readiness);
   const ledger = ledgerPath(runDir);
@@ -333,6 +356,11 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   }
   process.off("SIGINT", onSignal); process.off("SIGTERM", onSignal);
   if (signalled) failures.push(`runner: terminated by ${signalled}`);
+  const custody = await settlePrivateTree(runDir, custodySettleMs, () => Date.now());
+  if (custody) {
+    failures.push(`runner: ${errCode(custody)}`);
+    files.sealed_custody = writePrivate(runDir, "sealed-custody.txt", String(custody.stack || custody));
+  }
   const outcome = failures.length ? "incomplete" : "complete";
   const result = {
     outcome, failures, guard_sha256: GUARD_SHA256, head, tree, files, unsettled, live_evidence: outcome === "complete",
@@ -340,7 +368,6 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
     summary: comparison ? { arms: summarize(comparison.arms), stock_vs_baseline: summarize(comparison.stock_vs_baseline), airlock_vs_baseline: summarize(comparison.airlock_vs_baseline) } : null,
   };
   files.result = writePrivate(runDir, "result.json", JSON.stringify(result, null, 2));
-  assertPrivateTree(runDir);
   if (signalled) process.exit(EXIT.INCOMPLETE);
   return result;
 }
@@ -364,7 +391,9 @@ export async function main(argv = process.argv.slice(2), repo = REPO) {
   if (argv.includes("--describe")) { console.log(JSON.stringify(await describe(repo), null, 2)); return EXIT.OK; }
   if (!argv.includes("--live") || !flag("--readiness") || !flag("--out")) { console.error("usage: runner.mjs --describe | --live --readiness <receipt> --out <dir>"); return EXIT.USAGE; }
   try {
-    const result = await runPair({ out: flag("--out"), readiness: flag("--readiness"), repo });
+    const [ws, we] = [flag("--window-start"), flag("--window-end")];
+    if ((ws === undefined) !== (we === undefined)) { console.error("usage: --window-start and --window-end go together"); return EXIT.USAGE; }
+    const result = await runPair({ out: flag("--out"), readiness: flag("--readiness"), repo, window: ws ? { start: ws, end: we } : null });
     console.log(JSON.stringify({ outcome: result.outcome, failures: result.failures, arms: result.arms, summary: result.summary }, null, 2));
     return result.outcome === "complete" ? EXIT.OK : result.unsettled ? EXIT.UNSETTLED : EXIT.INCOMPLETE;
   } catch (e) {

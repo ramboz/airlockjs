@@ -428,7 +428,7 @@ export function normalizeTarget(url) {
 // Public failure codes only: raw browser/runtime errors can carry the page URL, the datastream or a profile path, so they
 // stay in the sealed run directory and only a code is ever printed.
 const CODES = [
-  [/cancelled by signal|terminated by/i, "E_SIGNAL"], [/timeout/i, "E_TIMEOUT"], [/arm deadline/, "E_DEADLINE"], [/readiness/, "E_READINESS"],
+  [/cancelled by signal|terminated by/i, "E_SIGNAL"], [/timeout/i, "E_TIMEOUT"], [/arm deadline/, "E_DEADLINE"], [/readiness/, "E_READINESS"], [/activation window/, "E_WINDOW"],
   [/run location|symlink|not empty|private to this user/i, "E_CUSTODY"], [/working tree|source tree|not clean/i, "E_SOURCE_NOT_CLEAN"],
   [/hosted EDS|EDS bootstrap/, "E_NOT_HOSTED_EDS"], [/approved page target|page target/i, "E_TARGET"], [/sdk call failed/, "E_SDK_CALL"],
   [/effective .*config/i, "E_CONFIG"], [/alloy bytes/, "E_ASSET_PIN"], [/capture gate/, "E_CAPTURE_GATE"],

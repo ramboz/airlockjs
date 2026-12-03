@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -156,5 +156,60 @@ describe("real runner: failures are never success-shaped and always leave a fina
     const r = await receipt();
     await runPair({ out: r.out, readiness: r.file, repo, driver: async () => { throw new Error("launch failed"); } });
     expect(() => g.assertPrivateTree(r.out)).not.toThrow();
+  });
+});
+
+describe("real runner: browser teardown and the activation window (E_CUSTODY / early launch)", () => {
+  const resultOf = (out) => JSON.parse(readFileSync(join(out, "result.json"), "utf8"));
+  // The driver fails the arm while the browser's own teardown artifact (a Singleton symlink) is still in the profile.
+  const leaky = (removeAfterMs) => async ({ profile }) => {
+    mkdirSync(profile, { recursive: true, mode: 0o700 });
+    symlinkSync("/nonexistent-target", join(profile, "SingletonLock"));
+    if (removeAfterMs !== null) setTimeout(() => rmSync(join(profile, "SingletonLock"), { force: true }), removeAfterMs);
+    throw new Error("page.waitForFunction: Timeout 40000ms exceeded.");
+  };
+
+  it("a browser artifact that is still being torn down does not abort the run after the evidence is written", async () => {
+    const { runPair } = await load();
+    const r = await receipt();
+    const res = await runPair({ out: r.out, readiness: r.file, repo, driver: leaky(300), custodySettleMs: 5000 });
+    expect(res.outcome).toBe("incomplete");
+    expect(res.failures.join()).toMatch(/E_TIMEOUT/);
+    expect(res.failures.join()).not.toMatch(/E_CUSTODY/);
+    expect(resultOf(r.out).failures.join()).toMatch(/E_TIMEOUT/);
+  });
+
+  it("a persistent non-private entry is still a custody failure, recorded in the result with a sealed detail", async () => {
+    const { runPair } = await load();
+    const r = await receipt();
+    const res = await runPair({ out: r.out, readiness: r.file, repo, driver: leaky(null), custodySettleMs: 400 });
+    expect(res.outcome).toBe("incomplete");
+    expect(res.failures.join()).toMatch(/runner: E_CUSTODY/);
+    expect(resultOf(r.out).failures.join()).toMatch(/E_CUSTODY/);
+    expect(readdirSync(r.out)).toContain("sealed-custody.txt");
+    expect(JSON.stringify(res)).not.toMatch(/SingletonLock/);
+  });
+
+  it("refuses to launch before the activation window, without consuming the receipt or creating a run location", async () => {
+    const { runPair } = await load();
+    const r = await receipt();
+    let called = 0;
+    const window = { start: "2026-12-03T15:10:00Z", end: "2026-12-03T17:00:00Z" };
+    await expect(runPair({ out: r.out, readiness: r.file, repo, window, clock: () => Date.parse("2026-12-03T15:07:24Z"), driver: async () => { called++; } })).rejects.toThrow(/activation window/);
+    expect(called).toBe(0);
+    expect(existsSync(`${r.file}.consumed`)).toBe(false);
+    expect(existsSync(r.out)).toBe(false);
+  });
+
+  it("refuses to launch after the window closes, and launches inside it", async () => {
+    const { runPair } = await load();
+    const window = { start: "2026-12-03T15:10:00Z", end: "2026-12-03T17:00:00Z" };
+    const late = await receipt();
+    await expect(runPair({ out: late.out, readiness: late.file, repo, window, clock: () => Date.parse("2026-12-03T17:00:01Z"), driver: async () => {} })).rejects.toThrow(/activation window/);
+    expect(existsSync(`${late.file}.consumed`)).toBe(false);
+    const ok = await receipt();
+    let called = 0;
+    await runPair({ out: ok.out, readiness: ok.file, repo, window, clock: () => Date.parse("2026-12-03T15:30:00Z"), driver: async () => { called++; throw new Error("launch failed"); } });
+    expect(called).toBe(1);
   });
 });
