@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  GUARD_SHA256, STOCK_ALLOY_SHA256, armBudget, assertBaselineUnchanged, assertEffectiveConfig, assertEquivalentArms, assertGovernance,
+  GUARD_DEFINITION, GUARD_SHA256, STOCK_ALLOY_SHA256, assertJourney, validateOfferHtml, armBudget, assertBaselineUnchanged, assertEffectiveConfig, assertEquivalentArms, assertGovernance,
   assertHostedEds, assertPrivateTree, assertRunOutcome, assertStockRun, checkReadiness, classifyRequest, collectEdsEvidence, consumeAuthorization,
   errCode, finishArm, gitPreflight, initLedger, ledgerPath, normalizeTarget, pageViewEvent, preparePrivateRun, profilePath, recordAbort,
   spendRequest, spentFor, startArm, tightenPrivateTree,
@@ -74,6 +74,9 @@ export function loadBaseline(repo = REPO) {
 
 export const regionOf = (url) => { const m = /^\/ee\/(?:([^/]+)\/)?v1\//.exec(new URL(url).pathname); return m ? (m[1] ?? "") : null; };
 const interactOf = (wire) => wire.filter((w) => w.method === "POST" && /\/v1\/interact$/.test(new URL(w.url).pathname));
+const isDisplayBody = (b) => { try { return JSON.parse(b)?.events?.some((e) => e?.xdm?.eventType === "decisioning.propositionDisplay"); } catch { return false; } };
+const queryOf = (wire) => interactOf(wire).filter((w) => !isDisplayBody(w.body));
+const displayOf = (wire) => interactOf(wire).filter((w) => isDisplayBody(w.body));
 const consentOf = (wire) => wire.find((w) => w.method === "POST" && /\/privacy\/set-consent$/.test(new URL(w.url).pathname));
 const asRecord = (w) => w && ({ url: w.url, method: w.method, headers: w.headers, body: w.body, status: w.status, response_headers: w.responseHeaders, response_body: w.responseBody });
 
@@ -93,20 +96,22 @@ function pageProblems(pageUrls, arm, interact, consent) {
   return out;
 }
 
-const HISTORICAL = Object.freeze(["stock_vs_baseline", "airlock_vs_baseline", "airlock_consent_vs_baseline", "stock_consent_vs_baseline"]);
+const HISTORICAL = Object.freeze(["stock_vs_baseline", "airlock_vs_baseline", "stock_vs_consented", "airlock_vs_consented", "airlock_consent_vs_baseline", "stock_consent_vs_baseline"]);
 
 export function compareArms({ base, stockWire, airlockWire, pageUrls = null }) {
   const problems = [];
-  const s = interactOf(stockWire), a = interactOf(airlockWire);
-  if (s.length !== 1 || a.length !== 1) return { comparison: null, problems: ["no stock/airlock interact pair to compare"] };
+  const s = queryOf(stockWire), a = queryOf(airlockWire), sd = displayOf(stockWire), ad = displayOf(airlockWire);
+  if (s.length !== 1 || a.length !== 1 || sd.length !== 1 || ad.length !== 1) return { comparison: null, problems: ["no stock/airlock interact pair to compare"] };
   const rs = regionOf(s[0].url), ra = regionOf(a[0].url), rb = regionOf(base.recorded.url), rc = regionOf(base.consented.interact.url);
-  for (const r of [rs, ra, rb, rc]) if (r === null || !ALLOWED_REGIONS.includes(r)) problems.push("edge region is outside the allowed set");
-  if (rs !== ra) problems.push("edge region differs between the arms");
+  const rsd = regionOf(sd[0].url), rad = regionOf(ad[0].url);
+  for (const r of [rs, ra, rb, rc, rsd, rad]) if (r === null || !ALLOWED_REGIONS.includes(r)) problems.push("edge region is outside the allowed set");
+  if (rs !== ra || rsd !== rad) problems.push("edge region differs between the arms");
   const S = asRecord(s[0]), A = asRecord(a[0]);
   if (pageUrls) problems.push(...pageProblems(pageUrls, "stock", S, consentOf(stockWire)), ...pageProblems(pageUrls, "airlock", A, consentOf(airlockWire)));
   const ik = { identityKey: governedIdentityKey(base.orgId) };
   const comparison = {
     arms: { request: compareRequest(S, A, ik), response: compareResponse({ status: S.status, headers: S.response_headers, body: S.response_body }, { status: A.status, headers: A.response_headers, body: A.response_body }) },
+    arms_display: { request: compareRequest(asRecord(sd[0]), asRecord(ad[0]), ik), response: compareResponse({ status: sd[0].status, headers: sd[0].responseHeaders, body: sd[0].responseBody }, { status: ad[0].status, headers: ad[0].responseHeaders, body: ad[0].responseBody }, ik) },
     stock_vs_baseline: compareToBaseline(base.recorded, S, ik),
     airlock_vs_baseline: compareToBaseline(base.recorded, A, ik),
     stock_vs_consented: compareToBaseline(base.consented.interact, S, ik),
@@ -124,8 +129,8 @@ export function compareArms({ base, stockWire, airlockWire, pageUrls = null }) {
   // Gating: the arms against each other and each live exchange against the consented stock baseline of the same step.
   // The historical S1 (stateless, no consent) and s6 recordings describe a different scenario and a different cache
   // environment (cache-control/pragma); they stay in the output unchanged but cannot gate a consent-then-interact run.
-  comparison.historical = { gating: false, note: "S1 and s6 recordings are a different scenario (no prior consent/state, cache enabled); reported, never masked, never gating", keys: HISTORICAL };
-  const GATING = ["arms", "arms_consent", "stock_vs_consented", "airlock_vs_consented", "stock_consent_vs_consented", "airlock_consent_vs_consented"];
+  comparison.historical = { gating: false, note: "S1, s6 and the consented single-interact baselines are a different scenario (no personalization query, no display); reported, never masked, never gating. The journey is gated by arm-vs-arm comparison and the structural journey assertions", keys: HISTORICAL };
+  const GATING = ["arms", "arms_display", "arms_consent", "stock_consent_vs_consented", "airlock_consent_vs_consented"];
   const all = GATING.flatMap((k) => (comparison[k] ? [comparison[k].request, comparison[k].response] : []));
   const bad = (d) => d && typeof d === "object" && ((d.different?.length ?? 0) > 0 || (d.malformed?.length ?? 0) > 0);
   for (const c of all) for (const part of [c.url, c.headers, c.body]) if (bad(part)) problems.push("drift in a comparable field");
@@ -222,7 +227,26 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
     if (arm === "stock") {
       // Matched consent: the same single real consent the governed Airlock arm sends, ahead of the one interact.
       await step("setConsent", () => page.evaluate((c) => window.alloy("setConsent", c).then(() => null), STOCK_CONSENT));
-      await step("sendEvent", () => page.evaluate((ev) => window.alloy("sendEvent", ev).then(() => null), PV));
+      const SLOT = GUARD_DEFINITION.journey_slot, SCOPE = GUARD_DEFINITION.journey_scope;
+      await page.evaluate((sel) => {
+        let s = document.querySelector(sel);
+        if (!s) { s = document.createElement("div"); s.id = sel.slice(1); s.style.minHeight = "40px"; document.body.appendChild(s); }
+        return null;
+      }, SLOT);
+      // Query: only the owned scope, never rendered by the SDK; the page-side safe render below is ours.
+      const res = await step("query", () => page.evaluate((a) => window.alloy("sendEvent", a).then((x) => JSON.parse(JSON.stringify(x ?? null))), { renderDecisions: false, decisionScopes: [SCOPE], xdm: PV.xdm }));
+      const prop = (res?.propositions ?? []).filter((x) => x?.scope === SCOPE);
+      const html = prop.length === 1 ? prop[0]?.items?.[0]?.data?.content : null;
+      await step("render", async () => {
+        if (!validateOfferHtml(html)) throw new Error("offer is not safe to render");
+        const hash = createHash("sha256").update(html).digest("hex");
+        if (!GUARD_DEFINITION.journey_offer_hashes.includes(hash)) throw new Error("offer hash unknown");
+        await page.evaluate(([sel, h]) => { document.querySelector(sel).innerHTML = h; return null; }, [SLOT, html]);
+        (out.evidence.rendered ??= []).push({ scope: SCOPE, hash, ok: true });
+      });
+      await step("display", () => page.evaluate((a) => window.alloy("sendEvent", a).then(() => null), {
+        xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: prop[0].id, scope: prop[0].scope, scopeDetails: prop[0].scopeDetails }] } } },
+      }));
     }
     else await step("push(page_view)", () => page.evaluate((ev) => { window.airlock.push(ev); return null; }, pageViewEvent(PV.xdm)));
     const until = Date.now() + SETTLE_MS;
@@ -230,20 +254,26 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
       for (;;) {
         const s = await live(page.evaluate(() => JSON.parse(JSON.stringify(window.airlock.getState()))));
         const sum = s.summary ?? {};
-        if (s.fatal || (sum.sendEventSettled && sum.consentDriven)) { out.settled = true; out.evidence.state = s; break; }
+        await live(collector.drain());
+        const answered = interactOf(collector.snapshot().wire).filter((w) => w.status !== undefined || w.failed).length;
+        if (s.fatal || interactOf(collector.snapshot().wire).some((w) => w.failed) || (sum.sendEventSettled && sum.consentDriven && answered >= 2)) { out.settled = true; out.evidence.state = s; break; }
         if (Date.now() > Math.min(until, deadline)) { out.evidence.state = s; break; }
         await live(page.waitForTimeout(500));
       }
     } else {
       for (;;) {
         await live(collector.drain());
-        if (collector.snapshot().wire.some((w) => /\/v1\/interact$/.test(new URL(w.url).pathname) && (w.status !== undefined || w.failed))) { out.settled = true; break; }
+        if (interactOf(collector.snapshot().wire).filter((w) => w.status !== undefined || w.failed).length >= 2) { out.settled = true; break; }
         if (Date.now() > Math.min(until, deadline)) break;
         await live(page.waitForTimeout(500));
       }
     }
     await live(page.waitForTimeout(1500));
     await live(collector.drain());
+    if (arm === "airlock") {
+      const slot = await page.evaluate((sel) => { const s = document.querySelector(sel); return s ? { filled: s.getAttribute("data-airlock-filled"), html: s.innerHTML } : null; }, GUARD_DEFINITION.journey_slot);
+      if (slot && slot.filled && validateOfferHtml(slot.html)) (out.evidence.rendered ??= []).push({ scope: GUARD_DEFINITION.journey_scope, ok: true });
+    }
     return out;
   } catch (e) {
     // Everything accumulated so far (steps, wire, evidence) travels with the failure; nothing is lost to the throw.
@@ -280,6 +310,7 @@ async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, d
       ...assertGovernance({ state: ev.state, wire: snap.wire, sockets: snap.sockets, budget: armBudget(arm), bundleSha, scriptSha: snap.scriptSha, alloyShas: ev.alloyShas ?? [], mainScripts: ev.mainScripts ?? [], frozenConsent: base.frozenConsent?.request_body }).map(String),
       ...assertRunOutcome({ arm, steps: rec.steps, state: ev.state, wire: snap.wire, settled: rec.settled }).map(String),
     );
+    if (!rec.gate_problems.length) rec.problems.push(...assertJourney({ wire: snap.wire, scope: GUARD_DEFINITION.journey_scope, expectedOfferHashes: GUARD_DEFINITION.journey_offer_hashes, rendered: ev.rendered ?? [] }));
     rec.problems = rec.problems.map(String);
     rec.state = ev.state ?? null;
     if (snap.errors?.length) rec.problems.push("evidence-lost: devtools observer error");
@@ -383,7 +414,7 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
     outcome, failures, guard_sha256: GUARD_SHA256, head, tree, files, unsettled, live_evidence: outcome === "complete",
     arms: Object.fromEntries(Object.entries(results).map(([n, r]) => [n, { error: r.rec.error_code, spent: r.rec.spent, steps: r.rec.steps.map((s) => `${s.name}:${s.status}`), problems: r.rec.problems.length }])),
     summary: comparison ? {
-      arms: summarize(comparison.arms), stock_vs_consented: summarize(comparison.stock_vs_consented), airlock_vs_consented: summarize(comparison.airlock_vs_consented),
+      arms: summarize(comparison.arms), arms_display: summarize(comparison.arms_display), stock_vs_consented: summarize(comparison.stock_vs_consented), airlock_vs_consented: summarize(comparison.airlock_vs_consented),
       stock_consent_vs_consented: comparison.stock_consent_vs_consented && summarize(comparison.stock_consent_vs_consented), airlock_consent_vs_consented: comparison.airlock_consent_vs_consented && summarize(comparison.airlock_consent_vs_consented),
       historical_non_gating: Object.fromEntries(HISTORICAL.filter((k) => comparison[k]).map((k) => [k, summarize(comparison[k])])),
     } : null,

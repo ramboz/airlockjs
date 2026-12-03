@@ -20,11 +20,16 @@ export const ARMS = Object.freeze(["stock", "airlock"]);
 // Attribution: the broader recovery was relayed by the coordinator from the owner's standing approval; the exact
 // budgets below are an agent interpretation, not a fresh owner human_response.
 export const GUARD_DEFINITION = Object.freeze({
-  version: 4,
+  version: 5,
   vendor_hosts: VENDOR_HOSTS,
   vendor_methods: Object.freeze(["POST"]),
   endpoints: Object.freeze(["interact", "set-consent"]),
-  budgets: Object.freeze({ stock: Object.freeze({ interact: 1, "set-consent": 1 }), airlock: Object.freeze({ interact: 1, "set-consent": 1 }) }),
+  budgets: Object.freeze({ stock: Object.freeze({ interact: 2, "set-consent": 1 }), airlock: Object.freeze({ interact: 2, "set-consent": 1 }) }),
+  // v5: the journey is one consent, one owned-scope personalization query and exactly one native propositionDisplay.
+  journey: "consent+query+display/1",
+  journey_scope: "airlock.readiness.2e2319c8",
+  journey_slot: "#airlock-readiness-slot",
+  journey_offer_hashes: Object.freeze(["c65f915d72563354d19b043e5a2a9a94046733b25e7f3d9ecf03d04df38f3a6d", "3be4b843a29cf50fe2efb99b1ae6d44230c8ccaec783248bbd9cebd788cb52cf"]),
   retries: 0,
   repeat_captures: 0,
   // v4: the gating baseline is the pinned consented stock capture; the identity-cookie echo is validated then incomparable.
@@ -310,18 +315,65 @@ export function assertStockRun({ wire = [], steps = [], frozenConsent = null }) 
   const p = [];
   const vendor = wire.filter((w) => vendorKind(w.url) !== null);
   const kinds = vendor.map((w) => vendorKind(w.url));
-  if (kinds.filter((k) => k === "interact").length !== 1) p.push(fail("scenario-incomplete", "stock arm needs exactly one interact"));
+  if (kinds.filter((k) => k === "interact").length !== 2) p.push(fail("scenario-incomplete", "stock arm needs exactly two interacts (query + display)"));
   if (kinds.filter((k) => k === "set-consent").length !== 1) p.push(fail("scenario-incomplete", "stock arm needs exactly one set-consent"));
   if (kinds.some((k) => k !== "interact" && k !== "set-consent")) p.push(fail("over-budget", "stock arm sent a vendor request that is neither interact nor set-consent"));
   const firstConsent = kinds.indexOf("set-consent"), firstInteract = kinds.indexOf("interact");
   if (firstConsent >= 0 && firstInteract >= 0 && firstConsent > firstInteract) p.push(fail("scenario-incomplete", "set-consent was not ahead of the interact"));
   if (vendor.some((w) => w.target !== "page")) p.push(fail("chamber-direct-egress", "stock vendor request from a worker target"));
-  if (steps.map((s) => s.name).join() !== "configure,getLibraryInfo,setConsent,sendEvent") p.push(fail("scenario-incomplete", "stock steps are not configure, getLibraryInfo, setConsent, sendEvent"));
+  if (steps.map((s) => s.name).join() !== "configure,getLibraryInfo,setConsent,query,render,display") p.push(fail("scenario-incomplete", "stock steps are not configure, getLibraryInfo, setConsent, query, render, display"));
   if (frozenConsent) {
     const sc = vendor.find((w) => vendorKind(w.url) === "set-consent");
     if (sc && compareBodies(frozenConsent, sc.body).different.length) p.push(fail("consent-divergence", "set-consent body differs from the frozen governed request"));
   }
   return p;
+}
+
+// Journey (v5): consent, then one query for the owned scope whose returned offer is a known hash and was rendered
+// safely, then exactly ONE native propositionDisplay for the returned proposition. Decided from passive wire + render evidence.
+const parseJson = (t) => { try { return JSON.parse(bodyText(t)); } catch { return null; } };
+const isDisplay = (j) => j?.events?.some((e) => e?.xdm?.eventType === "decisioning.propositionDisplay");
+export function assertJourney({ wire = [], scope, expectedOfferHashes = [], rendered = [] }) {
+  const p = [];
+  const vendor = wire.filter((w) => vendorKind(w.url) !== null);
+  const kinds = vendor.map((w) => vendorKind(w.url));
+  const interacts = vendor.filter((w, i) => kinds[i] === "interact");
+  if (kinds.filter((k) => k === "set-consent").length !== 1) p.push(fail("scenario-incomplete", "journey needs exactly one set-consent"));
+  const firstConsent = kinds.indexOf("set-consent"), firstInteract = kinds.indexOf("interact");
+  if (firstConsent < 0 || (firstInteract >= 0 && firstConsent > firstInteract)) p.push(fail("scenario-incomplete", "consent was not ahead of the query"));
+  const parsed = interacts.map((w) => parseJson(w.body));
+  const displays = interacts.filter((_, i) => isDisplay(parsed[i]));
+  const queries = interacts.filter((_, i) => !isDisplay(parsed[i]));
+  if (interacts.length !== 2) p.push(fail("over-budget", "journey needs exactly two interacts"));
+  if (displays.length !== 1) p.push(fail("scenario-incomplete", `journey needs exactly one propositionDisplay (saw ${displays.length})`));
+  if (queries.length !== 1) p.push(fail("scenario-incomplete", `journey needs exactly one query (saw ${queries.length})`));
+  if (kinds.some((k) => k === "other")) p.push(fail("over-budget", "journey sent an unexpected vendor request"));
+  if (interacts.some((w) => w.target !== "page")) p.push(fail("chamber-direct-egress", "journey vendor request from a worker target"));
+  if (queries.length === 1) {
+    const q = parseJson(queries[0].body), scopes = q?.query?.personalization?.decisionScopes;
+    if (!Array.isArray(scopes) || scopes.length !== 1 || scopes[0] !== scope) p.push(fail("scope-mismatch", "query is not for exactly the owned scope"));
+    const props = (parseJson(queries[0].responseBody)?.handle ?? []).filter((h) => h?.type === "personalization:decisions").flatMap((h) => h.payload ?? []);
+    const mine = props.filter((x) => x?.scope === scope);
+    const html = mine[0]?.items?.[0]?.data?.content;
+    const hash = typeof html === "string" ? createHash("sha256").update(html).digest("hex") : null;
+    if (mine.length !== 1 || !hash || !expectedOfferHashes.includes(hash)) p.push(fail("offer-mismatch", "returned offer hash is not an expected offer hash"));
+    else if (!rendered.some((r) => r?.scope === scope && r.ok === true && (r.hash === undefined || r.hash === hash))) p.push(fail("render-missing", "no safe render evidence for the returned offer"));
+    if (displays.length === 1 && mine.length === 1) {
+      const shown = parseJson(displays[0].body).events.flatMap((e) => e?.xdm?._experience?.decisioning?.propositions ?? []);
+      if (shown.length !== 1 || shown[0]?.id !== mine[0].id || shown[0]?.scope !== scope) p.push(fail("display-mismatch", "display does not reference the returned proposition"));
+    }
+  }
+  if (displays.length === 1 && queries.length === 1 && interacts.indexOf(displays[0]) < interacts.indexOf(queries[0])) p.push(fail("scenario-incomplete", "display preceded the query"));
+  return p;
+}
+
+// Offer HTML allowlist (the POC stock-site's own): only div/p/button[type=button]/span[data-airlock-readiness], no other
+// attribute or markup, bounded size. Decided before any DOM write, never by parsing.
+export function validateOfferHtml(html) {
+  if (typeof html !== "string" || !html.length || html.length > 4096) return false;
+  const tags = html.match(/<[^>]*>/g) ?? [];
+  if (!tags.length || html.replace(/<[^>]*>/g, "").includes("<") || tags.length > 40) return false;
+  return tags.every((t) => /^<(?:div|p|button(?: type="button")?|span(?: data-airlock-readiness="[A-Za-z0-9_-]{1,100}")?)>$/.test(t) || /^<\/(?:div|p|button|span)>$/.test(t));
 }
 
 // The page_view the Airlock arm pushes: the supported top-level `xdm` (the adapter nests everything else under params

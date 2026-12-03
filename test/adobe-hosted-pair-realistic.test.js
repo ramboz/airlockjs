@@ -9,6 +9,7 @@ let ctx, pair;
 beforeAll(async () => { ctx = await setupPairRepo(); pair = ctx.pair; });
 afterAll(() => ctx.cleanup());
 
+const isQuery = (x) => typeof x.body === "string" && !x.body.includes("propositionDisplay");
 const compareFailures = (r) => r.result.failures.filter((p) => /^compare:/.test(p));
 
 describe("live-shaped comparison", () => {
@@ -28,39 +29,41 @@ describe("live-shaped comparison", () => {
   });
 
   it("still fails a genuine header difference", async () => {
-    const r = await pair((f) => { f.mutate = (x) => (x.arm === "airlock" && x.kind === "interact" ? { ...x, headers: { ...x.headers, "x-extra": "1" } } : undefined); });
+    const r = await pair((f) => { f.mutate = (x) => (x.arm === "airlock" && x.kind === "interact" && isQuery(x) ? { ...x, headers: { ...x.headers, "x-extra": "1" } } : undefined); });
     expect(compareFailures(r).join()).toMatch(/drift in a comparable field/);
   });
 
   it("still fails a genuine body difference", async () => {
-    const r = await pair((f) => { f.mutate = (x) => { if (x.arm !== "airlock" || x.kind !== "interact") return undefined; const b = JSON.parse(x.body); b.events[0].xdm.eventType = "web.other"; const body = JSON.stringify(b); return { ...x, body, headers: { ...x.headers, "content-length": String(Buffer.byteLength(body)) } }; }; });
+    const r = await pair((f) => { f.mutate = (x) => { if (x.arm !== "airlock" || x.kind !== "interact" || !isQuery(x)) return undefined; const b = JSON.parse(x.body); b.events[0].xdm.eventType = "web.other"; const body = JSON.stringify(b); return { ...x, body, headers: { ...x.headers, "content-length": String(Buffer.byteLength(body)) } }; }; });
     expect(compareFailures(r).join()).toMatch(/drift in a comparable field/);
   });
 
   it("still fails a genuine query difference (configId)", async () => {
-    const r = await pair((f) => { f.mutate = (x) => { if (x.arm !== "airlock" || x.kind !== "interact") return undefined; const u = new URL(x.url); u.searchParams.set("configId", "other"); return { ...x, url: u.toString(), headers: { ...x.headers, ":path": u.pathname + u.search } }; }; });
-    expect(compareFailures(r).join()).toMatch(/drift in a comparable field/);
+    const r = await pair((f) => { f.mutate = (x) => { if (x.arm !== "airlock" || x.kind !== "interact" || !isQuery(x)) return undefined; const u = new URL(x.url); u.searchParams.set("configId", "other"); return { ...x, url: u.toString(), headers: { ...x.headers, ":path": u.pathname + u.search } }; }; });
+    // The guard denies the wrong datastream before it leaves the browser, so the pair can never complete.
+    expect(r.result.outcome).toBe("incomplete");
+    expect(r.result.failures.length).toBeGreaterThan(0);
   });
 
   it("still fails a :path that disagrees with the request URL", async () => {
-    const r = await pair((f) => { f.mutate = (x) => (x.arm === "airlock" && x.kind === "interact" ? { ...x, headers: { ...x.headers, ":path": "/ee/other" } } : undefined); });
+    const r = await pair((f) => { f.mutate = (x) => (x.arm === "airlock" && x.kind === "interact" && isQuery(x) ? { ...x, headers: { ...x.headers, ":path": "/ee/other" } } : undefined); });
     expect(compareFailures(r).join()).toMatch(/drift in a comparable field/);
   });
 
   it("still fails when the referer is not the page the arm loaded", async () => {
-    const r = await pair((f) => { f.mutate = (x) => (x.arm === "airlock" && x.kind === "interact" ? { ...x, headers: { ...x.headers, referer: "https://evil.example/?airlock-pair=v1&arm=airlock" } } : undefined); });
+    const r = await pair((f) => { f.mutate = (x) => (x.arm === "airlock" && x.kind === "interact" && isQuery(x) ? { ...x, headers: { ...x.headers, referer: "https://evil.example/?airlock-pair=v1&arm=airlock" } } : undefined); });
     expect(compareFailures(r).length).toBeGreaterThan(0);
   });
 
   it("still fails when the wire page URL is not the loaded page", async () => {
-    const r = await pair((f) => { f.mutate = (x) => { if (x.arm !== "airlock" || x.kind !== "interact") return undefined; const b = JSON.parse(x.body); b.events[0].xdm.web.webPageDetails.URL = "https://example.invalid/"; const body = JSON.stringify(b); return { ...x, body, headers: { ...x.headers, "content-length": String(Buffer.byteLength(body)) } }; }; });
+    const r = await pair((f) => { f.mutate = (x) => { if (x.arm !== "airlock" || x.kind !== "interact" || !isQuery(x)) return undefined; const b = JSON.parse(x.body); b.events[0].xdm.web.webPageDetails.URL = "https://example.invalid/"; const body = JSON.stringify(b); return { ...x, body, headers: { ...x.headers, "content-length": String(Buffer.byteLength(body)) } }; }; });
     expect(compareFailures(r).length).toBeGreaterThan(0);
   });
 
   it("still fails a different page run or an extra page parameter", async () => {
-    const run = await pair((f) => { f.mutate = (x) => { if (x.arm !== "airlock" || x.kind !== "interact") return undefined; const u = new URL(x.headers.referer); u.searchParams.set("run", "airlock064-" + "0".repeat(32)); return { ...x, headers: { ...x.headers, referer: u.toString() } }; }; });
+    const run = await pair((f) => { f.mutate = (x) => { if (x.arm !== "airlock" || x.kind !== "interact" || !isQuery(x)) return undefined; const u = new URL(x.headers.referer); u.searchParams.set("run", "airlock064-" + "0".repeat(32)); return { ...x, headers: { ...x.headers, referer: u.toString() } }; }; });
     expect(compareFailures(run).length).toBeGreaterThan(0);
-    const extra = await pair((f) => { f.mutate = (x) => { if (x.arm !== "airlock" || x.kind !== "interact") return undefined; const u = new URL(x.headers.referer); u.searchParams.set("extra", "1"); return { ...x, headers: { ...x.headers, referer: u.toString() } }; }; });
+    const extra = await pair((f) => { f.mutate = (x) => { if (x.arm !== "airlock" || x.kind !== "interact" || !isQuery(x)) return undefined; const u = new URL(x.headers.referer); u.searchParams.set("extra", "1"); return { ...x, headers: { ...x.headers, referer: u.toString() } }; }; });
     expect(compareFailures(extra).length).toBeGreaterThan(0);
   });
 });
@@ -70,7 +73,7 @@ describe("stock page defines window.alloy after load", () => {
     const r = await pair((f) => { f.stockAlloyDelayMs = 40; });
     expect(r.result.failures).toEqual([]);
     expect(r.result.outcome).toBe("complete");
-    expect(r.f.calls.map((c) => c.cmd)).toEqual(["configure", "getLibraryInfo", "setConsent", "sendEvent"]);
+    expect(r.f.calls.map((c) => c.cmd)).toEqual(["configure", "getLibraryInfo", "setConsent", "sendEvent", "sendEvent"]);
   });
 
   it("fails closed with no vendor request when the page never defines window.alloy", async () => {

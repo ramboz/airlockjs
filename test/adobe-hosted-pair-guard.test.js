@@ -45,12 +45,12 @@ describe("hosted pair guard: what may leave the browser", () => {
   });
 
   it("refuses every send beyond the arm budget, including a retry", () => {
-    expect(classifyRequest(vendor("/ee/v1/interact", { spent: { interact: 1, "set-consent": 0 } })).reason).toBe("budget-exhausted:interact");
+    expect(classifyRequest(vendor("/ee/v1/interact", { spent: { interact: 2, "set-consent": 0 } })).reason).toBe("budget-exhausted:interact");
   });
 
-  it("freezes the request-KIND guard: matched consent: each arm one set-consent plus one interact; nothing else", () => {
-    expect(armBudget("stock")).toEqual({ interact: 1, "set-consent": 1 });
-    expect(armBudget("airlock")).toEqual({ interact: 1, "set-consent": 1 });
+  it("freezes the request-KIND guard: matched consent: each arm one set-consent plus two interacts (query + display); nothing else", () => {
+    expect(armBudget("stock")).toEqual({ interact: 2, "set-consent": 1 });
+    expect(armBudget("airlock")).toEqual({ interact: 2, "set-consent": 1 });
     expect(GUARD_DEFINITION.retries).toBe(0);
     expect(GUARD_DEFINITION.attribution).toMatch(/agent interpretation.*not a fresh owner human_response/);
     expect(GUARD_SHA256).toMatch(/^[0-9a-f]{64}$/);
@@ -60,7 +60,7 @@ describe("hosted pair guard: what may leave the browser", () => {
     const air = { arm: "airlock", budget: armBudget("airlock") };
     expect(classifyRequest(vendor("/ee/v1/privacy/set-consent", air))).toMatchObject({ kind: "set-consent", spend: true });
     expect(classifyRequest(vendor("/ee/v1/privacy/set-consent", { ...air, spent: { interact: 0, "set-consent": 1 } })).reason).toBe("budget-exhausted:set-consent");
-    expect(classifyRequest(vendor("/ee/v1/interact", { ...air, spent: { interact: 1, "set-consent": 1 } })).reason).toBe("budget-exhausted:interact");
+    expect(classifyRequest(vendor("/ee/v1/interact", { ...air, spent: { interact: 2, "set-consent": 1 } })).reason).toBe("budget-exhausted:interact");
   });
 });
 
@@ -72,12 +72,13 @@ describe("hosted pair guard: persisted ledger", () => {
     startArm(p, "stock");
     expect(() => startArm(p, "stock")).toThrow(/already STARTED/);
     spendRequest(p, "stock", "interact", armBudget("stock"));
-    expect(spentFor(p, "stock").interact).toBe(1);
+    spendRequest(p, "stock", "interact", armBudget("stock"));
+    expect(spentFor(p, "stock").interact).toBe(2);
     expect(() => spendRequest(p, "stock", "interact", armBudget("stock"))).toThrow(/budget exhausted/);
     expect(statSync(p).mode & 0o777).toBe(0o600);
     finishArm(p, "stock", "COMPLETED");
     expect(() => startArm(p, "stock")).toThrow(/already FINISHED/);
-    expect(JSON.parse(readFileSync(p, "utf8")).arms.stock.spent.interact).toBe(1);
+    expect(JSON.parse(readFileSync(p, "utf8")).arms.stock.spent.interact).toBe(2);
   }));
 
   it("refuses a missing ledger (a deleted ledger is never a fresh budget) and a second init", () => withDir((p) => {
@@ -388,8 +389,9 @@ describe("hosted pair guard: passive Airlock-boundary governance (A-series)", ()
   const mkWire = (extra = {}) => [
     { target: "page", method: "POST", url: url("privacy/set-consent"), body: consentBody, status: 200, initiatorScripts: [SCRIPT], ...extra },
     { target: "page", method: "POST", url: url("interact"), body: "{\"e\":1}", status: 200, initiatorScripts: [SCRIPT] },
+    { target: "page", method: "POST", url: url("interact"), body: "{\"e\":2}", status: 200, initiatorScripts: [SCRIPT] },
   ];
-  const mkState = () => ({ held: 0, consentHeld: 0, overridden: 0, ceilingHeld: 0, cookieScopeHeld: 0, cookieConsentHeld: 0, storageScopeHeld: 0, storageConsentHeld: 0, mainDispatch: { count: 2, requests: [{ url: url("privacy/set-consent"), method: "POST", body: consentBody }, { url: url("interact"), method: "POST", body: "{\"e\":1}" }] } });
+  const mkState = () => ({ held: 0, consentHeld: 0, overridden: 0, ceilingHeld: 0, cookieScopeHeld: 0, cookieConsentHeld: 0, storageScopeHeld: 0, storageConsentHeld: 0, mainDispatch: { count: 3, requests: [{ url: url("privacy/set-consent"), method: "POST", body: consentBody }, { url: url("interact"), method: "POST", body: "{\"e\":1}" }, { url: url("interact"), method: "POST", body: "{\"e\":2}" }] } });
   const ok = () => ({ state: mkState(), wire: mkWire(), sockets: [], budget: armBudget("airlock"), bundleSha: BUNDLE, scriptSha: { [SCRIPT]: BUNDLE }, alloyShas: [STOCK_ALLOY_SHA256], mainScripts: ["/scripts/aem.js"], frozenConsent: frozen });
   const run = (patch) => assertGovernance({ ...ok(), ...patch }).join("; ");
 
@@ -412,12 +414,12 @@ describe("hosted pair guard: passive Airlock-boundary governance (A-series)", ()
   });
 
   it("A7: budget cap equals the scenario minimum and set-consent comes first", () => {
-    const three = [...mkWire(), { ...mkWire()[1] }];
-    const st = mkState(); st.mainDispatch.requests.push(st.mainDispatch.requests[1]);
+    const three = [...mkWire(), { ...mkWire()[1], body: "{\"e\":3}" }];
+    const st = mkState(); st.mainDispatch.count = 4; st.mainDispatch.requests.push({ ...st.mainDispatch.requests[1], body: "{\"e\":3}" });
     expect(run({ wire: three, state: st })).toMatch(/over-budget/);
     expect(run({ wire: [mkWire()[1]], state: { mainDispatch: { requests: [mkState().mainDispatch.requests[1]] } } })).toMatch(/scenario-incomplete/);
-    const rev = mkWire().reverse();
-    const rs = mkState(); rs.mainDispatch.requests.reverse();
+    const rev = [mkWire()[1], mkWire()[0], mkWire()[2]];
+    const rs = mkState(); rs.mainDispatch.requests = [rs.mainDispatch.requests[1], rs.mainDispatch.requests[0], rs.mainDispatch.requests[2]];
     expect(run({ wire: rev, state: rs })).toMatch(/not ahead of the interact/);
     expect(run({ wire: [], state: { mainDispatch: { requests: [] } } })).toMatch(/scenario-incomplete/);
   });
@@ -434,19 +436,19 @@ describe("hosted pair guard: passive Airlock-boundary governance (A-series)", ()
     expect(run({ wire: w, state: st })).toMatch(/vendor-unexpected-endpoint/);
   });
 
-  it("A10: the stock arm needs one page consent then one page interact and the page's own four steps", () => {
+  it("A10: the stock arm needs one page consent then two page interacts and the page's own six steps", () => {
     const c = { target: "page", method: "POST", url: url("privacy/set-consent"), body: "{}", status: 200 };
-    const w = [c, { ...c, url: url("interact") }];
-    const steps = ["configure", "getLibraryInfo", "setConsent", "sendEvent"].map((name) => ({ name, status: "fulfilled" }));
+    const w = [c, { ...c, url: url("interact") }, { ...c, url: url("interact") }];
+    const steps = ["configure", "getLibraryInfo", "setConsent", "query", "render", "display"].map((name) => ({ name, status: "fulfilled" }));
     expect(assertStockRun({ wire: w, steps })).toEqual([]);
-    expect(assertStockRun({ wire: [w[1]], steps }).join()).toMatch(/exactly one set-consent/);
-    expect(assertStockRun({ wire: [w[0]], steps }).join()).toMatch(/exactly one interact/);
-    expect(assertStockRun({ wire: [w[1], w[0]], steps }).join()).toMatch(/not ahead of the interact/);
-    expect(assertStockRun({ wire: [...w, w[1]], steps }).join()).toMatch(/exactly one interact/);
-    expect(assertStockRun({ wire: [w[0], { ...w[1], url: url("other") }], steps }).join()).toMatch(/over-budget/);
-    expect(assertStockRun({ wire: [c, { ...w[1], target: "worker" }], steps }).join()).toMatch(/chamber-direct-egress/);
-    expect(assertStockRun({ wire: w, steps: steps.slice(0, 3) }).join()).toMatch(/steps are not/);
-    expect(assertStockRun({ wire: [{ ...c, body: JSON.stringify({ consent: [] }) }, w[1]], steps, frozenConsent: JSON.stringify({ consent: [{ standard: "Adobe" }] }) }).join()).toMatch(/consent-divergence/);
+    expect(assertStockRun({ wire: [w[1], w[2]], steps }).join()).toMatch(/exactly one set-consent/);
+    expect(assertStockRun({ wire: [w[0], w[1]], steps }).join()).toMatch(/exactly two interacts/);
+    expect(assertStockRun({ wire: [w[1], w[0], w[2]], steps }).join()).toMatch(/not ahead of the interact/);
+    expect(assertStockRun({ wire: [...w, w[1]], steps }).join()).toMatch(/exactly two interacts/);
+    expect(assertStockRun({ wire: [w[0], w[1], { ...w[2], url: url("other") }], steps }).join()).toMatch(/over-budget/);
+    expect(assertStockRun({ wire: [c, w[1], { ...w[2], target: "worker" }], steps }).join()).toMatch(/chamber-direct-egress/);
+    expect(assertStockRun({ wire: w, steps: steps.slice(0, 5) }).join()).toMatch(/steps are not/);
+    expect(assertStockRun({ wire: [{ ...c, body: JSON.stringify({ consent: [] }) }, w[1], w[2]], steps, frozenConsent: JSON.stringify({ consent: [{ standard: "Adobe" }] }) }).join()).toMatch(/consent-divergence/);
   });
 });
 

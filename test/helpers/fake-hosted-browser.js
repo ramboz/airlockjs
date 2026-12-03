@@ -9,6 +9,10 @@ import { randomUUID } from "node:crypto";
 import { STOCK_ALLOY_SHA256 } from "../../probes/adobe-compatibility/hosted-pair/guard.mjs";
 import { connectCollector as realConnectCollector } from "../../probes/adobe-compatibility/hosted-pair/cdp.mjs";
 
+export const OFFER_HTML = '<span data-airlock-readiness="true">Airlock inactive comparison offer</span>';
+const SCOPE = "airlock.readiness.2e2319c8";
+const SLOT = "#airlock-readiness-slot";
+const PROPOSITION = { id: "AT:eyJhY3Rpdml0eUlkIjoiMSJ9", scope: SCOPE, scopeDetails: { decisionProvider: "TGT" }, items: [{ schema: "https://ns.adobe.com/personalization/html-content-item", data: { content: OFFER_HTML } }] };
 const ORIGIN = "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page";
 export const BUNDLE_URL = `${ORIGIN}/tools/airlock-stock/vendor/airlock/eds.js`;
 export const ALLOY_URL = `${ORIGIN}/tools/airlock-stock/vendor/aem-martech/alloy.min.js`;
@@ -67,6 +71,7 @@ export function makeFake({ base, airlockState, tweak }) {
 
   async function request({ url, method = "POST", body = null, target = "page", initiator = f.windowArm === "airlock" ? BUNDLE_URL : ALLOY_URL }) {
     const rec = /\/privacy\/set-consent/.test(url) ? "set-consent" : /\/interact/.test(url) ? "interact" : "other";
+    const answers = (rec === "interact" && typeof body === "string" && body.includes("decisionScopes") && !body.includes("propositionDisplay")) ? JSON.stringify({ requestId: crypto.randomUUID(), handle: [{ type: "personalization:decisions", payload: [PROPOSITION] }] }) : null;
     const shaped = rec === "other" ? { url, body, headers: {} } : liveShape(rec, url, body);
     let decision = null;
     const route = { request: () => ({ url: () => shaped.url, method: () => method }), continue: async () => { decision = { action: "continue" }; }, abort: async (reason) => { decision = { action: "abort", reason }; } };
@@ -75,19 +80,31 @@ export function makeFake({ base, airlockState, tweak }) {
     const entry = { target, method, url: shaped.url, body: shaped.body, headers: shaped.headers, initiatorScripts: [initiator], type: "Fetch" };
     if (decision?.action === "continue") {
       f.order.push(`wire:${rec}`);
-      Object.assign(entry, { status: 200, responseHeaders: (rec === "interact" ? f.base.consented.interact : f.base.consented.consent).response_headers, responseBody: (rec === "interact" ? f.base.consented.interact : f.base.consented.consent).response_body, failed: false });
+      Object.assign(entry, { status: 200, responseHeaders: (rec === "interact" ? f.base.consented.interact : f.base.consented.consent).response_headers, responseBody: answers ?? (rec === "interact" ? f.base.consented.interact : f.base.consented.consent).response_body, failed: false });
     } else { f.aborted.push({ rec, reason: decision?.reason }); Object.assign(entry, { failed: true, failure: "net::ERR_BLOCKED_BY_CLIENT", responseHeaders: {}, responseBody: null }); }
     f.wire.push(entry);
     f.onWire?.(entry);
     return { rec, ok: decision?.action === "continue", entry };
   }
   f.request = request;
+  const withXdm = (xdm, extra = {}) => { const j = JSON.parse(f.interactBody); j.events[0].xdm = { ...j.events[0].xdm, ...xdm }; delete j.query; return JSON.stringify({ ...j, ...extra }); };
+  f.queryBody = () => { const j = JSON.parse(f.interactBody); return JSON.stringify({ ...j, query: { personalization: { decisionScopes: [SCOPE] } } }); };
+  f.displayBody = () => withXdm({ eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: PROPOSITION.id, scope: SCOPE, scopeDetails: PROPOSITION.scopeDetails }] } } });
+  f.slotEl = null;
+  const makeSlot = () => (f.slotEl = { id: "airlock-readiness-slot", style: {}, innerHTML: "", attrs: {}, getAttribute(n) { return this.attrs[n] ?? null; } });
+  async function airlockJourney() {
+    const q = await request({ url: f.interactUrl, body: f.queryBody() });
+    const d = q.ok ? await request({ url: f.interactUrl, body: f.displayBody() }) : null;
+    for (const r of [q, d]) if (r?.ok) { f.state.mainDispatch.requests.push({ url: r.entry.url, method: "POST", body: r.entry.body }); f.state.mainDispatch.count++; }
+    if (d?.ok) { f.slotEl.innerHTML = OFFER_HTML; f.slotEl.attrs["data-airlock-filled"] = "true"; }
+    return { ok: Boolean(q.ok && d?.ok) };
+  }
 
   const doc = () => {
     const done = { getAttribute: () => "loaded" };
     return {
       scripts: [{ src: `${ORIGIN}/scripts/aem.js` }, { src: `${ORIGIN}/scripts/scripts.js` }], readyState: "complete",
-      querySelector: (s) => (s === "main" ? {} : null), body: { classList: { contains: (c) => c === "appear" } },
+      querySelector: (s) => (s === "main" ? {} : s === SLOT ? f.slotEl : null), createElement: () => makeSlot(), body: { classList: { contains: (c) => c === "appear" }, appendChild: () => {} },
       querySelectorAll: (s) => (s === "main .section" ? [done] : []),
     };
   };
@@ -99,9 +116,10 @@ export function makeFake({ base, airlockState, tweak }) {
     f.windowArm = isPair ? "airlock" : "stock";
     f.armsSeen.push(f.windowArm);
     if (isPair) {
+      makeSlot();
       w.airlock = {
         getState: () => structuredClone(f.state),
-        push: (ev) => { if (f.failPush) throw new Error("page push failed"); f.pushes.push(ev); f.order.push("push"); f.pending = f.pending.then(async () => { const r = await request({ url: f.interactUrl, body: f.interactBody }); if (r.ok) { f.state.mainDispatch.requests.push({ url: r.entry.url, method: "POST", body: r.entry.body }); f.state.mainDispatch.count++; } f.state.summary = { ...(f.state.summary ?? {}), sendEventSettled: r.ok ? "fulfilled" : "rejected: blocked" }; f.state.ready = [{ ok: true }]; f.afterRun?.(f.state); }); },
+        push: (ev) => { if (f.failPush) throw new Error("page push failed"); f.pushes.push(ev); f.order.push("push"); f.pending = f.pending.then(async () => { const r = await airlockJourney(); f.state.summary = { ...(f.state.summary ?? {}), sendEventSettled: r.ok ? "fulfilled" : "rejected: blocked" }; f.state.ready = [{ ok: true }]; f.afterRun?.(f.state); }); },
       };
       f.pending = Promise.resolve();
       if (f.bootConsent) {
@@ -116,7 +134,12 @@ export function makeFake({ base, airlockState, tweak }) {
         f.calls.push({ cmd, opts });
         if (cmd === "getLibraryInfo") return { libraryInfo: { configs: structuredClone(f.stockConfigs) } };
         if (cmd === "setConsent") { const r = await request({ url: f.consentUrl, body: f.consentBody }); if (!r.ok) throw new Error("blocked"); }
-        if (cmd === "sendEvent") { const r = await request({ url: f.interactUrl, body: f.interactBody }); if (!r.ok) throw new Error("blocked"); }
+        if (cmd === "sendEvent") {
+          const display = opts?.xdm?.eventType === "decisioning.propositionDisplay";
+          const body = display ? f.displayBody() : opts?.decisionScopes ? f.queryBody() : f.interactBody;
+          const r = await request({ url: f.interactUrl, body }); if (!r.ok) throw new Error("blocked");
+          if (opts?.decisionScopes) return { propositions: [structuredClone(PROPOSITION)] };
+        }
         return {};
       };
       // A real page defines window.alloy from its own entry after load (config fetch), not at navigation time.

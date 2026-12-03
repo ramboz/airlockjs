@@ -153,7 +153,8 @@ describe("real runner: failures are never success-shaped and always leave a fina
     const raw = (out) => JSON.parse(readFileSync(join(out, "raw-stock.json"), "utf8"));
     const green = await receipt();
     await runPair({ out: green.out, readiness: green.file, repo, driver: ok([w("privacy/set-consent", base.frozenConsent.request_body), w("interact", "{}")]) });
-    expect(raw(green.out).problems).toEqual([]);
+    // The consent leg is judged here; the full journey (query/render/display) is covered by adobe-hosted-pair-journey.test.js.
+    expect(raw(green.out).problems.join()).not.toMatch(/set-consent/);
     const red = await receipt();
     await runPair({ out: red.out, readiness: red.file, repo, driver: ok([w("interact", "{}")]) });
     expect(raw(red.out).problems.join()).toMatch(/exactly one set-consent/);

@@ -157,7 +157,7 @@ describe("production runPair path against the consented baseline", () => {
     const live = await pair();
     const { comparison } = compareArms({ base, stockWire: [], airlockWire: [] });
     expect(comparison).toBeNull();
-    expect(Object.keys(live.result.summary.historical_non_gating).sort()).toEqual(["airlock_consent_vs_baseline", "airlock_vs_baseline", "stock_consent_vs_baseline", "stock_vs_baseline"]);
+    expect(Object.keys(live.result.summary.historical_non_gating).sort()).toEqual(["airlock_consent_vs_baseline", "airlock_vs_baseline", "airlock_vs_consented", "stock_consent_vs_baseline", "stock_vs_baseline", "stock_vs_consented"]);
     const drift = await pair((f) => { f.mutate = (x) => (x.arm === "airlock" && x.kind === "interact" ? { ...x, headers: { ...x.headers, "cache-control": "max-age=0" } } : undefined); });
     expect(compareFailures(drift).join()).toMatch(/drift in a comparable field/);
   });
