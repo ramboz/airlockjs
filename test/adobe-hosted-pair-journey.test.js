@@ -13,7 +13,7 @@ const proposition = { id: PID, scope: SCOPE, scopeDetails: { decisionProvider: "
 const consent = { target: "page", method: "POST", url: url("/ee/v1/privacy/set-consent"), body: "{}", status: 200 };
 const query = {
   target: "page", method: "POST", url: url("/ee/v1/interact"), status: 200,
-  body: JSON.stringify({ query: { personalization: { decisionScopes: [SCOPE] } }, events: [{ xdm: { eventType: "web.webpagedetails.pageViews" } }] }),
+  body: JSON.stringify({ events: [{ xdm: { eventType: "web.webpagedetails.pageViews" }, query: { personalization: { decisionScopes: [SCOPE] } } }] }),
   responseBody: JSON.stringify({ handle: [{ type: "personalization:decisions", payload: [{ ...proposition, items: [{ data: { content: HTML } }] }] }] }),
 };
 const display = {
@@ -43,8 +43,11 @@ describe("journey budget and assertion", () => {
   });
 
   it("rejects a wrong scope, an unknown offer hash, no render, and a display for another proposition", () => {
-    const q = (s) => ({ ...query, body: JSON.stringify({ query: { personalization: { decisionScopes: [s] } } }) });
+    const q = (s) => ({ ...query, body: JSON.stringify({ events: [{ query: { personalization: { decisionScopes: [s] } } }] }) });
     expect(assertJourney({ ...ok(), wire: [consent, q("other"), display] }).join()).toMatch(/owned scope/);
+    const extra = { ...query, body: JSON.stringify({ events: [{ query: { personalization: { decisionScopes: ["__view__", SCOPE], surfaces: ["web://x/"] } } }] }) };
+    expect(assertJourney({ ...ok(), wire: [consent, extra, display] }).join()).toMatch(/owned scope/);
+    expect(assertJourney({ ...ok(), wire: [consent, { ...query, body: JSON.stringify({ query: { personalization: { decisionScopes: [SCOPE] } } }) }, display] }).join()).toMatch(/owned scope/);
     expect(assertJourney({ ...ok(), expectedOfferHashes: ["0".repeat(64)] }).join()).toMatch(/offer hash/);
     expect(assertJourney({ ...ok(), rendered: [] }).join()).toMatch(/safe render/);
     const d = { ...display, body: JSON.stringify({ events: [{ xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: "x", scope: SCOPE }] } } } }] }) };

@@ -350,8 +350,8 @@ export function assertJourney({ wire = [], scope, expectedOfferHashes = [], rend
   if (kinds.some((k) => k === "other")) p.push(fail("over-budget", "journey sent an unexpected vendor request"));
   if (interacts.some((w) => w.target !== "page")) p.push(fail("chamber-direct-egress", "journey vendor request from a worker target"));
   if (queries.length === 1) {
-    const q = parseJson(queries[0].body), scopes = q?.query?.personalization?.decisionScopes;
-    if (!Array.isArray(scopes) || scopes.length !== 1 || scopes[0] !== scope) p.push(fail("scope-mismatch", "query is not for exactly the owned scope"));
+    const q = parseJson(queries[0].body), scopes = (q?.events ?? []).flatMap((e) => e?.query?.personalization?.decisionScopes ?? []);
+    if (scopes.length !== 1 || scopes[0] !== scope) p.push(fail("scope-mismatch", "query is not for exactly the owned scope"));
     const props = (parseJson(queries[0].responseBody)?.handle ?? []).filter((h) => h?.type === "personalization:decisions").flatMap((h) => h.payload ?? []);
     const mine = props.filter((x) => x?.scope === scope);
     const html = mine[0]?.items?.[0]?.data?.content;

@@ -234,7 +234,7 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
         return null;
       }, SLOT);
       // Query: only the owned scope, never rendered by the SDK; the page-side safe render below is ours.
-      const res = await step("query", () => page.evaluate((a) => window.alloy("sendEvent", a).then((x) => JSON.parse(JSON.stringify(x ?? null))), { renderDecisions: false, decisionScopes: [SCOPE], xdm: PV.xdm }));
+      const res = await step("query", () => page.evaluate((a) => window.alloy("sendEvent", a).then((x) => JSON.parse(JSON.stringify(x ?? null))), { renderDecisions: false, decisionScopes: [SCOPE], personalization: { defaultPersonalizationEnabled: false }, xdm: PV.xdm }));
       const prop = (res?.propositions ?? []).filter((x) => x?.scope === SCOPE);
       const html = prop.length === 1 ? prop[0]?.items?.[0]?.data?.content : null;
       await step("render", async () => {

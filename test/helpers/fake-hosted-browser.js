@@ -88,7 +88,7 @@ export function makeFake({ base, airlockState, tweak }) {
   }
   f.request = request;
   const withXdm = (xdm, extra = {}) => { const j = JSON.parse(f.interactBody); j.events[0].xdm = { ...j.events[0].xdm, ...xdm }; delete j.query; return JSON.stringify({ ...j, ...extra }); };
-  f.queryBody = () => { const j = JSON.parse(f.interactBody); return JSON.stringify({ ...j, query: { personalization: { decisionScopes: [SCOPE] } } }); };
+  f.queryBody = () => { const j = JSON.parse(f.interactBody); j.events[0].query = { personalization: { schemas: ["https://ns.adobe.com/personalization/html-content-item"], decisionScopes: [SCOPE], surfaces: ["web://main--aem-eds-airlock-poc--adobe-rnd.aem.page/"] } }; return JSON.stringify(j); };
   f.displayBody = () => withXdm({ eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: PROPOSITION.id, scope: SCOPE, scopeDetails: PROPOSITION.scopeDetails }] } } });
   f.slotEl = null;
   const makeSlot = () => (f.slotEl = { id: "airlock-readiness-slot", style: {}, innerHTML: "", attrs: {}, getAttribute(n) { return this.attrs[n] ?? null; } });
