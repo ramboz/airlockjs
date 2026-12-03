@@ -13,6 +13,7 @@
     "publish:dist": "node publish-dist.mjs",
     "release:dist": "npm run build:dist && node publish-dist.mjs --target origin --release",
     "postversion": "npm run release:dist",
+    "release-check:adobe": "node rig/adobe-release-check.mjs --release",
     "rig": "node rig/measure.mjs",
     "rig:teardown": "node rig/teardown.mjs",
     "rig:csp": "node rig/csp-probe.mjs",
