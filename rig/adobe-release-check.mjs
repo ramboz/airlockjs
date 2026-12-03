@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { FAMILIES } from "./adobe-compat-rows.mjs";
-import { compareToBaseline } from "../probes/adobe-compatibility/hosted-pair/compare.mjs";
+import { compareToBaseline, summarize } from "../probes/adobe-compatibility/hosted-pair/compare.mjs";
 
 export const EXIT = Object.freeze({ OK: 0, USAGE: 1, DRIFT: 2, INCOMPLETE: 3 });
 
@@ -80,8 +80,12 @@ function wireDrift(fixtureReq, liveReq) {
     status: liveReq.status, response_headers: liveReq.response_headers, response_body: liveReq.response_body,
   });
   const bad = (d) => d.different.length + d.malformed.length;
-  return cmp.request.method !== "identical" || cmp.response.status !== "identical"
+  const drift = cmp.request.method !== "identical" || cmp.response.status !== "identical"
     || bad(cmp.request.url) + bad(cmp.request.headers) + bad(cmp.request.body) + bad(cmp.response.headers) + bad(cmp.response.body) > 0;
+  const summary = summarize(cmp);
+  const parts = [summary.request.url, summary.request.headers, summary.request.body, summary.response.headers, summary.response.body];
+  const unknown = parts.reduce((n, d) => n + d.incomparable, 0);
+  return { drift, summary, unknown };
 }
 
 const corpusHashes = () => {
@@ -105,6 +109,7 @@ export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT }
   const followUpDrift = new Set();
   const seen = new Set();
   const awaiting = new Map();
+  const evidence = [];
   let corpus;
 
   for (const o of observations) {
@@ -133,7 +138,13 @@ export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT }
       const fixture = readCapture(join(ROOT, fixtureRow.fixture), `${o.id} fixture`);
       need(live.doc.capture.state === fixture.doc.capture.state, `observation ${o.id}: live capture state ${live.doc.capture.state} is not the fixture's state ${fixture.doc.capture.state}`);
       need(live.doc.capture.recording_id !== fixture.doc.capture.recording_id, `observation ${o.id}: live capture is not a distinct recording`);
-      ok = !wireDrift(selectRequest(fixture.doc, fixtureRow.select, `${o.id} fixture`), selectRequest(live.doc, fixtureRow.select, `${o.id} live`));
+      const w = wireDrift(selectRequest(fixture.doc, fixtureRow.select, `${o.id} fixture`), selectRequest(live.doc, fixtureRow.select, `${o.id} live`));
+      ok = !w.drift;
+      evidence.push({
+        id: o.id, basis: "machine-compared",
+        statement: w.unknown ? `no drift among comparable fields; ${w.unknown} incomparable identity/state field(s) are unknown, not equal` : "no drift among comparable fields",
+        unknown: w.unknown, comparison: w.summary,
+      });
     } else {
       need(factRow.supporting(live.doc.requests), `observation ${o.id}: supporting capture lacks ${factRow.need}`);
       const a = o.attestation;
@@ -143,6 +154,11 @@ export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT }
       `observation ${o.id}: attestation must be an owner-attestation of fact ${factRow.fact} with a boolean value, attested_by and attested_at`);
       need(a.artifact_sha256 === liveHash, `observation ${o.id}: attestation is not bound to the supporting capture sha256`);
       ok = a.value;
+      evidence.push({
+        id: o.id, basis: "owner-attested", fact: a.fact, value: a.value, attested_by: a.attested_by, attested_at: a.attested_at,
+        artifact_sha256: a.artifact_sha256,
+        statement: `owner attestation, not machine-compared; the supporting capture is proxy-only and does not prove ${factRow.fact}`,
+      });
     }
     if (ok) matched.push(o.id);
     else if (FOLLOW_UP_IDS.has(o.id)) followUpDrift.add(o.id);
@@ -159,6 +175,7 @@ export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT }
     drift: drift.map((id) => ({ id })),
     unchecked,
     matched,
+    evidence,
     followUps,
     scope: "live-only rows inside v1.0 plus any supplied fixture/live comparisons",
     fullInventory: false,
@@ -172,6 +189,9 @@ export function render(r) {
     `matched: ${ids(r.matched)}`,
     `drift: ${ids(r.drift)}`,
     `unchecked: ${ids(r.unchecked)}`,
+    ...r.evidence.map((e) => (e.basis === "machine-compared"
+      ? `evidence ${e.id}: machine-compared; ${e.statement}`
+      : `evidence ${e.id}: owner-attested (${e.attested_by}, ${e.attested_at}, capture sha256 ${e.artifact_sha256}); fact ${e.fact}=${e.value}; ${e.statement}`)),
     `follow-ups (nonblocking): ${r.followUps.map((f) => `${f.id}${f.drift ? " (drift reported, not failing)" : ""}`).join(", ") || "none"}`,
     "scope: live-only rows only; not a full-inventory release result.",
   ].join("\n");

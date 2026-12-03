@@ -3,28 +3,26 @@ slice: 064-16 — B8: release check wiring
 pass: compliance
 verdict: needs-changes
 reviewer: a4be567a-46c4-4250-85ef-4527a90009dd
-reviewed_at: 2026-12-03T19:17:21Z
-prompt_source: /Users/ramboz/.copilot/session-state/562ee335-4248-4f66-b8fe-e778e2bd9ab4/files/064-16/prompt-compliance3.md
+reviewed_at: 2026-12-03T19:31:51Z
+prompt_source: /Users/ramboz/.copilot/session-state/562ee335-4248-4f66-b8fe-e778e2bd9ab4/files/064-16/prompt-compliance4.md
 ---
 
-# Independent 064-16 third compliance review
+# Independent 064-16 fourth compliance review
 
 Source: same retained independent compliance agent
-`a4be567a-46c4-4250-85ef-4527a90009dd`, turn2 response.
-Candidate: `d6102e1dcf9f29436ef1add7a6a0c1dc6177d059`,
-tree `84eb498faa9ae414b0afdaa6da7450635561d6b4`.
+`a4be567a-46c4-4250-85ef-4527a90009dd`, turn3 response.
 The following is the actual returned verdict, not coordinator-authored approval.
 
 VERDICT: needs-changes
 
 REASONING:
-Reviewed `d6102e1dcf9f29436ef1add7a6a0c1dc6177d059`. The metadata-only false-pass path is closed, but required functionality remains missing: no shipped checker can evaluate the live-only rows, and fixture drift checking covers only HTTP status. Honest incompleteness does not satisfy AC1/AC2.
+Reviewed commit `800c98b25498d5c1b9c5ed6bc792c2ef1bcde34c`, tree `cc30e1ee4dd9dee03547e9b04912b96e46a5b1f9`. Shipped fact checkers now distinguish missing attestations from negative observations, and C-03 detects payload/response drift. However, the report discards important evidence boundaries.
 
 SPECIFIC ISSUES:
-- `rig/adobe-release-check.mjs:35-42,88-89` — **High, AC2:** A-11, A-13 and DS-12 have no contracts; every supplied observation for them is rejected. This is absent checking capability, not merely unavailable live evidence. Tests inject substitute contracts (`test/adobe-release-check.test.js:19-23`), so their successful path does not establish shipped AC2 functionality.
-- `rig/adobe-release-check.mjs:41,52-60` — **High, AC1:** The sole contract selects POST `/interact` and compares only method/status. Request payload or response-content drift with an unchanged HTTP status is silently matched. This cannot establish that fixture behavior still matches live behavior.
+- `rig/adobe-release-check.mjs:77-84,147-164` — **High:** `wireDrift` discards the comparator’s `incomparable` results, then reports C-03 as `matched`. Read-only comparison of the baseline exposed **12 incomparable response fields**, explicitly classified upstream as unknown—not equal. Preserve the comparison summary and report “no drift among comparable fields,” with unknowns visible.
+- `rig/adobe-release-check.mjs:139-147,157-176` — **Medium:** Owner-attested facts and machine-compared exchanges become indistinguishable `matched` IDs. Neither returned results nor CLI output identifies attestation provenance or labels supporting traffic as proxy-only. Preserve and display each row’s evidence basis; do not imply that supporting traffic proves the attested fact.
 
 RECONCILIATION NOTES:
-Keep the false-pass safeguards, but implement behavior-specific checking paths and corresponding tests. Live-only checks need not pretend fixtures contain behavior they cannot capture. No actual live run is required for this implementation review.
+No actual release proof is claimed or required here. Update the obsolete observation format at slice line 28.
 
-Prompt checksum verified. **UNINDEXED** receipts show 15/20 red, 494 passed/5 skipped, and successful lint/build/report/servo. Scout verified the exact tracked revision; derived-view/impact evidence remains unknown. No files changed or vendor traffic generated.
+Prompt SHA matched; Scout verified the exact tracked revision, but derived-view evidence remains unverified. Targeted read-only lint passed. **UNINDEXED** receipts show 560 passed/6 skipped; the red receipt is an import failure with no tests executed, not a behavioral red. Existing lint receipts show an earlier failure and need refreshing. No files changed or vendor traffic generated.

@@ -25,7 +25,7 @@ claimed_by: adobe-swarm-integration
 ### Implementation (2026-12-03)
 
 - `rig/adobe-release-check.mjs` (run with `npm run release-check:adobe -- <observations.json>`; the `--release` flag is mandatory) and `test/adobe-release-check.test.js`.
-- AC1: an observation is `{id, fixture:{file,pointer}, live:{file,sha256,pointer}}`. The fixture file must be one of the row's retained corpus fixtures; the live file is a hash-pinned `airlock.adobe-capture` document from the owner's live run. Both values are read from those files, must resolve and be non-null (an unknown value is refused, never a match), then are deeply equal or it is drift. No tolerance. Drift exits 2.
+- AC1: an observation is `{id, live:{file,sha256}, attestation?}` (the original pointer format was superseded in Revisions 3 and 4). The live file is a hash-pinned `airlock.adobe-capture` document from the owner's live run; C-03 is compared whole-wire against its retained fixture, fact rows need an attestation (see Revision 4). No tolerance. Drift exits 2.
 - AC2: the live-only rows inside v1.0 (A-11, A-13, DS-12, DS-02 by status or `live-only` label; `gap` rows excluded) take one observation each. A duplicate is refused. A row with no observation is `unchecked`, the verdict is `incomplete` (exit 3), and it is never a match or a pass.
 - DS-02 (downstream reporting) is a nonblocking follow-up under ADR-0039 point 6: reported, including a mismatch, never failed.
 - The verdict is never a full-inventory result. The drift tolerance and refresh cadence stay open (ADR-0061); no automatic refresh was added.
@@ -38,6 +38,10 @@ Fresh compliance review of a80bb220 returned needs-changes (3 High: no fixture/c
 ### Revision 3 (2026-12-03)
 
 Re-review of 43fd5f7a returned needs-changes (1 High: caller-chosen pointers let a retained fixture serve as its own live evidence, clearing A-11/A-13/DS-12 via `/manifest/vendor`). Fixed with a witnessed red (15 of 20 failing) then green. An observation is now `{id, live:{file, sha256}}`; the compared request and fields come from a code-owned per-row contract (`ROW_EVIDENCE`). The live file must be hash-pinned, outside the retained corpus, not byte-identical to any fixture, the same capture state but a distinct recording, with non-null contract fields. No contract is shipped for A-11, A-13 or DS-12 (no retained fixture holds that behavior), so they cannot be checked and the verdict stays `incomplete` until real row-specific evidence and a contract exist. One C-03 contract (sendEvent status) exercises the drift path. No live captures were produced.
+
+### Revision 5 (2026-12-03)
+
+Round-4 compliance (800c98b2) found reporting defects: the comparator's incomparable results were discarded and the evidence basis was not disclosed. The result and CLI now carry an `evidence` entry per matched row: `machine-compared` (comparison summary, `no drift among comparable fields`, unknown incomparable field count, paths/counts only) or `owner-attested` (attester, time, capture hash, labelled proxy-only support).
 
 ### Revision 4 (2026-12-03)
 

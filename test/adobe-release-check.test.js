@@ -134,6 +134,26 @@ describe("fixtureless live-only rows (A-11, A-13, DS-12): supporting traffic is 
   });
 });
 
+describe("evidence basis and unknown visibility (064-16 round 5)", () => {
+  it("a C-03 match discloses it is machine-compared, with the comparison summary and unknown incomparable fields", () => {
+    const e = run([c03()]).evidence.find((x) => x.id === "C-03");
+    expect(e.basis).toBe("machine-compared");
+    expect(e.statement).toMatch(/no drift among comparable fields/);
+    expect(e.unknown).toBe(e.comparison.request.body.incomparable + e.comparison.response.body.incomparable
+      + e.comparison.request.url.incomparable + e.comparison.request.headers.incomparable + e.comparison.response.headers.incomparable);
+    expect(e.unknown).toBeGreaterThan(0);
+    expect(e.statement).toMatch(/unknown, not equal/);
+  });
+
+  it("an owner-attested match is labelled as an attestation with its provenance, never as a machine comparison", () => {
+    const e = run(allFacts()).evidence.find((x) => x.id === "A-11");
+    expect(e.basis).toBe("owner-attested");
+    expect(e).toMatchObject({ attested_by: "owner", attested_at: "2026-12-03T00:00:00Z" });
+    expect(e.artifact_sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(e.statement).toMatch(/proxy-only/);
+  });
+});
+
 describe("fixture-backed C-03: whole request/response against the retained baseline (064-16 AC1)", () => {
   it("an identical exchange in a distinct recording matches", () => {
     const r = run([c03()]);
@@ -181,6 +201,12 @@ describe("release check CLI (shipped paths)", () => {
     writeFileSync(p, JSON.stringify(o));
     return p;
   };
+
+  it("the CLI prints the basis and unknown counts for matched rows and never raw values", () => {
+    const out = cli(["--release", file([c03(), ...allFacts().filter((o) => o.id !== "C-03")])]).stdout;
+    expect(out).toMatch(/evidence C-03: machine-compared; no drift among comparable fields; \d+ incomparable/);
+    expect(out).toMatch(/evidence A-11: owner-attested \(owner, 2026-12-03T00:00:00Z, capture sha256 [0-9a-f]{64}\)/);
+  });
 
   it("refuses to run without the explicit --release flag", () => {
     expect(cli([file([])]).status).toBe(EXIT.USAGE);
