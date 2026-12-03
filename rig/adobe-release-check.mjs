@@ -3,7 +3,7 @@
 // It never reaches the network itself; the observations point at capture files from the owner's live run (hash-pinned, capture schema) and at retained corpus fixtures.
 //
 // Rules (no tolerance, no refresh policy; the drift tolerance and cadence stay an open decision):
-//   - A fixture/live pair is a match only when both values resolve (non-null) and are deeply equal. Anything else is drift or refused.
+//   - A fixture-backed row is a match only when the governed whole request/response comparison shows no drift; fixtureless live-only rows need a labelled owner attestation bound to a supporting capture. Anything else is drift, refused or unchecked.
 //   - Each live-only row in scope is checked once: one observation per row, a duplicate is refused.
 //   - A row with no observation is `unchecked`. Unchecked rows can never be a match or a pass.
 //   - Downstream reporting rows (ADR-0039 point 6) are a nonblocking follow-up: reported (including drift), never failed.
@@ -12,9 +12,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join, resolve, sep } from "node:path";
-import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { FAMILIES } from "./adobe-compat-rows.mjs";
+import { compareToBaseline } from "../probes/adobe-compatibility/hosted-pair/compare.mjs";
 
 export const EXIT = Object.freeze({ OK: 0, USAGE: 1, DRIFT: 2, INCOMPLETE: 3 });
 
@@ -32,13 +32,27 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCHEMA = "airlock.adobe-capture";
 const CORPUS = "test/fixtures/adobe-capture";
 
-// Row-specific evidence contracts. A row can only be checked when a contract names which retained fixture
-// and which wire request carry its behavior; the caller never picks a pointer. Rows with no contract
-// (today: A-11 Launch bridge, A-13 Assurance session, DS-12 destination pixels, DS-02 reporting) have no
-// retained value for the live behavior, so they cannot be checked and stay unchecked.
-//   { fixture, select: { method, pathSuffix }, fields: [request fields compared] }
-export const ROW_EVIDENCE = Object.freeze({
-  "C-03": { fixture: "test/fixtures/adobe-capture/s3-base.json", select: { method: "POST", pathSuffix: "/ee/v1/interact" }, fields: ["method", "status"] },
+// Two shipped, row-specific evidence paths. The caller never picks pointers or fields.
+//
+// 1. Fixture-backed rows (FIXTURE_ROWS): the retained request/response is compared whole against the live
+//    one with the governed hosted-pair comparator (compareToBaseline); its masks and incomparable
+//    identity/state classes are unchanged, so a changed payload or response is drift even at HTTP 200.
+// 2. Fixtureless live-only rows (FACT_ROWS): the row's behavior is a vendor-side fact that no capture holds
+//    (Launch bridge, Assurance session, Audience Manager effect, downstream report). The fact must be
+//    supplied as an explicitly labelled OWNER ATTESTATION bound by sha256 to a supporting live capture whose
+//    traffic passes the row's supporting check. The supporting traffic alone is never the fact: without the
+//    attestation the row stays unchecked. Attestations are never presented as machine-derived proof.
+export const FIXTURE_ROWS = Object.freeze({
+  "C-03": { fixture: "test/fixtures/adobe-capture/s3-base.json", select: { method: "POST", pathSuffix: "/ee/v1/interact" } },
+});
+
+const has = (r, f) => r && r.status === 200 && !r.failure && r[f] !== undefined;
+const interactOk = (reqs) => reqs.some((r) => r && r.method === "POST" && /\/interact$/.test(new URL(r.url).pathname) && r.status === 200 && !r.failure);
+export const FACT_ROWS = Object.freeze({
+  "A-11": { fact: "launch-extension-bridge-wired", supporting: (reqs) => interactOk(reqs) && reqs.some((r) => has(r, "url") && r.resource_type === "script"), need: "a successful script request and a successful interact POST" },
+  "A-13": { fact: "assurance-session-received-events", supporting: (reqs) => interactOk(reqs) && reqs.some((r) => JSON.stringify([r.url, r.request_headers]).includes("adobeAepValidationToken")), need: "a successful interact POST and an outbound adobeAepValidationToken" },
+  "DS-12": { fact: "audience-manager-url-destination-effect", supporting: (reqs) => interactOk(reqs), need: "a successful interact POST" },
+  "DS-02": { fact: "downstream-report-observed", supporting: (reqs) => interactOk(reqs), need: "a successful interact POST" },
 });
 
 const readCapture = (path, label) => {
@@ -48,16 +62,26 @@ const readCapture = (path, label) => {
   return { text, doc };
 };
 
-// The contract's request values; a missing request or a null/undefined field is never evidence.
-function behavior(doc, contract, label) {
-  const req = doc.requests.find((r) => r && r.method === contract.select.method && new URL(r.url).pathname.endsWith(contract.select.pathSuffix));
-  need(req, `${label}: no ${contract.select.method} request ending ${contract.select.pathSuffix}`);
-  const out = {};
-  for (const f of contract.fields) {
-    need(req[f] !== null && req[f] !== undefined, `${label}: request field ${f} is null or missing; unknown is never a match`);
-    out[f] = req[f];
-  }
-  return out;
+// Exactly one complete, non-failed request; ambiguity, truncation or a null body is refused, never matched.
+function selectRequest(doc, select, label) {
+  const hits = doc.requests.filter((r) => r && r.method === select.method && new URL(r.url).pathname.endsWith(select.pathSuffix));
+  need(hits.length === 1, `${label}: expected exactly one ${select.method} ${select.pathSuffix} request, found ${hits.length}`);
+  const r = hits[0];
+  need(!r.failure && typeof r.status === "number", `${label}: request failed or has no status`);
+  need(!r.request_body_truncated && !r.response_body_truncated, `${label}: request or response body is truncated`);
+  need(r.request_body != null && r.response_body != null && r.request_headers && r.response_headers, `${label}: request or response content is missing`);
+  return r;
+}
+
+// Governed whole-wire comparison. Incomparable identity/state fields stay visible and are not treated as drift.
+function wireDrift(fixtureReq, liveReq) {
+  const cmp = compareToBaseline(fixtureReq, {
+    url: liveReq.url, method: liveReq.method, headers: liveReq.request_headers, body: liveReq.request_body,
+    status: liveReq.status, response_headers: liveReq.response_headers, response_body: liveReq.response_body,
+  });
+  const bad = (d) => d.different.length + d.malformed.length;
+  return cmp.request.method !== "identical" || cmp.response.status !== "identical"
+    || bad(cmp.request.url) + bad(cmp.request.headers) + bad(cmp.request.body) + bad(cmp.response.headers) + bad(cmp.response.body) > 0;
 }
 
 const corpusHashes = () => {
@@ -66,11 +90,13 @@ const corpusHashes = () => {
 };
 
 /**
- * observations: array of { id, live: { file, sha256 } }. The live file is a capture from the owner's live run.
- * It must be hash-pinned, outside the retained corpus, a different recording of the same state as the
- * row's fixture, and carry the row contract's request; a retained fixture can never be its own live evidence.
+ * observations: array of { id, live: { file, sha256 }, attestation? }. The live file is a capture from the owner's live
+ * run: hash-pinned, outside the retained corpus and not byte-identical to any fixture.
+ * Fixture-backed rows also need the same capture state and a distinct recording. Fact rows take an attestation
+ * { fact, value: boolean, source: "owner-attestation", attested_by, attested_at, artifact_sha256 } whose
+ * artifact_sha256 must equal live.sha256; a missing attestation leaves the row unchecked.
  */
-export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT, contracts = ROW_EVIDENCE }) {
+export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT }) {
   need(Array.isArray(observations), "observations must be an array");
   const byId = new Map(rows.map((r) => [r.id, r]));
   const items = liveOnlyItems(rows);
@@ -78,6 +104,7 @@ export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT, 
   const drift = [];
   const followUpDrift = new Set();
   const seen = new Set();
+  const awaiting = new Map();
   let corpus;
 
   for (const o of observations) {
@@ -85,9 +112,9 @@ export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT, 
     const row = byId.get(o.id);
     need(row.status !== "gap", `observation names a gap row (outside v1.0): ${o.id}`);
     need(!seen.has(o.id), `row ${o.id} observed more than once (each row is checked once)`);
-    const contract = contracts[o.id];
-    need(contract, `row ${o.id} has no row-specific evidence contract; it cannot be checked and stays unchecked`);
-    need(row.fixtures.includes(contract.fixture), `row ${o.id}: contract fixture ${contract.fixture} is not a retained fixture of the row`);
+    const fixtureRow = FIXTURE_ROWS[o.id];
+    const factRow = FACT_ROWS[o.id];
+    need(fixtureRow || factRow, `row ${o.id} has no shipped evidence path; it cannot be checked and stays unchecked`);
     need(o.live && typeof o.live.file === "string" && typeof o.live.sha256 === "string", `observation ${o.id} needs live.file and live.sha256`);
     seen.add(o.id);
 
@@ -98,12 +125,26 @@ export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT, 
     need(liveHash === o.live.sha256, `observation ${o.id}: live sha256 does not match the file`);
     corpus ??= corpusHashes();
     need(!corpus.has(liveHash), `observation ${o.id}: live file is byte-identical to a retained fixture`);
-    const fixture = readCapture(join(ROOT, contract.fixture), `${o.id} fixture`);
-    need(live.doc.capture.state === fixture.doc.capture.state, `observation ${o.id}: live capture state ${live.doc.capture.state} is not the fixture's state ${fixture.doc.capture.state}`);
-    need(live.doc.capture.recording_id && live.doc.capture.recording_id !== fixture.doc.capture.recording_id, `observation ${o.id}: live capture is not a distinct recording`);
+    need(live.doc.capture.recording_id, `observation ${o.id}: live capture has no recording id`);
 
-    const same = isDeepStrictEqual(behavior(fixture.doc, contract, `${o.id} fixture`), behavior(live.doc, contract, `${o.id} live`));
-    if (same) matched.push(o.id);
+    let ok;
+    if (fixtureRow) {
+      need(row.fixtures.includes(fixtureRow.fixture), `row ${o.id}: fixture ${fixtureRow.fixture} is not a retained fixture of the row`);
+      const fixture = readCapture(join(ROOT, fixtureRow.fixture), `${o.id} fixture`);
+      need(live.doc.capture.state === fixture.doc.capture.state, `observation ${o.id}: live capture state ${live.doc.capture.state} is not the fixture's state ${fixture.doc.capture.state}`);
+      need(live.doc.capture.recording_id !== fixture.doc.capture.recording_id, `observation ${o.id}: live capture is not a distinct recording`);
+      ok = !wireDrift(selectRequest(fixture.doc, fixtureRow.select, `${o.id} fixture`), selectRequest(live.doc, fixtureRow.select, `${o.id} live`));
+    } else {
+      need(factRow.supporting(live.doc.requests), `observation ${o.id}: supporting capture lacks ${factRow.need}`);
+      const a = o.attestation;
+      if (a === undefined) { awaiting.set(o.id, `supporting traffic valid; the ${factRow.fact} fact has no attestation`); continue; }
+      need(a && typeof a === "object" && a.source === "owner-attestation" && a.fact === factRow.fact && typeof a.value === "boolean"
+        && typeof a.attested_by === "string" && a.attested_by && typeof a.attested_at === "string" && !Number.isNaN(Date.parse(a.attested_at)),
+      `observation ${o.id}: attestation must be an owner-attestation of fact ${factRow.fact} with a boolean value, attested_by and attested_at`);
+      need(a.artifact_sha256 === liveHash, `observation ${o.id}: attestation is not bound to the supporting capture sha256`);
+      ok = a.value;
+    }
+    if (ok) matched.push(o.id);
     else if (FOLLOW_UP_IDS.has(o.id)) followUpDrift.add(o.id);
     else drift.push(o.id);
   }
@@ -111,7 +152,7 @@ export function evaluateReleaseCheck({ rows, observations = [], baseDir = ROOT, 
   const followUps = items.filter((i) => i.followUp).map((i) => ({
     id: i.id, name: i.name, drift: followUpDrift.has(i.id), reason: "downstream reporting, nonblocking follow-up (ADR-0039 point 6)",
   }));
-  const unchecked = items.filter((i) => !i.followUp && !seen.has(i.id)).map((i) => ({ id: i.id, name: i.name }));
+  const unchecked = items.filter((i) => !i.followUp && (!seen.has(i.id) || awaiting.has(i.id))).map((i) => ({ id: i.id, name: i.name, ...(awaiting.has(i.id) && { reason: awaiting.get(i.id) }) }));
   const verdict = drift.length ? "fail" : unchecked.length ? "incomplete" : "pass";
   return {
     verdict,

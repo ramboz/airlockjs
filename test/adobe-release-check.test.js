@@ -1,53 +1,68 @@
-// Spec 064-16 (B8): the release check. Hermetic: the "live" captures are SYNTHETIC files in the real capture
-// schema (airlock.adobe-capture); expected behavior is read from retained corpus fixtures. No vendor traffic.
+// Spec 064-16 (B8): the release check. Hermetic: "live" captures are SYNTHETIC files in the real capture schema
+// (airlock.adobe-capture) written to a tmpdir; the C-03 baseline is the retained s3-base fixture. No vendor traffic.
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { liveOnlyItems, evaluateReleaseCheck, ROW_EVIDENCE, EXIT } from "../rig/adobe-release-check.mjs";
+import { liveOnlyItems, evaluateReleaseCheck, FACT_ROWS, FIXTURE_ROWS, EXIT } from "../rig/adobe-release-check.mjs";
 import { FAMILIES } from "../rig/adobe-compat-rows.mjs";
 
 const ROWS = FAMILIES.flatMap((f) => f.rows ?? f);
 const items = liveOnlyItems(ROWS);
 const checkable = items.filter((i) => !i.followUp);
-const byId = new Map(ROWS.map((r) => [r.id, r]));
 const dir = mkdtempSync(join(tmpdir(), "rc-"));
 let n = 0;
 
-// Synthetic contracts so the pass path is testable: the shipped ROW_EVIDENCE has none for the live-only rows.
-const synthetic = (ids) => Object.fromEntries(ids.map((id) => [id, {
-  fixture: byId.get(id).fixtures[0], select: { method: "POST", pathSuffix: "/interact" }, fields: ["method", "status"],
-}]));
-const CONTRACTS = { ...ROW_EVIDENCE, ...synthetic(items.map((i) => i.id)) };
-
-// A synthetic live capture: a different recording of the same state, with the contract's request.
-const liveDoc = (id, { status = 200, state, recording = `live-${n}`, requests } = {}) => {
-  const fx = JSON.parse(readFileSync(CONTRACTS[id].fixture, "utf8"));
-  return {
-    schema: "airlock.adobe-capture", manifest: {}, capture: { state: state ?? fx.capture.state, recording_id: recording },
-    requests: requests ?? [{ method: "POST", url: "https://adobedc.demdex.net/ee/v1/interact?x=1", status }],
-  };
-};
+const S3 = JSON.parse(readFileSync(FIXTURE_ROWS["C-03"].fixture, "utf8"));
+const interact = (doc) => doc.requests.find((r) => r.method === "POST" && /\/interact/.test(r.url));
+const clone = (x) => JSON.parse(JSON.stringify(x));
 const write = (doc) => {
   const text = JSON.stringify(doc);
   const path = join(dir, `live-${n++}.json`);
   writeFileSync(path, text);
   return { file: path, sha256: createHash("sha256").update(text).digest("hex") };
 };
-const obs = (id, o) => ({ id, live: write(liveDoc(id, o)) });
-const allObserved = () => items.map((i) => obs(i.id));
-const run = (o, contracts = CONTRACTS) => evaluateReleaseCheck({ rows: ROWS, observations: o, contracts });
+
+// C-03: a distinct recording of the same state; the mutator edits the copied exchange.
+const c03 = (mutate = () => {}) => {
+  const doc = clone(S3);
+  doc.capture.recording_id = `live-${n}`;
+  mutate(doc, interact(doc));
+  return { id: "C-03", live: write(doc) };
+};
+
+// Fact rows: synthetic supporting traffic plus an owner attestation bound to it.
+const support = (id) => ({
+  schema: "airlock.adobe-capture", manifest: {}, capture: { state: "S1", recording_id: `live-${n}` },
+  requests: [
+    { method: "GET", url: "https://example.test/launch.js", resource_type: "script", status: 200 },
+    { method: "POST", url: `https://edge.test/ee/v1/interact?${id === "A-13" ? "adobeAepValidationToken=t" : "x=1"}`, resource_type: "fetch", status: 200 },
+  ],
+});
+const fact = (id, { attest = true, value = true, mutate } = {}) => {
+  const doc = support(id);
+  mutate?.(doc);
+  const live = write(doc);
+  const o = { id, live };
+  if (attest) o.attestation = { source: "owner-attestation", fact: FACT_ROWS[id].fact, value, attested_by: "owner", attested_at: "2026-12-03T00:00:00Z", artifact_sha256: live.sha256 };
+  return o;
+};
+const allFacts = () => items.map((i) => fact(i.id));
+const run = (o) => evaluateReleaseCheck({ rows: ROWS, observations: o });
 
 describe("release check scope (064-16 AC2)", () => {
   it("lists live-only rows, keeps gap rows out and marks downstream reporting as a nonblocking follow-up", () => {
-    expect(items.length).toBeGreaterThan(0);
     expect(items.some((i) => i.id === "DS-02" && i.followUp)).toBe(true);
     expect(items.some((i) => i.id === "DS-17")).toBe(false);
   });
 
-  it("with no observations every in-scope live-only row is unchecked and the verdict is incomplete, never a pass", () => {
+  it("every in-scope live-only row has a shipped checker", () => {
+    for (const i of items) expect(FACT_ROWS[i.id] ?? FIXTURE_ROWS[i.id]).toBeDefined();
+  });
+
+  it("with no observations every in-scope row is unchecked and the verdict is incomplete, never a pass", () => {
     const r = run([]);
     expect(r.verdict).toBe("incomplete");
     expect(r.unchecked.length).toBe(checkable.length);
@@ -55,109 +70,111 @@ describe("release check scope (064-16 AC2)", () => {
     expect(r.fullInventory).toBe(false);
   });
 
-  it("checks each row once: a duplicate observation is rejected", () => {
-    const o = allObserved();
-    o.push(obs(o[0].id));
-    expect(() => run(o)).toThrow(/more than once/);
-  });
-
-  it("rejects an unknown row, a gap row and a malformed observation", () => {
-    for (const bad of [{ ...obs(checkable[0].id), id: "ZZ-99" }, { ...obs(checkable[0].id), id: "DS-17" }, { id: checkable[0].id }, null]) {
-      expect(() => run([bad])).toThrow();
-    }
-    expect(() => run({ liveOnly: [] })).toThrow(/array/);
-  });
-
-  it("passes for the live-only scope only when every in-scope row matched, and still claims no full inventory", () => {
-    const r = run(allObserved());
+  it("passes only when every in-scope row has valid supporting traffic and a true attestation; claims no full inventory", () => {
+    const r = run(allFacts());
     expect(r.verdict).toBe("pass");
-    expect(r.followUps.map((f) => f.id)).toContain("DS-02");
+    expect(r.matched).toEqual(items.map((i) => i.id));
     expect(r.fullInventory).toBe(false);
   });
 
-  it("one unobserved row keeps the verdict incomplete even when the others match", () => {
-    expect(run(allObserved().filter((x) => x.id !== checkable[0].id)).verdict).toBe("incomplete");
+  it("checks each row once, and rejects unknown, gap and malformed observations", () => {
+    expect(() => run([fact("A-11"), fact("A-11")])).toThrow(/more than once/);
+    for (const bad of [{ ...fact("A-11"), id: "ZZ-99" }, { ...fact("A-11"), id: "DS-17" }, { id: "A-11" }, null]) expect(() => run([bad])).toThrow();
+    expect(() => run({ liveOnly: [] })).toThrow(/array/);
   });
 });
 
-describe("evidence must be row-specific behavior, never a retained fixture standing in for live", () => {
-  it("ships no contract for the live-only rows, so none of them can be checked or marked matched", () => {
-    for (const i of items) expect(ROW_EVIDENCE[i.id]).toBeUndefined();
-    for (const i of checkable) {
-      expect(() => evaluateReleaseCheck({ rows: ROWS, observations: [obs(i.id)], contracts: ROW_EVIDENCE })).toThrow(/no row-specific evidence contract/);
+describe("fixtureless live-only rows (A-11, A-13, DS-12): supporting traffic is not the fact", () => {
+  it.each(checkable.map((i) => i.id))("%s: valid supporting traffic without an attestation stays unchecked", (id) => {
+    const r = run([fact(id, { attest: false })]);
+    expect(r.verdict).toBe("incomplete");
+    expect(r.matched).toEqual([]);
+    expect(r.unchecked.find((u) => u.id === id).reason).toMatch(/no attestation/);
+  });
+
+  it.each(checkable.map((i) => i.id))("%s: a false attestation is drift and fails", (id) => {
+    const r = run([...allFacts().filter((o) => o.id !== id), fact(id, { value: false })]);
+    expect(r.verdict).toBe("fail");
+    expect(r.drift).toEqual([{ id }]);
+  });
+
+  it("A-13 needs the outbound validation token; A-11 needs a script request; all need a successful interact", () => {
+    expect(() => run([fact("A-13", { mutate: (d) => { d.requests[1].url = "https://edge.test/ee/v1/interact"; } })])).toThrow(/supporting capture/);
+    expect(() => run([fact("A-11", { mutate: (d) => { d.requests.shift(); } })])).toThrow(/supporting capture/);
+    expect(() => run([fact("DS-12", { mutate: (d) => { d.requests[1].status = 500; } })])).toThrow(/supporting capture/);
+  });
+
+  it("an attestation must be a labelled owner attestation of the row's fact, bound to the supporting capture", () => {
+    for (const patch of [{ source: "machine" }, { fact: "other" }, { value: "yes" }, { attested_by: "" }, { attested_at: "nope" }, { artifact_sha256: "0".repeat(64) }]) {
+      const o = fact("A-11");
+      o.attestation = { ...o.attestation, ...patch };
+      expect(() => run([o])).toThrow(/attestation/);
     }
-    const r = evaluateReleaseCheck({ rows: ROWS, observations: [], contracts: ROW_EVIDENCE });
-    expect(r.unchecked.map((u) => u.id)).toEqual(checkable.map((i) => i.id));
   });
 
-  it("refuses the retained fixture itself as the live evidence", () => {
-    const id = checkable[0].id;
-    const file = CONTRACTS[id].fixture;
-    const sha256 = createHash("sha256").update(readFileSync(file)).digest("hex");
-    expect(() => run([{ id, live: { file, sha256 } }])).toThrow(/inside the retained corpus/);
-  });
-
-  it("refuses a byte-identical copy of a fixture placed outside the corpus", () => {
-    const id = checkable[0].id;
-    const text = readFileSync(CONTRACTS[id].fixture, "utf8");
-    const path = join(dir, "copy.json");
-    writeFileSync(path, text);
-    expect(() => run([{ id, live: { file: path, sha256: createHash("sha256").update(text).digest("hex") } }])).toThrow(/byte-identical/);
-  });
-
-  it("refuses a live capture of a different state or the same recording id", () => {
-    const id = checkable[0].id;
-    expect(() => run([obs(id, { state: "S99" })])).toThrow(/state/);
-    const fx = JSON.parse(readFileSync(CONTRACTS[id].fixture, "utf8"));
-    expect(() => run([obs(id, { recording: fx.capture.recording_id })])).toThrow(/distinct recording/);
-  });
-
-  it("refuses a live capture without the contract's request or with a null field", () => {
-    const id = checkable[0].id;
-    expect(() => run([obs(id, { requests: [{ method: "GET", url: "https://x.test/a", status: 200 }] })])).toThrow(/no POST request/);
-    expect(() => run([obs(id, { status: null })])).toThrow(/null or missing/);
-  });
-
-  it("refuses a hash that does not match and a non-capture document", () => {
-    const id = checkable[0].id;
-    const bad = obs(id);
+  it("a retained fixture, a byte-identical copy of one, a bad hash or a non-capture cannot be the supporting capture", () => {
+    const file = FIXTURE_ROWS["C-03"].fixture;
+    const text = readFileSync(file, "utf8");
+    const sha256 = createHash("sha256").update(text).digest("hex");
+    expect(() => run([{ id: "A-11", live: { file, sha256 } }])).toThrow(/inside the retained corpus/);
+    const copy = join(dir, "copy.json");
+    writeFileSync(copy, text);
+    expect(() => run([{ id: "A-11", live: { file: copy, sha256 } }])).toThrow(/byte-identical/);
+    const bad = fact("A-11");
     bad.live.sha256 = "0".repeat(64);
     expect(() => run([bad])).toThrow(/sha256/);
-    expect(() => run([{ id, live: write({ schema: "other", requests: [], capture: {} }) }])).toThrow(/capture/);
-  });
-});
-
-describe("fixture versus live drift (064-16 AC1)", () => {
-  it("a different wire status than the retained fixture is drift and fails (shipped C-03 contract)", () => {
-    const o = [...allObserved(), obs("C-03", { status: 500 })];
-    const r = run(o);
-    expect(r.verdict).toBe("fail");
-    expect(r.drift.map((d) => d.id)).toEqual(["C-03"]);
+    expect(() => run([{ id: "A-11", live: write({ schema: "other", requests: [], capture: {} }) }])).toThrow(/capture/);
   });
 
-  it("an identical wire status matches", () => {
-    const r = run([...allObserved(), obs("C-03")]);
-    expect(r.verdict).toBe("pass");
-    expect(r.matched).toContain("C-03");
-  });
-
-  it("drift outranks incomplete", () => {
-    const o = allObserved().filter((x) => x.id !== checkable[0].id);
-    o.push(obs("C-03", { status: 500 }));
-    expect(run(o).verdict).toBe("fail");
-  });
-
-  it("a DS-02 mismatch is reported as follow-up drift and never fails the verdict", () => {
-    const o = allObserved().filter((x) => x.id !== "DS-02");
-    o.push(obs("DS-02", { status: 500 }));
-    const r = run(o);
+  it("a DS-02 false attestation is reported as follow-up drift and never fails the verdict", () => {
+    const r = run([...allFacts().filter((o) => o.id !== "DS-02"), fact("DS-02", { value: false })]);
     expect(r.verdict).toBe("pass");
     expect(r.drift).toEqual([]);
     expect(r.followUps.find((f) => f.id === "DS-02").drift).toBe(true);
   });
 });
 
-describe("release check CLI (shipped contracts only)", () => {
+describe("fixture-backed C-03: whole request/response against the retained baseline (064-16 AC1)", () => {
+  it("an identical exchange in a distinct recording matches", () => {
+    const r = run([c03()]);
+    expect(r.matched).toEqual(["C-03"]);
+    expect(r.drift).toEqual([]);
+  });
+
+  it("a changed request payload at an unchanged HTTP 200 is drift", () => {
+    const r = run([c03((d, req) => { const b = JSON.parse(req.request_body); b.events[0].xdm.eventType = "other.event"; req.request_body = JSON.stringify(b); })]);
+    expect(r.verdict).toBe("fail");
+    expect(r.drift).toEqual([{ id: "C-03" }]);
+  });
+
+  it("a changed response body at an unchanged HTTP 200 is drift", () => {
+    const r = run([c03((d, req) => { const b = JSON.parse(req.response_body); b.handle.push({ type: "extra:handle", payload: [{ x: 1 }] }); req.response_body = JSON.stringify(b); })]);
+    expect(r.drift).toEqual([{ id: "C-03" }]);
+  });
+
+  it("a changed status is drift", () => {
+    expect(run([c03((d, req) => { req.status = 500; })]).drift).toEqual([{ id: "C-03" }]);
+  });
+
+  it("truncated, missing, null, ambiguous or failed evidence is refused, never a match", () => {
+    expect(() => run([c03((d, req) => { req.response_body_truncated = true; })])).toThrow(/truncated/);
+    expect(() => run([c03((d, req) => { req.response_body = null; })])).toThrow(/missing/);
+    expect(() => run([c03((d, req) => { req.failure = "net::ERR"; })])).toThrow(/failed/);
+    expect(() => run([c03((d, req) => { d.requests.push(clone(req)); })])).toThrow(/exactly one/);
+    expect(() => run([c03((d) => { d.requests.length = 1; })])).toThrow(/exactly one/);
+  });
+
+  it("refuses a different state, the same recording id and a fixture copy", () => {
+    expect(() => run([c03((d) => { d.capture.state = "S99"; })])).toThrow(/state/);
+    expect(() => run([c03((d) => { d.capture.recording_id = S3.capture.recording_id; })])).toThrow(/distinct recording/);
+    const text = JSON.stringify(S3);
+    const copy = join(dir, "c03copy.json");
+    writeFileSync(copy, text);
+    expect(() => run([{ id: "C-03", live: { file: copy, sha256: createHash("sha256").update(text).digest("hex") } }])).toThrow(/byte-identical|inside|distinct recording/);
+  });
+});
+
+describe("release check CLI (shipped paths)", () => {
   const cli = (args) => spawnSync(process.execPath, ["rig/adobe-release-check.mjs", ...args], { encoding: "utf8" });
   const file = (o) => {
     const p = join(mkdtempSync(join(tmpdir(), "rc-")), "obs.json");
@@ -169,23 +186,23 @@ describe("release check CLI (shipped contracts only)", () => {
     expect(cli([file([])]).status).toBe(EXIT.USAGE);
   });
 
-  it("exits incomplete (not 0) when rows are unchecked", () => {
-    const r = cli(["--release", file([])]);
+  it("exits incomplete (not 0) with no observations or an unattested row", () => {
+    expect(cli(["--release", file([])]).status).toBe(EXIT.INCOMPLETE);
+    const r = cli(["--release", file([fact("A-11", { attest: false })])]);
     expect(r.status).toBe(EXIT.INCOMPLETE);
-    expect(r.stdout).toMatch(/incomplete/);
+    expect(r.stdout).toMatch(/not a full-inventory/);
   });
 
-  it("exits drift on a wire mismatch; a matching row alone stays incomplete and claims no full inventory", () => {
-    expect(cli(["--release", file([obs("C-03", { status: 500 })])]).status).toBe(EXIT.DRIFT);
-    const good = cli(["--release", file([obs("C-03")])]);
-    expect(good.status).toBe(EXIT.INCOMPLETE);
-    expect(good.stdout).toMatch(/matched: C-03/);
-    expect(good.stdout).toMatch(/not a full-inventory/);
+  it("exits drift on a changed payload and 0 only for a complete attested scope", () => {
+    const d = c03((x, req) => { req.status = 500; });
+    expect(cli(["--release", file([d])]).status).toBe(EXIT.DRIFT);
+    const good = cli(["--release", file(allFacts())]);
+    expect(good.status).toBe(EXIT.OK);
+    expect(good.stdout).toMatch(/matched: A-11/);
   });
 
-  it("refuses a live-only row without a contract, null evidence and an unreadable file", () => {
-    expect(cli(["--release", file([obs(checkable[0].id)])]).status).toBe(EXIT.USAGE);
-    expect(cli(["--release", file([obs("C-03", { status: null })])]).status).toBe(EXIT.USAGE);
+  it("refuses malformed evidence and an unreadable file", () => {
+    expect(cli(["--release", file([c03((d, req) => { req.response_body = null; })])]).status).toBe(EXIT.USAGE);
     expect(cli(["--release", "/nonexistent/obs.json"]).status).toBe(EXIT.USAGE);
   });
 });
