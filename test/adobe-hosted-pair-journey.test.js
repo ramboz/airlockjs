@@ -50,6 +50,8 @@ describe("journey budget and assertion", () => {
     expect(assertJourney({ ...ok(), wire: [consent, { ...query, body: JSON.stringify({ query: { personalization: { decisionScopes: [SCOPE] } } }) }, display] }).join()).toMatch(/owned scope/);
     expect(assertJourney({ ...ok(), expectedOfferHashes: ["0".repeat(64)] }).join()).toMatch(/offer hash/);
     expect(assertJourney({ ...ok(), rendered: [] }).join()).toMatch(/safe render/);
+    expect(assertJourney({ ...ok(), rendered: [{ scope: SCOPE, ok: true }] }).join()).toMatch(/safe render/);
+    expect(assertJourney({ ...ok(), rendered: [{ scope: SCOPE, hash: "1".repeat(64), ok: true }] }).join()).toMatch(/safe render/);
     const d = { ...display, body: JSON.stringify({ events: [{ xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: "x", scope: SCOPE }] } } } }] }) };
     expect(assertJourney({ ...ok(), wire: [consent, query, d] }).join()).toMatch(/returned proposition/);
   });

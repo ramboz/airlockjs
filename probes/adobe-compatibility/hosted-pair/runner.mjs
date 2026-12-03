@@ -32,8 +32,11 @@ const CONSENT_FIXTURE = "test/fixtures/adobe-capture/s6-in.json";
 // It is NOT an SDK recording; its provenance block says which run it came from. Pinned so it can never be swapped silently.
 const CONSENTED_BASELINE = "test/fixtures/adobe-capture/consented-stock-attempt3.json";
 export const CONSENTED_BASELINE_SHA = "f568f1c81cac3c3154e1937a92041df983cb02dcbf96e36ad4bd9f9c4d04dcd2";
-const PV = { xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } } };
-const STOCK_CONSENT = { consent: [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }] };
+export const PV = { xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } } };
+export const STOCK_CONSENT = { consent: [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }] };
+// The one query the stock arm sends: the owned scope only, no SDK render, and no default (__view__/surface) personalization,
+// equivalent to the boot-scope query the Airlock connector emits.
+export const stockQueryOptions = (scope) => ({ renderDecisions: false, decisionScopes: [scope], personalization: { defaultPersonalizationEnabled: false }, xdm: PV.xdm });
 const ARM_DEADLINE_MS = 120000;
 const SETTLE_MS = 45000;
 export const EXIT = Object.freeze({ OK: 0, USAGE: 1, REFUSED: 2, INCOMPLETE: 3, UNSETTLED: 4, SOURCE: 5 });
@@ -234,7 +237,7 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
         return null;
       }, SLOT);
       // Query: only the owned scope, never rendered by the SDK; the page-side safe render below is ours.
-      const res = await step("query", () => page.evaluate((a) => window.alloy("sendEvent", a).then((x) => JSON.parse(JSON.stringify(x ?? null))), { renderDecisions: false, decisionScopes: [SCOPE], personalization: { defaultPersonalizationEnabled: false }, xdm: PV.xdm }));
+      const res = await step("query", () => page.evaluate((a) => window.alloy("sendEvent", a).then((x) => JSON.parse(JSON.stringify(x ?? null))), stockQueryOptions(SCOPE)));
       const prop = (res?.propositions ?? []).filter((x) => x?.scope === SCOPE);
       const html = prop.length === 1 ? prop[0]?.items?.[0]?.data?.content : null;
       await step("render", async () => {
@@ -248,7 +251,25 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
         xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: prop[0].id, scope: prop[0].scope, scopeDetails: prop[0].scopeDetails }] } } },
       }));
     }
-    else await step("push(page_view)", () => page.evaluate((ev) => { window.airlock.push(ev); return null; }, pageViewEvent(PV.xdm)));
+    else {
+      await step("push(page_view)", () => page.evaluate((ev) => { window.airlock.push(ev); return null; }, pageViewEvent(PV.xdm)));
+      // The product fills a reserved box but sends no Edge display for it (alloy-only boot), so the page notifies the display
+      // through the same airlock push, from the proposition the real response returned; never from a recording.
+      await step("display", async () => {
+        const SCOPE = GUARD_DEFINITION.journey_scope, SLOT = GUARD_DEFINITION.journey_slot;
+        let prop = null;
+        for (let n = 0; n < 60 && !prop; n++) {
+          await live(collector.drain());
+          const q = queryOf(collector.snapshot().wire).find((w) => w.status !== undefined && w.responseBody);
+          const decisions = q ? JSON.parse(q.responseBody)?.handle?.find((h) => h?.type === "personalization:decisions")?.payload : null;
+          prop = (decisions ?? []).find((x) => x?.scope === SCOPE) ?? null;
+          if (prop && !(await page.evaluate((sel) => Boolean(document.querySelector(sel)?.getAttribute("data-airlock-filled")), SLOT))) prop = null;
+          if (!prop) await live(page.waitForTimeout(250));
+        }
+        if (!prop) throw new Error("no filled offer to display");
+        await page.evaluate((ev) => { window.airlock.push(ev); return null; }, pageViewEvent({ eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: prop.id, scope: prop.scope, scopeDetails: prop.scopeDetails }] } } }));
+      });
+    }
     const until = Date.now() + SETTLE_MS;
     if (arm === "airlock") {
       for (;;) {
@@ -272,7 +293,8 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
     await live(collector.drain());
     if (arm === "airlock") {
       const slot = await page.evaluate((sel) => { const s = document.querySelector(sel); return s ? { filled: s.getAttribute("data-airlock-filled"), html: s.innerHTML } : null; }, GUARD_DEFINITION.journey_slot);
-      if (slot && slot.filled && validateOfferHtml(slot.html)) (out.evidence.rendered ??= []).push({ scope: GUARD_DEFINITION.journey_scope, ok: true });
+      // The slot subtree the product actually rendered is hashed and must equal the returned, allowlisted offer (assertJourney).
+      if (slot && slot.filled && validateOfferHtml(slot.html)) (out.evidence.rendered ??= []).push({ scope: GUARD_DEFINITION.journey_scope, hash: createHash("sha256").update(slot.html).digest("hex"), ok: true });
     }
     return out;
   } catch (e) {

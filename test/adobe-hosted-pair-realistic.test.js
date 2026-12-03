@@ -74,6 +74,9 @@ describe("stock page defines window.alloy after load", () => {
     expect(r.result.failures).toEqual([]);
     expect(r.result.outcome).toBe("complete");
     expect(r.f.calls.map((c) => c.cmd)).toEqual(["configure", "getLibraryInfo", "setConsent", "sendEvent", "sendEvent"]);
+    const query = r.f.calls.find((c) => c.cmd === "sendEvent" && c.opts?.decisionScopes);
+    expect(query.opts.personalization).toEqual({ defaultPersonalizationEnabled: false });
+    expect(query.opts.renderDecisions).toBe(false);
   });
 
   it("fails closed with no vendor request when the page never defines window.alloy", async () => {

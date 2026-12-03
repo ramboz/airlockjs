@@ -357,7 +357,7 @@ export function assertJourney({ wire = [], scope, expectedOfferHashes = [], rend
     const html = mine[0]?.items?.[0]?.data?.content;
     const hash = typeof html === "string" ? createHash("sha256").update(html).digest("hex") : null;
     if (mine.length !== 1 || !hash || !expectedOfferHashes.includes(hash)) p.push(fail("offer-mismatch", "returned offer hash is not an expected offer hash"));
-    else if (!rendered.some((r) => r?.scope === scope && r.ok === true && (r.hash === undefined || r.hash === hash))) p.push(fail("render-missing", "no safe render evidence for the returned offer"));
+    else if (!rendered.some((r) => r?.scope === scope && r.ok === true && r.hash === hash)) p.push(fail("render-missing", "no safe render evidence for the returned offer"));
     if (displays.length === 1 && mine.length === 1) {
       const shown = parseJson(displays[0].body).events.flatMap((e) => e?.xdm?._experience?.decisioning?.propositions ?? []);
       if (shown.length !== 1 || shown[0]?.id !== mine[0].id || shown[0]?.scope !== scope) p.push(fail("display-mismatch", "display does not reference the returned proposition"));

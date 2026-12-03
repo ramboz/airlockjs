@@ -88,16 +88,17 @@ export function makeFake({ base, airlockState, tweak }) {
   }
   f.request = request;
   const withXdm = (xdm, extra = {}) => { const j = JSON.parse(f.interactBody); j.events[0].xdm = { ...j.events[0].xdm, ...xdm }; delete j.query; return JSON.stringify({ ...j, ...extra }); };
-  f.queryBody = () => { const j = JSON.parse(f.interactBody); j.events[0].query = { personalization: { schemas: ["https://ns.adobe.com/personalization/html-content-item"], decisionScopes: [SCOPE], surfaces: ["web://main--aem-eds-airlock-poc--adobe-rnd.aem.page/"] } }; return JSON.stringify(j); };
+  f.queryBody = () => { const j = JSON.parse(f.interactBody); j.events[0].query = { personalization: { schemas: ["https://ns.adobe.com/personalization/html-content-item"], decisionScopes: [SCOPE], surfaces: [] } }; return JSON.stringify(j); };
   f.displayBody = () => withXdm({ eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: PROPOSITION.id, scope: SCOPE, scopeDetails: PROPOSITION.scopeDetails }] } } });
   f.slotEl = null;
   const makeSlot = () => (f.slotEl = { id: "airlock-readiness-slot", style: {}, innerHTML: "", attrs: {}, getAttribute(n) { return this.attrs[n] ?? null; } });
-  async function airlockJourney() {
-    const q = await request({ url: f.interactUrl, body: f.queryBody() });
-    const d = q.ok ? await request({ url: f.interactUrl, body: f.displayBody() }) : null;
-    for (const r of [q, d]) if (r?.ok) { f.state.mainDispatch.requests.push({ url: r.entry.url, method: "POST", body: r.entry.body }); f.state.mainDispatch.count++; }
-    if (d?.ok) { f.slotEl.innerHTML = OFFER_HTML; f.slotEl.attrs["data-airlock-filled"] = "true"; }
-    return { ok: Boolean(q.ok && d?.ok) };
+  // First push: the query (the product fills the reserved box; no Edge display for it). A display push: the page's own notification.
+  async function airlockJourney(ev) {
+    const isDisplay = ev?.xdm?.eventType === "decisioning.propositionDisplay";
+    const r = await request({ url: f.interactUrl, body: isDisplay ? f.displayBody() : f.queryBody() });
+    if (r.ok) { f.state.mainDispatch.requests.push({ url: r.entry.url, method: "POST", body: r.entry.body }); f.state.mainDispatch.count++; }
+    if (r.ok && !isDisplay) { f.slotEl.innerHTML = OFFER_HTML; f.slotEl.attrs["data-airlock-filled"] = "true"; }
+    return { ok: Boolean(r.ok) };
   }
 
   const doc = () => {
@@ -119,7 +120,7 @@ export function makeFake({ base, airlockState, tweak }) {
       makeSlot();
       w.airlock = {
         getState: () => structuredClone(f.state),
-        push: (ev) => { if (f.failPush) throw new Error("page push failed"); f.pushes.push(ev); f.order.push("push"); f.pending = f.pending.then(async () => { const r = await airlockJourney(); f.state.summary = { ...(f.state.summary ?? {}), sendEventSettled: r.ok ? "fulfilled" : "rejected: blocked" }; f.state.ready = [{ ok: true }]; f.afterRun?.(f.state); }); },
+        push: (ev) => { if (f.failPush) throw new Error("page push failed"); f.pushes.push(ev); f.order.push("push"); f.pending = f.pending.then(async () => { const r = await airlockJourney(ev); f.state.summary = { ...(f.state.summary ?? {}), sendEventSettled: r.ok ? "fulfilled" : "rejected: blocked" }; f.state.ready = [{ ok: true }]; f.afterRun?.(f.state); }); },
       };
       f.pending = Promise.resolve();
       if (f.bootConsent) {
