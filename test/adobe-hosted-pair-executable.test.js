@@ -141,6 +141,24 @@ describe("real runner: failures are never success-shaped and always leave a fina
     expect(res.failures.join()).toMatch(/sdk-step-failed|http-error/);
   });
 
+  it("matched consent through the real runPair: a stock arm with consent then interact is COMPLETED; without consent it is INCOMPLETE", async () => {
+    const { runPair, loadBaseline } = await load();
+    const base = loadBaseline(repo);
+    const w = (kind, body) => ({ target: "page", method: "POST", url: `https://adobedc.demdex.net/ee/v1/${kind}?configId=x`, body, status: 200, failed: false, initiatorScripts: [] });
+    const ok = (extra) => async ({ arm }) => {
+      if (arm !== "stock") throw new Error("stop after stock");
+      const evidence = { eds: {}, config: null, alloyShas: [] };
+      return { steps: ["configure", "getLibraryInfo", "setConsent", "sendEvent"].map((name) => ({ name, status: "fulfilled" })), settled: true, evidence, snapshot: { wire: extra, sockets: [], scriptSha: {}, errors: [] } };
+    };
+    const raw = (out) => JSON.parse(readFileSync(join(out, "raw-stock.json"), "utf8"));
+    const green = await receipt();
+    await runPair({ out: green.out, readiness: green.file, repo, driver: ok([w("privacy/set-consent", base.frozenConsent.request_body), w("interact", "{}")]) });
+    expect(raw(green.out).problems).toEqual([]);
+    const red = await receipt();
+    await runPair({ out: red.out, readiness: red.file, repo, driver: ok([w("interact", "{}")]) });
+    expect(raw(red.out).problems.join()).toMatch(/exactly one set-consent/);
+  });
+
   it("the run location is used once: a second run into it is refused and the ledger is never reset", async () => {
     const { runPair } = await load();
     const r = await receipt();
