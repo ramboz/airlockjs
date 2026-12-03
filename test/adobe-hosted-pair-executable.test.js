@@ -202,6 +202,18 @@ describe("real runner: browser teardown and the activation window (E_CUSTODY / e
     expect(called).toBe(1);
   });
 
+  it("the CLI refuses an empty, malformed or half window before the receipt is consumed (never fails open)", async () => {
+    for (const win of [["--window-start", "", "--window-end", ""], ["--window-start", "garbage", "--window-end", "2026-12-03T17:00:00Z"], ["--window-start", "2026-12-03T15:10:00Z"]]) {
+      const r = await receipt();
+      const res = run(["--live", "--readiness", r.file, "--out", r.out, ...win]);
+      expect(res.status).toBe(win.length === 2 ? 1 : 2);
+      expect(res.stderr).toMatch(win.length === 2 ? /go together/ : /E_WINDOW/);
+      expect(res.stderr).not.toMatch(/BROWSER_TOUCHED/);
+      expect(existsSync(`${r.file}.consumed`)).toBe(false);
+      expect(existsSync(r.out)).toBe(false);
+    }
+  });
+
   // Chrome (observed offline, cached Chromium, about:blank) leaves ChromeFeatureState, Last Version, Variations,
   // DevToolsActivePort and Default/* at 0644 after a clean close; the arm must not lose its custody to that.
   it("browser-written 0644 profile files and 0755 directories are tightened to owner-only, never accepted as-is", async () => {

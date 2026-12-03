@@ -383,7 +383,7 @@ export async function main(argv = process.argv.slice(2), repo = REPO) {
   try {
     const [ws, we] = [flag("--window-start"), flag("--window-end")];
     if ((ws === undefined) !== (we === undefined)) { console.error("usage: --window-start and --window-end go together"); return EXIT.USAGE; }
-    const result = await runPair({ out: flag("--out"), readiness: flag("--readiness"), repo, window: ws ? { start: ws, end: we } : null });
+    const result = await runPair({ out: flag("--out"), readiness: flag("--readiness"), repo, window: ws !== undefined ? { start: ws, end: we } : null });
     console.log(JSON.stringify({ outcome: result.outcome, failures: result.failures, arms: result.arms, summary: result.summary }, null, 2));
     return result.outcome === "complete" ? EXIT.OK : result.unsettled ? EXIT.UNSETTLED : EXIT.INCOMPLETE;
   } catch (e) {

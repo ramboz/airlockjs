@@ -196,3 +196,10 @@ The original DoD and acceptance criteria remain unchanged. This checklist record
 - [x] Real-browser tests run under `describe.runIf(process.env.AIRLOCK_REAL_CHROMIUM === "1")` with a GATING step in the `browser-oracle` job.
 
 Evidence: CI 46525186249 at 736cfd03 passed on attempt 1; the clean-head servo gate passed with composite 1.0 and exit 0.
+
+### 2026-12-03 — Follow-up: a query-bearing notification push now delivers its decisions
+This follows the AC3 line "Still open: such a push does not deliver its decisions to the page". The accepted history above is unchanged, and this is not a DONE or parity claim.
+- **Change:** in `adapters/eds/index.js` a notification-shaped push counts as renderless only when it carries no query (`isNotificationDescriptor && !carriesQuery(params)`). A query-bearing one now gets its result, DOM render and single host display, as stock does.
+- **Proof (offline, cached SDK, real Chromium, synthetic answers):** the "064-32 follow-up" case in `test/adobe-069-01-handle-results-chromium.test.js` compares the results, DOM, event kinds and the unfiltered query surfaces with stock. `test/adobe-notification-delivery.test.js` covers it hermetically.
+- **Retained difference (asserted, not fixed):** a query-less notification still returns no propositions in the airlock, while stock adds a default query and returns the server-fed ones.
+- **Open:** the cold cache hint is withheld from query-bearing notifications (`withCacheHint`, connector `!calledNotification`). In the apply-issued-after-call race stock may add the root default surface where a warm chamber does not. This is unverified, pre-existing and untested. ADR-0061 point 4 still needs its own slice before any DONE or parity claim.
