@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, chmodSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -161,28 +161,17 @@ describe("real runner: failures are never success-shaped and always leave a fina
 
 describe("real runner: browser teardown and the activation window (E_CUSTODY / early launch)", () => {
   const resultOf = (out) => JSON.parse(readFileSync(join(out, "result.json"), "utf8"));
-  // The driver fails the arm while the browser's own teardown artifact (a Singleton symlink) is still in the profile.
-  const leaky = (removeAfterMs) => async ({ profile }) => {
+  // The driver fails the arm leaving a browser artifact (a Singleton symlink) in the profile.
+  const leaky = () => async ({ profile }) => {
     mkdirSync(profile, { recursive: true, mode: 0o700 });
     symlinkSync("/nonexistent-target", join(profile, "SingletonLock"));
-    if (removeAfterMs !== null) setTimeout(() => rmSync(join(profile, "SingletonLock"), { force: true }), removeAfterMs);
     throw new Error("page.waitForFunction: Timeout 40000ms exceeded.");
   };
-
-  it("a browser artifact that is still being torn down does not abort the run after the evidence is written", async () => {
-    const { runPair } = await load();
-    const r = await receipt();
-    const res = await runPair({ out: r.out, readiness: r.file, repo, driver: leaky(300), custodySettleMs: 5000 });
-    expect(res.outcome).toBe("incomplete");
-    expect(res.failures.join()).toMatch(/E_TIMEOUT/);
-    expect(res.failures.join()).not.toMatch(/E_CUSTODY/);
-    expect(resultOf(r.out).failures.join()).toMatch(/E_TIMEOUT/);
-  });
 
   it("a persistent non-private entry is still a custody failure, recorded in the result with a sealed detail", async () => {
     const { runPair } = await load();
     const r = await receipt();
-    const res = await runPair({ out: r.out, readiness: r.file, repo, driver: leaky(null), custodySettleMs: 400 });
+    const res = await runPair({ out: r.out, readiness: r.file, repo, driver: leaky() });
     expect(res.outcome).toBe("incomplete");
     expect(res.failures.join()).toMatch(/runner: E_CUSTODY/);
     expect(resultOf(r.out).failures.join()).toMatch(/E_CUSTODY/);
@@ -211,5 +200,42 @@ describe("real runner: browser teardown and the activation window (E_CUSTODY / e
     let called = 0;
     await runPair({ out: ok.out, readiness: ok.file, repo, window, clock: () => Date.parse("2026-12-03T15:30:00Z"), driver: async () => { called++; throw new Error("launch failed"); } });
     expect(called).toBe(1);
+  });
+
+  // Chrome (observed offline, cached Chromium, about:blank) leaves ChromeFeatureState, Last Version, Variations,
+  // DevToolsActivePort and Default/* at 0644 after a clean close; the arm must not lose its custody to that.
+  it("browser-written 0644 profile files and 0755 directories are tightened to owner-only, never accepted as-is", async () => {
+    const { runPair } = await load();
+    const outside = fresh(`outside-${Math.random().toString(36).slice(2)}`);
+    writeFileSync(outside, "x"); chmodSync(outside, 0o644);
+    const r = await receipt();
+    const res = await runPair({
+      out: r.out, readiness: r.file, repo,
+      driver: async ({ profile }) => {
+        mkdirSync(join(profile, "Default"), { recursive: true });
+        chmodSync(join(profile, "Default"), 0o755);
+        for (const f of ["Last Version", "Variations", "Default/README"]) { writeFileSync(join(profile, f), "x"); chmodSync(join(profile, f), 0o644); }
+        symlinkSync(outside, join(profile, "SingletonSocket"));
+        rmSync(join(profile, "SingletonSocket"));
+        throw new Error("page.waitForFunction: Timeout 40000ms exceeded.");
+      },
+    });
+    expect(res.failures.join()).not.toMatch(/E_CUSTODY/);
+    expect(statSync(join(r.out, "profile-stock", "Last Version")).mode & 0o777).toBe(0o600);
+    expect(statSync(join(r.out, "profile-stock", "Default")).mode & 0o777).toBe(0o700);
+    expect(statSync(outside).mode & 0o777).toBe(0o644);
+  });
+
+  it("tightening never follows a symlink out of the run tree, so a leftover link stays a custody failure", async () => {
+    const { runPair } = await load();
+    const outside = fresh(`outside-${Math.random().toString(36).slice(2)}`);
+    writeFileSync(outside, "x"); chmodSync(outside, 0o644);
+    const r = await receipt();
+    const res = await runPair({
+      out: r.out, readiness: r.file, repo,
+      driver: async ({ profile }) => { mkdirSync(profile, { recursive: true }); symlinkSync(outside, join(profile, "SingletonSocket")); throw new Error("launch failed"); },
+    });
+    expect(res.failures.join()).toMatch(/runner: E_CUSTODY/);
+    expect(statSync(outside).mode & 0o777).toBe(0o644);
   });
 });

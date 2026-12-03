@@ -2,7 +2,7 @@
 // Pure decisions plus a persisted budget ledger; no browser, no network. The runner calls these before any request
 // leaves the browser, and the offline tests drive them directly.
 import { createHash } from "node:crypto";
-import { closeSync, constants, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, writeSync } from "node:fs";
+import { chmodSync, closeSync, constants, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, writeSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, resolve, sep } from "node:path";
 import { compareBodies } from "./compare.mjs";
@@ -383,6 +383,23 @@ export function assertPrivateTree(root, { profile = profilePath(root), uid = pro
       if (st.isDirectory()) { if ((st.mode & 0o777) !== 0o700) throw new Error("run location directory is not 0700"); walk(f); }
       else if (st.isFile()) { if ((st.mode & 0o777) !== 0o600) throw new Error("run location file is not 0600"); }
       else throw new Error("run location contains a special file");
+    }
+  };
+  walk(root);
+}
+
+// Chromium writes parts of its profile (Last Version, Variations, ChromeFeatureState, DevToolsActivePort, Default/*)
+// with default 0644 modes. After the browser has exited, tighten owner-only entries to 0700/0600 so the strict
+// assertPrivateTree check judges the final state. Only restricts, never follows a symlink and never touches an entry
+// owned by another user; links and special files are left for the check to refuse.
+export function tightenPrivateTree(root, { uid = process.getuid() } = {}) {
+  const walk = (d) => {
+    for (const name of readdirSync(d)) {
+      const f = resolve(d, name);
+      const st = lstatSync(f);
+      if (st.uid !== uid || st.isSymbolicLink()) continue;
+      if (st.isDirectory()) { if ((st.mode & 0o777) !== 0o700) chmodSync(f, 0o700); walk(f); }
+      else if (st.isFile() && (st.mode & 0o777) !== 0o600) chmodSync(f, 0o600);
     }
   };
   walk(root);

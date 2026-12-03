@@ -19,7 +19,7 @@ import {
   GUARD_SHA256, STOCK_ALLOY_SHA256, armBudget, assertBaselineUnchanged, assertEffectiveConfig, assertEquivalentArms, assertGovernance,
   assertHostedEds, assertPrivateTree, assertRunOutcome, assertStockRun, checkReadiness, classifyRequest, collectEdsEvidence, consumeAuthorization,
   errCode, finishArm, gitPreflight, initLedger, ledgerPath, normalizeTarget, pageViewEvent, preparePrivateRun, profilePath, recordAbort,
-  spendRequest, spentFor, startArm,
+  spendRequest, spentFor, startArm, tightenPrivateTree,
 } from "./guard.mjs";
 import { pageUrlInfo, compareBodies, compareRequest, compareResponse, compareToBaseline, summarize } from "./compare.mjs";
 
@@ -274,18 +274,6 @@ export function airlockPageUrl(base) {
   return u.toString();
 }
 
-// The browser's teardown can still be removing its own artifacts (Singleton* links, sockets) when the arm returns. The
-// private-tree check therefore retries for a bounded time; a tree that never becomes private is still a failure.
-const CUSTODY_SETTLE_MS = 10000;
-async function settlePrivateTree(runDir, settleMs, clock) {
-  const until = clock() + settleMs;
-  for (;;) {
-    try { assertPrivateTree(runDir); return null; }
-    catch (e) { if (clock() >= until) return e; }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-}
-
 // The one-shot hosted activation is only served inside its window; a launch outside it can never observe the page and
 // would burn the single-use authorization, so it is refused before any custody or ledger side effect.
 export function assertInWindow(window, now) {
@@ -295,7 +283,7 @@ export function assertInWindow(window, now) {
   if (now < start || now >= end) throw new Error("outside the activation window");
 }
 
-export async function runPair({ out, readiness, repo = REPO, driver = playwrightDriver, bundleSha = null, headed = true, mode = "live", clock = () => Date.now(), window = null, custodySettleMs = CUSTODY_SETTLE_MS }) {
+export async function runPair({ out, readiness, repo = REPO, driver = playwrightDriver, bundleSha = null, headed = true, mode = "live", clock = () => Date.now(), window = null }) {
   const base = loadBaseline(repo);
   if (!base.baselineConfigs) throw new Error("frozen baseline has no recorded library info");
   if (!headed) throw new Error("live mode is headed only");
@@ -356,7 +344,9 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
   }
   process.off("SIGINT", onSignal); process.off("SIGTERM", onSignal);
   if (signalled) failures.push(`runner: terminated by ${signalled}`);
-  const custody = await settlePrivateTree(runDir, custodySettleMs, () => Date.now());
+  // Every browser has exited (context.close awaited), so the tree is final: tighten browser-default modes, then judge it.
+  let custody = null;
+  try { tightenPrivateTree(runDir); assertPrivateTree(runDir); } catch (e) { custody = e; }
   if (custody) {
     failures.push(`runner: ${errCode(custody)}`);
     files.sealed_custody = writePrivate(runDir, "sealed-custody.txt", String(custody.stack || custody));
