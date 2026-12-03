@@ -1,7 +1,10 @@
 // Spec 064-15: the compatibility report covers every frozen inventory row with a class, a fixture reference and a
 // result, and states and measures the pinned performance budget. Hermetic: reads the rows, the corpus and the report.
 import { describe, it, expect } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { summarise, sourceIdentity, INP_CEILING_MS } from "../rig/adobe-path-summary.mjs";
 import { ASSERTS, FAMILIES } from "../rig/adobe-compat-rows.mjs";
 import { ADOBE_PATH, BUDGET_METRICS, BUDGET_PATH, REPORT_PATH, governing, parseBudgetOutput, render, validateAdobePath, validateBudget, validateRows } from "../rig/adobe-compat-report.mjs";
@@ -210,5 +213,25 @@ describe("round 2: stricter evidence checks", () => {
     const r = good();
     r.source_files = { ...r.source_files, [Object.keys(r.source_files)[0]]: "0".repeat(40) };
     expect(validateAdobePath(r).join("\n")).toMatch(/source/);
+  });
+});
+
+describe("compatibility report validation spawn cost", () => {
+  // Every git spawn is a scheduler round-trip: serial per-path spawns made one validation cost 16 round-trips, so a few
+  // validations in one test exceeded the 5 s test budget on a loaded host. The real spawn path is counted through a
+  // counting `git` on PATH; the budget is one spawn per validation, whatever the number of measured paths.
+  it("resolves the measured source identity of a record with one git spawn", () => {
+    const dir = mkdtempSync(join(tmpdir(), "git-count-"));
+    const real = execFileSync("/bin/sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+    const log = join(dir, "spawns.log");
+    writeFileSync(join(dir, "git"), `#!/bin/sh\necho x >> '${log}'\nexec '${real}' "$@"\n`);
+    chmodSync(join(dir, "git"), 0o755);
+    const before = process.env.PATH;
+    process.env.PATH = `${dir}${delimiter}${before}`;
+    try {
+      expect(validateAdobePath(adobe)).toEqual([]);
+      const spawns = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean).length : 0;
+      expect(spawns).toBe(1);
+    } finally { process.env.PATH = before; rmSync(dir, { recursive: true, force: true }); }
   });
 });

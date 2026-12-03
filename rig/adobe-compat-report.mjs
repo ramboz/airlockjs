@@ -18,7 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ASSERTS, FAMILIES, RESIDUALS } from "./adobe-compat-rows.mjs";
-import { INP_CEILING_MS, SOURCE_PATHS, sourceIdentity, validateSamples } from "./adobe-path-summary.mjs";
+import { INP_CEILING_MS, SOURCE_PATHS, validateSamples } from "./adobe-path-summary.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const REPORT_PATH = "docs/releases/adobe-compatibility-report.md";
@@ -163,6 +163,12 @@ export function validateBudget(rec, g = governing()) {
 
 export const ADOBE_PATH_SCHEMA = "airlock.adobe-path-budget.v2";
 
+/** Same ids as sourceIdentity(), resolved in one git spawn: a spawn per path is a scheduler round-trip per path on a loaded host. */
+function currentSourceIdentity(root) {
+  const ids = execFileSync("git", ["rev-parse", ...SOURCE_PATHS.map((p) => `HEAD:${p}`)], { cwd: root, encoding: "utf8" }).trim().split("\n");
+  return Object.fromEntries(SOURCE_PATHS.map((p, i) => [p, ids[i]]));
+}
+
 export function validateAdobePath(rec, g = governing()) {
   const errors = [];
   if (!rec || rec.schema !== ADOBE_PATH_SCHEMA) return ["adobe-path: wrong or missing schema"];
@@ -174,7 +180,7 @@ export function validateAdobePath(rec, g = governing()) {
   if (!/SYNTHETIC/.test(rec.delay_label ?? "")) errors.push("adobe-path: synthetic delay not labelled");
   if (!/SYNTHETIC/.test(rec.offer_label ?? "")) errors.push("adobe-path: synthetic offer not labelled");
   if (rec.inp_ceiling_ms !== INP_CEILING_MS) errors.push("adobe-path: the INP measurement ceiling is not stated");
-  const now = sourceIdentity(ROOT, "HEAD");
+  const now = currentSourceIdentity(ROOT);
   if (!rec.source_files || SOURCE_PATHS.some((p) => rec.source_files[p] !== now[p])) errors.push("adobe-path: measured source files differ from the current tree");
   errors.push(...validateSamples(rec, g));
   return errors;
