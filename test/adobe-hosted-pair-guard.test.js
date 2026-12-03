@@ -9,7 +9,7 @@ import {
   EXPECTED_CONTROLS, GUARD_DEFINITION, GUARD_SHA256, GRANTED_VECTOR, STOCK_ALLOY_SHA256, armBudget, assertAncestors, assertBaselineUnchanged, assertEffectiveConfig,
   assertEquivalentArms, assertGovernance, assertHostedEds, assertNoNativeDispatch, assertPrivateTree, assertRunOutcome, assertStockRun, checkReadiness,
   classifyRequest, collectEdsEvidence, consumeAuthorization, errCode, gitPreflight, ledgerPath, normalizeTarget, pageViewEvent,
-  finishArm, initLedger, preparePrivateRun, readLedger, recordAbort, spendRequest, spentFor, startArm,
+  finishArm, initLedger, preparePrivateRun, readLedger, recordAbort, spendRequest, spentFor, startArm, tightenPrivateTree,
 } from "../probes/adobe-compatibility/hosted-pair/guard.mjs";
 import { compareRequest, compareResponse, compareToBaseline, summarize } from "../probes/adobe-compatibility/hosted-pair/compare.mjs";
 
@@ -575,4 +575,21 @@ describe("hosted pair harness: static contract (R-STAT)", () => {
       expect(t, f).not.toMatch(/allow-set-consent/);
     }
   });
+});
+
+// Offline, actual Chromium on about:blank (no page, no network): the profile it leaves behind is judged by the strict check
+// only after the post-exit tightening. Gated like the other real-browser tests.
+describe.runIf(process.env.AIRLOCK_REAL_CHROMIUM === "1")("hosted pair custody: a real Chromium profile after exit", () => {
+  it("is tightened to owner-only and then passes the strict private-tree check", async () => {
+    const { chromium } = await import("playwright");
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "airlock-custody-")));
+    chmodSync(root, 0o700);
+    try {
+      const ctx = await chromium.launchPersistentContext(join(root, "profile"), { headless: true });
+      await (ctx.pages()[0] ?? (await ctx.newPage())).goto("about:blank");
+      await ctx.close();
+      tightenPrivateTree(root);
+      expect(() => assertPrivateTree(root, { profile: join(root, "profile") })).not.toThrow();
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  }, 60000);
 });

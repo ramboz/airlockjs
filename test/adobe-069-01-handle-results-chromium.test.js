@@ -160,6 +160,31 @@ describe.runIf(real)("069-01 the handle vs pinned stock Alloy 2.31.1 (real Chrom
     expect(posts(s)).toHaveLength(1);
   }, T);
 
+  it("064-32 follow-up: a query-bearing notification-shaped push returns decisions, renders the DOM and sends one display, as stock does; the unfiltered query surfaces match", async () => {
+    const hero = { id: "p-hero", scope: "__view__", scopeDetails: { decisionProvider: "TGT", activity: { id: "act-hero" }, characteristics: { eventToken: "t" } }, items: [{ id: "i-hero", schema: `${NS}dom-action`, data: { type: "setHtml", selector: "#z", content: "<b>hero</b>" } }] };
+    const NOTE = { eventType: "decisioning.propositionDisplay" };
+    const queryOf = (r) => posts(r).map((n) => JSON.parse(n.body).events[0].query?.personalization ?? null);
+    const kinds = (r) => posts(r).map((n) => JSON.parse(n.body).events[0].xdm.eventType);
+    const arms = async (x) => {
+      const s = await stock(browser, answer([hero]), async (page) => { await stockSetup(page); const res = noDest(await stockCall(page, "sendEvent", x)); return { res, dom: await page.evaluate(() => document.getElementById("z").innerHTML) }; });
+      const o = await ours(browser, answer([hero]), async (page) => { const res = noDest(await handleCall(page, "(h, x) => h.sendEvent(x)", x)); return { res, dom: await page.evaluate(() => document.getElementById("z").innerHTML) }; });
+      return { s, o };
+    };
+    const query = { xdm: NOTE, renderDecisions: true, personalization: { surfaces: ["#hero"] } };
+    const { s, o } = await arms(query);
+    expect(s.results.run.res.ok.propositions.map((p) => p.id)).toEqual(["p-hero"]);
+    expect(s.results.run.dom).toContain("<b>hero</b>");
+    expect(o.results.run).toEqual(s.results.run);
+    expect(kinds(o)).toEqual(kinds(s));
+    expect(queryOf(o)).toEqual(queryOf(s));
+    expect(queryOf(s)[0].surfaces).toEqual([expect.stringMatching(/^web:\/\/[^/]+\/#hero$/), expect.stringMatching(/^web:\/\/[^/]+\/$/)]);
+    expect(kinds(s)).toHaveLength(2);
+    const plain = await arms({ xdm: NOTE });
+    // A query-less notification is unchanged: the airlock collects nothing from its answer (a real server sends none); stock's own wire still adds a default query there, which is the declared unchanged case, not asserted.
+    expect(plain.o.results.run).toEqual({ res: { ok: { propositions: [], decisions: [] } }, dom: "orig" });
+    expect(kinds(plain.o)).toEqual(kinds(plain.s));
+  }, T);
+
   it("AC4 (finding): stock 2.31.1 rejects { viewName } alone (its validator needs propositions) and renders nothing, and so does the wrapper; the handle renders the cached view", async () => {
     const s = await stock(browser, answer(PAYLOAD), async (page) => {
       await stockSetup(page);
