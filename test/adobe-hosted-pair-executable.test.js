@@ -193,6 +193,31 @@ describe("real runner: failures are never success-shaped and always leave a fina
     expect(raw(red.out).problems.join()).toMatch(/exactly one set-consent/);
   });
 
+  it("H1: a native stock response carrying an extra proposition stops the run before the Airlock arm starts", async () => {
+    const { runPair, loadBaseline } = await load();
+    const g = await guardOf();
+    const base = loadBaseline(repo);
+    const D = g.GUARD_DEFINITION;
+    const w = (kind, body, responseBody) => ({ target: "page", method: "POST", url: `https://adobedc.demdex.net/ee/v1/${kind}?configId=x`, body, responseBody, status: 200, failed: false, initiatorScripts: [] });
+    const owned = { id: "p1", scope: D.journey_native.scope, items: [{ schema: D.journey_native.schema, data: { type: D.journey_native.action, selector: D.journey_slot, content: "<div>offer</div>" } }] };
+    const extra = { id: "p2", scope: D.journey_native.scope, items: [{ schema: D.journey_native.schema, data: { type: "setHtml", selector: "#other", content: "<p>x</p>" } }] };
+    const query = w("interact", JSON.stringify({ events: [{ query: { personalization: { decisionScopes: [D.journey_native.scope] } } }] }), JSON.stringify({ handle: [{ type: "personalization:decisions", payload: [owned, extra] }] }));
+    const seen = [];
+    const r = await receipt({ journey: "native" });
+    const res = await runPair({
+      out: r.out, readiness: r.file, repo, journey: "native",
+      driver: async ({ arm }) => {
+        seen.push(arm);
+        const evidence = { eds: {}, config: null, alloyShas: [] };
+        return { steps: ["configure", "getLibraryInfo", "setConsent", "sendEvent"].map((name) => ({ name, status: "fulfilled" })), settled: true, gateProblems: [], evidence, snapshot: { wire: [w("privacy/set-consent", base.frozenConsent.request_body), query], sockets: [], scriptSha: {}, errors: [] } };
+      },
+    });
+    expect(seen).toEqual(["stock"]);
+    expect(ledgerOf(r.out).arms.airlock).toBeUndefined();
+    expect(res.outcome).toBe("incomplete");
+    expect(res.failures.join("\n")).toMatch(/^stock: .*unrelated-proposition/m);
+  });
+
   it("the run location is used once: a second run into it is refused and the ledger is never reset", async () => {
     const { runPair } = await load();
     const r = await receipt();

@@ -443,7 +443,8 @@ export async function runPair({ out, readiness, repo = REPO, driver = playwright
       if (r.rec.error) failures.push(`${arm}: ${r.rec.error_code}`);
       if (!r.rec.settled) unsettled = true;
       for (const p of r.rec.problems) failures.push(`${arm}: ${p}`);
-      if (r.rec.error || r.rec.gate_problems.length) break;
+      // Any stock-arm problem (incl. whole-set journey problems) stops the run before the Airlock arm makes vendor requests.
+      if (r.rec.error || r.rec.gate_problems.length || (arm === "stock" && r.rec.problems.length)) break;
     }
     if (results.stock && results.airlock) {
       const c = compareArms({ base, stockWire: results.stock.rec.wire, airlockWire: results.airlock.rec.wire, pageUrls });
