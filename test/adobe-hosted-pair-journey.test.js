@@ -86,13 +86,18 @@ describe("native __view__ journey assertion", () => {
     expect(run([act({ type: "appendHtml" })]).join()).toMatch(/exactly the one owned dom-action/);
     expect(run([act({ content: "<div>other</div>" })]).join()).toMatch(/offer hash/);
   });
-  it("requires the SDK notification marker on the native display and records provenance without it", () => {
+  it("binds the keyed-state comparison and display-marker semantics in the canonical definition", () => {
+    expect(GUARD_DEFINITION.comparison_policy).toContain("state-entries-by-governed-key/1");
+    expect(GUARD_DEFINITION.display_marker).toMatch(/not proof against explicit/);
+  });
+
+  it("requires the display marker on the native display and records provenance without it", () => {
     const strip = (w) => w.map((x) => (x.body.includes("propositionDisplay") ? { ...x, body: x.body.replace(',"propositionEventType":{"display":1}', "") } : x));
     expect(run([act()], [PID], C65H, strip).join()).toMatch(/display-provenance/);
     const forged = (w) => w.map((x) => (x.body.includes("propositionDisplay") ? { ...x, body: x.body.replace('"display":1', '"display":1,"click":1') } : x));
     expect(run([act()], [PID], C65H, forged).join()).toMatch(/display-provenance/);
     const wire = [display];
-    expect(displayProvenance({ wire: wire.map((x) => ({ ...x, body: x.body })), ownId: PID, scope: SCOPE })).toMatchObject({ displayEvents: 1, sdkMarked: false, ownedRefs: 1 });
+    expect(displayProvenance({ wire: wire.map((x) => ({ ...x, body: x.body })), ownId: PID, scope: SCOPE })).toMatchObject({ displayEvents: 1, markerPresent: false, ownedRefs: 1 });
   });
   it("accepts only the current c65 offer natively, not the historical proxy-only offer", () => {
     expect(GUARD_DEFINITION.journey_native.offer_sha256).toBe(C65H);

@@ -195,7 +195,7 @@ describe("real driver: the native journey selects the owned offer from the page-
     expect(ok.diag.slotDiag).toMatchObject({ preexisting: null, present: true, empty: false });
     expect(ok.diag.slotDiag.slotSha256).toBe(ok.diag.slotDiag.ownedSha256);
     expect(ok.diag.ownDiag).toEqual({ code: null, count: 1 });
-    expect(ok.diag.display).toMatchObject({ displayEvents: 1, sdkMarked: true, ownedRefs: 1, harnessExplicit: 0 });
+    expect(ok.diag.display).toMatchObject({ displayEvents: 1, markerPresent: true, ownedRefs: 1, harnessExplicit: 0, notifierSource: "airlock-eds:render>notifyDisplayed>displayNotificationXdm" });
     const bad = (await native((f) => { f.props = nativeProps(); f.noAirlockDisplay = true; })).raw("airlock");
     expect(bad.diag.slotDiag).toMatchObject({ present: true });
     expect(bad.diag.slotDiag.slotSha256).toMatch(/^[a-f0-9]{64}$/);

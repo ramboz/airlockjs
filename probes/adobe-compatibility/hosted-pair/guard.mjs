@@ -37,7 +37,8 @@ export const GUARD_DEFINITION = Object.freeze({
   retries: 0,
   repeat_captures: 0,
   // v4: the gating baseline is the pinned consented stock capture; the identity-cookie echo is validated then incomparable.
-  comparison_policy: "consented-stock-baseline/1+identity-echo-incomparable/1",
+  comparison_policy: "consented-stock-baseline/1+identity-echo-incomparable/1+state-entries-by-governed-key/1",
+  display_marker: "propositionEventType={display:1}/1; passive marker + per-arm notifier source + harnessExplicit=0; not proof against explicit product/page notification",
   consented_baseline_sha256: "f568f1c81cac3c3154e1937a92041df983cb02dcbf96e36ad4bd9f9c4d04dcd2",
   attribution: "agent interpretation of the existing one-stock-run/one-Airlock-run grant relayed by the coordinator; not a fresh owner human_response",
 });
@@ -354,16 +355,16 @@ export function selectOwned(propositions, native = GUARD_DEFINITION.journey_nati
   return shaped ? { ok: true, code: null, count: 1, proposition, content: d.content } : { ok: false, code: "own-offer-shape", count: 1, proposition };
 }
 
-// Passive display provenance from the wire alone. The pinned SDK builds its own post-render notification through
-// mergeDecisionsMeta, which is the only SDK path that stamps `_experience.decisioning.propositionEventType = {display: 1}`;
-// a raw page-built propositionDisplay carries no such flag. The marker is evidence of the SDK path, not proof against a forged one
-// (the harness never builds a display on the native path; runner.harnessExplicit counts any it did).
+// Passive display provenance from the wire alone. The marker `_experience.decisioning.propositionEventType = {display: 1}` is
+// consistent with each arm's automatic post-render notifier: stock = pinned SDK notificationHandler -> collect -> mergeDecisionsMeta;
+// Airlock = deployed eds render -> notifyDisplayed -> displayNotificationXdm (host-built; the worker sends no display). The harness
+// sent none (runner.harnessExplicit). It is NOT proof against an explicit notification from the product or the page, which can carry it too.
 export function displayProvenance({ wire = [], ownId = null, scope = null }) {
   const evs = wire.filter((w) => vendorKind(w.url) === "interact").map((w) => parseJson(w.body)).filter(isDisplay)
     .flatMap((j) => j.events ?? []).filter((e) => e?.xdm?.eventType === "decisioning.propositionDisplay");
   const props = evs.flatMap((e) => e.xdm?._experience?.decisioning?.propositions ?? []);
-  const sdkMarked = evs.length > 0 && evs.every((e) => { const f = e.xdm?._experience?.decisioning?.propositionEventType; return f && Object.keys(f).length === 1 && f.display === 1; });
-  return { displayEvents: evs.length, sdkMarked, propositions: props.length, ownedRefs: ownId === null ? 0 : props.filter((x) => x?.id === ownId && x?.scope === scope).length };
+  const markerPresent = evs.length > 0 && evs.every((e) => { const f = e.xdm?._experience?.decisioning?.propositionEventType; return f && Object.keys(f).length === 1 && f.display === 1; });
+  return { displayEvents: evs.length, markerPresent, propositions: props.length, ownedRefs: ownId === null ? 0 : props.filter((x) => x?.id === ownId && x?.scope === scope).length };
 }
 
 export function assertJourney({ wire = [], scope, expectedOfferHashes = [], rendered = [], native = null }) {
@@ -406,7 +407,7 @@ export function assertJourney({ wire = [], scope, expectedOfferHashes = [], rend
       // Native: the SDK notifies the whole returned set, so unrelated references are accepted but the owned one must appear exactly once.
       const refs = shown.filter((x) => x?.id === own.id && x?.scope === scope);
       if (native ? refs.length !== 1 : shown.length !== 1 || refs.length !== 1) p.push(fail("display-mismatch", "display does not reference the returned proposition"));
-      else if (native && !displayProvenance({ wire: [displays[0]], ownId: own.id, scope }).sdkMarked) p.push(fail("display-provenance", "the display lacks the SDK notification marker, so it is not shown to be SDK-emitted"));
+      else if (native && !displayProvenance({ wire: [displays[0]], ownId: own.id, scope }).markerPresent) p.push(fail("display-provenance", "the display lacks the propositionEventType display marker, so it is not consistent with an automatic post-render notification"));
     }
   }
   if (displays.length === 1 && queries.length === 1 && interacts.indexOf(displays[0]) < interacts.indexOf(queries[0])) p.push(fail("scenario-incomplete", "display preceded the query"));

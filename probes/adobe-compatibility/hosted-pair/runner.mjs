@@ -400,7 +400,7 @@ async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, d
     rec.problems = rec.problems.map(String);
     rec.state = ev.state ?? null;
     const ownNow = journey === "native" ? selectOwned(decisionsOf(snap.wire)) : null;
-    rec.diag = { slotDiag: ev.slotDiag ?? null, ownDiag: ev.ownDiag ?? null, display: { ...displayProvenance({ wire: snap.wire, ownId: ownNow?.ok ? ownNow.proposition.id : null, scope: journey === "native" ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope }), harnessExplicit: ev.harnessDisplay ?? 0 } };
+    rec.diag = { slotDiag: ev.slotDiag ?? null, ownDiag: ev.ownDiag ?? null, display: { ...displayProvenance({ wire: snap.wire, ownId: ownNow?.ok ? ownNow.proposition.id : null, scope: journey === "native" ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope }), harnessExplicit: ev.harnessDisplay ?? 0, notifierSource: arm === "stock" ? "sdk:notificationHandler>collect>mergeDecisionsMeta" : "airlock-eds:render>notifyDisplayed>displayNotificationXdm" } };
     if (snap.errors?.length) rec.problems.push("evidence-lost: devtools observer error");
   } else rec.problems.push("evidence-lost: the driver returned nothing");
   rec.spent = spentFor(ledger, arm);
