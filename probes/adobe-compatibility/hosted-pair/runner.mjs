@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  GUARD_DEFINITION, GUARD_SHA256, STOCK_ALLOY_SHA256, assertJourney, selectOwned, validateOfferHtml, armBudget, assertBaselineUnchanged, assertEffectiveConfig, assertEquivalentArms, assertGovernance,
+  GUARD_DEFINITION, GUARD_SHA256, STOCK_ALLOY_SHA256, assertJourney, displayProvenance, selectOwned, validateOfferHtml, armBudget, assertBaselineUnchanged, assertEffectiveConfig, assertEquivalentArms, assertGovernance,
   assertHostedEds, assertPrivateTree, assertRunOutcome, assertStockRun, checkReadiness, classifyRequest, collectEdsEvidence, consumeAuthorization,
   errCode, safeDetail, finishArm, gitPreflight, initLedger, ledgerPath, normalizeTarget, pageViewEvent, preparePrivateRun, profilePath, recordAbort,
   spendRequest, spentFor, startArm, tightenPrivateTree,
@@ -86,6 +86,13 @@ const isDisplayBody = (b) => { try { return JSON.parse(b)?.events?.some((e) => e
 const queryOf = (wire) => interactOf(wire).filter((w) => !isDisplayBody(w.body));
 const displayOf = (wire) => interactOf(wire).filter((w) => isDisplayBody(w.body));
 const consentOf = (wire) => wire.find((w) => w.method === "POST" && /\/privacy\/set-consent$/.test(new URL(w.url).pathname));
+const sha256 = (t) => (typeof t === "string" ? createHash("sha256").update(t).digest("hex") : null);
+// Redacted slot boundary diagnostics (hashes and booleans only, never the content). `preexisting` is null when the harness does not author the slot.
+export const slotDiagOf = ({ preexisting = null, html = null, owned = null }) => ({ preexisting, present: html !== null, empty: html === "", slotSha256: sha256(html), ownedSha256: sha256(owned) });
+const decisionsOf = (wire) => {
+  const q = queryOf(wire).find((w) => w.status !== undefined && w.responseBody);
+  try { return q ? (JSON.parse(q.responseBody)?.handle ?? []).filter((h) => h?.type === "personalization:decisions").flatMap((h) => h.payload ?? []) : []; } catch { return []; }
+};
 const asRecord = (w) => w && ({ url: w.url, method: w.method, headers: w.headers, body: w.body, status: w.status, response_headers: w.responseHeaders, response_body: w.responseBody });
 
 // Compare the live interacts with each other and each live exchange with its applicable frozen baseline. Any region
@@ -234,6 +241,14 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
     if (problems.length) { out.gateProblems = problems; return out; }
     gate.open = true;
     gate.decide(true);
+    // Airlock arm: what the product actually left in the page-owned slot, taken at the boundary on success and on failure alike.
+    const airlockDiag = async () => {
+      const html = await page.evaluate((sel) => document.querySelector(sel)?.innerHTML ?? null, GUARD_DEFINITION.journey_slot);
+      const own = native ? selectOwned(decisionsOf(collector.snapshot().wire)) : null;
+      out.evidence.slotDiag = slotDiagOf({ html, owned: own?.ok ? own.content : null });
+      if (own) out.evidence.ownDiag = { code: own.code, count: own.count ?? 0 };
+    };
+    out.evidence.harnessDisplay = 0;
     if (arm === "stock") {
       // Matched consent: the same single real consent the governed Airlock arm sends, ahead of the one interact.
       await step("setConsent", () => page.evaluate((c) => window.alloy("setConsent", c).then(() => null), STOCK_CONSENT));
@@ -258,9 +273,7 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
           out.evidence.ownDiag = { code: own.code, count: own.count ?? 0 };
           if (!own.ok) throw new Error(own.code);
           const got = await page.evaluate((sel) => document.querySelector(sel)?.innerHTML ?? null, SLOT);
-          // Redacted boundary diagnostics: presence and hashes only, never the slot content.
-          const sha = (t) => (typeof t === "string" ? createHash("sha256").update(t).digest("hex") : null);
-          out.evidence.slotDiag = { preexisting: slotPreexisting, present: got !== null, empty: got === "", slotSha256: sha(got), ownedSha256: sha(html) };
+          out.evidence.slotDiag = slotDiagOf({ preexisting: slotPreexisting, html: got, owned: html });
           if (got === null) throw new Error("slot-absent");
           if (got === "") throw new Error("slot-empty");
           if (!validateOfferHtml(got) || got !== html) throw new Error("slot-mismatch");
@@ -284,9 +297,9 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
           }
           throw new Error("the SDK emitted no display");
         }
-        : () => page.evaluate((a) => window.alloy("sendEvent", a).then(() => null), {
+        : () => { out.evidence.harnessDisplay += 1; return page.evaluate((a) => window.alloy("sendEvent", a).then(() => null), {
           xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: prop[0].id, scope: prop[0].scope, scopeDetails: prop[0].scopeDetails }] } } },
-        }));
+        }); });
     }
     else {
       await step("push(page_view)", () => page.evaluate((ev) => { window.airlock.push(ev); return null; }, pageViewEvent(PV.xdm)));
@@ -301,6 +314,7 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
           }
           await live(collector.drain());
           out.evidence.state = await live(page.evaluate(() => JSON.parse(JSON.stringify(window.airlock.getState()))));
+          await airlockDiag().catch(() => null);
           throw new Error("no-display");
         }
         const SCOPE = native ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope, SLOT = GUARD_DEFINITION.journey_slot;
@@ -313,7 +327,8 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
           if (prop && !(await page.evaluate((sel) => Boolean(document.querySelector(sel)?.getAttribute("data-airlock-filled")), SLOT))) prop = null;
           if (!prop) await live(page.waitForTimeout(250));
         }
-        if (!prop) throw new Error("no filled offer to display");
+        if (!prop) { await airlockDiag().catch(() => null); throw new Error("no filled offer to display"); }
+        out.evidence.harnessDisplay += 1;
         await page.evaluate((ev) => { window.airlock.push(ev); return null; }, pageViewEvent({ eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: prop.id, scope: prop.scope, scopeDetails: prop.scopeDetails }] } } }));
       });
     }
@@ -340,6 +355,7 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
     await live(collector.drain());
     if (arm === "airlock") out.evidence.state = await live(page.evaluate(() => JSON.parse(JSON.stringify(window.airlock.getState()))));
     if (arm === "airlock") {
+      await airlockDiag();
       const slot = await page.evaluate((sel) => { const s = document.querySelector(sel); return s ? { filled: s.getAttribute("data-airlock-filled"), html: s.innerHTML } : null; }, GUARD_DEFINITION.journey_slot);
       // The slot subtree the product actually rendered is hashed and must equal the returned, allowlisted offer (assertJourney).
       if (slot && (native || slot.filled) && validateOfferHtml(slot.html)) (out.evidence.rendered ??= []).push({ scope: native ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope, hash: createHash("sha256").update(slot.html).digest("hex"), ok: true });
@@ -383,7 +399,8 @@ async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, d
     if (!rec.gate_problems.length) rec.problems.push(...assertJourney({ wire: snap.wire, scope: journey === "native" ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope, native: journey === "native" ? GUARD_DEFINITION.journey_native : null, expectedOfferHashes: GUARD_DEFINITION.journey_offer_hashes, rendered: ev.rendered ?? [] }));
     rec.problems = rec.problems.map(String);
     rec.state = ev.state ?? null;
-    rec.diag = { slotDiag: ev.slotDiag ?? null, ownDiag: ev.ownDiag ?? null };
+    const ownNow = journey === "native" ? selectOwned(decisionsOf(snap.wire)) : null;
+    rec.diag = { slotDiag: ev.slotDiag ?? null, ownDiag: ev.ownDiag ?? null, display: { ...displayProvenance({ wire: snap.wire, ownId: ownNow?.ok ? ownNow.proposition.id : null, scope: journey === "native" ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope }), harnessExplicit: ev.harnessDisplay ?? 0 } };
     if (snap.errors?.length) rec.problems.push("evidence-lost: devtools observer error");
   } else rec.problems.push("evidence-lost: the driver returned nothing");
   rec.spent = spentFor(ledger, arm);

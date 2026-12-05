@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { GUARD_DEFINITION, armBudget, classifyRequest, assertJourney, selectOwned } from "../probes/adobe-compatibility/hosted-pair/guard.mjs";
+import { GUARD_DEFINITION, armBudget, classifyRequest, assertJourney, displayProvenance, selectOwned } from "../probes/adobe-compatibility/hosted-pair/guard.mjs";
 
 const DS = "11111111-2222-4333-8444-555555555555";
 const SCOPE = "airlock.readiness.2e2319c8";
@@ -71,7 +71,7 @@ describe("native __view__ journey assertion", () => {
   const other = (id) => ({ id, scope: VIEW, scopeDetails: { activity: { id: "999" }, experience: { id: "0" } }, items: [{ schema: "https://ns.adobe.com/personalization/default-content-item", data: { content: "x" } }] });
   const run = (payload, shown = [PID], rh = C65H, patchWire = (w) => w, extra = {}) => {
     const q = { ...query, body: JSON.stringify({ events: [{ query: { personalization: { decisionScopes: [VIEW] } } }] }), responseBody: JSON.stringify({ handle: [{ type: "personalization:decisions", payload }] }) };
-    const d = { ...display, body: JSON.stringify({ events: [{ xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: shown.map((id) => ({ id, scope: VIEW })) } } } }] }) };
+    const d = { ...display, body: JSON.stringify({ events: [{ xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: shown.map((id) => ({ id, scope: VIEW })), propositionEventType: { display: 1 } } } } }] }) };
     return assertJourney({ wire: patchWire([consent, q, d]), scope: VIEW, native, expectedOfferHashes: [HASH], rendered: [{ scope: VIEW, hash: rh, ok: true }], ...extra });
   };
   it("accepts exactly one owned dom-action setHtml on the slot", () => expect(run([act()])).toEqual([]));
@@ -85,6 +85,14 @@ describe("native __view__ journey assertion", () => {
     expect(run([act({ selector: "#other" })]).join()).toMatch(/exactly the one owned dom-action/);
     expect(run([act({ type: "appendHtml" })]).join()).toMatch(/exactly the one owned dom-action/);
     expect(run([act({ content: "<div>other</div>" })]).join()).toMatch(/offer hash/);
+  });
+  it("requires the SDK notification marker on the native display and records provenance without it", () => {
+    const strip = (w) => w.map((x) => (x.body.includes("propositionDisplay") ? { ...x, body: x.body.replace(',"propositionEventType":{"display":1}', "") } : x));
+    expect(run([act()], [PID], C65H, strip).join()).toMatch(/display-provenance/);
+    const forged = (w) => w.map((x) => (x.body.includes("propositionDisplay") ? { ...x, body: x.body.replace('"display":1', '"display":1,"click":1') } : x));
+    expect(run([act()], [PID], C65H, forged).join()).toMatch(/display-provenance/);
+    const wire = [display];
+    expect(displayProvenance({ wire: wire.map((x) => ({ ...x, body: x.body })), ownId: PID, scope: SCOPE })).toMatchObject({ displayEvents: 1, sdkMarked: false, ownedRefs: 1 });
   });
   it("accepts only the current c65 offer natively, not the historical proxy-only offer", () => {
     expect(GUARD_DEFINITION.journey_native.offer_sha256).toBe(C65H);

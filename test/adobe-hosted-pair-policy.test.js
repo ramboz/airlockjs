@@ -38,13 +38,13 @@ describe("identity-cookie echo: validated, then incomparable, never equal", () =
     const r = cmp(bodyWith((e) => { e[idx].value = identity(ECID(1)); }), bodyWith((e) => { e[idx].value = identity(ECID(2)); }));
     expect(r.different).toEqual([]);
     expect(r.malformed).toEqual([]);
-    expect(r.incomparable.map((x) => x.path)).toEqual([`.meta.state.entries[${idx}].value`]);
+    expect(r.incomparable.map((x) => x.path)).toEqual([`.meta.state.entries.${IK}.value`]);
   });
 
   it("an identical valid identity is still incomparable, never counted as identical", () => {
     const v = identity(ECID(1));
     const r = cmp(bodyWith((e) => { e[idx].value = v; }), bodyWith((e) => { e[idx].value = v; }));
-    expect(r.incomparable.map((x) => x.path)).toEqual([`.meta.state.entries[${idx}].value`]);
+    expect(r.incomparable.map((x) => x.path)).toEqual([`.meta.state.entries.${IK}.value`]);
   });
 
   it.each([
@@ -61,7 +61,7 @@ describe("identity-cookie echo: validated, then incomparable, never equal", () =
     ["length that overruns the buffer", Buffer.from([0x0a, 0x7f, 0x31]).toString("base64")],
   ])("a %s identity is malformed and a difference", (_n, bad) => {
     const r = cmp(bodyWith((e) => { e[idx].value = bad; }), bodyWith((e) => { e[idx].value = identity(ECID(2)); }));
-    expect([...r.different, ...r.malformed].map((x) => x.path)).toContain(`.meta.state.entries[${idx}].value`);
+    expect([...r.different, ...r.malformed].map((x) => x.path)).toContain(`.meta.state.entries.${IK}.value`);
   });
 
   it("a non-string identity is a difference", () => {
@@ -85,8 +85,9 @@ describe("identity-cookie echo: validated, then incomparable, never equal", () =
     const foreign = bodyWith((e) => { e[idx].key = "kndctr_AAAAAAAAAAAAAAAAAAAAAAAA_AdobeOrg_identity"; e[idx].value = v; });
     const r = cmp(foreign, foreign);
     expect(r.incomparable).toEqual([]);
+    expect(r.different.some((x) => x.why === "state entry key is not governed")).toBe(true);
     const r2 = cmp(foreign, bodyWith((e) => { e[idx].key = "kndctr_AAAAAAAAAAAAAAAAAAAAAAAA_AdobeOrg_identity"; e[idx].value = identity(ECID(2)); }));
-    expect(r2.different.map((x) => x.path)).toContain(`.meta.state.entries[${idx}].value`);
+    expect(r2.different.map((x) => x.path)).toContain(`.meta.state.entries[${idx}].key`);
   });
 
   it("without a governed key supplied the identity stays an exact comparison", () => {
@@ -104,8 +105,46 @@ describe("identity-cookie echo: validated, then incomparable, never equal", () =
   it("the other state entries (cluster, consent) stay exact comparisons", () => {
     for (const i of [0, 1, 2].filter((n) => n !== idx)) {
       const r = cmp(bodyWith((e) => { e[i].value = `${e[i].value}x`; }), base.consented.interact.request_body);
-      expect(r.different.map((x) => x.path)).toContain(`.meta.state.entries[${i}].value`);
+      expect(r.different.map((x) => x.path)).toContain(`.meta.state.entries.${JSON.parse(base.consented.interact.request_body).meta.state.entries[i].key}.value`);
     }
+  });
+});
+
+describe("state entries are compared by governed key, not by list position", () => {
+  const entriesOf = () => JSON.parse(base.consented.interact.request_body).meta.state.entries;
+  const withEntries = (f) => { const b = JSON.parse(base.consented.interact.request_body); b.meta.state.entries = f(b.meta.state.entries); return JSON.stringify(b); };
+  const orgKey = (suffix) => IK.replace(/_identity$/, suffix);
+
+  it("a reordered list is not a difference and the raw order is untouched", () => {
+    const reordered = withEntries((e) => [...e].reverse());
+    const r = cmp(reordered, base.consented.interact.request_body);
+    expect(r.different).toEqual([]);
+    expect(r.malformed).toEqual([]);
+    expect(JSON.parse(reordered).meta.state.entries.map((e) => e.key)).toEqual(entriesOf().map((e) => e.key).reverse());
+  });
+
+  it("a reordered list with a different valid identity stays incomparable for identity only", () => {
+    const a = withEntries((e) => [...e].reverse().map((x) => (x.key === IK ? { ...x, value: identity(ECID(1)) } : x)));
+    const r = cmp(a, withEntries((e) => e.map((x) => (x.key === IK ? { ...x, value: identity(ECID(2)) } : x))));
+    expect(r.different).toEqual([]);
+    expect(r.incomparable.map((x) => x.path)).toEqual([`.meta.state.entries.${IK}.value`]);
+  });
+
+  it("a duplicated, foreign or malformed key fails", () => {
+    const dup = cmp(withEntries((e) => [...e, e[0]]), base.consented.interact.request_body);
+    expect(dup.different.some((x) => x.why === "duplicate state entry key")).toBe(true);
+    const foreign = cmp(withEntries((e) => e.map((x, i) => (i === 0 ? { ...x, key: "kndctr_000000000000000000000000_AdobeOrg_cluster" } : x))), base.consented.interact.request_body);
+    expect(foreign.different.some((x) => x.why === "state entry key is not governed")).toBe(true);
+    const bad = cmp(withEntries((e) => [...e, "x"]), base.consented.interact.request_body);
+    expect(bad.malformed.some((x) => x.why === "state entry is malformed")).toBe(true);
+  });
+
+  it("a changed cluster or consent value or a missing governed key fails even when reordered", () => {
+    for (const suffix of ["_cluster", "_consent"]) {
+      const r = cmp(withEntries((e) => [...e].reverse().map((x) => (x.key === orgKey(suffix) ? { ...x, value: `${x.value}x` } : x))), base.consented.interact.request_body);
+      expect(r.different.map((x) => x.path)).toContain(`.meta.state.entries.${orgKey(suffix)}.value`);
+    }
+    expect(cmp(withEntries((e) => e.filter((x) => x.key !== orgKey("_consent"))), base.consented.interact.request_body).different.length).toBeGreaterThan(0);
   });
 });
 

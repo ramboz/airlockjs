@@ -190,6 +190,24 @@ describe("real driver: the native journey selects the owned offer from the page-
     expect(a.diag).toHaveProperty("ownDiag");
   });
 
+  it("serializes Airlock slot and own-offer diagnostics and SDK display provenance, on success and on failure", async () => {
+    const ok = (await native(withProps(nativeProps()))).raw("airlock");
+    expect(ok.diag.slotDiag).toMatchObject({ preexisting: null, present: true, empty: false });
+    expect(ok.diag.slotDiag.slotSha256).toBe(ok.diag.slotDiag.ownedSha256);
+    expect(ok.diag.ownDiag).toEqual({ code: null, count: 1 });
+    expect(ok.diag.display).toMatchObject({ displayEvents: 1, sdkMarked: true, ownedRefs: 1, harnessExplicit: 0 });
+    const bad = (await native((f) => { f.props = nativeProps(); f.noAirlockDisplay = true; })).raw("airlock");
+    expect(bad.diag.slotDiag).toMatchObject({ present: true });
+    expect(bad.diag.slotDiag.slotSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(bad.diag.display).toMatchObject({ displayEvents: 0, harnessExplicit: 0 });
+    expect(JSON.stringify(ok.diag)).not.toMatch(/<[a-z]/i);
+  });
+
+  it("fails a native arm whose display lacks the SDK marker", async () => {
+    const { raw } = await native((f) => { f.props = nativeProps(); f.noSdkMarker = true; });
+    expect(raw("stock").problems.join()).toMatch(/display-provenance/);
+  });
+
   it("takes the final state after the LAST drain on the normal display path too", async () => {
     let f0;
     const { raw } = await native((f) => { f0 = f; f.props = nativeProps(); f.onDrain = () => { f.state.summary = { ...(f.state.summary ?? {}), lastDrain: f.drains }; }; });

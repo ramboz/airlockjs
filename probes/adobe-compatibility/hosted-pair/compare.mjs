@@ -67,7 +67,7 @@ export const governedIdentityKey = (orgId) => {
   const m = /^([0-9A-Fa-f]{24})@AdobeOrg$/.exec(orgId ?? "");
   return m ? `kndctr_${m[1]}_AdobeOrg_identity` : null;
 };
-const ENTRY_VALUE = /^\.meta\.state\.entries\[(\d+)\]\.value$/;
+const ENTRY_VALUE = /^\.meta\.state\.entries\.([A-Za-z0-9_]+)\.value$/;
 
 export function isValidKndctrIdentity(value) {
   if (typeof value !== "string" || value.length === 0) return false;
@@ -106,8 +106,7 @@ const identityRule = { valid: isValidKndctrIdentity };
 const requestBodyRule = (identityKey) => (p, A, B) => {
   const m = ENTRY_VALUE.exec(p);
   if (!m || !identityKey) return null;
-  const key = `.meta.state.entries[${m[1]}].key`;
-  return A.values[key] === identityKey && B.values[key] === identityKey ? identityRule : null;
+  return m[1] === identityKey ? identityRule : null;
 };
 
 const kindOf = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
@@ -133,6 +132,35 @@ function parse(text) {
 }
 
 const shaped = (text) => { const types = {}; const values = flatten(parse(text), "", {}, types); return { values, types }; };
+// `meta.state.entries` is a keyed list: the pinned SDK builds it from its cookie store (Object.keys order, not a contract),
+// so list order carries no meaning. Server-side order semantics are NOT established by any source read here, so the raw
+// order is retained in the captured bodies and only the comparison is key-aware. The entries are compared by governed key
+// (cluster, consent and identity of the pinned org). A duplicate, malformed or foreign key is reported as a difference and
+// the list is then left index-keyed, so nothing is hidden.
+export function governedStateKeys(identityKey) {
+  const m = /^(kndctr_[0-9A-Fa-f]{24}_AdobeOrg)_identity$/.exec(identityKey ?? "");
+  return m ? [`${m[1]}_cluster`, `${m[1]}_consent`, identityKey] : null;
+}
+function shapedKeyed(text, identityKey) {
+  const keys = governedStateKeys(identityKey);
+  const doc = parse(text);
+  const entries = doc?.meta?.state?.entries;
+  const problems = [];
+  let body = doc;
+  if (keys && Array.isArray(entries)) {
+    const seen = new Set();
+    for (const [i, e] of entries.entries()) {
+      const k = e && typeof e === "object" && !Array.isArray(e) ? e.key : undefined;
+      if (typeof k !== "string") problems.push({ path: `.meta.state.entries[${i}]`, why: "state entry is malformed" });
+      else if (!keys.includes(k)) problems.push({ path: `.meta.state.entries[${i}].key`, why: "state entry key is not governed", left: k });
+      else if (seen.has(k)) problems.push({ path: `.meta.state.entries[${i}].key`, why: "duplicate state entry key", left: k });
+      else seen.add(k);
+    }
+    if (!problems.length) body = { ...doc, meta: { ...doc.meta, state: { ...doc.meta.state, entries: Object.fromEntries(entries.map((e) => [e.key, e])) } } };
+  }
+  const types = {};
+  return { shape: { values: flatten(body, "", {}, types), types }, problems };
+}
 const plain = (o) => ({ values: o, types: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, kindOf(v)])) });
 
 // A mask never hides a malformed value: a masked field must also have its required format.
@@ -249,7 +277,12 @@ export function compareRequest(stock, airlock, { mode = "arms", identityKey = nu
     const m = { path, why: "does not match the request URL", side };
     headers.malformed.push(m); headers.different.push(m);
   }
-  const body = diffMaps(shaped(stock.body), shaped(airlock.body), REQUEST_BODY_MASKS, requestBodyRule(identityKey), { ".events[0].xdm.web.webPageDetails.URL": eqv });
+  const L = shapedKeyed(stock.body, identityKey), R = shapedKeyed(airlock.body, identityKey);
+  const body = diffMaps(L.shape, R.shape, REQUEST_BODY_MASKS, requestBodyRule(identityKey), { ".events[0].xdm.web.webPageDetails.URL": eqv });
+  for (const [side, problems] of [["left", L.problems], ["right", R.problems]]) for (const pr of problems) {
+    const m = { ...pr, side };
+    body.malformed.push(m); body.different.push(m);
+  }
   return { method: stock.method === airlock.method ? "identical" : { left: stock.method, right: airlock.method }, url, headers, body };
 }
 

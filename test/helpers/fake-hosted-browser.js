@@ -95,7 +95,7 @@ export function makeFake({ base, airlockState, tweak }) {
   f.request = request;
   const withXdm = (xdm, extra = {}) => { const j = JSON.parse(f.interactBody); j.events[0].xdm = { ...j.events[0].xdm, ...xdm }; delete j.query; return JSON.stringify({ ...j, ...extra }); };
   f.queryBody = () => { const j = JSON.parse(f.interactBody); j.events[0].query = { personalization: { schemas: ["https://ns.adobe.com/personalization/html-content-item"], decisionScopes: [f.props ? VIEW : SCOPE], surfaces: [] } }; return JSON.stringify(j); };
-  f.displayBody = () => withXdm({ eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: f.props ? f.props.map((x) => ({ id: x.id, scope: x.scope })) : [{ id: PROPOSITION.id, scope: SCOPE, scopeDetails: PROPOSITION.scopeDetails }] } } });
+  f.displayBody = () => withXdm({ eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: f.props ? f.props.map((x) => ({ id: x.id, scope: x.scope })) : [{ id: PROPOSITION.id, scope: SCOPE, scopeDetails: PROPOSITION.scopeDetails }], ...(f.props && !f.noSdkMarker ? { propositionEventType: { display: 1 } } : {}) } } });
   f.slotEl = null;
   const makeSlot = () => (f.slotEl = { id: "airlock-readiness-slot", style: {}, innerHTML: "", attrs: {}, getAttribute(n) { return this.attrs[n] ?? null; } });
   // First push: the query (the product fills the reserved box; no Edge display for it). A display push: the page's own notification.
