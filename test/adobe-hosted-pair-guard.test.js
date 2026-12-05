@@ -108,6 +108,15 @@ describe("hosted pair guard: arm equivalence, effective config and baseline", ()
     expect(assertEffectiveConfig({ baseline, state: airState })).toEqual([]);
   });
 
+  it("requires the native effective scope to be exactly __view__ and the proxy scope the custom one", () => {
+    const withScope = (d) => ({ ...airState, sdkConfig: { ...airState.sdkConfig, decisionScopes: [d] } });
+    const C = GUARD_DEFINITION.journey_scope;
+    expect(assertEffectiveConfig({ baseline, state: withScope("__view__"), native: true })).toEqual([]);
+    expect(assertEffectiveConfig({ baseline, state: withScope(C), native: true }).join()).toMatch(/decisionScopes/);
+    expect(assertEffectiveConfig({ baseline, state: withScope(C) })).toEqual([]);
+    expect(assertEffectiveConfig({ baseline, state: withScope("__view__") }).join()).toMatch(/decisionScopes/);
+  });
+
   it("catches input differences", () => {
     const bad = (patch) => assertEquivalentArms({ input }, { input: { ...input, ...patch } }).join();
     expect(bad({ headed: false })).toMatch(/not headed/);

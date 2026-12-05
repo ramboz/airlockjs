@@ -149,7 +149,7 @@ export function compareArms({ base, stockWire, airlockWire, pageUrls = null }) {
 
 // Pre-vendor executable gate. Nothing vendor-bound may leave before it passes; it reads only the product's own resolved
 // state and the digests of what the browser actually loaded.
-export function preVendorGate({ arm, base, evidence, bundleSha }) {
+export function preVendorGate({ arm, base, evidence, bundleSha, native = false }) {
   const p = [];
   const eds = assertHostedEds(evidence.eds ?? {});
   for (const e of eds) p.push(String(e));
@@ -161,7 +161,7 @@ export function preVendorGate({ arm, base, evidence, bundleSha }) {
     return p;
   }
   if (!bundleSha || evidence.bundleSha !== bundleSha) p.push("bundle digest does not match the clean-head build digest");
-  p.push(...assertEffectiveConfig({ baseline: base.baselineConfigs, state: evidence.state }).map(String));
+  p.push(...assertEffectiveConfig({ baseline: base.baselineConfigs, state: evidence.state, native }).map(String));
   return p;
 }
 
@@ -299,7 +299,9 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
             if (displayOf(collector.snapshot().wire).length) return;
             await live(page.waitForTimeout(250));
           }
-          throw new Error("the product emitted no display");
+          await live(collector.drain());
+          out.evidence.state = await live(page.evaluate(() => JSON.parse(JSON.stringify(window.airlock.getState()))));
+          throw new Error("no-display");
         }
         const SCOPE = native ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope, SLOT = GUARD_DEFINITION.journey_slot;
         let prop = null;
@@ -356,7 +358,7 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
 // One arm: persist the start, run the driver, always persist a final outcome (every exit path loses no evidence).
 async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, deadline, signal, journey }) {
   startArm(ledger, arm);
-  const gate = { open: false, ledger, budget: armBudget(arm), verify: (evidence) => preVendorGate({ arm, base, evidence, bundleSha }) };
+  const gate = { open: false, ledger, budget: armBudget(arm), verify: (evidence) => preVendorGate({ arm, base, evidence, bundleSha, native: journey === "native" }) };
   gate.decision = new Promise((resolve) => { gate.decide = resolve; });
   const rec = { arm, error: null, error_code: null, problems: [], gate_problems: [], steps: [], wire: [], settled: false };
   let result = null;

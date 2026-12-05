@@ -104,7 +104,7 @@ export function makeFake({ base, airlockState, tweak }) {
     const r = await request({ url: f.interactUrl, body: isDisplay ? f.displayBody() : f.queryBody() });
     if (r.ok) { f.state.mainDispatch.requests.push({ url: r.entry.url, method: "POST", body: r.entry.body }); f.state.mainDispatch.count++; }
     if (r.ok && !isDisplay) { f.slotEl.innerHTML = f.props ? (f.airlockRender ?? C65_HTML) : OFFER_HTML; f.slotEl.attrs["data-airlock-filled"] = "true"; }
-    if (r.ok && !isDisplay && f.props) {
+    if (r.ok && !isDisplay && f.props && !f.noAirlockDisplay) {
       const d = await request({ url: f.interactUrl, body: f.displayBody() });
       if (d.ok) { f.state.mainDispatch.requests.push({ url: d.entry.url, method: "POST", body: d.entry.body }); f.state.mainDispatch.count++; }
     }

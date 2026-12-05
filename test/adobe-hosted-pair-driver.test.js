@@ -160,4 +160,22 @@ describe("real driver: the native journey selects the owned offer from the page-
     expect(dup.raw("stock").steps.find((x) => x.name === "render")).toMatchObject({ error: "E_OWN_OFFER", detail: "own-offer-ambiguous" });
     expect(dup.raw("stock").diag.ownDiag).toEqual({ code: "own-offer-ambiguous", count: 2 });
   });
+
+  it("gates the native Airlock arm on the __view__ effective scope, and the proxy arm on the custom scope", async () => {
+    const CUSTOM = "airlock.readiness.2e2319c8";
+    const scoped = (scopes) => (f) => { f.props = nativeProps(); f.state.sdkConfig = { ...f.state.sdkConfig, decisionScopes: scopes }; };
+    const ok = await native(scoped(["__view__"]));
+    expect(ok.raw("airlock").problems).toEqual([]);
+    const wrong = await native(scoped([CUSTOM]));
+    expect(wrong.f.armsSeen).toEqual(["stock", "airlock"]);
+    expect(wrong.raw("airlock").problems.join() + wrong.raw("airlock").gate_problems.join()).toMatch(/decisionScopes/);
+  });
+
+  it("keeps the last state, the chamber summary and a whitelisted no-display code when the product emits no display", async () => {
+    const { raw } = await native((f) => { f.props = nativeProps(); f.noAirlockDisplay = true; f.pending = Promise.resolve(); setTimeout(() => { f.state.summary = { ...(f.state.summary ?? {}), sendEventSettled: "fulfilled" }; }, 0); });
+    const a = raw("airlock");
+    expect(a.steps.find((x) => x.name === "display")).toMatchObject({ status: "rejected", error: "E_NO_DISPLAY", detail: "no-display" });
+    expect(a.state.summary.sendEventSettled).toBe("fulfilled");
+    expect(a.state.mainDispatch.count).toBeGreaterThanOrEqual(1);
+  });
 });

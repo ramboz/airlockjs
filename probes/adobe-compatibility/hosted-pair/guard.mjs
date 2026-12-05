@@ -164,7 +164,7 @@ export const EXPECTED_CONTROLS = Object.freeze({
 // read after the real governed boot. `baseline` is the stock arm's effective `getLibraryInfo().configs` (frozen S1 shape).
 // The granted vector must resolve to an ABSENT defaultConsent (Alloy then defaults to "in", like stock); every other
 // effective key must equal the stock one. Nothing is invented, injected or pre-seeded.
-export function assertEffectiveConfig({ baseline, state, expected }) {
+export function assertEffectiveConfig({ baseline, state, expected, native = false }) {
   const p = [];
   if (!baseline) return [fail("config-divergence", "no stock effective configs to compare")];
   if (baseline.defaultConsent !== "in") p.push(fail("config-divergence", "stock defaultConsent is not in"));
@@ -192,7 +192,7 @@ export function assertEffectiveConfig({ baseline, state, expected }) {
     // The product derives the declared placement scope into the effective config; it must be exactly one approved journey scope
     // (the wire query is separately held to the mode's scope by assertJourney).
     if (k === "decisionScopes") {
-      if (!(Array.isArray(cfg[k]) && cfg[k].length === 1 && [GUARD_DEFINITION.journey_scope, GUARD_DEFINITION.journey_native.scope].includes(cfg[k][0]))) p.push(fail("config-divergence", "effective decisionScopes is not exactly one approved journey scope"));
+      if (!(Array.isArray(cfg[k]) && cfg[k].length === 1 && cfg[k][0] === (native ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope))) p.push(fail("config-divergence", "effective decisionScopes is not exactly one approved journey scope"));
       continue;
     }
     if (!CONFIG_OPTIONAL.includes(k)) p.push(fail("config-divergence", `unexpected effective config key ${k}`));
@@ -547,11 +547,11 @@ const CODES = [
   [/run location|symlink|not empty|private to this user/i, "E_CUSTODY"], [/working tree|source tree|not clean/i, "E_SOURCE_NOT_CLEAN"],
   [/hosted EDS|EDS bootstrap/, "E_NOT_HOSTED_EDS"], [/approved page target|page target/i, "E_TARGET"], [/sdk call failed/, "E_SDK_CALL"],
   [/effective .*config/i, "E_CONFIG"], [/alloy bytes/, "E_ASSET_PIN"], [/capture gate/, "E_CAPTURE_GATE"],
-  [/own-offer-/, "E_OWN_OFFER"], [/slot-(absent|empty|mismatch)/, "E_SLOT"], [/offer hash unknown/, "E_OFFER_HASH"],
+  [/own-offer-/, "E_OWN_OFFER"], [/slot-(absent|empty|mismatch)/, "E_SLOT"], [/offer hash unknown/, "E_OFFER_HASH"], [/^no-display$/, "E_NO_DISPLAY"],
   [/net::|navigat|ERR_/i, "E_NAVIGATION"], [/launch|executable|browserType/i, "E_BROWSER"],
 ];
 // Known assertion messages only (codes, never payloads): the boundary detail recorded beside the public code.
-const SAFE_DETAIL = /^(own-offer-(?:missing|ambiguous|shape)|slot-(?:absent|empty|mismatch)|offer hash unknown)$/;
+const SAFE_DETAIL = /^(own-offer-(?:missing|ambiguous|shape)|slot-(?:absent|empty|mismatch)|offer hash unknown|no-display)$/;
 export const safeDetail = (e) => { const m = String(e?.message ?? ""); return SAFE_DETAIL.test(m) ? m : null; };
 export function errCode(e) {
   const m = String(e?.message ?? e ?? "");
