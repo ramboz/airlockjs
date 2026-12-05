@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { GUARD_DEFINITION, armBudget, classifyRequest, assertJourney } from "../probes/adobe-compatibility/hosted-pair/guard.mjs";
+import { GUARD_DEFINITION, armBudget, classifyRequest, assertJourney, selectOwned } from "../probes/adobe-compatibility/hosted-pair/guard.mjs";
 
 const DS = "11111111-2222-4333-8444-555555555555";
 const SCOPE = "airlock.readiness.2e2319c8";
 const HTML = "<div>offer</div>";
 const HASH = createHash("sha256").update(HTML).digest("hex");
+const C65 = '<span data-airlock-readiness="true">Airlock inactive access-check offer</span>';
+const C65H = createHash("sha256").update(C65).digest("hex");
+const OLD = '<span data-airlock-readiness="true">Airlock inactive comparison offer</span>';
 const PID = "AT:eyJhY3Rpdml0eUlkIjoiMSJ9";
 const url = (p) => `https://adobedc.demdex.net${p}?configId=${DS}&requestId=r`;
 const proposition = { id: PID, scope: SCOPE, scopeDetails: { decisionProvider: "TGT" } };
@@ -26,7 +29,7 @@ describe("journey budget and assertion", () => {
   it("budgets one consent and two interacts per arm, and the 3rd interact is refused", () => {
     expect(armBudget("stock")).toEqual({ interact: 2, "set-consent": 1 });
     expect(armBudget("airlock")).toEqual({ interact: 2, "set-consent": 1 });
-    expect(GUARD_DEFINITION.version).toBe(6);
+    expect(GUARD_DEFINITION.version).toBe(7);
     const base = { arm: "airlock", pageOrigin: "https://p.example", datastreamId: DS, budget: armBudget("airlock"), url: url("/ee/v1/interact"), method: "POST" };
     expect(classifyRequest({ ...base, spent: { interact: 1, "set-consent": 1 } }).action).toBe("continue");
     expect(classifyRequest({ ...base, spent: { interact: 2, "set-consent": 1 } }).reason).toBe("budget-exhausted:interact");
@@ -63,17 +66,45 @@ describe("journey budget and assertion", () => {
 
 describe("native __view__ journey assertion", () => {
   const VIEW = "__view__", SEL = GUARD_DEFINITION.journey_slot, native = GUARD_DEFINITION.journey_native;
-  const act = (over = {}) => ({ ...proposition, scope: VIEW, items: [{ schema: native.schema, data: { type: native.action, selector: SEL, content: HTML, ...over } }] });
-  const run = (payload) => {
+  const ID = { activity: { id: native.activity }, experience: { id: native.experience }, correlationID: `${native.activity}:${native.experience}:0` };
+  const act = (over = {}, sd = ID) => ({ ...proposition, scope: VIEW, scopeDetails: { ...proposition.scopeDetails, ...sd }, items: [{ id: native.item, schema: native.schema, data: { type: native.action, selector: SEL, content: C65, ...over } }] });
+  const other = (id) => ({ id, scope: VIEW, scopeDetails: { activity: { id: "999" }, experience: { id: "0" } }, items: [{ schema: "https://ns.adobe.com/personalization/default-content-item", data: { content: "x" } }] });
+  const run = (payload, shown = [PID], rh = C65H, patchWire = (w) => w, extra = {}) => {
     const q = { ...query, body: JSON.stringify({ events: [{ query: { personalization: { decisionScopes: [VIEW] } } }] }), responseBody: JSON.stringify({ handle: [{ type: "personalization:decisions", payload }] }) };
-    const d = { ...display, body: JSON.stringify({ events: [{ xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: PID, scope: VIEW }] } } } }] }) };
-    return assertJourney({ wire: [consent, q, d], scope: VIEW, native, expectedOfferHashes: [HASH], rendered: [{ scope: VIEW, hash: HASH, ok: true }] });
+    const d = { ...display, body: JSON.stringify({ events: [{ xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: shown.map((id) => ({ id, scope: VIEW })) } } } }] }) };
+    return assertJourney({ wire: patchWire([consent, q, d]), scope: VIEW, native, expectedOfferHashes: [HASH], rendered: [{ scope: VIEW, hash: rh, ok: true }], ...extra });
   };
   it("accepts exactly one owned dom-action setHtml on the slot", () => expect(run([act()])).toEqual([]));
-  it("rejects an unrelated extra proposition, a wrong selector, a wrong action and an unknown offer", () => {
-    expect(run([act(), { id: "x", scope: VIEW, items: [{ schema: native.schema, data: { type: "setHtml", selector: "#other", content: "<p>x</p>" } }] }]).join()).toMatch(/unrelated|offer-mismatch/);
+  it("accepts unrelated propositions and their display references beside the one owned offer", () => {
+    expect(run([act(), other("a"), other("b")], ["a", PID, "b"])).toEqual([]);
+  });
+  it("rejects a missing, wrong-owner or ambiguous owned offer, a wrong selector, a wrong action and an unknown offer", () => {
+    expect(run([other("a"), other("b")], ["a"]).join()).toMatch(/exactly the one owned dom-action/);
+    expect(run([act({}, { activity: { id: "1" }, experience: ID.experience, correlationID: "1:0:0" })]).join()).toMatch(/exactly the one owned dom-action/);
+    expect(run([act(), act()]).join()).toMatch(/own-offer-ambiguous/);
     expect(run([act({ selector: "#other" })]).join()).toMatch(/exactly the one owned dom-action/);
     expect(run([act({ type: "appendHtml" })]).join()).toMatch(/exactly the one owned dom-action/);
     expect(run([act({ content: "<div>other</div>" })]).join()).toMatch(/offer hash/);
+  });
+  it("accepts only the current c65 offer natively, not the historical proxy-only offer", () => {
+    expect(GUARD_DEFINITION.journey_native.offer_sha256).toBe(C65H);
+    expect(run([act({ content: OLD })], [PID], createHash("sha256").update(OLD).digest("hex")).join()).toMatch(/offer hash/);
+  });
+  it("rejects a correlation, item or experience mismatch and keeps the match count", () => {
+    expect(run([act({}, { ...ID, correlationID: "999:0:0" })]).join()).toMatch(/own-offer-missing/);
+    expect(run([act({}, { ...ID, experience: { id: "1" } })]).join()).toMatch(/own-offer-missing/);
+    const wrongItem = act(); wrongItem.items[0].id = "other-item";
+    expect(run([wrongItem]).join()).toMatch(/own-offer-shape/);
+    expect(selectOwned([act(), act()])).toMatchObject({ ok: false, code: "own-offer-ambiguous", count: 2 });
+    expect(selectOwned([])).toMatchObject({ ok: false, code: "own-offer-missing", count: 0 });
+  });
+  it("never claims success when the query or the display has no successful response", () => {
+    const drop = (i) => (w) => w.map((x, n) => (n === i ? { ...x, status: undefined } : x));
+    expect(run([act()], [PID], C65H, drop(1)).join()).toMatch(/response/);
+    expect(run([act()], [PID], C65H, drop(2)).join()).toMatch(/response/);
+  });
+  it("requires exactly one owned display reference", () => {
+    expect(run([act(), other("a")], ["a"]).join()).toMatch(/returned proposition/);
+    expect(run([act()], [PID, PID]).join()).toMatch(/returned proposition/);
   });
 });

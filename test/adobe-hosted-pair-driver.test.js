@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
-import { makeFake } from "./helpers/fake-hosted-browser.js";
+import { makeFake, nativeProps } from "./helpers/fake-hosted-browser.js";
 import { setupPairRepo } from "./helpers/pair-repo.js";
 
 // Executes the REAL production `playwrightDriver` (through the real `runPair`/`runArm`) against a fake browser, fake
@@ -117,5 +117,47 @@ describe("real driver: failures keep every accumulated receipt (F7)", () => {
       expect(JSON.parse(readFileSync(join(r.out, "ledger.json"), "utf8")).arms.stock.state).toBe("FINISHED");
       expect(f.closed).toBeGreaterThanOrEqual(1);
     } finally { release(); await run.catch(() => {}); exit.mockRestore(); }
+  });
+});
+
+describe("real driver: the native journey selects the owned offer from the page-wide response", () => {
+  const withProps = (props, extra = {}) => (f) => { f.props = props; Object.assign(f, extra); };
+  const native = (tweak) => pair(tweak, "native");
+
+  it("completes with three __view__ propositions when the owned one is rendered into the slot (stock and Airlock arms)", async () => {
+    const { f, result, raw } = await native(withProps(nativeProps()));
+    expect(f.armsSeen).toEqual(["stock", "airlock"]);
+    expect(raw("stock").problems).toEqual([]);
+    expect(raw("airlock").problems).toEqual([]);
+    expect(result.outcome).toBe("complete");
+    expect(raw("stock").diag.slotDiag).toMatchObject({ present: true, empty: false });
+    expect(raw("stock").diag.ownDiag).toEqual({ code: null, count: 1 });
+  });
+
+  it("records whether the page authored the slot, so a created fallback does not hide its absence", async () => {
+    expect((await native(withProps(nativeProps()))).raw("stock").diag.slotDiag.preexisting).toBe(false);
+    expect((await native(withProps(nativeProps(), { pageSlot: true }))).raw("stock").diag.slotDiag.preexisting).toBe(true);
+  });
+
+  it("fails the stock arm with the slot code, and never runs the Airlock arm, when the DOM differs from the owned offer", async () => {
+    const { f, raw } = await native(withProps(nativeProps(), { sdkRender: '<span data-airlock-readiness="true">other</span>' }));
+    expect(f.armsSeen).toEqual(["stock"]);
+    const step = raw("stock").steps.find((x) => x.name === "render");
+    expect(step).toMatchObject({ status: "rejected", error: "E_SLOT", detail: "slot-mismatch" });
+  });
+
+  it("fails an Airlock arm whose slot does not carry the owned offer", async () => {
+    const { raw } = await native(withProps(nativeProps(), { airlockRender: '<span data-airlock-readiness="true">other</span>' }));
+    expect(raw("airlock").problems.join()).toMatch(/render/);
+  });
+
+  it("fails with the specific safe code and count when the owned offer is missing or duplicated", async () => {
+    const missing = await native(withProps(nativeProps().slice(1)));
+    expect(missing.raw("stock").steps.find((x) => x.name === "render")).toMatchObject({ error: "E_OWN_OFFER", detail: "own-offer-missing" });
+    expect(missing.raw("stock").diag.ownDiag).toEqual({ code: "own-offer-missing", count: 0 });
+    const [own, ...rest] = nativeProps();
+    const dup = await native(withProps([own, { ...own, id: "AT:dup" }, ...rest]));
+    expect(dup.raw("stock").steps.find((x) => x.name === "render")).toMatchObject({ error: "E_OWN_OFFER", detail: "own-offer-ambiguous" });
+    expect(dup.raw("stock").diag.ownDiag).toEqual({ code: "own-offer-ambiguous", count: 2 });
   });
 });

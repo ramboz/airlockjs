@@ -20,7 +20,7 @@ export const ARMS = Object.freeze(["stock", "airlock"]);
 // Attribution: the broader recovery was relayed by the coordinator from the owner's standing approval; the exact
 // budgets below are an agent interpretation, not a fresh owner human_response.
 export const GUARD_DEFINITION = Object.freeze({
-  version: 6,
+  version: 7,
   vendor_hosts: VENDOR_HOSTS,
   vendor_methods: Object.freeze(["POST"]),
   endpoints: Object.freeze(["interact", "set-consent"]),
@@ -29,9 +29,10 @@ export const GUARD_DEFINITION = Object.freeze({
   journey: "consent+query+display/1",
   journey_scope: "airlock.readiness.2e2319c8",
   journey_slot: "#airlock-readiness-slot",
-  // v6 (matched native journey): both arms query the page-wide scope; ONLY the single owned dom-action (slot selector, setHtml,
-  // allowlisted offer hash) is acceptable among the returned propositions, so the wider scope never admits unrelated offers.
-  journey_native: Object.freeze({ scope: "__view__", schema: "https://ns.adobe.com/personalization/dom-action", action: "setHtml", propositions: 1 }),
+  // v6 (matched native journey): both arms query the page-wide scope and the SDK renders what it is returned.
+  // v7: other activities' propositions are accepted and kept in the record; the OWNED one is bound by its real identity
+  // (activity, experience, item) and must be exactly one dom-action setHtml on the slot with an allowlisted offer hash.
+  journey_native: Object.freeze({ scope: "__view__", schema: "https://ns.adobe.com/personalization/dom-action", action: "setHtml", activity: "3963431", experience: "0", item: "3963431-2", offer_sha256: "c65f915d72563354d19b043e5a2a9a94046733b25e7f3d9ecf03d04df38f3a6d" }),
   journey_offer_hashes: Object.freeze(["c65f915d72563354d19b043e5a2a9a94046733b25e7f3d9ecf03d04df38f3a6d", "3be4b843a29cf50fe2efb99b1ae6d44230c8ccaec783248bbd9cebd788cb52cf"]),
   retries: 0,
   repeat_captures: 0,
@@ -342,6 +343,17 @@ export function assertStockRun({ wire = [], steps = [], frozenConsent = null }) 
 // safely, then exactly ONE native propositionDisplay for the returned proposition. Decided from passive wire + render evidence.
 const parseJson = (t) => { try { return JSON.parse(bodyText(t)); } catch { return null; } };
 const isDisplay = (j) => j?.events?.some((e) => e?.xdm?.eventType === "decisioning.propositionDisplay");
+// The owned proposition inside a page-wide response: identified by activity + experience (+ correlation), never by hash or
+// selector alone (other activities share those). Returns { ok, code, proposition, content }; code names the exact failure.
+export function selectOwned(propositions, native = GUARD_DEFINITION.journey_native, slot = GUARD_DEFINITION.journey_slot) {
+  const mine = (Array.isArray(propositions) ? propositions : []).filter((x) => x?.scope === native.scope && x?.scopeDetails?.activity?.id === native.activity && x?.scopeDetails?.experience?.id === native.experience
+    && typeof x?.scopeDetails?.correlationID === "string" && x.scopeDetails.correlationID.startsWith(`${native.activity}:${native.experience}:`));
+  if (mine.length !== 1) return { ok: false, code: mine.length ? "own-offer-ambiguous" : "own-offer-missing", count: mine.length };
+  const [proposition] = mine, it = proposition.items ?? [], d = it[0]?.data;
+  const shaped = it.length === 1 && it[0]?.id === native.item && it[0]?.schema === native.schema && d?.type === native.action && d?.selector === slot && typeof d?.content === "string";
+  return shaped ? { ok: true, code: null, count: 1, proposition, content: d.content } : { ok: false, code: "own-offer-shape", count: 1, proposition };
+}
+
 export function assertJourney({ wire = [], scope, expectedOfferHashes = [], rendered = [], native = null }) {
   const p = [];
   const vendor = wire.filter((w) => vendorKind(w.url) !== null);
@@ -362,19 +374,26 @@ export function assertJourney({ wire = [], scope, expectedOfferHashes = [], rend
     const q = parseJson(queries[0].body), scopes = (q?.events ?? []).flatMap((e) => e?.query?.personalization?.decisionScopes ?? []);
     if (scopes.length !== 1 || scopes[0] !== scope) p.push(fail("scope-mismatch", "query is not for exactly the owned scope"));
     const props = (parseJson(queries[0].responseBody)?.handle ?? []).filter((h) => h?.type === "personalization:decisions").flatMap((h) => h.payload ?? []);
-    const mine = props.filter((x) => x?.scope === scope);
+    let ownedProp = null;
+    const mine = native ? [] : props.filter((x) => x?.scope === scope);
     if (native) {
-      const it = mine[0]?.items ?? [], d = it[0]?.data;
-      const owned = props.length === native.propositions && mine.length === 1 && it.length === 1 && it[0]?.schema === native.schema && d?.type === native.action && d?.selector === GUARD_DEFINITION.journey_slot;
-      if (!owned) p.push(fail("unrelated-proposition", "the page-wide response is not exactly the one owned dom-action for the readiness slot"));
+      const o = selectOwned(props, native);
+      if (!o.ok) p.push(fail("unrelated-proposition", `the page-wide response does not carry exactly the one owned dom-action for the readiness slot (${o.code})`));
+      ownedProp = o.ok ? o.proposition : null;
     }
-    const html = mine[0]?.items?.[0]?.data?.content;
+    const html = native ? (ownedProp?.items?.[0]?.data?.content) : mine[0]?.items?.[0]?.data?.content;
     const hash = typeof html === "string" ? createHash("sha256").update(html).digest("hex") : null;
-    if (mine.length !== 1 || !hash || !expectedOfferHashes.includes(hash)) p.push(fail("offer-mismatch", "returned offer hash is not an expected offer hash"));
+    const expected = native ? [native.offer_sha256] : expectedOfferHashes;
+    if (native && [queries[0], ...displays].some((w) => !(w.status >= 200 && w.status < 300))) p.push(fail("scenario-incomplete", "a journey request has no successful response"));
+    if (native ? !ownedProp : mine.length !== 1) p.push(fail("offer-mismatch", "returned offer hash is not an expected offer hash"));
+    else if (!hash || !expected.includes(hash)) p.push(fail("offer-mismatch", "returned offer hash is not an expected offer hash"));
     else if (!rendered.some((r) => r?.scope === scope && r.ok === true && r.hash === hash)) p.push(fail("render-missing", "no safe render evidence for the returned offer"));
-    if (displays.length === 1 && mine.length === 1) {
+    const own = native ? ownedProp : mine.length === 1 ? mine[0] : null;
+    if (displays.length === 1 && own) {
       const shown = parseJson(displays[0].body).events.flatMap((e) => e?.xdm?._experience?.decisioning?.propositions ?? []);
-      if (shown.length !== 1 || shown[0]?.id !== mine[0].id || shown[0]?.scope !== scope) p.push(fail("display-mismatch", "display does not reference the returned proposition"));
+      // Native: the SDK notifies the whole returned set, so unrelated references are accepted but the owned one must appear exactly once.
+      const refs = shown.filter((x) => x?.id === own.id && x?.scope === scope);
+      if (native ? refs.length !== 1 : shown.length !== 1 || refs.length !== 1) p.push(fail("display-mismatch", "display does not reference the returned proposition"));
     }
   }
   if (displays.length === 1 && queries.length === 1 && interacts.indexOf(displays[0]) < interacts.indexOf(queries[0])) p.push(fail("scenario-incomplete", "display preceded the query"));
@@ -528,8 +547,12 @@ const CODES = [
   [/run location|symlink|not empty|private to this user/i, "E_CUSTODY"], [/working tree|source tree|not clean/i, "E_SOURCE_NOT_CLEAN"],
   [/hosted EDS|EDS bootstrap/, "E_NOT_HOSTED_EDS"], [/approved page target|page target/i, "E_TARGET"], [/sdk call failed/, "E_SDK_CALL"],
   [/effective .*config/i, "E_CONFIG"], [/alloy bytes/, "E_ASSET_PIN"], [/capture gate/, "E_CAPTURE_GATE"],
+  [/own-offer-/, "E_OWN_OFFER"], [/slot-(absent|empty|mismatch)/, "E_SLOT"], [/offer hash unknown/, "E_OFFER_HASH"],
   [/net::|navigat|ERR_/i, "E_NAVIGATION"], [/launch|executable|browserType/i, "E_BROWSER"],
 ];
+// Known assertion messages only (codes, never payloads): the boundary detail recorded beside the public code.
+const SAFE_DETAIL = /^(own-offer-(?:missing|ambiguous|shape)|slot-(?:absent|empty|mismatch)|offer hash unknown)$/;
+export const safeDetail = (e) => { const m = String(e?.message ?? ""); return SAFE_DETAIL.test(m) ? m : null; };
 export function errCode(e) {
   const m = String(e?.message ?? e ?? "");
   return (CODES.find(([re]) => re.test(m)) ?? [null, "E_UNCLASSIFIED"])[1];

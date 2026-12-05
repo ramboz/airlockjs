@@ -29,21 +29,21 @@ export async function setupPairRepo() {
   const base = mod.loadBaseline(repo);
   const airlockState = await realAirlockState({ datastreamId: base.datastreamId, orgId: base.orgId });
 
-  async function receipt() {
+  async function receipt(journey = "proxy") {
     const out = join(root, `out-${Math.random().toString(36).slice(2)}`);
     const r = {
       verdict: "pass", head: sh(repo, "rev-parse", "HEAD"), tree: sh(repo, "rev-parse", "HEAD^{tree}"), guard_sha256: guard.GUARD_SHA256,
-      run_location_sha256: sha(out), assets_sha256: { bundle: BUNDLE_SHA }, target_sha256: guard.normalizeTarget(base.pageUrl), journey: "proxy",
+      run_location_sha256: sha(out), assets_sha256: { bundle: BUNDLE_SHA }, target_sha256: guard.normalizeTarget(base.pageUrl), journey,
     };
     const file = join(root, `receipt-${Math.random().toString(36).slice(2)}.json`);
     writeFileSync(file, JSON.stringify(r));
     return { file, out };
   }
 
-  async function pair(tweak) {
+  async function pair(tweak, journey = "proxy") {
     const f = makeFake({ base, airlockState, tweak });
-    const r = await receipt();
-    const result = await mod.runPair({ out: r.out, readiness: r.file, repo, driver: (a) => mod.playwrightDriver(a, f.deps) });
+    const r = await receipt(journey);
+    const result = await mod.runPair({ out: r.out, readiness: r.file, repo, journey, driver: (a) => mod.playwrightDriver(a, f.deps) });
     const raw = (arm) => (existsSync(join(r.out, `raw-${arm}.json`)) ? JSON.parse(readFileSync(join(r.out, `raw-${arm}.json`), "utf8")) : null);
     return { f, result, raw, dir: r.out, out: r.out };
   }

@@ -13,6 +13,12 @@ export const OFFER_HTML = '<span data-airlock-readiness="true">Airlock inactive 
 const SCOPE = "airlock.readiness.2e2319c8";
 const SLOT = "#airlock-readiness-slot";
 const PROPOSITION = { id: "AT:eyJhY3Rpdml0eUlkIjoiMSJ9", scope: SCOPE, scopeDetails: { decisionProvider: "TGT" }, items: [{ schema: "https://ns.adobe.com/personalization/html-content-item", data: { content: OFFER_HTML } }] };
+export const C65_HTML = '<span data-airlock-readiness="true">Airlock inactive access-check offer</span>';
+const VIEW = "__view__";
+const ownedProp = () => ({ id: "AT:own", scope: VIEW, scopeDetails: { activity: { id: "3963431" }, experience: { id: "0" }, correlationID: "3963431:0:0" }, items: [{ id: "3963431-2", schema: "https://ns.adobe.com/personalization/dom-action", data: { type: "setHtml", selector: "#airlock-readiness-slot", content: C65_HTML } }] });
+const otherProp = (id) => ({ id, scope: VIEW, scopeDetails: { activity: { id: "999" }, experience: { id: "0" } }, items: [{ schema: "https://ns.adobe.com/personalization/default-content-item", data: { content: "x" } }] });
+// Native journey: a page-wide response of three __view__ propositions, the owned one first.
+export const nativeProps = () => [ownedProp(), otherProp("AT:b"), otherProp("AT:c")];
 const ORIGIN = "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page";
 export const BUNDLE_URL = `${ORIGIN}/tools/airlock-stock/vendor/airlock/eds.js`;
 export const ALLOY_URL = `${ORIGIN}/tools/airlock-stock/vendor/aem-martech/alloy.min.js`;
@@ -71,7 +77,7 @@ export function makeFake({ base, airlockState, tweak }) {
 
   async function request({ url, method = "POST", body = null, target = "page", initiator = f.windowArm === "airlock" ? BUNDLE_URL : ALLOY_URL }) {
     const rec = /\/privacy\/set-consent/.test(url) ? "set-consent" : /\/interact/.test(url) ? "interact" : "other";
-    const answers = (rec === "interact" && typeof body === "string" && body.includes("decisionScopes") && !body.includes("propositionDisplay")) ? JSON.stringify({ requestId: crypto.randomUUID(), handle: [{ type: "personalization:decisions", payload: [PROPOSITION] }] }) : null;
+    const answers = (rec === "interact" && typeof body === "string" && body.includes("decisionScopes") && !body.includes("propositionDisplay")) ? JSON.stringify({ requestId: crypto.randomUUID(), handle: [{ type: "personalization:decisions", payload: f.props ?? [PROPOSITION] }] }) : null;
     const shaped = rec === "other" ? { url, body, headers: {} } : liveShape(rec, url, body);
     let decision = null;
     const route = { request: () => ({ url: () => shaped.url, method: () => method }), continue: async () => { decision = { action: "continue" }; }, abort: async (reason) => { decision = { action: "abort", reason }; } };
@@ -88,8 +94,8 @@ export function makeFake({ base, airlockState, tweak }) {
   }
   f.request = request;
   const withXdm = (xdm, extra = {}) => { const j = JSON.parse(f.interactBody); j.events[0].xdm = { ...j.events[0].xdm, ...xdm }; delete j.query; return JSON.stringify({ ...j, ...extra }); };
-  f.queryBody = () => { const j = JSON.parse(f.interactBody); j.events[0].query = { personalization: { schemas: ["https://ns.adobe.com/personalization/html-content-item"], decisionScopes: [SCOPE], surfaces: [] } }; return JSON.stringify(j); };
-  f.displayBody = () => withXdm({ eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: PROPOSITION.id, scope: SCOPE, scopeDetails: PROPOSITION.scopeDetails }] } } });
+  f.queryBody = () => { const j = JSON.parse(f.interactBody); j.events[0].query = { personalization: { schemas: ["https://ns.adobe.com/personalization/html-content-item"], decisionScopes: [f.props ? VIEW : SCOPE], surfaces: [] } }; return JSON.stringify(j); };
+  f.displayBody = () => withXdm({ eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: f.props ? f.props.map((x) => ({ id: x.id, scope: x.scope })) : [{ id: PROPOSITION.id, scope: SCOPE, scopeDetails: PROPOSITION.scopeDetails }] } } });
   f.slotEl = null;
   const makeSlot = () => (f.slotEl = { id: "airlock-readiness-slot", style: {}, innerHTML: "", attrs: {}, getAttribute(n) { return this.attrs[n] ?? null; } });
   // First push: the query (the product fills the reserved box; no Edge display for it). A display push: the page's own notification.
@@ -97,7 +103,11 @@ export function makeFake({ base, airlockState, tweak }) {
     const isDisplay = ev?.xdm?.eventType === "decisioning.propositionDisplay";
     const r = await request({ url: f.interactUrl, body: isDisplay ? f.displayBody() : f.queryBody() });
     if (r.ok) { f.state.mainDispatch.requests.push({ url: r.entry.url, method: "POST", body: r.entry.body }); f.state.mainDispatch.count++; }
-    if (r.ok && !isDisplay) { f.slotEl.innerHTML = OFFER_HTML; f.slotEl.attrs["data-airlock-filled"] = "true"; }
+    if (r.ok && !isDisplay) { f.slotEl.innerHTML = f.props ? (f.airlockRender ?? C65_HTML) : OFFER_HTML; f.slotEl.attrs["data-airlock-filled"] = "true"; }
+    if (r.ok && !isDisplay && f.props) {
+      const d = await request({ url: f.interactUrl, body: f.displayBody() });
+      if (d.ok) { f.state.mainDispatch.requests.push({ url: d.entry.url, method: "POST", body: d.entry.body }); f.state.mainDispatch.count++; }
+    }
     return { ok: Boolean(r.ok) };
   }
 
@@ -116,6 +126,7 @@ export function makeFake({ base, airlockState, tweak }) {
     const isPair = f.launches.length === 2; // arm identity follows launch order so each defect is exercised independently of the URL
     f.windowArm = isPair ? "airlock" : "stock";
     f.armsSeen.push(f.windowArm);
+    if (!isPair && f.pageSlot) makeSlot();
     if (isPair) {
       makeSlot();
       w.airlock = {
@@ -137,8 +148,15 @@ export function makeFake({ base, airlockState, tweak }) {
         if (cmd === "setConsent") { const r = await request({ url: f.consentUrl, body: f.consentBody }); if (!r.ok) throw new Error("blocked"); }
         if (cmd === "sendEvent") {
           const display = opts?.xdm?.eventType === "decisioning.propositionDisplay";
-          const body = display ? f.displayBody() : opts?.decisionScopes ? f.queryBody() : f.interactBody;
+          const native = opts?.renderDecisions === true && f.props;
+          const body = display ? f.displayBody() : opts?.decisionScopes || native ? f.queryBody() : f.interactBody;
           const r = await request({ url: f.interactUrl, body }); if (!r.ok) throw new Error("blocked");
+          if (native) {
+            // The SDK renders the returned dom-action into the slot and notifies the whole returned set itself.
+            if (f.slotEl) f.slotEl.innerHTML = f.sdkRender ?? C65_HTML;
+            if (!f.noSdkDisplay) await request({ url: f.interactUrl, body: f.displayBody() });
+            return { propositions: structuredClone(f.props) };
+          }
           if (opts?.decisionScopes) return { propositions: [structuredClone(PROPOSITION)] };
         }
         return {};

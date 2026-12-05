@@ -16,9 +16,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  GUARD_DEFINITION, GUARD_SHA256, STOCK_ALLOY_SHA256, assertJourney, validateOfferHtml, armBudget, assertBaselineUnchanged, assertEffectiveConfig, assertEquivalentArms, assertGovernance,
+  GUARD_DEFINITION, GUARD_SHA256, STOCK_ALLOY_SHA256, assertJourney, selectOwned, validateOfferHtml, armBudget, assertBaselineUnchanged, assertEffectiveConfig, assertEquivalentArms, assertGovernance,
   assertHostedEds, assertPrivateTree, assertRunOutcome, assertStockRun, checkReadiness, classifyRequest, collectEdsEvidence, consumeAuthorization,
-  errCode, finishArm, gitPreflight, initLedger, ledgerPath, normalizeTarget, pageViewEvent, preparePrivateRun, profilePath, recordAbort,
+  errCode, safeDetail, finishArm, gitPreflight, initLedger, ledgerPath, normalizeTarget, pageViewEvent, preparePrivateRun, profilePath, recordAbort,
   spendRequest, spentFor, startArm, tightenPrivateTree,
 } from "./guard.mjs";
 import { pageUrlInfo, compareBodies, compareRequest, compareResponse, compareToBaseline, governedIdentityKey, summarize } from "./compare.mjs";
@@ -210,7 +210,7 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
     out.evidence.mainScripts = await page.evaluate(() => [...document.scripts].map((s) => s.src).filter(Boolean));
     const step = async (name, fn) => {
       try { const v = await live(withTimeout(fn(), 25000, name)); out.steps.push({ name, status: "fulfilled" }); return v; }
-      catch (e) { out.steps.push({ name, status: "rejected", error: errCode(e) }); throw new Error(`sdk call failed: ${name}`); }
+      catch (e) { out.steps.push({ name, status: "rejected", error: errCode(e), detail: safeDetail(e) }); throw new Error(`sdk call failed: ${name}`); }
     };
     if (arm === "stock") {
       // The page's own entry defines window.alloy after load (config fetch), so a call right after navigation can precede it.
@@ -238,23 +238,34 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
       // Matched consent: the same single real consent the governed Airlock arm sends, ahead of the one interact.
       await step("setConsent", () => page.evaluate((c) => window.alloy("setConsent", c).then(() => null), STOCK_CONSENT));
       const SLOT = GUARD_DEFINITION.journey_slot, SCOPE = native ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope;
-      await page.evaluate((sel) => {
+      // Whether the page itself authored the slot is recorded, so a harness-created fallback never hides its absence.
+      const slotPreexisting = await page.evaluate((sel) => {
         let s = document.querySelector(sel);
+        const pre = Boolean(s);
         if (!s) { s = document.createElement("div"); s.id = sel.slice(1); s.style.minHeight = "40px"; document.body.appendChild(s); }
-        return null;
+        return pre;
       }, SLOT);
-      // Query: only the owned scope, never rendered by the SDK; the page-side safe render below is ours.
+      // Query: only the owned scope. Proxy journey: the page-side safe render below is ours. Native: the SDK renders what it is returned.
       const res = await step("query", () => page.evaluate((a) => window.alloy("sendEvent", a).then((x) => JSON.parse(JSON.stringify(x ?? null))), stockQueryOptions(SCOPE, native)));
-      const prop = (res?.propositions ?? []).filter((x) => x?.scope === SCOPE);
-      const html = prop.length === 1 ? prop[0]?.items?.[0]?.data?.content : null;
+      // Native: the page-wide response may carry other activities' propositions; the owned one is picked by its real identity.
+      const own = native ? selectOwned(res?.propositions) : null;
+      const prop = native ? (own.ok ? [own.proposition] : []) : (res?.propositions ?? []).filter((x) => x?.scope === SCOPE);
+      const html = native ? (own.ok ? own.content : null) : prop.length === 1 ? prop[0]?.items?.[0]?.data?.content : null;
       await step("render", async () => {
         if (native) {
           // The SDK rendered the returned dom-action itself; only what it left in the slot is read and hash-bound.
           await page.waitForFunction((sel) => (document.querySelector(sel)?.innerHTML ?? "") !== "", SLOT, { timeout: 10000 }).catch(() => null);
+          out.evidence.ownDiag = { code: own.code, count: own.count ?? 0 };
+          if (!own.ok) throw new Error(own.code);
           const got = await page.evaluate((sel) => document.querySelector(sel)?.innerHTML ?? null, SLOT);
-          if (!validateOfferHtml(got) || got !== html) throw new Error("native render does not equal the returned offer");
+          // Redacted boundary diagnostics: presence and hashes only, never the slot content.
+          const sha = (t) => (typeof t === "string" ? createHash("sha256").update(t).digest("hex") : null);
+          out.evidence.slotDiag = { preexisting: slotPreexisting, present: got !== null, empty: got === "", slotSha256: sha(got), ownedSha256: sha(html) };
+          if (got === null) throw new Error("slot-absent");
+          if (got === "") throw new Error("slot-empty");
+          if (!validateOfferHtml(got) || got !== html) throw new Error("slot-mismatch");
           const hash = createHash("sha256").update(got).digest("hex");
-          if (!GUARD_DEFINITION.journey_offer_hashes.includes(hash)) throw new Error("offer hash unknown");
+          if (hash !== GUARD_DEFINITION.journey_native.offer_sha256) throw new Error("offer hash unknown");
           (out.evidence.rendered ??= []).push({ scope: SCOPE, hash, ok: true });
           return;
         }
@@ -369,6 +380,7 @@ async function runArm({ arm, base, pageUrl, runDir, ledger, driver, bundleSha, d
     if (!rec.gate_problems.length) rec.problems.push(...assertJourney({ wire: snap.wire, scope: journey === "native" ? GUARD_DEFINITION.journey_native.scope : GUARD_DEFINITION.journey_scope, native: journey === "native" ? GUARD_DEFINITION.journey_native : null, expectedOfferHashes: GUARD_DEFINITION.journey_offer_hashes, rendered: ev.rendered ?? [] }));
     rec.problems = rec.problems.map(String);
     rec.state = ev.state ?? null;
+    rec.diag = { slotDiag: ev.slotDiag ?? null, ownDiag: ev.ownDiag ?? null };
     if (snap.errors?.length) rec.problems.push("evidence-lost: devtools observer error");
   } else rec.problems.push("evidence-lost: the driver returned nothing");
   rec.spent = spentFor(ledger, arm);

@@ -193,29 +193,51 @@ describe("real runner: failures are never success-shaped and always leave a fina
     expect(raw(red.out).problems.join()).toMatch(/exactly one set-consent/);
   });
 
-  it("H1: a native stock response carrying an extra proposition stops the run before the Airlock arm starts", async () => {
-    const { runPair, loadBaseline } = await load();
-    const g = await guardOf();
-    const base = loadBaseline(repo);
-    const D = g.GUARD_DEFINITION;
-    const w = (kind, body, responseBody) => ({ target: "page", method: "POST", url: `https://adobedc.demdex.net/ee/v1/${kind}?configId=x`, body, responseBody, status: 200, failed: false, initiatorScripts: [] });
-    const owned = { id: "p1", scope: D.journey_native.scope, items: [{ schema: D.journey_native.schema, data: { type: D.journey_native.action, selector: D.journey_slot, content: "<div>offer</div>" } }] };
-    const extra = { id: "p2", scope: D.journey_native.scope, items: [{ schema: D.journey_native.schema, data: { type: "setHtml", selector: "#other", content: "<p>x</p>" } }] };
-    const query = w("interact", JSON.stringify({ events: [{ query: { personalization: { decisionScopes: [D.journey_native.scope] } } }] }), JSON.stringify({ handle: [{ type: "personalization:decisions", payload: [owned, extra] }] }));
-    const seen = [];
-    const r = await receipt({ journey: "native" });
-    const res = await runPair({
-      out: r.out, readiness: r.file, repo, journey: "native",
-      driver: async ({ arm }) => {
-        seen.push(arm);
-        const evidence = { eds: {}, config: null, alloyShas: [] };
-        return { steps: ["configure", "getLibraryInfo", "setConsent", "sendEvent"].map((name) => ({ name, status: "fulfilled" })), settled: true, gateProblems: [], evidence, snapshot: { wire: [w("privacy/set-consent", base.frozenConsent.request_body), query], sockets: [], scriptSha: {}, errors: [] } };
-      },
+  describe("H1/own-offer: the stock arm accepts unrelated propositions but stops on a missing, wrong or ambiguous owned offer", () => {
+    const run = async (propsOf, { displayIds, rendered = true } = {}) => {
+      const { runPair, loadBaseline } = await load();
+      const g = await guardOf();
+      const base = loadBaseline(repo);
+      const D = g.GUARD_DEFINITION, N = D.journey_native;
+      const w = (kind, body, responseBody) => ({ target: "page", method: "POST", url: `https://adobedc.demdex.net/ee/v1/${kind}?configId=x`, body, responseBody, status: 200, failed: false, initiatorScripts: [] });
+      const HTML = '<span data-airlock-readiness="true">Airlock inactive access-check offer</span>';
+      const hash = (await import("node:crypto")).createHash("sha256").update(HTML).digest("hex");
+      const mk = (id, act, exp, item, content, sel = D.journey_slot) => ({ id, scope: N.scope, scopeDetails: { activity: { id: act }, experience: { id: exp }, correlationID: `${act}:${exp}:0` }, items: [{ id: item, schema: N.schema, data: { type: N.action, selector: sel, content } }] });
+      const own = mk("own", N.activity, N.experience, N.item, HTML), other = (id) => ({ id, scope: N.scope, scopeDetails: { activity: { id: "999" }, experience: { id: "0" } }, items: [{ schema: "https://ns.adobe.com/personalization/default-content-item", data: { content: "x" } }] });
+      const payload = propsOf({ own, other, mk, HTML, N });
+      const query = w("interact", JSON.stringify({ events: [{ query: { personalization: { decisionScopes: [N.scope] } } }] }), JSON.stringify({ handle: [{ type: "personalization:decisions", payload }] }));
+      const display = w("interact", JSON.stringify({ events: [{ xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: (displayIds ?? ["o1", "own", "o2"]).map((id) => ({ id, scope: N.scope })) } } } }] }));
+      const seen = [];
+      const r = await receipt({ journey: "native" });
+      const res = await runPair({
+        out: r.out, readiness: r.file, repo, journey: "native",
+        driver: async ({ arm }) => {
+          seen.push(arm);
+          const evidence = { eds: {}, config: null, alloyShas: [], rendered: rendered ? [{ scope: N.scope, hash, ok: true }] : [] };
+          return { steps: ["configure", "getLibraryInfo", "setConsent", "query", "render", "display"].map((name) => ({ name, status: "fulfilled" })), settled: true, gateProblems: [], evidence, snapshot: { wire: [w("privacy/set-consent", base.frozenConsent.request_body), query, display], sockets: [], scriptSha: {}, errors: [] } };
+        },
+      });
+      return { seen, res, r };
+    };
+    const stops = async (props, opts, re) => {
+      const { seen, res, r } = await run(props, opts);
+      expect(seen).toEqual(["stock"]);
+      expect(ledgerOf(r.out).arms.airlock).toBeUndefined();
+      expect(res.outcome).toBe("incomplete");
+      expect(res.failures.join("\n")).toMatch(re);
+    };
+    it("three propositions with the owned one first and three display references: no stock journey problem", async () => {
+      const { res } = await run(({ own, other }) => [own, other("o1"), other("o2")], { displayIds: ["own", "o1", "o2"] });
+      expect(res.failures.join("\n")).not.toMatch(/unrelated-proposition|offer-mismatch|display-mismatch|render-missing/);
     });
-    expect(seen).toEqual(["stock"]);
-    expect(ledgerOf(r.out).arms.airlock).toBeUndefined();
-    expect(res.outcome).toBe("incomplete");
-    expect(res.failures.join("\n")).toMatch(/^stock: .*unrelated-proposition/m);
+    it("a missing owned offer stops the run", () => stops(({ other }) => [other("o1"), other("o2"), other("o3")], {}, /^stock: .*unrelated-proposition/m));
+    it("a wrong owner (activity) stops the run", () => stops(({ mk, HTML, N }) => [mk("own", "1", N.experience, N.item, HTML)], {}, /^stock: .*unrelated-proposition/m));
+    it("an ambiguous (duplicate) owned offer stops the run", () => stops(({ own }) => [own, { ...own, id: "dup" }], {}, /^stock: .*unrelated-proposition/m));
+    it("an owned offer with a mismatched selector stops the run", () => stops(({ mk, HTML, N }) => [mk("own", N.activity, N.experience, N.item, HTML, "#other")], {}, /^stock: .*unrelated-proposition/m));
+    it("a display with no owned reference, or two, stops the run", async () => {
+      await stops(({ own, other }) => [own, other("o1")], { displayIds: ["o1"] }, /^stock: .*display-mismatch/m);
+      await stops(({ own, other }) => [own, other("o1")], { displayIds: ["own", "own"] }, /^stock: .*display-mismatch/m);
+    });
   });
 
   it("the run location is used once: a second run into it is refused and the ledger is never reset", async () => {
