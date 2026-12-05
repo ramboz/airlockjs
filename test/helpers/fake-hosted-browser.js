@@ -227,7 +227,7 @@ export function makeFake({ base, airlockState, tweak }) {
       else { push("Network.responseReceived", { requestId: id, response: { status: e.status, headers: e.responseHeaders } }); push("Network.loadingFinished", { requestId: id }); }
     };
     return {
-      drain: async () => { await nextTick(); await real.drain(); },
+      drain: async () => { await nextTick(); await real.drain(); f.drains = (f.drains ?? 0) + 1; f.onDrain?.(); },
       snapshot: () => ({ ...real.snapshot(), scriptSha: { ...f.scriptSha } }),
       close: () => { f.collectorClosed++; real.close(); },
     };

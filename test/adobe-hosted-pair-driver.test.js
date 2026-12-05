@@ -178,4 +178,15 @@ describe("real driver: the native journey selects the owned offer from the page-
     expect(a.state.summary.sendEventSettled).toBe("fulfilled");
     expect(a.state.mainDispatch.count).toBeGreaterThanOrEqual(1);
   });
+
+  it("takes the failure state after the LAST drain, so state that lands during that drain is kept", async () => {
+    let f0;
+    const { raw } = await native((f) => { f0 = f; f.props = nativeProps(); f.noAirlockDisplay = true; f.onDrain = () => { f.state.summary = { ...(f.state.summary ?? {}), lastDrain: f.drains }; }; });
+    const a = raw("airlock");
+    expect(a.steps.find((x) => x.name === "display")).toMatchObject({ error: "E_NO_DISPLAY" });
+    expect(a.state.summary.lastDrain).toBe(f0.drains);
+    expect(a.state.mainDispatch.count).toBeGreaterThanOrEqual(1);
+    expect(a.diag).toHaveProperty("slotDiag");
+    expect(a.diag).toHaveProperty("ownDiag");
+  });
 });
