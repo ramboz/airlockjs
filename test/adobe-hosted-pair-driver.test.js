@@ -189,4 +189,12 @@ describe("real driver: the native journey selects the owned offer from the page-
     expect(a.diag).toHaveProperty("slotDiag");
     expect(a.diag).toHaveProperty("ownDiag");
   });
+
+  it("takes the final state after the LAST drain on the normal display path too", async () => {
+    let f0;
+    const { raw } = await native((f) => { f0 = f; f.props = nativeProps(); f.onDrain = () => { f.state.summary = { ...(f.state.summary ?? {}), lastDrain: f.drains }; }; });
+    const a = raw("airlock");
+    expect(a.steps.find((x) => x.name === "display")?.error ?? null).toBeNull();
+    expect(a.state.summary.lastDrain).toBe(f0.drains);
+  });
 });

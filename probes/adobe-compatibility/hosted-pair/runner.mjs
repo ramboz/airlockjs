@@ -338,6 +338,7 @@ export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVe
     }
     await live(page.waitForTimeout(1500));
     await live(collector.drain());
+    if (arm === "airlock") out.evidence.state = await live(page.evaluate(() => JSON.parse(JSON.stringify(window.airlock.getState()))));
     if (arm === "airlock") {
       const slot = await page.evaluate((sel) => { const s = document.querySelector(sel); return s ? { filled: s.getAttribute("data-airlock-filled"), html: s.innerHTML } : null; }, GUARD_DEFINITION.journey_slot);
       // The slot subtree the product actually rendered is hashed and must equal the returned, allowlisted offer (assertJourney).
