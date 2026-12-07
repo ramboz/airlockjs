@@ -26,6 +26,7 @@ claimed_by: adobe-notification-defaults
 
 **Evidence limits:**
 - The tests use the production adapter with a fake chamber and SYNTHETIC answers. They show the producer to connector to result path, not SDK or wire parity.
-- The link-click merged interact path is marked internal but has no dedicated test (it needs DOM simulation of `collectInteraction`).
+- A hermetic test now clicks a decorated element through the real link-click listener and checks the interact is marked internal, sent once, with no query. It uses a stub element, not a real DOM, and the merged link-plus-interact click is not covered separately.
+- The compliance review (needs-changes, `reviews/slice-06-compliance.md`) found the first browser differential compared different `renderDecisions` defaults. Both arms now pass `renderDecisions: true` and compare the complete result. That run is still **NOT RUN**, and AC1's stock query and result parity stays unproven until it runs at the exact head (parent plans it through CI).
 - A caller that feeds the connector directly (not through the EDS adapter) no longer gets notification treatment without the hint. The EDS adapter is the only producer I found.
 - `rig/adobe-compat-rows.mjs` (346-351) and `docs/releases/adobe-compatibility-report.md` (195-205) still carry the old residual. I did not regenerate them, and no closed-parity claim is made. The measured-source performance identity is historical and was not rebound.

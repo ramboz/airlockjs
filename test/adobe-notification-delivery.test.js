@@ -106,4 +106,24 @@ describe("064-32 follow-up: a query-bearing notification-shaped push delivers it
     expect(events[0].internalNotification).toBe(true);
     expect(events[0].documentUnloading).toBe(true);
   });
+
+  it("keeps a host-built click interact internal: a decorated element's click is sent once, marked, with no display or query", async () => {
+    let onClick;
+    const attrs = {};
+    const el = { nodeType: 1, tagName: "DIV", innerHTML: "", parentNode: null, getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute() {}, matches: () => false };
+    vi.stubGlobal("window", { location: { href: "https://site/p" } });
+    vi.stubGlobal("document", { cookie: "", querySelectorAll: () => [el], getElementById: () => null, addEventListener: (t, fn) => { if (t === "click") onClick = fn; }, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }) });
+    const { handle, worker } = await boot({ autoCollectPropositionInteractions: { TGT: "always" } });
+    const prop = { id: "dp", scope: "s", scopeDetails: { decisionProvider: "TGT", activity: { id: "a" } }, items: [{ id: "di", schema: `${NS}dom-action`, data: { type: "setAttribute", selector: "#z", content: { title: "t" } } }] };
+    await handle.applyPropositions({ propositions: [prop] });
+    await new Promise((r) => setTimeout(r, 60));
+    const before = sent(worker).length;
+    onClick({ target: el });
+    await new Promise((r) => setTimeout(r, 60));
+    const events = sent(worker).slice(before);
+    const clicks = events.filter((e) => e.xdm && e.xdm.eventType === "decisioning.propositionInteract");
+    expect(clicks).toHaveLength(1);
+    expect(clicks[0].internalNotification).toBe(true);
+    expect(clicks[0].decisionScopes).toBeUndefined();
+  });
 });
