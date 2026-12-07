@@ -92,7 +92,8 @@ not rebound to the integration commits on this branch.
 
 ## Comparison policy
 
-Only `meta.state.entries` is compared, by validated governed unique keys:
+Only `meta.state.entries` is re-keyed for comparison; all other fields keep their
+existing comparison rules. Entries are matched by validated governed unique keys:
 
 - cluster and consent entries are compared strictly
 - identity syntax is checked, and per-profile identity is marked incomparable
@@ -117,9 +118,18 @@ budget. A new run needs a new owner grant.
 
 Historical runs from the private controller: RED 22 fail / 158 pass / 8 skip,
 then GREEN 181 pass / 8 skip. Those describe the controller, not this branch.
-The 8 skips need the pinned Alloy bytes plus a built `eds.js` (7 tests, real
-pinned SDK in Chromium) or `AIRLOCK_REAL_CHROMIUM=1` (1 test). They are skipped
-on this branch, not passed. The qualified review (addenda 91 and 92) found stale
+The 8 skips are environment-gated and were not executed here. Each gated suite
+launches headless Chromium through Playwright when its inputs exist:
+
+- native-render (2 tests) and real-sdk (3 tests) need the vendored Alloy file in
+  the repo and a sibling build directory (`AIRLOCK_D20_BUILD`) containing `eds.js`.
+- production-driver (2 tests) needs a sibling POC checkout (`AIRLOCK_D20_POC`)
+  with a vendored `eds.js`.
+- The guard custody test (1 test) needs `AIRLOCK_REAL_CHROMIUM=1`.
+
+None of that ran on this branch, so browser, real-SDK and production-driver
+behavior isn't covered by the 181 passes.
+The qualified review (addenda 91 and 92) found stale
 policy identity and an incorrect "SDK-stamped" wording; 92 closed both.
 
 ## Privacy deviation
