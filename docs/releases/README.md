@@ -30,7 +30,7 @@ they stop informing a current release decision.
 
 | Release plan | Why it matters now | Handoff notes |
 |---|---|---|
-| [Adobe Compatibility & Adoption](adobe-compatibility.md) | **The new v1.0 gate.** Owner-selected on 2026-10-06; begin with API-led test-environment access and a pinned SDK compatibility investigation | [R-014](../research/R-014-adobe-first-compatibility.md); [clean-session goal brief](adobe-compatibility-goal.md); bounded investigation before broad build |
+| [Adobe Compatibility & Adoption](adobe-compatibility.md) | **The new v1.0 gate.** Owner-selected on 2026-10-06; begin with API-led test-environment access and a pinned SDK compatibility investigation | [R-014](../research/R-014-adobe-first-compatibility.md); [clean-session goal brief](adobe-compatibility-goal.md); bounded investigation before broad build; [closeout record](adobe-compatibility-closeout.md) (2026-12-05 pair, limits, open gaps) |
 
 ## Shipping
 

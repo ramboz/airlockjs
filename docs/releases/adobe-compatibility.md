@@ -158,6 +158,10 @@ Refine subsequent specs from the investigation's evidence, with actual slice dep
 than placeholder IDs.
 Existing specs 012-014, 020, 033-036 are reusable foundations, not the complete target.
 
+The one passing native-journey pair of 2026-12-05, its limits, the consumed live histories and the
+remaining release gaps are recorded in the [closeout record](adobe-compatibility-closeout.md). It
+is historical evidence, not a parity or readiness claim.
+
 ### Clean-session execution brief
 
 [The portable `/goal` brief](adobe-compatibility-goal.md) carries the implementation/review
