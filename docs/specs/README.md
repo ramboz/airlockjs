@@ -238,7 +238,7 @@ do not grant live authority.
 | [069-airlock-martech-library](069-airlock-martech-library/spec.md) | 069-03 — `adapters/eds/martech.js`: the `aem-martech` exports on the `bootAlloy` handle | **DONE** |  |
 | [069-airlock-martech-library](069-airlock-martech-library/spec.md) | 069-04 — Trap-free rejection of a pushed `Proxy` | READY_FOR_IMPLEMENTATION |  |
 | [069-airlock-martech-library](069-airlock-martech-library/spec.md) | 069-05 — Real-Chromium display flows of the martech library (required for 069-03 AC6) | **DONE** |  |
-| [069-airlock-martech-library](069-airlock-martech-library/spec.md) | 069-06 — A page-origin notification keeps stock's default personalization query | DRAFT |  |
+| [069-airlock-martech-library](069-airlock-martech-library/spec.md) | 069-06 — A page-origin notification keeps stock's default personalization query | IN_PROGRESS (adobe-notification-defaults) |  |
 
 ## Deferred slices
 

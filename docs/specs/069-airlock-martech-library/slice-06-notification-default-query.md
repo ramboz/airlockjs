@@ -1,7 +1,8 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 dependencies: [069-01, 064-32, ADR-0062]
 last_verified: 2026-12-01
+claimed_by: adobe-notification-defaults
 ---
 
 ## Slice 069-06 — A page-origin notification keeps stock's default personalization query
