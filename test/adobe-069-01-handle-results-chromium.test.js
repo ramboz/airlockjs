@@ -180,12 +180,12 @@ describe.runIf(real)("069-01 the handle vs pinned stock Alloy 2.31.1 (real Chrom
     expect(queryOf(s)[0].surfaces).toEqual([expect.stringMatching(/^web:\/\/[^/]+\/#hero$/), expect.stringMatching(/^web:\/\/[^/]+\/$/)]);
     expect(kinds(s)).toHaveLength(2);
     const plain = await arms({ xdm: NOTE });
-    // A query-less notification is unchanged: the airlock collects nothing from its answer (a real server sends none); stock's own wire still adds a default query and returns the server-fed proposition, a declared retained difference asserted below so drift shows.
-    expect(plain.o.results.run).toEqual({ res: { ok: { propositions: [], decisions: [] } }, dom: "orig" });
+    // 069-06: a page-origin query-less notification keeps stock's default __view__ query and returns its proposition. Browser proof for this head: NOT RUN.
     expect(kinds(plain.o)).toEqual(kinds(plain.s));
     expect(queryOf(plain.s)[0].decisionScopes).toEqual(["__view__"]);
-    expect(queryOf(plain.o)).toEqual([null]);
+    expect(queryOf(plain.o)).toEqual(queryOf(plain.s));
     expect(plain.s.results.run.res.ok.propositions.map((p) => p.id)).toEqual(["p-hero"]);
+    expect(plain.o.results.run.res.ok.propositions.map((p) => p.id)).toEqual(["p-hero"]);
   }, T);
 
   it("AC4 (finding): stock 2.31.1 rejects { viewName } alone (its validator needs propositions) and renders nothing, and so does the wrapper; the handle renders the cached view", async () => {

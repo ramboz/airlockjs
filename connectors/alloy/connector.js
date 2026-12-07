@@ -395,8 +395,9 @@ export function createAlloyConnector(config = {}) {
     // beacon only when the identity cookie exists; otherwise a plain fetch.
     if (event && event.params && event.params.documentUnloading === true) options.documentUnloading = true;
     const params = (event && event.params) || {};
-    // 064-32: a notification-shaped push that passes scopes, surfaces or an explicit default is a personalization query, as in stock.
-    const notification = isPropositionNotification(options.xdm) && !carriesPersonalizationQuery(params);
+    // 069-06: only the host's own automatic display/interact notification (it marks the event; a page cannot) is a notification with no query.
+    // A page's own call, even notification-shaped, is an ordinary event as in stock: it keeps the default query and returns its answer (064-32).
+    const notification = isPropositionNotification(options.xdm) && params.internalNotification === true && !carriesPersonalizationQuery(params);
     let sendsScopes = false;
     if (notification) {
       // 064-20: a display/interact notification is not a personalization query (recorded S4 2nd POST).

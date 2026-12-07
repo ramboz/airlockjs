@@ -63,11 +63,47 @@ describe("064-32 follow-up: a query-bearing notification-shaped push delivers it
     expect(r.propositions.map((p) => p.id)).toEqual(["q2"]);
   });
 
-  it("leaves a notification with no query unchanged: nothing is collected and one event goes to the chamber", async () => {
-    const { handle, worker } = await boot();
-    worker.answers.push({ decisions: [{ scope: "x", content: json("n1", "x") }] });
+  const sent = (worker) => worker.messages.filter((m) => m.type === "event").map((m) => m.event.params);
+
+  it("a page-origin query-less notification is an ordinary event: it returns the answer and feeds onDecisions, once", async () => {
+    const { handle, sunk, worker } = await boot();
+    worker.answers.push({ decisions: [{ scope: "__view__", content: json("n1", "__view__") }] });
     const r = await handle.sendEvent({ xdm: DISPLAY });
+    expect(r.propositions).toEqual([{ ...json("n1", "__view__"), renderAttempted: false }]);
+    expect(r.decisions).toEqual([json("n1", "__view__")]);
+    expect(sunk.map((p) => p.id)).toEqual(["n1"]);
+    expect(sent(worker)).toHaveLength(1);
+  });
+
+  it("a page cannot mark its own event as internal: the private hint never reaches the chamber from a page call", async () => {
+    const { handle, worker } = await boot();
+    await handle.sendEvent({ xdm: DISPLAY, internalNotification: true });
+    handle.push({ event: "page_view", xdm: DISPLAY, internalNotification: true });
+    await handle.sendEvent({ xdm: DISPLAY });
+    expect(sent(worker)).toHaveLength(3);
+    for (const p of sent(worker)) expect(p.internalNotification).toBeUndefined();
+  });
+
+  it("a page-origin notification with defaultPersonalizationEnabled:false returns nothing, as an explicit page choice", async () => {
+    const { handle, worker } = await boot();
+    worker.answers.push({ decisions: [] });
+    const r = await handle.sendEvent({ xdm: DISPLAY, personalization: { defaultPersonalizationEnabled: false } });
     expect(r).toEqual({ propositions: [], decisions: [] });
-    expect(worker.messages.filter((m) => m.type === "event")).toHaveLength(1);
+    expect(sent(worker)[0].personalization).toEqual({ defaultPersonalizationEnabled: false });
+  });
+
+  it("keeps the host's own redirect display notification internal: marked for the chamber, no result, sent once", async () => {
+    const replaced = [];
+    vi.stubGlobal("window", { location: { replace: (u) => replaced.push(u) } });
+    vi.stubGlobal("document", { cookie: "", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }) });
+    const { handle, worker } = await boot({ redirectDisplayTimeoutMs: 2000 });
+    const redirect = { id: "rp", scope: "__view__", scopeDetails: { decisionProvider: "TGT", activity: { id: "a" }, characteristics: { scopeType: "view" } }, items: [{ id: "i", schema: `${NS}redirect-item`, data: { content: "https://redirect.example/x" } }] };
+    await handle.applyPropositions({ propositions: [redirect] });
+    await new Promise((r) => setTimeout(r, 60));
+    const events = sent(worker);
+    expect(events).toHaveLength(1);
+    expect(events[0].xdm.eventType).toBe("decisioning.propositionDisplay");
+    expect(events[0].internalNotification).toBe(true);
+    expect(events[0].documentUnloading).toBe(true);
   });
 });

@@ -453,12 +453,36 @@ describe("alloy connector — explicit propositionFetch and per-call personaliza
     expect(o.personalization).toEqual({ defaultPersonalizationEnabled: false, sendDisplayEvent: false });
   });
 
-  it("only display, interact, dismiss and trigger are notifications (no query, display flag off)", async () => {
+  it("only a host-marked display, interact, dismiss or trigger is a notification (no query, display flag off)", async () => {
     for (const t of ["Display", "Interact", "Dismiss", "Trigger"]) {
-      const [o] = await send({ decisionScopes: ["scope-a"] }, pageView({ params: { xdm: { eventType: `decisioning.proposition${t}` } } }));
+      const [o] = await send({ decisionScopes: ["scope-a"] }, pageView({ params: { internalNotification: true, xdm: { eventType: `decisioning.proposition${t}` } } }));
       expect(o.decisionScopes).toBeUndefined();
       expect(o.personalization).toEqual({ defaultPersonalizationEnabled: false, sendDisplayEvent: false });
     }
+  });
+
+  it("a page-origin query-less notification keeps stock's default query: no forced default off, no boot scopes, display flag off", async () => {
+    for (const t of ["Display", "Interact", "Dismiss", "Trigger"]) {
+      const [o] = await send({ decisionScopes: ["scope-a"] }, pageView({ params: { xdm: { eventType: `decisioning.proposition${t}` } } }));
+      expect(o.decisionScopes).toBeUndefined();
+      expect(o.personalization).toEqual({ sendDisplayEvent: false });
+    }
+    const [e] = await send({}, pageView({ params: { xdm: { eventType: "decisioning.propositionDisplay" }, personalization: { defaultPersonalizationEnabled: false } } }));
+    expect(e.personalization).toEqual({ defaultPersonalizationEnabled: false, sendDisplayEvent: false });
+  });
+
+  it("a page-origin query-less notification delivers the returned decisions; a host-marked one delivers none", async () => {
+    const prop = { id: "AT:n1", scope: "__view__", scopeDetails: {}, items: [{ schema: "https://ns.adobe.com/personalization/html-content-item", data: { content: "<b/>" } }] };
+    const run = async (internalNotification) => {
+      const alloy = vi.fn((command) => Promise.resolve(command === "sendEvent" ? { propositions: [prop] } : undefined));
+      const deliver = vi.fn();
+      const connector = createAlloyConnector({ ...baseConfig(), alloy });
+      await connector.init({ decisions: { deliver } });
+      await connector.handle(pageView({ params: { ...(internalNotification ? { internalNotification } : {}), xdm: { eventType: "decisioning.propositionDisplay" } } }));
+      return deliver;
+    };
+    expect((await run(false)).mock.calls[0][0].map((d) => d.content.id)).toEqual(["AT:n1"]);
+    expect(await run(true)).not.toHaveBeenCalled();
   });
 
   it("064-32: a notification-shaped push that passes scopes or surfaces is a query, with no boot scopes and no display event, as stock", async () => {

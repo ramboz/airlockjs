@@ -2138,6 +2138,10 @@ export async function bootAlloy(opts = {}) {
   // `disposition: "dropped"`). A granted consent is never capped.
   const waiting = [];
   let running = false;
+  // Descriptors the host built itself (automatic display/interact notifications). Identity-keyed: a page's own call
+  // builds a fresh descriptor, so nothing a page passes can join this set.
+  const internalNotifications = new WeakSet();
+  const internal = (d) => { internalNotifications.add(d); return d; };
   /** Per-event personalization context (064-23): the view it names, whether it renders, and the cache state when it started. */
   const eventContext = (event, cacheWarm) => {
     if (isRenderlessNotification(event)) return null;
@@ -2191,8 +2195,8 @@ export async function bootAlloy(opts = {}) {
   const withCacheHint = (event, cacheWarm, cacheCold = false) => {
     if (!event) return event;
     // Strip first: a page-supplied flag must never reach the connector, even on an event the host classes as a notification.
-    const { viewCacheWarm: _ignored, viewCacheCold: _ignoredCold, ...params } = event.params || {};
-    if (isNotificationDescriptor(event)) return { ...event, params };
+    const { viewCacheWarm: _ignored, viewCacheCold: _ignoredCold, internalNotification: _ignoredInternal, ...params } = event.params || {};
+    if (isRenderlessNotification(event)) return { ...event, params: { ...params, internalNotification: true } };
     return { ...event, params: cacheWarm ? { ...params, viewCacheWarm: true } : cacheCold ? { ...params, viewCacheCold: true } : params };
   };
   let wake = null;
@@ -2288,7 +2292,7 @@ export async function bootAlloy(opts = {}) {
       const applies = [...applyInFlight];
       const initializedAtCall = viewCache.isInitialized();
       const appliesAtCall = appliesIssued;
-      const gated = !front && (!isNotificationDescriptor(event) || carriesQuery(event.params)) && applies.length;
+      const gated = !front && !isRenderlessNotification(event) && applies.length;
       const entry = {
         event, resolve, reject, display: front, onDrop, onSettled,
         calledWarm: () => initializedAtCall || applies.some((a) => a.ok),
@@ -2327,9 +2331,9 @@ export async function bootAlloy(opts = {}) {
     return run;
   };
   // A merged click event is classed with the notifications (its eventType is the interact's), as it renders nothing of its own.
-  // 064-32: a notification-shaped push that passes scopes, surfaces or an explicit default is a personalization query; stock treats it as any
-  // other event, so its answer renders and reaches the page (the display/interact notifications without a query stay as they are).
-  const isRenderlessNotification = (d) => isNotificationDescriptor(d) && !carriesQuery(d.params);
+  // Only the host's own automatic notifications are renderless. A page's notification-shaped `sendEvent` or `push` is an ordinary
+  // event, as in stock: it keeps the default personalization query and its answer renders and reaches the page (064-32, 069-06).
+  const isRenderlessNotification = (d) => !!d && internalNotifications.has(d) && isNotificationDescriptor(d);
   const isNotificationDescriptor = (d) => !!(d && d.params && d.params.xdm && typeof d.params.xdm.eventType === "string" && /^decisioning\.proposition(Display|Interact|Dismiss|Trigger)$/.test(d.params.xdm.eventType));
   // Map a composite site event `{ event: name, ...fields }` to the chamber descriptor
   // `{ type: name, params: fields }`: routeBatch requires a string `type`, and the
@@ -2355,7 +2359,7 @@ export async function bootAlloy(opts = {}) {
     // A display that never leaves (held at the seal, dropped) must not leave its watch behind.
     // The request is issued after its event settles, so only this timer (not the event) may retire the watch.
     setTimeout(() => redirectWatches.delete(watch), 60000);
-    const run = enqueue({ type: "page_view", params: { xdm: displayNotificationXdm(displayed), documentUnloading: true } }, {
+    const run = enqueue(internal({ type: "page_view", params: { xdm: displayNotificationXdm(displayed), documentUnloading: true } }), {
       front: true,
       // A display the consent ring drops never leaves: settle the caller now rather than leaving it to the renderer's timer.
       onDrop: () => { redirectWatches.delete(watch); resolve({ sent: false, reason: "dropped by the consent hold ring" }); },
@@ -2373,12 +2377,12 @@ export async function bootAlloy(opts = {}) {
     }));
     return sent;
   };
-  notifyDisplayed = (displayed, viewName) => { enqueue({ type: "page_view", params: { xdm: displayNotificationXdm(displayed, viewName) } }); };
+  notifyDisplayed = (displayed, viewName) => { enqueue(internal({ type: "page_view", params: { xdm: displayNotificationXdm(displayed, viewName) } })); };
   // Stock attaches its click listener whatever `clickCollectionEnabled` says; the flag only drops the link details, not the proposition interact.
   const uninstallClicks = typeof document !== "undefined"
     ? installLinkClickCollection({
       document,
-      enqueue: (evt) => { enqueue(toDescriptor(evt)); },
+      enqueue: (evt) => { enqueue(internal(toDescriptor(evt))); },
       linkClicksEnabled: opts.clickCollectionEnabled !== false,
       config: { clickCollection: opts.clickCollection, downloadLinkQualifier: opts.downloadLinkQualifier },
       collectInteraction: renderer.collectInteraction,

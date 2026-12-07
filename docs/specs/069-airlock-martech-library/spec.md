@@ -35,6 +35,7 @@ Out of scope: Launch container loading, a package split, freezing the library un
 | [069-03](slice-03-martech-library.md) | `adapters/eds/martech.js`: the 14 `aem-martech` exports on the handle, no page global, proven against the recording and the stock run |
 | [069-04](slice-04-proxy-trap-free-detection.md) | Overflow of 069-02 AC2: trap-free rejection of a pushed `Proxy`, or the residual three-trap exposure accepted with its threat model |
 | [069-05](slice-05-library-display-flows.md) | Required for 069-03 AC6 (owner, 2026-11-23): real-Chromium personalization-off, late-display and synthetic-offer flows of the library |
+| [069-06](slice-06-notification-default-query.md) | A page-origin notification `sendEvent` keeps stock's default personalization query and returns its decisions; host-built notifications stay internal |
 
 Order: 069-01, 069-02, then 069-03 (the library uses both). 069-04 is an overflow of 069-02 and does not block 069-03. 069-05 was built against the reviewed library and gates 069-03's DONE.
 
