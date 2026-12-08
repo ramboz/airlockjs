@@ -732,6 +732,83 @@ index is 132 + 22 + 23 + 2 = **179** provisional rows, not a unique outcome coun
 | Order of the SR-05.17 and SR-05.18 flag per action as a per-action property | Owner-free: static read is done; a synthetic double-render run would show it |
 | SR-25 URL keys, SR-31 keys, SR-26.4 qualifier, SR-29.3 AJO/Target, E-04 doc-URI, S-12 unload, S-04.2 write/clear, SR-17 result details | Unchanged from the earlier list; each needs its own source-anchored read, none attempted here |
 
+#### Exception-list closure: duplicate-versus-distinct checks (static, 2026-12-08)
+
+Inputs: the same retained, unindexed pinned source, read statically; nothing run. Each exception from the previous
+section is closed, split or left with an exact need. A pair is a duplicate only when it drives the same condition and the same
+observable assertion. Proof-only rows are labeled and still counted; proof status does not gate membership.
+
+**Duplicate-versus-distinct results.**
+
+| Pair | Result | Reason |
+|---|---|---|
+| S-16.1 / S-16.2 versus SR-05 HTML actions | S-16.1 is a remote (`src`) script appended to `document.head`; S-16.2 is an inline script appended to the container, then removed. Both **distinct** from SR-05.1 to SR-05.15 | The condition is "content has a script", not an action type |
+| S-15.1 versus S-15.2 | **Distinct by route**: `location.href` is the in-app-message link navigation (preserve history); `location.replace` is the redirect action. Neither is one of the 16 container actions | Different callers, different observable history entry |
+| S-04.1 versus consent-hash clear | **Distinct** | The cookie is removed only when the identity cookie is missing; the hash store is cleared when the identity **or** the consent cookie is missing |
+| Consent-hash write versus clear | **Distinct** | Clear runs at component start; write runs per `standard.version` key after the `setConsent` task resolves and never on failure |
+| Consent-hash write versus S-04.1 cookie | **Distinct** | Storage versus cookie, different conditions; they can fail independently |
+| SR-25 URL keys versus E-11, E-12, S-12 | **Distinct** | URL result versus failure outcomes versus transport choice |
+| SR-25.7 (`datastreamId` override) versus SR-04.5 (`edgeConfigOverrides` carried) | **Distinct** | The override key is removed from the payload and changes the `configId` query; the rest of the overrides ride in the payload |
+| SR-25.5 versus E-14 | **Distinct** | Success-path host (third-party ID domain) versus the retry on the edge domain after a network failure |
+| SR-29.4 to SR-29.6 versus SR-05.22 | **Distinct** | Which clicks are collected versus which DOM attributes are set |
+| SR-31.2 versus S-19 | Script load of `rampIdJSPath` is the S-19 **duplicate**; only the gate (needs `dspEnabled`) is new | Same observable for the load |
+| E-04.1 to E-04.5 versus E-04.6 to E-04.8 | **Distinct** | Validator message text versus the documentation link appended to it |
+
+**New and split children.** All are required, status `unexecuted` unless marked, accepted 0.
+
+| Child ID | Outcome (stock, pinned source) | Label |
+|---|---|---|
+| SR-05.23 | Inline scripts re-created for execution carry the page nonce when one exists | |
+| SR-05.24 | A remote script that fails to load rejects with `Failed to load script: <url>` | error outcome |
+| SR-05.25 | An item of type `click` registers click tracking for the selector instead of rendering content (`createProcessDomAction.js`) | detail of `dom-actions/clicks/` not read |
+| SR-05.26 | An item's `prehidingSelector` elements are hidden before the action and shown again afterward, including when the action fails | |
+| SR-05.27 | The action waits for its selector to match before rendering | timeout value not read |
+| S-15.3 | The redirect callback returns a promise that never resolves | proof-only (no DOM effect) |
+| S-04.3 | The consent-hash store is cleared at component start when the identity or the consent cookie is missing | replaces S-04.2 clear half |
+| S-04.4 | The consent-hash store is written for each `standard.version` key after a successful `setConsent` request | replaces S-04.2 write half |
+| S-04.5 | A `setConsent` call whose consent objects match the stored hashes sends no request | |
+| S-12.3 | A data-collection request is sent with `sendBeacon` only when the document may unload **and** an identity is established; otherwise it goes to the interact endpoint with `fetch` | refines S-12.1's condition; unload case |
+| S-12.4 | A beacon send resolves immediately with an empty 204 result, so no response is processed for it | |
+| E-04.6 | Option errors end with `For command documentation see: https://adobe.ly/3sHgQHb` by default | |
+| E-04.7 | `sendEvent` option errors link `https://adobe.ly/3GQ3Q7t` instead | |
+| E-04.8 | `applyResponse` option errors end with an empty documentation link | |
+| SR-25.1 | `edgeDomain` is the request host | replaces SR-25 |
+| SR-25.2 | `edgeBasePath` is the first path segment | |
+| SR-25.3 | `datastreamId` is the `configId` query value | |
+| SR-25.4 | `orgId` is **not** in the URL; it namespaces cookie names (identity, consent, location hint) | corrects SR-25's wording |
+| SR-25.5 | Requests flagged for the third-party ID domain go to it unless demdex has failed, then to `edgeDomain` | route list not read |
+| SR-25.6 | A stored location hint adds a path segment after `edgeBasePath` | |
+| SR-25.7 | A `datastreamId` in the local edge config overrides changes `configId` for that request only | |
+| SR-26.7 | A link whose lowercased, query-trimmed URL matches `downloadLinkQualifier` is classified a download | default pattern not enumerated |
+| SR-26.8 | A link with a `download` attribute is classified a download regardless of the qualifier | |
+| SR-29.4 | `autoCollectPropositionInteractions[provider] = always` collects interactions for every proposition click of that provider | replaces SR-29.3 |
+| SR-29.5 | `decoratedElementsOnly` collects only when the click has a label or token | |
+| SR-29.6 | `never` or an absent provider collects none | |
+| SR-29.7 | The setting is keyed per decision provider; one provider's value does not change another's | |
+| SR-31.1 | The ID5 identity is collected only when `id5PartnerId` and `dspEnabled` are both set | replaces SR-31 |
+| SR-31.2 | The RAMP identity is collected only when `rampIdJSPath` and `dspEnabled` are both set | script load is S-19 |
+| SR-31.3 | `advertiserSettings` is normalized into the request's advertiser ID list | normalized shape not read |
+| SR-16.25 | A `sendMediaEvent` call with `playhead` and `sessionID` and no `playerId` passes validation | |
+| SR-16.26 | The same call then fails in the tracker: no session is found for it, so `sessionPromise.then` throws a TypeError | **scope choice**; see below |
+
+S-16.1 and S-16.2 keep their rows and gain the mapping above. S-12.1 keeps its row; S-12.3 states the exact condition. SR-05.22 is resolved as: the interact ID attribute is set only when the provider setting is `always` or `decoratedElementsOnly` and the item is not `click`; the label and token attributes are the other two (`data-aep-click-label`, `data-aep-click-token`), their exact conditions not read.
+
+**Counts (provisional, no denominator).** Added: SR-05 +5, S-15 +1, S-04 +3 (S-04.2 retired, net +2), S-12 +2, E-04 +3,
+SR-25 +7 (parent replaced, net +6), SR-26 +2, SR-29 +4 (SR-29.3 replaced, net +3), SR-31 +3 (parent replaced, net +2), SR-16 +2.
+Net change +28, so the index is 179 + 28 = **207** provisional rows, not a unique outcome count. None accepted. Of the eight ambiguous items, SR-25,
+SR-31, SR-26.4, SR-29.3, E-04 doc URI, S-12 unload and S-04.2 write versus clear are closed here; SR-17 result details remain.
+
+**Disposition of the remaining count and placement questions.**
+
+| Choice | Effect on membership |
+|---|---|
+| SR-16.26: possible stock TypeError for the second `sendMediaEvent` form | Keep the case open pending evidence. A source-inferred exception does not establish an intentional public contract; a different supported outcome would need review after verification. SR-16.25 stays either way. |
+| SR-05.25: the `click` item type | Place with interaction collection, where the registered click has its effect. Cross-link the DOM action route; count the behavior once. |
+
+**Still open, no membership change.** SR-17 result details are a function-value shape question, not a count. Read but not enumerated:
+`dom-actions/clicks/` internals, the third-party-domain request list, `normalizeAdvertiser` output, the label and token attribute conditions,
+the selector-wait timeout, and the default download qualifier. Each is a detail of an already counted row, not a new row.
+
 ### What blocks freezing versus ordinary proof
 
 | Kind | Items |
@@ -1054,3 +1131,4 @@ are ordering only, not a schedule.
 - 2026-12-08: reconciled SR-09/21/22/23/24 with the published callback evidence (19 children, index 132 provisional); denominator still pending.
 - 2026-12-08: child-ID totals corrected to 43 children / 118 rows after SR-09 and SR-21 moved to the callback reconciliation; final index 132.
 - 2026-12-08: resolved the 16 DOM actions (SR-05.1 to SR-05.22) and 18 media event types (SR-16.1 to SR-16.24, SR-15.1/.2) at outcome grain; index 179 provisional; 8 ambiguous items plus 6 new exceptions open; no denominator.
+- 2026-12-08: closed the exception list at outcome grain (28 added children, index 207 provisional); two scope choices listed; SR-17 result details open; no denominator.
