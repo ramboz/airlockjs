@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 frame_review: true
 dependencies: [071-01]
 last_verified:
@@ -20,6 +20,7 @@ last_verified:
 #                     # said no. Leave commented until they answer
 #                     # (absent = not asked; jig asks on UI-related
 #                     # slices). ADR-0069.
+claimed_by: airlock-delivery-coordinator
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on
@@ -46,13 +47,17 @@ last_verified:
 
 1. **Keep the real measurement.** `core/stock-context.js` preserves numeric zero from
    `documentElement.clientWidth` and `clientHeight` independently, even when the window
-   dimensions are positive. Nonzero measurements, fallback when the root measurement is
-   missing, group selection and denylist behavior stay unchanged.
+   dimensions are positive. Nonzero measurements and the pre-existing fallback for
+   an absent root or other falsy root values (`undefined`, `null`, `false`, `""`, `NaN`)
+   stay unchanged, as do group selection and denylist behavior.
 2. **Isolated regression.** Show red then green with a fake page object. The existing
-   stock-context shim receives those same fields without a shim change. No browser, SDK,
-   network, new bridge or feature activation is part of this slice.
-3. **Track verification separately.** After implementation review, record the
-   fix as implemented but unverified. Only a scoped recorded stock request/response
+   shim receives those same fields on `documentElement` and its existing `window`
+   aliases. The existing EDS `onBeforeEventSend` context projection also preserves the
+   zero in `xdm.environment.browserDetails`. Exercise both projections without production
+   changes to either. No browser, SDK, network, new bridge or feature activation.
+3. **Track verification separately.** Record the zero-dimension correction under
+   WIRE-01 / SR-30.3 as implemented but unverified after review. The parent register
+   rows do not change disposition. Only a scoped recorded stock request/response
    comparison that exercises the corrected case can advance parity acceptance. Local
    success is not stock equivalence and earns zero credit.
 
@@ -62,7 +67,9 @@ last_verified:
   `packages/core/src/components/Context/injectEnvironment.js:15–34`, reads document-root
   client dimensions and includes values `>= 0`. Airlock's collector currently uses a
   truthy fallback; its existing shim maps the collected values back onto the document root.
-- The isolated regression checks the shared path, not behavior in the shipped stock bundle.
+- The legacy missing-root fallback is out of scope; the cited stock collector does not
+  read `window.innerWidth` or `innerHeight`. The isolated regression checks the shared
+  path, not behavior in the shipped stock bundle.
   No qualifying zero-dimension capture is known; keep the stock comparison pending.
 
 ### Behavioral rules (optional)
@@ -169,7 +176,8 @@ from the count.
       the entry. If this slice introduces a new skill, add or
       update its row in the Skills table.
 
-**Anti-horizontal-phasing check:** One real gap is closed end to end, and the register row moves to closed with evidence.
+**Anti-horizontal-phasing check:** Existing consumers receive the real measured zero.
+This fix is tracked separately from acceptance of its parent register rows.
 
 ### Deviation log (after reconciliation)
 
