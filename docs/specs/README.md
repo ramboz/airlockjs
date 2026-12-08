@@ -238,6 +238,10 @@ do not grant live authority.
 | [069-airlock-martech-library](069-airlock-martech-library/spec.md) | 069-03 — `adapters/eds/martech.js`: the `aem-martech` exports on the `bootAlloy` handle | **DONE** |  |
 | [069-airlock-martech-library](069-airlock-martech-library/spec.md) | 069-04 — Trap-free rejection of a pushed `Proxy` | READY_FOR_IMPLEMENTATION |  |
 | [069-airlock-martech-library](069-airlock-martech-library/spec.md) | 069-05 — Real-Chromium display flows of the martech library (required for 069-03 AC6) | **DONE** |  |
+| [070-adobe-adopter-demo-value-experiment](070-adobe-adopter-demo-value-experiment/spec.md) | 070-01 — Three-arm adopter journey | DRAFT |  |
+| [070-adobe-adopter-demo-value-experiment](070-adobe-adopter-demo-value-experiment/spec.md) | 070-02 — Independent reproduction and recommendation | DRAFT |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-01 — Gap register | DRAFT |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-02 — First shared-gap closure | DRAFT |  |
 
 ## Deferred slices
 

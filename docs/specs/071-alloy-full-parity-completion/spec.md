@@ -1,27 +1,30 @@
 ---
 status: DRAFT
 skill:
-use_cases: []
+use_cases: [UC-4, UC-10]
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on first use and link the term to docs/memory/glossary.md (or jig's lexicon). See docs/workflow.md "Self-defining vocabulary". -->
 
-# Spec 071: Alloy-full-parity completion
+# Spec 071: Alloy full parity completion
 
-> Reserved on 2026-12-08 via `workflow.py new`. Body to be drafted in a feature branch.
+> Plan: [Alloy full parity completion](../../releases/alloy-full-parity-completion.md) (candidate). Frozen inventory: [spec 064](../064-adobe-parity-inventory/spec.md). Placement rules: [ADR-0067](../../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md) (Proposed). Definition of done: [ADR-0061](../../decisions/adr-0061-definition-of-done-vendor-compatibility.md).
 
 ## Overview
 
-_TBD_
+Close the remaining gaps to the full pinned Alloy 2.31.1 parity bar. The bar does not change. First a register places every open gap once with one owner, then gaps close one vertical slice at a time. Existing specs 064 and 069 stay the owners of what they already own; closed 064-15, 064-16, 064-32 and bug 008 are not reopened.
 
 ## Assumptions
 
-_TBD — list load-bearing assumptions about runnable surfaces (library/API capability, version/perf behavior, behavior of existing code); probe-back (run it / cite source) or mark explicitly here. Risk-gated: omit (or write "None") when there are no unverified load-bearing assumptions — do not pad with boilerplate._
+- The closeout record lists 123 inventory rows in several evidence classes. Evidence class is not an accepted outcome: compared-clean and differential rows do not by themselves mean the behavior is covered. 071-01 maps rows to accepted required outcomes.
+- Spec 069-04 (trap-free Proxy rejection) is READY and low priority. The register decides whether it is in scope.
+- Live-only rows (A-11, A-13, DS-12) cannot close without a new live grant.
 
 ## Decomposition
 
-_TBD — SPIDR analysis. See SKILL.md for the five axes (Spike / Paths / Interfaces / Data / Rules)._
+Rules and Paths: 071-01 makes the register, 071-02 closes the first shared gap. Later closure slices are drafted from the register, one per gap or tight group, not guessed now.
 
 ## Slices
 
-- [071-01 — tbd](slice-01-tbd.md)
+- [071-01 — Gap register](slice-01-gap-register.md)
+- [071-02 — First shared-gap closure](slice-02-first-shared-gap-closure.md)

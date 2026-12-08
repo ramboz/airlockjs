@@ -30,24 +30,21 @@ last_verified:
      else mark them as assumptions in the spec's `## Assumptions` section —
      never assert an unverified claim as fact. -->
 
-## Slice 070-01 — tbd
+## Slice 070-01 — Three-arm adopter journey
 
-**Goal:** _TODO: one-sentence statement of what this slice delivers.
-End-to-end value in a single vertical slice (anti-horizontal-phasing
-check below)._
+**Goal:** One adopter page runs the same supported journey (init, consent, page view, one decision scope, one rendered offer, one link event) in three equivalent arms and yields a frozen measurement record.
 
 **DoR:**
-- ✅ _TODO: list the prerequisites that must hold before this slice
-  becomes `READY_FOR_IMPLEMENTATION` — upstream slices done, helpers
-  in place, fixtures/data available, etc._
+- ⬜ Day 1 freeze done: contract, access, baseline and equivalence rules written down before any measurement. Not started; the successor records the actual start.
+- ⬜ Owner has approved any numeric performance bands. None are approved today, so the record reports differences with no pass or fail band.
+- ✅ Spec 069 slices 01 to 03 and 05 are DONE; the martech library exists on this branch.
 
 **Acceptance Criteria:**
 
-1. **_TODO: first AC._** Sharp, testable, observable from outside the
-   helper (CLI output, file mutation, exit code, log line). Avoid
-   "code is clean" / "tests pass" framings — those belong in the DoD.
-2. _TODO: second AC._
-3. _TODO: third AC._
+1. **Three arms, equivalent content.** No martech, competent phased stock `aem-martech` (Alloy 2.31.1) and Airlock run the same page and journey. Every synthetic input (offer, latency) is labelled in the record.
+2. **Display and analytics semantics are checked per arm.** The offer renders and the analytics call carries the expected fields in each arm. A missing semantic is a failure, not a footnote.
+3. **Frozen record.** The record names the source commit and tree, the run count and the rules, and carries no secrets or private paths.
+4. **Claim limit.** The record states it is not field data, not full parity and not a verdict on the whole product.
 
 ### Behavioral rules (optional)
 
@@ -152,10 +149,7 @@ from the count.
       the entry. If this slice introduces a new skill, add or
       update its row in the Skills table.
 
-**Anti-horizontal-phasing check:** _TODO: in one sentence, describe
-the end-to-end observable value a user gets after this slice lands.
-If the answer is "intermediate state for the next slice," the slice
-is mis-shaped — re-split._
+**Anti-horizontal-phasing check:** One page, one journey, three arms, one record: the owner can look at a real comparison, not a plan.
 
 ### Deviation log (after reconciliation)
 

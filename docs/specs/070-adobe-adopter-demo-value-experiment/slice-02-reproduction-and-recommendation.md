@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-dependencies: []
+dependencies: [070-01]
 last_verified:
 # arch_review: true  # set to true when this slice changes module
 #                    # boundaries, public contracts, or architecture-
@@ -30,24 +30,18 @@ last_verified:
      else mark them as assumptions in the spec's `## Assumptions` section —
      never assert an unverified claim as fact. -->
 
-## Slice 071-01 — tbd
+## Slice 070-02 — Independent reproduction and recommendation
 
-**Goal:** _TODO: one-sentence statement of what this slice delivers.
-End-to-end value in a single vertical slice (anti-horizontal-phasing
-check below)._
+**Goal:** A second session reproduces the 070-01 record from a clean checkout and writes a continue, revise or stop recommendation.
 
 **DoR:**
-- ✅ _TODO: list the prerequisites that must hold before this slice
-  becomes `READY_FOR_IMPLEMENTATION` — upstream slices done, helpers
-  in place, fixtures/data available, etc._
+- ⬜ 070-01 is DONE with a frozen record.
 
 **Acceptance Criteria:**
 
-1. **_TODO: first AC._** Sharp, testable, observable from outside the
-   helper (CLI output, file mutation, exit code, log line). Avoid
-   "code is clean" / "tests pass" framings — those belong in the DoD.
-2. _TODO: second AC._
-3. _TODO: third AC._
+1. **Clean reproduction.** The reproducer starts from a clean checkout of the recorded source identity and reports every difference from the original record.
+2. **Recommendation with limits.** The recommendation is one of continue, revise or stop, cites the record, and lists what the lab could not show.
+3. **Owner decision requested, not assumed.** The result asks the owner for the value decision and the next-library trial start; it does not start the trial.
 
 ### Behavioral rules (optional)
 
@@ -152,10 +146,7 @@ from the count.
       the entry. If this slice introduces a new skill, add or
       update its row in the Skills table.
 
-**Anti-horizontal-phasing check:** _TODO: in one sentence, describe
-the end-to-end observable value a user gets after this slice lands.
-If the answer is "intermediate state for the next slice," the slice
-is mis-shaped — re-split._
+**Anti-horizontal-phasing check:** The owner gets a reproduced result and a clear decision to make.
 
 ### Deviation log (after reconciliation)
 

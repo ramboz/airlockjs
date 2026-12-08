@@ -1,27 +1,32 @@
 ---
 status: DRAFT
 skill:
-use_cases: []
+use_cases: [UC-2, UC-4, UC-11]
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on first use and link the term to docs/memory/glossary.md (or jig's lexicon). See docs/workflow.md "Self-defining vocabulary". -->
 
-# Spec 070: Adobe-adopter-demo-value experiment
+# Spec 070: Adobe adopter demo value experiment
 
-> Reserved on 2026-12-08 via `workflow.py new`. Body to be drafted in a feature branch.
+> Plan: [Alloy adopter value demo](../../releases/alloy-adopter-value-demo.md) (candidate). Order and owners: [delivery plan](../../delivery/alloy-delivery-plan.md). Builds on [spec 057](../057-adobe-adoption-release-qualification/spec.md) and [spec 069](../069-airlock-martech-library/spec.md).
 
 ## Overview
 
-_TBD_
+A 3 working day experiment that answers one question: does an adopter site get a better result through Airlock than through competent phased stock `aem-martech`? One supported journey runs in three equivalent arms, and a second session reproduces it. The output is a recommendation for the owner, not a release claim.
 
 ## Assumptions
 
-_TBD — list load-bearing assumptions about runnable surfaces (library/API capability, version/perf behavior, behavior of existing code); probe-back (run it / cite source) or mark explicitly here. Risk-gated: omit (or write "None") when there are no unverified load-bearing assumptions — do not pad with boilerplate._
+- The existing lab ([report](../../releases/adobe-compatibility-report.md), Adobe-path measurement) used a synthetic offer and synthetic latency, with 0 ms TBT in both martech arms. It shows no TBT gain and some extra journey time. It is not a business win and not a whole-product failure. Read from the report, not re-run here.
+- No numeric performance band is approved. The record reports differences only until the owner approves a band.
+- The accepted `vendor-adobe` source differs from a private notification candidate. Nothing here relies on the candidate, and its measurements are not claimed for this branch.
+- The supported demo journey does not need a separate bare-notification API form unless its own contract uses one. Not yet checked against the journey; the day 1 freeze must confirm it.
+- Live or hosted access does not exist today. The experiment runs offline unless the owner grants narrow access.
 
 ## Decomposition
 
-_TBD — SPIDR analysis. See SKILL.md for the five axes (Spike / Paths / Interfaces / Data / Rules)._
+Paths: 070-01 produces the three-arm record, 070-02 reproduces it independently and recommends.
 
 ## Slices
 
-- [070-01 — tbd](slice-01-tbd.md)
+- [070-01 — Three-arm adopter journey](slice-01-three-arm-journey.md)
+- [070-02 — Independent reproduction and recommendation](slice-02-reproduction-and-recommendation.md)
