@@ -118,13 +118,15 @@ Stock obligations that hold whichever way Airlock carries, or fails to carry, a 
 
 ### Remaining stock evidence
 
+FT-3 (see the [register](../../delivery/gap-register.md)) resolved the stock classification of SR-17.1 to SR-17.28 and SR-22.3. SR-17 is a retired parent; SR-22.3 is one counted accepted-config obligation. Rows below that call these unread predate FT-3. What remains is implementation and controlled proof; no accepted mechanism is implied.
+
 Only what the note above does not already resolve.
 
 | Gap | Open point |
 |---|---|
 | SR-21, empty `xdm` | `core/createEvent.js:137-153` copies back the argument, then deletes the empty `xdm` property in `finalize`. This is not whole-event cancellation; the proof must distinguish them |
-| SR-22, `filterClickProperties` | Validator declaration only; no invocation was found. Whether it has any separately observable configured behavior is unread. Do not count it as having `filterClickDetails`' call-site obligations |
-| SR-17, helpers | The member list is verified; each method's exact public effect and return value is marked for characterization, not read |
+| SR-22, `filterClickProperties` (SR-22.3) | Stock classification resolved by FT-3: validator declaration only, accepted and otherwise inert; only a bundle-level confirmation remains. Do not count it as having `filterClickDetails`' call-site obligations |
+| SR-17, helpers (SR-17.1 to SR-17.28) | Stock classification resolved by FT-3. Remaining: implementation and a controlled proof that each helper's return matches stock (callable or data) |
 | SR-09 | Cached-replay behavior against the adapter, and how a fan-out-interrupting throw surfaces in the outer command or gateway result, are unverified. Unsubscribe-deletes and no-local-catch are verified |
 | SR-20 | Chunk delivery shares STRM-01 and is out of scope |
 
@@ -136,7 +138,7 @@ Preserving the stock public contract means a page function called synchronously 
 |---|---|
 | SR-21 to SR-23 | Stock synchronous contract (blocked, no mechanism), a different public contract (data expression or page-authored pre-dispatch hook), or a named incompatibility. Register open decision 3 |
 | SR-24 | Same split; stock reads the return without awaiting |
-| SR-17 | Decided after each helper's public effect is characterized |
+| SR-17 | The register's FT-3 pass classified SR-17.1 to SR-17.28 (SR-17 is a retired parent). Which mechanism satisfies them is not decided |
 | SR-20 callback half | Follows STRM-01's transport |
 | SR-09 | A difference list exists (timing, grouping, empty filters, lifetime, preconditions); the owner picks which differences are acceptable after the open points above are read |
 

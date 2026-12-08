@@ -32,7 +32,8 @@ Alloy work. Main tradeoff: a new shared capability needs an ADR through the coor
   does not prompt. The error path re-enters the helper only after a subscription was found **and**
   its unsubscribe succeeded; there is no explicit attempt counter. The absent/false branches
   rethrow that invocation's error, not necessarily the initial one. This replaces the earlier
-  "retried once, original error re-thrown" wording of E-28 for design purposes.
+  "retried once, original error re-thrown" wording of the retired parent E-28 for design purposes;
+  the branches are now E-28.1 to E-28.5 (count gate below).
 - Unsubscribe is a **real state change** on the page's push registration, not a read. It needs its
   own grant and scope analysis (who may remove a subscription, per origin and registration), and
   is not covered by a subscribe-only grant.
@@ -103,8 +104,16 @@ them):**
 - E-26: unconfigured rejection.
 - E-27: five preconditions, one outcome each (no service-worker support, no push support,
   permission not granted, no registration, no VAPID key).
-- E-28: subscribe-failure outcome. Stock behavior is the corrected reading above (re-entry after a
-  found subscription and successful unsubscribe, no attempt counter).
+- E-28.1 to E-28.5: defined stock branches of the subscribe-failure path (parent E-28 is retired and
+  not counted); proof class RT, unexecuted:
+  - E-28.1: subscribe fails, no existing subscription: the subscribe error rejects.
+  - E-28.2: subscribe fails, a subscription exists, `unsubscribe()` returns false: the subscribe
+    error rejects.
+  - E-28.3: subscribe fails, `unsubscribe()` returns true, the retry succeeds: resolves with
+    endpoint and keys.
+  - E-28.4: the retry also fails: the retry's own error rejects (not the first error); one
+    parameterized case, no ID per pass.
+  - E-28.5: `getSubscription()` or `unsubscribe()` itself rejects: that rejection propagates.
 - E-29: tracking call with a missing config field, one message naming the field.
 - S-10: subscription details cached.
 
@@ -112,12 +121,13 @@ them):**
 result shape, the three gates, the stock-to-capability route, and the unsubscribe grant. These
 decide how an outcome is delivered, not whether it exists.
 
-**Count review still open:** whether E-28's rethrow and successful unsubscribe/re-entry need
-separate IDs. The path is a real state change and is not authorized for execution.
+**Count status:** E-28 is no longer an open count unit; FT-3 defines E-28.1 to E-28.5 above. The
+unsubscribe path remains a real state change; its authority and grant hold is unchanged and it is
+not authorized for execution.
 
 **Smallest safe proof classes (documented, not run):** SR-18, SR-33, E-27, E-29 and S-10 are
-assert-class against a fake page-API provider and fake edge; E-28 is a recovery-path check with no
-attempt-count assertion; real permission, subscription, delivery and the stock-to-capability route
+assert-class against a fake page-API provider and fake edge; E-28.1 to E-28.5 are recovery-path
+checks (RT, unexecuted) with no attempt-count assertion; real permission, subscription, delivery and the stock-to-capability route
 stay live-only or unproven.
 
 ## Not proven (stays open)

@@ -1,9 +1,10 @@
 # 071-01 inventory-to-outcome crosswalk (proposed)
 
-> Status: **Proposed working note. Not accepted; denominator still pending.** Written against
+> Status: **Proposed working note. Not accepted.** The register freezes 304 required outcomes for
+> 071-01 review, with 0 accepted; scorecard adoption waits for 071-01 reconciliation. Written against
 > public `vendor-adobe` `7b1978f3420cc2a4ca7c15241e69e9a43108053e` (the **audit baseline**) and
-> reconciled to the current register at `f2ec50f5afe3376805abf909db38e49e17444888` (the **current
-> owner/index**). Docs only. Adds no outcome ID, no acceptance and no count. Slice
+> reconciled to the register at `f2ec50f5afe3376805abf909db38e49e17444888` (an earlier
+> reconciliation point, since superseded; the register at the branch head is the owner/index). Docs only. Adds no outcome ID, no acceptance and no count. Slice
 > [071-01](slice-01-gap-register.md) lifecycle is untouched.
 
 ## Baseline versus current index
@@ -24,6 +25,10 @@ counts; this note keeps no tally of its own.
   holds LAUNCH-01 (A-11) to SR-39, DBG-01 (A-13) to SR-38 (with SR-37 for the request side) and
   DSM-02 (DS-12) to SR-40. SR-36 to SR-40 are open outcomes, not accepted. The candidate names
   proposed earlier in this note are superseded by those IDs.
+- **Historical parents.** SR-17 (retired into SR-17.1 to SR-17.28), E-28 (retired into E-28.1 to
+  E-28.5) and E-31 (retired into E-31.1 and E-31.2) are retired parents. Rows citing them below
+  carry lineage only; the children are defined in the [register](../../delivery/gap-register.md)
+  (paragraphs "SR-17 (retired into 28)" and "E-28 (retired into five)", and the E-31.1 and E-31.2 rows).
 - **Lineage versus proof.** Slice and test-file links (Annex A) are retained lineage. They are not
   proof on the current build, and nothing was run for this update.
 
@@ -228,7 +233,7 @@ build. Labels:
   *gated* run only with `AIRLOCK_REAL_CHROMIUM=1`.
 - **Missing (X)**: no artifact located, or the artifact is inaccessible from this tree.
 - The [register](../../delivery/gap-register.md) now contains SR-30.x, SR-35.x and SR-36–40
-  (current owner/index `f2ec50f5`).
+  (reconciliation point `f2ec50f5`; the register head is authoritative).
   Those IDs were not defined at the audit baseline; the annex links only the behavior supported
   by the named slice text, not all children added after the audit baseline.
 

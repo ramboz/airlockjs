@@ -20,10 +20,11 @@ item or inventory totals. Scorecard adoption follows reconciliation of 071-01.
 - **Completion timing remains open.** FT-3 bounds the residual inventory work; it does not estimate
   closure of mechanisms or live proof.
 
-## Current canonical tally (as of the FT-3 closure, from f2ec50f5)
+## Current canonical tally (as of the FT-3 closure, from f2ec50f5; labels reconciled from 2665febf)
 
-This header is the one current tally. Earlier running totals and pending-baseline language describe
-prior passes. The frozen membership is every distinct ID in the first column of an E, S or SR
+This header is the one current tally. Every earlier running total (208, 232, 239, 247, 263, 271, 273) and
+"pending baseline" or "denominator pending" phrase below is historical, kept for the change trail, and
+superseded by this header. The frozen membership is every distinct ID in the first column of an E, S or SR
 definition table, less the retirement IDs below. **Accepted: 0 of 304**; no retained acceptance
 applies to a current outcome without applicable evidence. Any membership change requires a dated
 change-log entry naming the affected IDs and rationale, and a matching status change.
@@ -38,18 +39,14 @@ change-log entry naming the affected IDs and rationale, and a matching status ch
 Arithmetic: base 320 defined, 47 retired, 273 active (SR 179, E 62, S 32); this turn adds SR-17.1 to
 SR-17.28 and E-28.1 to E-28.5 (33 IDs), retires SR-17 and E-28 (+2): 353, 49, 304.
 
-**Retirement IDs.** This turn: SR-17, E-28. Earlier, by pass: the 29 parents of the canonical tally
-view (c853e7e9); SR-30, SR-34, E-06; SR-28, SR-32, SR-33 and E-40 (folded); E-19; SR-02, SR-05,
+**Retirement IDs.** This turn: SR-17, E-28. Earlier, by pass: the retired, alias and trace-only IDs of the canonical tally
+view (c853e7e9; 29 retired or folded IDs, listed in that section); SR-30, SR-34, E-06; SR-28, SR-32, SR-33 and E-40 (folded); E-19; SR-02, SR-05,
 SR-10, SR-11, SR-12, SR-14, SR-27; SR-03, SR-08; E-31. Each child list is in its own section.
 
-**Proof stages (ordinary unexecuted proof, not membership).** The synthetic proof is one stage, run by a
-proof-stage worker the coordinator assigns, in the batches already documented in "Synthetic proof
-grouping": (a) T-CFG, then the media data path; (b) streaming contract, then streaming and conversation
-regressions; (c) push capability, then push regressions (E-28.x with a fake push manager); (d) the
-function-value decision, then tracker and callback regressions (SR-17.x, SR-24.x); (e) RT-ORDER, the
-one cross-cutting hook-order proof. The original 14 RT groups cover E-05, E-07, E-14, E-19.x,
-E-28.x, E-30, E-32, S-05, S-07, S-14, S-17, S-20, S-21 and S-22. T-CFG is a shared precondition (do the three
-config blocks reach `configure`?) and belongs to batch (a).
+**Proof stages (ordinary unexecuted proof, not membership).** The one authoritative case-to-batch
+mapping is the table under "Synthetic proof grouping" in the FT-1 result. Each of the 14 RT groups,
+RT-ORDER and T-CFG appears there exactly once, as a primary placement. FT-2 regressions are dependencies
+of those batches, not alternative batches.
 
 **What "tools" means here.** Items homed in `tools` (the DS-xx and EVID rows; `rig/` and `probes/`) are
 server-side or recorded evidence and proof (reports, comparisons, recorded fixtures). They are not
@@ -422,16 +419,25 @@ E-12, E-15, E-16, S-01..S-04, S-08, S-13). **Unresolved unit:** the relative ord
 `onBeforeEvent`, `onBeforeRequest`, `onResponse` and `onRequestFailure` across components is not
 derivable by static reading alone and needs controlled runtime proof (RT-ORDER).
 
-**Synthetic proof grouping (RT-ORDER and all RT units; documented, not executed).** One task
+**Synthetic proof grouping (authoritative case-to-batch mapping; documented, not executed).** One task
 builds a single synthetic harness: a stub transport and fake clock drive the pinned build through
-scripted scenarios, recording call order and observable outcomes only. Fixtures: (a) transport and
-consent: hook order across Identity, Consent, Personalization, RulesEngine and Advertising
-(RT-ORDER), consent pending then declined with queued-event discard (E-17, E-19), network failure
-and blocked-retry (E-14), beacon fallback (S-12); (b) identity and cookies: cookie missing
-with queued next send (E-20, both triggers), apex probe cleanup (S-05), undecodable cookie (E-39);
-(c) fake clock: S-14, S-20..S-22, E-32, plus push retry (E-28) and conversation retry (E-30);
-(d) DOM: S-17, redirect restore (E-37); (e) component families: Media, Push, streaming,
-conversation, Advertising (E-33, E-34). Routes to the same assertion are not recounted.
+scripted scenarios, recording call order and observable outcomes only. Each case below has exactly one
+primary batch. A case that also appears in another fixture reuses that fixture; it is not placed twice.
+
+| Batch | Fixture | Primary cases (exactly once) |
+|---|---|---|
+| (a) | Configuration and command lifecycle | T-CFG; E-05; E-07 |
+| (b) | Transport, consent and hook order | RT-ORDER; E-14; E-19.x (E-19.1 to E-19.4); S-14 |
+| (c) | Identity, cookies and storage | S-05; S-07 |
+| (d) | DOM | S-17 |
+| (e) | Fake-clock component families | E-28.x (E-28.1 to E-28.5); E-30; E-32; S-20; S-21; S-22 |
+
+Check: the 14 original RT groups (E-05, E-07, E-14, E-19.x, E-28.x, E-30, E-32, S-05, S-07, S-14, S-17,
+S-20, S-21, S-22) plus RT-ORDER and T-CFG are 16 placements, each in one row. Consent-declined queue
+discard (E-17) and the beacon fallback (S-12) are asserted inside batch (b) but are not RT groups.
+FT-2 regressions (M1 to M4, P1 to P4, S1 to S5, C1 to C3) are dependencies: M1 to M4 need batch (a);
+S1 to S5 and C1 to C3 need batch (e) and the streaming contract; P1 to P4 need batch (a) and the push
+capability. Routes to the same assertion are not recounted.
 
 **Counts (provisional, trace-derived, not a denominator).** 39 error units (E-01..E-39) and 22
 side-effect units (S-01..S-22). Within them: 4 trace-only (E-08, E-09, E-38, S-11) plus the
@@ -456,9 +462,8 @@ option keys; MED-01 to `createMediaSession` (2 forms), `sendMediaEvent` (18 type
 handle types; PUSH-01 to `sendPushSubscription` and its five preconditions. Every unit keeps its
 parent item's class and owner; none is accepted.
 
-**This census is a candidate list, not a denominator.** The grain is now fixed (observable outcome
-needing its own assertion); the error and side-effect units above are provisional because 0 are
-unresolved on static reading, 14 need controlled runtime proof and RT-ORDER is open. No total is frozen.
+**Historical FT-1 census, superseded by the current canonical tally.** FT-1 identified 14 groups
+needing controlled proof plus RT-ORDER. Those checks remain in the proof queue.
 
 ### Facet status and what stays open
 
@@ -472,8 +477,8 @@ unresolved on static reading, 14 need controlled runtime proof and RT-ORDER is o
 | 6. Nested payloads | **Closed** (dynamic vs enumerated split) |
 
 All evidence is unindexed local source parsing at upstream `a175b806` (tree `4368cfff`); no bundle
-behavior was observed and revision identity is not byte equivalence. **No denominator is stated**:
-facets 4 and 5 are mapped but carry runtime-proof units and RT-ORDER, so the baseline stays pending.
+behavior was observed at this stage and revision identity is not byte equivalence. The current
+canonical tally supersedes this pass; its runtime-proof groups and RT-ORDER stay open.
 Media (MED-01), push (PUSH-01), conversation (CONV-01) and streaming (STRM-01) stay visible,
 required and open, and no exclusion is accepted. Accepted numerator stays 0.
 
@@ -481,7 +486,7 @@ required and open, and no exclusion is accepted. Accepted numerator stays 0.
 E-39) are resolved by caller paths; remaining is one controlled runtime proof task for the 14 `RT` units and
 RT-ORDER (no live access needed). Both fit one timeboxed task; no owner decision is required.
 
-## Canonical observable-outcome index and crosswalk (provisional, no denominator)
+## Historical outcome index and crosswalk (superseded by the current canonical tally)
 
 Rule: a canonical outcome is one behavior that needs its own assertion. Commands, options, hooks,
 handles, aliases and callbacks are **routes**; a route folded onto an existing outcome is not counted
@@ -934,7 +939,7 @@ count of required behaviors, not a frozen denominator, not accepted and not a pe
 (see the pairing table), so a duplicate is counted once, on the E/S side. Required behavior stays counted whatever its design route
 or proof state. Reproduce: list the first-column IDs matching `(SR|E|S)-N` or `(SR|E|S)-N.M` in this file, subtract the sets below.
 
-**Defined 237 IDs, retired or folded 29, active counted 208** (SR 129, E 47, S 32), as of c853e7e9. The section "Missing-ID sets 3 and 4" below adds 27 IDs and retires SR-30, SR-34 and E-06: **defined 264, retired or folded 32, active counted 232** (SR 141, E 59, S 32). 232 is a candidate, not a denominator. The section "Final contract-residual disposition" supersedes it: defined 275, retired or folded 36, active counted 239 (SR 149, E 58, S 32).
+**Historical (superseded by the current tally header): defined 237 IDs, retired or folded 29, active counted 208** (SR 129, E 47, S 32), as of c853e7e9. The section "Missing-ID sets 3 and 4" below adds 27 IDs and retires SR-30, SR-34 and E-06: **defined 264, retired or folded 32, active counted 232** (SR 141, E 59, S 32). 232 is a candidate, not a denominator. The section "Final contract-residual disposition" supersedes it: defined 275, retired or folded 36, active counted 239 (SR 149, E 58, S 32).
 
 | Set | Active counted IDs |
 |---|---|
@@ -1109,7 +1114,7 @@ the global one for that key rather than deep-merging. The local `datastreamId` i
 | E-19 immediate-reject caller | **Exact remaining ambiguity**: `withConsent` caller not traced |
 | Dynamic keys (`xdm`, `data`, `payload`, `sessionDetails`, `mediaCollection`, override content) | **Pass-through**, not enumerated (SR-35.3) |
 
-Tally effect (before the count review): defined 275, retired or folded 36, **active counted 239** (SR 149, E 58, S 32). A candidate, not a denominator; accepted 0, no percentage.
+Historical tally effect (before the count review; superseded): defined 275, retired or folded 36, **active counted 239** (SR 149, E 58, S 32). A candidate, not a denominator; accepted 0, no percentage.
 
 ### What blocks freezing versus ordinary proof
 
@@ -1173,7 +1178,7 @@ it does not use the `{}` path of E-40. This resolves the E-19 caller ambiguity.
 
 E-19.1 differs from E-17.1: that discards queued sends on `out`, this releases them on `in`. E-19.2 to E-19.4 are distinct conditions of one catch; they are kept because each can fail independently. Discard of queued sends stays E-17.1.
 
-**ID arithmetic.** 280 defined (275 + SR-36 to SR-40); E-19 retired and E-19.1 to E-19.4 added, so 284 defined, 37 retired or folded, **247 active counted** (SR 154, E 61, S 32). A candidate, not a denominator; accepted 0.
+**ID arithmetic (historical, superseded).** 280 defined (275 + SR-36 to SR-40); E-19 retired and E-19.1 to E-19.4 added, so 284 defined, 37 retired or folded, **247 active counted** (SR 154, E 61, S 32). A candidate, not a denominator; accepted 0.
 
 **Count-affecting families still unresolved.**
 
@@ -1239,7 +1244,7 @@ Parents SR-02, SR-05, SR-10, SR-11, SR-12, SR-14 and SR-27 are retired into the 
 E-20's two paths are folded because both are one function returning one rejection from a single origin. None double counts: E-17.2 and E-18 describe the `sendEvent` boundary (resolves `{}`), E-19.3 the
 `appendIdentityToUrl` boundary (returns options), and E-19.4 differs from E-20 (the `getIdentity` rejection) by command and result. All four stay.
 
-**Tally after the sweep.** Previous 284 defined, 37 retired or folded, 247 active. Added 23 IDs (20 under SR-02/10/11/12/14/27, 3 as SR-41.x), retired 7 parents including SR-05: **307 defined, 44 retired or folded, 263 active counted** (SR 170, E 61, S 32). Candidate only; accepted 0; no denominator or percentage.
+**Tally after the sweep (historical, superseded).** Previous 284 defined, 37 retired or folded, 247 active. Added 23 IDs (20 under SR-02/10/11/12/14/27, 3 as SR-41.x), retired 7 parents including SR-05: **307 defined, 44 retired or folded, 263 active counted** (SR 170, E 61, S 32). Candidate only; accepted 0; no denominator or percentage.
 
 **Still count-affecting (finite).**
 
@@ -1282,7 +1287,7 @@ Unknown option fields reject with the standard shape error; folded to the E-04 f
 
 SR-41.2 (`decisionScopes` in the request) and SR-41.3 (`personalization` fields such as surfaces in the request) stay as written; their request-side field names are carried by the wire contract, not read again here.
 
-**Tally.** Added 10 IDs (SR-03.1–.3, SR-08.1–.3, SR-41.4–.7), retired 2 parents (SR-03, SR-08): **317 defined, 46 retired or folded, 271 active counted** (SR 178, E 61, S 32). Candidate only; accepted 0; no denominator or percentage.
+**Tally (historical, superseded).** Added 10 IDs (SR-03.1–.3, SR-08.1–.3, SR-41.4–.7), retired 2 parents (SR-03, SR-08): **317 defined, 46 retired or folded, 271 active counted** (SR 178, E 61, S 32). Candidate only; accepted 0; no denominator or percentage.
 
 **Stock response and recovery follow-up.** SR-03.2 is now grounded without a new ID.
 Audiences maps `activation:pull` handles to public `destinations`, independent of merge mechanics
@@ -1294,7 +1299,7 @@ and push-destination effects. Streaming errors must distinguish command settleme
 | E-31.1 | Event finalization failure invokes `onStreamResponse` with `{error}` and rejects the command | `components/BrandConcierge/createSendConversationEvent.js:96-104` | CONV-01; separate from E-30 transport retry |
 | E-31.2 | A parser-reported error after response head invokes `onStreamResponse` with `{error}` without rejecting the already settled command | `components/BrandConcierge/createSendConversationEvent.js:115-149` | CONV-01, depends on STRM-01 for proof; distinct from E-32 idle timeout |
 
-**Current tally:** 320 defined, 47 retired or folded, **273 active candidates**
+**Historical tally (coordinator edit at f2ec50f5, superseded by the current tally header):** 320 defined, 47 retired or folded, **273 active candidates**
 (SR 179, E 62, S 32). No new acceptance proved and no denominator frozen. Review remaining
 tracker and subscriber public effects and whether E-28 needs separate independently failing
 outcomes. Keep known Push and stream obligations in scope irrespective of the approved delivery mechanism.
@@ -1388,9 +1393,10 @@ are reused, not duplicated.
   host and adapter forward the three config blocks (T-CFG settles it); the media service response
   shape the response handler expects.
 - **Dependencies:** STRM-01 before the CONV-01 delivery assertions; MED-01 and PUSH-01 independent of
-  each other. Suggested batches: (a) T-CFG plus media data path; (b) streaming contract (ADR) then
-  streaming and conversation regressions; (c) push capability (ADR) then push regressions; (d) the
-  function-value decision for the tracker and callbacks.
+  each other. Placement is not a second batching: the proof batches are only those in "Synthetic proof grouping".
+  These are FT-2 dependencies of them: M1 to M4 after batch (a); S1 to S5 and C1 to C3 after the
+  streaming contract and batch (e); P1 to P4 after the push capability and batch (a); the tracker and
+  callbacks (M4, SR-17.x, SR-24.x) after the function-value decision.
 - **Counting:** these regressions and design decisions are not additional outcomes. Membership
   follows the current canonical tally.
 
@@ -1572,9 +1578,20 @@ need a design decision before any code. Batches 1, 2 and 5 can run in parallel.
 
 ## Completion estimate
 
-**No defensible full-delivery range yet.** The bounded FT-3 membership check above is complete.
-The batches and critical path provide order, not a schedule; full completion still depends on
-approved contracts, current-build proof and live authority.
+**No defensible full-delivery range yet; no range is given.** The FT-3 membership check is complete.
+The batches and critical path give order, not a schedule.
+
+**FT-4: schedule feasibility (open, timeboxed 60 minutes, static, no SDK execution).**
+
+| Field | Value |
+|---|---|
+| Owner | coordinator, with the proof-stage worker |
+| Inputs | Placed proof batches, comparable work from landed 064 to 069 slices, and the current contract and live-access gates |
+| Output | A range with confidence per batch (1 to 5, proof batches a to e), summed along the critical path, or the named blocker below |
+| Expected range and confidence | **None yet.** A range would be invented without the baseline and placements |
+| Specific blocker | No approved implementation contract for STRM-01, PUSH-01 or function values; no live grant for A-11, A-13 and DS-12 |
+
+Full completion still depends on approved contracts, current-build proof and live authority.
 
 ## Open decisions
 
@@ -1615,5 +1632,7 @@ approved contracts, current-build proof and live authority.
 - 2026-12-08: count review from 64fcf50c: SR-36 to SR-40 owner links confirmed with added inventory links; E-19 split into E-19.1 to E-19.4 (caller resolved); 247 active candidate (284 defined, 37 retired), no denominator; unresolved families and first closure item (SR-12) named.
 - 2026-12-08: grouped-parent sweep: SR-02/05/10/11/12/14/27 retired; 20 new children plus 3 new SR-41 IDs; E-19 triggers retained against precedent; 263 active candidate (307 defined, 44 retired), no denominator; four evidence gaps named.
 - 2026-12-08: unread-source closure: SR-03 and SR-08 retired into three children each, SR-41.4–.7 added; 271 active candidate (317 defined, 46 retired), no denominator; two single-read residuals named.
+- 2026-12-08: coordinator edit at f2ec50f5: SR-03.4 added, E-31 retired into E-31.1 and E-31.2; 271 to 273 active (320 defined, 47 retired), no denominator.
 - 2026-12-08: FT-3 named; E-28 split into 5, SR-17 into 28, SR-22.3 resolved as validator-only; one canonical tally header (353 defined, 49 retired, 304 active), proof stages and tools meaning stated; stale FT-2 prerequisite and SR-34 upper bound removed; accepted 0, no denominator.
 - 2026-12-08: FT-3 static exit verified, including the single validator occurrence in the pinned bundle. Froze the 304-ID denominator for 071-01 review; 0 accepted. Did not change product scope.
+- 2026-12-08: proof batching made single-source (16 primary placements, FT-2 as dependencies), stale count labels marked historical, FT-4 schedule feasibility named; membership unchanged (304 active), accepted 0.
