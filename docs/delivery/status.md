@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08 11:47 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 11:50 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% | yellow | Both active baselines are frozen; no required product outcomes accepted | Demo preflight remains held; parity closure needs scoped readiness, contract decisions and live proof |
+| 0% | red (blocked) | Both baselines are frozen; no required product outcomes accepted | Demo is owner-held and parity has no ready execution under current evidence and authority |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -20,7 +20,7 @@ Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey 
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 9) | yellow | Offline fidelity preflight specified; no experiment outcomes accepted | Verify network isolation and satisfy slice readiness; bands and live authority remain separate |
+| 0% (0 of 9) | red (owner-held) | Offline fidelity preflight specified; no experiment outcomes accepted | Keep the owner hold in effect; no browser, live or measurement work is authorized |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
@@ -34,7 +34,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 304) | yellow | Register and count reconciled; no product proof accepted | First closure needs a qualifying recorded fixture and scoped readiness. The available client-hints capture does not show high-entropy values |
+| 0% (0 of 304) | red (blocked) | Register and configuration characterization complete; no product proof accepted | First closure needs an existing recorded request and response that shows high-entropy client hints with the stock option enabled, or another qualifying recorded gap |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Locate the configuration drop | n/a | done | The host init configuration drops all three settings. Independent reviews cleared. No options were enabled and no parity proof was accepted | [Configuration characterization](../specs/071-alloy-full-parity-completion/slice-03-config-forwarding-proof.md) |
 | Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG proof needs a separately admitted forwarding change; E-05 and E-07 still need stock runtime proof | [FT-4 and proof map](gap-register.md) |
 | Verify Assurance client ID persistence | S-07 | blocked | Needs the locked test runner, verified browser network isolation and a fresh narrow grant. No stock or browser execution authorized | [Proof map, batch (c)](gap-register.md) |
-| Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
+| Close remaining behavior and evidence gaps | pending | blocked | No qualifying recorded fixture for the first closure. Later work stays queued until its evidence, contract or authority gates clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
 ## Track 3: Next-library port trial
