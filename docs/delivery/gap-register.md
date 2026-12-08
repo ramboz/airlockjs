@@ -93,7 +93,7 @@ browser error.
 
 **SR-22.3 (resolved).** `filterClickProperties` appears only in the config validator (a callback key); no
 invocation exists in the retained source. The key is accepted and nothing else happens, so it stays one
-counted accepted-config obligation. A bundle-level confirmation is FT-3.
+counted config-validation obligation. FT-3 also checked the retained bundle.
 
 **SR-17 (retired into 28).** `getMediaAnalyticsTracker` rejects when `streamingMedia` is not configured
 (E-24). Otherwise it logs and resolves:
@@ -117,11 +117,11 @@ counted accepted-config obligation. A bundle-level confirmation is FT-3.
 | SR-17.15 | `trackSessionStart` with a valid media object sends the session start and returns that send's result | shape |
 | SR-17.16 | `trackSessionStart` with an empty media object warns and returns `{}` | shape |
 | SR-17.17 | `trackSessionStart` after the session ended warns and starts a new session | shape |
-| SR-17.18 | `trackPlay (event `play`)` sends its event | shape |
-| SR-17.19 | `trackPause (event `pause`)` sends its event | shape |
-| SR-17.20 | `trackSessionEnd (event `sessionEnd`)` sends its event | shape |
-| SR-17.21 | `trackComplete (event `sessionComplete`)` sends its event | shape |
-| SR-17.22 | `trackError (event `error` with the error name and source `player`)` sends its event | shape |
+| SR-17.18 | `trackPlay` sends `play` | shape |
+| SR-17.19 | `trackPause` sends `pause` | shape |
+| SR-17.20 | `trackSessionEnd` sends `sessionEnd` | shape |
+| SR-17.21 | `trackComplete` sends `sessionComplete` | shape |
+| SR-17.22 | `trackError` sends `error` with the error name and source `player` | shape |
 | SR-17.23 | After `destroy` or completion, every `track*` call warns and returns `{}` (one parameterized case over the methods) | shape |
 | SR-17.24 | `trackEvent` maps `bufferComplete` and `seekComplete` to play, `stateStart` and `stateEnd` to a state update and `seekStart` to pause | shape |
 | SR-17.25 | `trackEvent` with empty info or an unknown event type warns and returns `{}` | shape |
@@ -134,7 +134,7 @@ stays with SR-24 and is not a second outcome. Ambiguous or open: none that chang
 
 ## Rules this register follows
 
-- **Counting grain (proposed, to validate during enumeration).** One unit is a *functionally verifiable
+- **Counting grain.** One unit is a *functionally verifiable
   behavior*: something a test can drive through a public command, option, callback, result field,
   error or side effect and observe as pass or fail on its own. Units are counted at that one grain
   throughout. Evidence records (inventory rows, fixtures, captures, recordings) are **not** units;
@@ -1418,11 +1418,11 @@ placement code is cited in the reason. "State" is open for every item.
 | CMD-11 | `evaluateRulesets` | MI | host | Worker-native and rig-only (ADR-0063): not in the `handle.command` allowlist, so a site cannot call it (C-11 differential). | `test/adobe-h1-host-command.test.js` | shared-gap-2 |
 | CMD-12 | `subscribeRulesetItems` and its callback | IU | host | Differential (C-12, F-04); callback mediated as data through decisions. | `test/adobe-b4-personalization.test.js` | shared-gap-2 |
 | MED-01 | Media: `createMediaSession`, `sendMediaEvent`, `getMediaAnalyticsTracker`, `getPlayerDetails`, `media-analytics:new-session`, Media Analytics service | IN | alloy | C-13..C-15, F-05, H-07, DS-24. No `streamingMedia` host option, so Alloy rejects as unconfigured; `/va` is not allowlisted (B6). | `test/adobe-b6-surface.test.js` | shared-gap-4 |
-| PUSH-01 | `sendPushSubscription` and push component | IN | alloy | C-16, A-12. Needs a separate service-worker build `alloy.min.js` does not contain, plus config not exposed (B6). | `test/adobe-b6-surface.test.js` | shared-gap-4 |
+| PUSH-01 | `sendPushSubscription` and push component | IN | alloy (provisional) | C-16, A-12. Config forwarding and a safe SDK route remain open. A host capability and out-of-runtime service-worker participation are candidates, not approved placement. | `test/adobe-b6-surface.test.js` | shared-gap-4 |
 | CONV-01 | `sendConversationEvent`, BrandConcierge, `brand-concierge:conversation` | IN | alloy | C-17, H-08, A-12. `/brand-concierge/conversations` is not allowlisted; held at the seal (B6). | `test/adobe-b6-surface.test.js` | shared-gap-4 |
 | STRM-01 | Streaming responses (`onStreamResponse`, incremental chunks) | IN | core | F-06. The seal bridges whole responses, not chunks; needs an egress design, not an allowlist entry. | `test/adobe-b6-surface.test.js` | shared-gap-4 |
 | CB-01 | `onBeforeEventSend` function option | IN | host | F-01. A function cannot cross the airlock; source-derived only. | `test/adobe-b5-martech.test.js` | shared-gap-3 |
-| CB-02 | `clickCollection.filterClickProperties` | IN | host | F-02. Same boundary; x-adobe-edge acting-on proof still open. | `test/adobe-b5-martech.test.js` | shared-gap-3 |
+| CB-02 | `clickCollection.filterClickDetails` and `filterClickProperties` validation | IN | host | F-02. `filterClickDetails` runs synchronously; `filterClickProperties` is validator-only. | `test/adobe-b5-martech.test.js` | shared-gap-3 |
 | CB-03 | `onBeforeLinkClickSend` | IN | host | F-03. Same boundary. | `test/adobe-b5-martech.test.js` | shared-gap-3 |
 | WIRE-01 | Request envelope: URL/action, fetch init, headers, requestId, timestamp, state, query, ECID, page/referrer/viewport/screen/time context, caller fields | IP | core | R-01, R-03..R-16, R-18, R-26 clean. | `test/adobe-stock-wire.test.js`, `test/stock-context.test.js` | coordinator |
 | WIRE-02 | interact versus collect selection | IU | core | Differential (R-02). | `test/adobe-b1-replay.test.js` | shared-gap-1 |
@@ -1443,7 +1443,7 @@ placement code is cited in the reason. "State" is open for every item.
 | AUD-01 | Audience activation: `activation:push`, `activation:pull`, pixels | IU | host | H-05, H-06 source-derived; URL/ID-sync pixels do not leave the chamber. | `test/adobe-b6-surface.test.js` | shared-gap-2 |
 | HND-01 | `locationHint:result` and `consent:preferences` handles | IU | alloy | H-09, H-10 observed and ignored by Alloy; recorded only. | `test/adobe-069-01-handle-results.test.js` | shared-gap-1 |
 | EVID-01 | Drift and reference evidence (second-day, normal browser, egress pair) | IU | tools | S-11, S-12, S-13: recorded, not replayed. Tooling, not runtime. | `test/adobe-compat-report.test.js` | shared-gap-5 |
-| DSA-01 | Analytics service, report suite, visitor namespace | IU | tools | DS-01..DS-04 recorded or no effect. DS-02 live-only, nonblocking per closeout. | `test/adobe-compat-report.test.js` | shared-gap-5 |
+| DSA-01 | Analytics service, report suite, visitor namespace | IU | tools | DS-01..DS-04 record server-side settings. DS-02 is evidence placement, not a separate client outcome. | `test/adobe-compat-report.test.js` | shared-gap-5 |
 | DST-01 | Target service, property token, environment, namespace | IU | tools | DS-05..DS-09 recorded or no effect. | `test/adobe-compat-report.test.js` | shared-gap-5 |
 | DSM-01 | Audience Manager service and cookie destinations | IU | tools | DS-10, DS-11. | `test/adobe-compat-report.test.js` | shared-gap-5 |
 | DSM-02 | Audience Manager URL destinations | IU | tools | **Live-only, required, open.** DS-12 recorded; URL destinations need live proof. | `test/adobe-b6-surface.test.js` | coordinator |
@@ -1530,8 +1530,9 @@ Every inventory row appears once. Format: item: rows.
 | IN | 7 | MED-01, PUSH-01, CONV-01, STRM-01, CB-01..CB-03 (current build; not accepted exclusions) |
 | **Mapped subtotal** | **54** | Not a denominator. Accepted: **0** |
 
-Live-only and required (open): LAUNCH-01 (A-11), DBG-01 (A-13), DSM-02 (DS-12). DS-02 is
-nonblocking per the closeout.
+Live-only and required (open): LAUNCH-01 (A-11), DBG-01 (A-13), DSM-02 (DS-12). DS-02 is a
+server-side setting without a distinct client-observable assertion, not an exclusion of a
+required outcome.
 
 ## Retained acceptance (reused, not re-audited)
 
@@ -1567,7 +1568,7 @@ Order is risk first: shared-neutral work that unblocks many items comes before w
 | 1 `shared-gap-1` | WIRE-02..05, ID-03, CMD-02, HND-01, NET-01 residuals, STORE-01 residuals | core, alloy | none |
 | 2 `shared-gap-2` | CMD-04, CMD-10..12, PERS-01, AUD-01 | host, eds | batch 1 for wire facts |
 | 3 `shared-gap-3` | CB-01..03, 069-04 | host | design decision (ADR) |
-| 4 `shared-gap-4` | MED-01, PUSH-01, CONV-01, STRM-01, ADV-01 | core, alloy | contract design decision (coordinator-owned placement) |
+| 4 `shared-gap-4` | MED-01, PUSH-01, CONV-01, STRM-01, ADV-01 | core, alloy, host candidate | Approved contract and ADR where applicable; coordinator owns placement |
 | 5 `shared-gap-5` | DS items, EVID-01 | tools | live authority for live-only evidence |
 | 6 `coordinator` | LAUNCH-01, DBG-01, DSM-02, applicability re-verification of all 16 IP candidates, source/build identity | any | live grant, which does not exist today |
 

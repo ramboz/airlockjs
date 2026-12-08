@@ -125,7 +125,7 @@ Only what the note above does not already resolve.
 | Gap | Open point |
 |---|---|
 | SR-21, empty `xdm` | `core/createEvent.js:137-153` copies back the argument, then deletes the empty `xdm` property in `finalize`. This is not whole-event cancellation; the proof must distinguish them |
-| SR-22, `filterClickProperties` (SR-22.3) | Stock classification resolved by FT-3: validator declaration only, accepted and otherwise inert; only a bundle-level confirmation remains. Do not count it as having `filterClickDetails`' call-site obligations |
+| SR-22, `filterClickProperties` (SR-22.3) | FT-3 found a validator declaration in both retained source and bundle, with no observed invocation. Do not count it as having `filterClickDetails`' call-site obligations |
 | SR-17, helpers (SR-17.1 to SR-17.28) | Stock classification resolved by FT-3. Remaining: implementation and a controlled proof that each helper's return matches stock (callable or data) |
 | SR-09 | Cached-replay behavior against the adapter, and how a fan-out-interrupting throw surfaces in the outer command or gateway result, are unverified. Unsubscribe-deletes and no-local-catch are verified |
 | SR-20 | Chunk delivery shares STRM-01 and is out of scope |

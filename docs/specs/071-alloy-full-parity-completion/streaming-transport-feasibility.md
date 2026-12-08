@@ -320,18 +320,16 @@ of the retained pinned source (relayed, not re-read, not run).
 | ID | Stock obligation | Owner item | Where it is observable |
 |---|---|---|---|
 | E-30 | Non-ok status or failed fetch **before the body** retries (4 attempts, delays per the register), logged "Request failed with status N" | CONV-01 | fake clock and fake fetch; no stream needed |
-| E-31 | Pre-body failure is delivered to `onStreamResponse({error})` and re-thrown (register wording) | CONV-01 | fake fetch; callback shape is out of scope |
+| E-31.1 / E-31.2 | Finalization failure calls `onStreamResponse({error})` and rejects; a parser-reported error calls it without rejecting the already settled command | CONV-01 | synthetic finalizer failure and a stream error, respectively |
 | E-32 | Idle timeout delivers one timeout error event; later events are ignored | CONV-01 | fake clock plus a stream |
 | S-21 | The idle timer starts after the head and resets on each event or ping | CONV-01 | fake clock plus a stream that sends data at intervals |
-| SR-19 | `sendConversationEvent` resolves for the `message`, feedback and `data` forms | CONV-01 | resolves **before** later events: stock does not await the parser |
+| SR-19.1 to SR-19.3 | `sendConversationEvent` resolves for the `message`, feedback and `data` forms | CONV-01 | resolves **before** later events: stock does not await the parser |
 | SR-20 | `onStreamResponse` receives each stream event, in order, as it arrives | STRM-01 | needs a stream that can deliver partial data |
-| SR-34 | `streamTimeout` config drives E-32 and S-21; `stickyConversationSession` is separate | CONV-01 | config pass-through (T-CFG) plus fake clock |
+| SR-34.1 to SR-34.3 | `stickyConversationSession` controls session cookie retention; omitted `streamTimeout` defaults to the stream-start timeout | CONV-01 | config pass-through (T-CFG), cookie check and default timeout check |
 
-Per the register's fold, SR-20 keeps only the stream-events half (the `{error}` and timeout
-deliveries are E-31 and E-32), and SR-34 keeps only `stickyConversationSession`. This note keeps
-that split. Of these, only SR-20 and the post-head half of E-32 and S-21 **require the transport**;
-E-30, E-31 (pre-body) and the SR-19 resolve are observable with the whole-body bridge once the
-endpoint is declared.
+SR-20 keeps the normal stream-events half; E-31.2 and E-32 cover parser and timeout callbacks.
+SR-20, E-31.2, E-32 and S-21 require streaming proof. E-30, E-31.1 and the SR-19 child command
+results can be checked without a partial-body transport.
 
 **B. Host bridge invariants (ours, not stock behavior).** I1 to I12 above and the cookie and handle
 invariants are properties of the proposed host, not outcomes of the SDK. They are not outcomes, are
