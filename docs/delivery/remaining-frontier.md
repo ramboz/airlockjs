@@ -46,7 +46,7 @@ Implementation and independent review are complete; the stock comparison is not.
 
 | Group | Already done | Ready now | Gate for the rest | Revisit trigger |
 |---|---|---|---|---|
-| (a) T-CFG, E-05, E-07 | 071-03 located the configuration drop. Contained stock runs characterized `edgeConfigId` aliases and synchronous validation rejection. | No paired config-forwarding case is admitted. | Positive T-CFG needs a separately admitted forwarding change. E-05's `datasetId` alias was not exercised; E-07 needs a fixture that rejects the stored configure promise, not synchronous validation. | Admit forwarding, or identify the exact missing stock triggers. |
+| (a) T-CFG, E-05, E-07 | 071-03 located the configuration drop. Contained stock runs characterized the `edgeConfigId` alias and synchronous validation rejection. The separate `sendEvent.datasetId` case is recorded below. | No paired config-forwarding case is admitted. | Positive T-CFG needs a separately admitted forwarding change. E-07 needs a rejection after stock stores the configure promise; its attempt cap is spent. The 069-03 config pin still drops page-supplied `datasetId`. | Admit forwarding or decide whether to retain the dataset restriction. No E-07 retry. |
 | (b) RT-ORDER, E-14, E-19.x, S-14 | Contained synthetic comparison covered fallback, one `Retry-After` delay, pending send release and the three unchanged URL results. | No separate Airlock implementation target identified. | Cross-component hook order still lacks comparable instrumentation; not all retry cases or warning surfaces were checked. | Comparable hook fixture or release-applicable recorded evidence. |
 | (c) S-05, S-07 | S-05: [fake-jar control](../../test/eds-boot-alloy.test.js) and contained stock/Airlock real-browser cleanup. S-07: contained two-load synthetic persistence passed on both arms. | No further applicable fixture case selected. | S-05 still lacks chamber mirror timing and release applicability; S-07 still lacks applicable recorded evidence. | A targeted mirror observation or release-applicable input. |
 | (d) S-17 | None. | No known adapter path for stock in-app iframe insertion. | The existing personalization seam does not establish an approved in-app iframe action. Do not equate generic DOM rendering with the stock action. | Identify an existing approved action or decide the renderer capability boundary; then scope its DOM proof. |
@@ -164,3 +164,24 @@ acceptance. The separate [070 run card](../specs/070-adobe-adopter-demo-value-ex
 still needs a frozen journey and procedures, an admitted and reviewed runner,
 and scope for the formal ten-load run. The later value experiment also needs
 approved bands and real vendor confirmation.
+
+### Contained stock datasetId check
+
+The pinned stock SDK treats `sendEvent.datasetId` differently from
+`configure.edgeConfigId`. With debug logging enabled, a non-empty dataset ID
+warns and maps into `meta.configOverrides.com_adobe_experience_platform.datasets.event.datasetId`.
+When the explicit event override set a different ID, the deprecated input won
+and the Analytics override alongside it survived. An empty string mapped
+nothing and did not warn. A number rejected without a request. The four calls
+produced three local fixture requests and two deprecation warnings. No Airlock
+comparison was run: [069-03 AC6](../specs/069-airlock-martech-library/slice-03-martech-library.md)
+already specifies the diagnostic and drop under the config pin.
+
+The coordinator ran `timeout 100 node /dataset.mjs` after the SDK-free boundary
+probe passed in the same `--network none` container above. Inputs were
+Airlock `43a7690630ffb54740a87f69a540ff07311b9d5c` (tree
+`10defa03e14de4c3eb87b0349533eeb16d89f9a4`), the same pinned Alloy bundle and
+empty-state `s1-base` fixture, with synthetic responses on Chromium 157.0.8103.38.
+Script SHA-256: `c31eeab2cab8ed88cb4209873938f7e541718941e0e7625461e6f541f776187d`.
+This corrects the register's route attribution. It adds no required outcome,
+does not reopen E-07 and earns no release credit.

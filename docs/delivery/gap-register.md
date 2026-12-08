@@ -351,7 +351,7 @@ static reading and needs controlled runtime proof.
 | E-02 | Any command before `configure` rejects "must be configured first" | `core/injectExecuteCommand.js:43` | CMD-01 | assert |
 | E-03 | Unknown command rejects and lists available commands (incl. `configure`, `setDebug`) | `core/injectExecuteCommand.js:69` | CMD-01 | assert |
 | E-04 | Option-validation failure: aggregated messages `'path': Expected X, but got Y` and `'path' is a required option` plus doc URI; one shape across the validator family (required, noUnknownFields, objectOf, arrayOf, mapOf) | `utils/validation/*.js`, `core/validateCommandOptions.js:27` | ERR-01 | assert per validator class |
-| E-05 | Renamed-key validator (`edgeConfigId`, `datasetId`) warns and maps, or throws per its message | `utils/validation/createRenamedValidator.js:32` | CMD-01, CMD-03 | RT (which branch throws) |
+| E-05 | `edgeConfigId` warns and maps to `datastreamId`, or rejects a conflicting value | `core/config/createCoreConfigs.js:32`, `utils/validation/createRenamedValidator.js:32-40` | CMD-01 | RT (which branch throws) |
 | E-06 | Config validation failure: "Resolve these configuration problems" and `configure` rejects | `core/buildAndValidateConfig.js:20` | CMD-01 | assert |
 | E-07 | Commands issued after a failed `configure` never resolve | `core/injectExecuteCommand.js:64-113` | CMD-01 | RT |
 | E-08 | Component init/registration failure rejects `configure` with stacked message | `core/initializeComponents.js:29`, `core/createComponentRegistry.js:22,27` | CMD-01 | trace only (no public trigger with the fixed component set) |
@@ -498,7 +498,7 @@ No scope or grant is reduced; no percentage; accepted stays 0.
 | Canonical outcome | Routes folded in (not recounted) | Units | Owner item | Proof |
 |---|---|---|---|---|
 | Datastream id required/accepted | `edgeConfigId` alias of `datastreamId`; renamed-key validator | E-05 | CMD-01 | RT |
-| Deprecated-key tolerated | `datasetId` (sendEvent), `onBeforeLinkClickSend` | E-05 + CB-03 route | CMD-03, CB-03 | RT |
+| Deprecated input handled | `sendEvent.datasetId` maps to the event dataset override in stock; `onBeforeLinkClickSend` is a separate callback route | SR-04 override route + CB-03 route | CMD-03, CB-03 | RT |
 | Streaming media not configured, rejected | `createMediaSession`, `sendMediaEvent`, `getMediaAnalyticsTracker` | E-22, E-23, E-24 fold to one | MED-01 | assert |
 | Consent declined (out and pending states) | two states, one multi-assertion unit | E-17 | CMD-08 | assert (multi) |
 | Identity cookie not found | two triggers, one observable outcome | E-20 | CMD-05 | assert |
@@ -523,7 +523,8 @@ Everything else in E-01..E-39 and S-01..S-22 is already one unit per outcome and
 
 One row per success outcome that needs its own assertion, built only from the enumerated command,
 callback and config evidence above. Routes folded onto an existing row are not recounted: the
-`debugEnabled` key folds into SR-02; `edgeConfigId` into SR-01; `datasetId` into SR-04. A grouped row
+`debugEnabled` key folds into SR-02; `edgeConfigId` into SR-01; `datasetId` into the SR-04
+override route (`DataCollector/index.js:61-71`, not the E-05 renamed validator). A grouped row
 lists its sub-assertions. Unexecuted proof is acceptance evidence still to be gathered and does not
 exclude or discount a required behavior. "Shape" marks a contract shape not yet supported by the
 current airlock (function values, chunking, page capability).
@@ -1458,7 +1459,7 @@ placement code is cited in the reason. "State" is open for every item.
 | DSE-02 | Edge domain (first-party CNAME or Adobe) | IP | core | DS-36 clean for the Adobe domain; CNAME never recorded (residual). | `test/adobe-b2-egress.test.js` | coordinator |
 | DSE-03 | Third-party ID sync | IP | alloy | DS-30 clean. | `test/alloy-sync-cookie-cache.test.js` | coordinator |
 | DSE-04 | Access type and datastream configuration states | IU | tools | DS-32 recorded; S-09 (13 recordings), recorded not replayed. | `test/adobe-compat-report.test.js` | shared-gap-5 |
-| DSE-05 | Page-sent `edgeConfigOverrides`, `datasetId`, `type` | IU | alloy | DS-35 recorded; per-event overrides moved to 069-03. | `test/adobe-069-03-martech.test.js` | shared-gap-5 |
+| DSE-05 | Page-sent `edgeConfigOverrides`, `datasetId`, `type` | IU | alloy | DS-35 recorded. Stock maps non-empty `datasetId` to the event dataset override; 069-03 intentionally drops it under the config pin. The [contained stock check](remaining-frontier.md#contained-stock-datasetid-check) is not acceptance. | `test/adobe-069-03-martech.test.js` | shared-gap-5 |
 
 **2026-12-08, WIRE-01 / SR-30.3:** The [zero-dimension correction](../specs/071-alloy-full-parity-completion/slice-02-first-shared-gap-closure.md)
 is implemented and independently reviewed, but unverified against recorded stock.

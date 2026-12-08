@@ -54,6 +54,8 @@ Admitted 2026-12-08 on `e5797842`. This is a serial, coordinator-owned lane. The
 
 The local-fixture grant also lifts the former offline-preflight hold for one bounded adopter smoke: run the existing 069-05 eager/lazy display pattern once per arm with verified local assets and the same synthetic answer, under the proven containment. Check page view, rendered offer and exactly one display report. This is not the 070 ten-load preflight or a comparative performance sample.
 
+The continuation covers one distinct stock case: `sendEvent.datasetId` on the existing empty-state `s1-base` replay, with synthetic responses and a fresh containment check. Verify the warning, mapping, conflicting override precedence and rejected type. This does not repeat `configure.edgeConfigId`, reopen E-07 or modify 069-03's config pin. The [receipt](remaining-frontier.md#contained-stock-datasetid-check) records the result.
+
 | Step | Check | Depends on |
 |---|---|---|
 | Verify containment with no SDK | Use installed controls only; prove a clean Chromium process can read a loopback fixture while browser and descendant traffic to external IPv4, IPv6 and UDP destinations is denied at the process boundary. Page interception is not the boundary. Preserve failures and stop before SDK load on any unverified path. | Local browser, runner and default-deny control available |

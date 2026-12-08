@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08, contained fixture comparisons and adopter smoke. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08, offline readiness and event-alias work resumed. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% | red (blocked) | The authorized local-fixture lane finished; no required product outcomes accepted | Demo needs runner readiness, freeze and real vendor confirmation; parity needs release-applicable evidence and decisions on remaining contracts |
+| 0% | yellow (in progress) | The adopter smoke and the stock dataset check finished; no required product outcomes accepted | Offline runner preparation is active. Formal measurement and release evidence are still blocked |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -20,11 +20,12 @@ Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey 
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 9) | red (blocked) | Contained adopter smoke passed; no experiment outcomes accepted | Formal preflight and measurement are not ready or admitted; live authority is still missing |
+| 0% (0 of 9) | yellow (in progress) | Contained adopter smoke passed; no experiment outcomes accepted | Close the freeze inputs and runner authoring requirements that do not need a browser. Formal execution and live confirmation stay gated |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
 | Exercise current adopter display and page view with local fixtures | n/a | done (smoke only) | One synthetic load per arm on the cached toolchain; no acceptance credit | [Contained adopter smoke](remaining-frontier.md#contained-adopter-smoke) |
+| Freeze offline inputs and prepare runner authoring | n/a | in-progress | Source-backed preparation only; no SDK load or new experiment | [Preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
 | Working personalization and analytics journey, with real vendor confirmation | 2 | blocked | Real confirmation requires fresh scoped live authority | [Authority boundary](alloy-delivery-plan.md#pending-decisions) |
 | Preregistered equivalent three-arm measurement | 4 | blocked | Formal preflight needs the freeze, a reviewed runner and its own admission. Measurement also needs approved bands | [Day 1 freeze](../specs/070-adobe-adopter-demo-value-experiment/day-1-freeze.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
 | Clean adopter reproduction and value decision | 3 | queued | Owner value decision at the end | |
@@ -35,7 +36,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 304) | red (acceptance blocked) | Register and configuration characterization complete; four fixes implemented but unverified against stock | Recorded stock evidence is still required; scoped offline work is tracked separately |
+| 0% (0 of 304) | red (acceptance blocked) | Register and configuration characterization complete; four fixes implemented but unverified against stock | The stock dataset check clarified a known difference. Recorded stock evidence and remaining contract decisions are still required |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
@@ -53,7 +54,8 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Check recorded egress-pair field paths | EVID-01 / capture state S13 | done (reference check only) | One body-bearing response pair; no value comparison or stock credit | [Remaining frontier](remaining-frontier.md#closure-batches-1-to-6) |
 | Verify containment and exercise local fixture comparisons | Proof groups (a)–(c), capture state S11 | done (local evidence only) | Recorded replay and synthetic observations used a cached toolchain, not the release oracle. E-07 did not reach the pending-promise branch | [Contained receipt](remaining-frontier.md#contained-local-fixture-verification-2026-12-08) |
 | Prepare tracker-helper contract decision | SR-17 (partial) | done (static preparation only) | Reviewed reuse/hold note; no implementation contract or acceptance | [Function-value options](../specs/071-alloy-full-parity-completion/function-value-contract-options.md) |
-| Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG needs a separately admitted forwarding change; stock-only probes covered `edgeConfigId` but not `datasetId` or the rejected configure-promise branch | [Proof group (a)](remaining-frontier.md#proof-groups-a-to-e) |
+| Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG needs a separately admitted forwarding change. The E-07 configure-promise branch remains untested and its attempt cap is spent | [Proof group (a)](remaining-frontier.md#proof-groups-a-to-e) |
+| Characterize stock `sendEvent.datasetId` | SR-04 override route | done (stock-only check) | Stock maps the ID to the override. 069-03 keeps dropping it under the config pin; no acceptance credit | [Contained stock check](remaining-frontier.md#contained-stock-datasetid-check) |
 | Accept Assurance client ID persistence | S-07 | blocked | Both arms reused their ID in the contained synthetic check; release-applicable recorded evidence is still missing | [Proof group (c)](remaining-frontier.md#proof-groups-a-to-e) |
 | Close remaining behavior and evidence gaps | pending | blocked | Later work stays queued until its evidence, contract or authority gates clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
