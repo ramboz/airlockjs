@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: not started (template, 2026-12-08). Evidence links go in the right-hand column, short and one per row. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 08:39 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | Plan committed, no work started | Coordinator launch, owner decisions listed in the plan |
+| baseline pending | yellow | Demo freeze and parity map started in parallel | Live demo authority remains unavailable; parity denominator pending |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -16,14 +16,16 @@ Rule: equal weight per active track, rounded down to a whole percent, tracks not
 
 Denominator (frozen): the 9 accepted acceptance criteria of [070-01](../specs/070-adobe-adopter-demo-value-experiment/slice-01-three-arm-journey.md) (6) and [070-02](../specs/070-adobe-adopter-demo-value-experiment/slice-02-reproduction-and-recommendation.md) (3). Start and checkpoints are recorded by the successor.
 
+Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey and measurement, Dec 10 reproduction and recommendation.
+
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% of 9 | yellow | Not started | Day 1 freeze of contract, access, baseline and rules |
+| 0% (0 of 9) | yellow | Day 1 freeze in progress | Verify the existing journey and recommend bands before comparative runs |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Working personalization and analytics journey, with real vendor confirmation | 2 | queued | | |
-| Preregistered equivalent three-arm measurement | 4 | queued | | |
+| Working personalization and analytics journey, with real vendor confirmation | 2 | blocked | Real confirmation requires fresh scoped live authority; offline planning continues | [Authority boundary](alloy-delivery-plan.md#pending-decisions) |
+| Preregistered equivalent three-arm measurement | 4 | in-progress | Numeric bands need owner approval before comparative outcomes | [Day 1 scope](campaign-manifest.md#what-can-start-now) |
 | Clean adopter reproduction and value decision | 3 | queued | Owner value decision at the end | |
 
 ## Track 2: Full Alloy parity completion
@@ -32,12 +34,13 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | Not started | Gap register, first working day |
+| baseline pending | yellow | Gap register started | Reconcile required outcomes and applicable evidence by Dec 8, 17:00 PT |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | queued | | |
-| Groups from the inventory | pending | queued | Needs the register | |
+| Gap register reconciled, denominator frozen | n/a | in-progress | | [Register scope](alloy-delivery-plan.md#gap-register) |
+| Close remaining behavior and evidence gaps | pending | queued | Needs the register and placement review | [Closure order](campaign-manifest.md#what-can-start-now) |
+| Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
 ## Track 3: Next-library port trial
 
@@ -45,7 +48,7 @@ Denominator: frozen at trial admission from the agreed contract rows. Counted on
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| not admitted | queued | Waiting by plan | Value decision, library choice |
+| not admitted | green (queued) | Waiting by plan | Value decision, library choice |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
@@ -62,3 +65,4 @@ States: done, in-progress, queued, blocked (with the blocker in one line). Show 
 |---|---|---|
 | 2026-12-08 | Template created, no numbers | Baselines not reconciled |
 | 2026-12-08 | Track 1 denominator set to 9 ACs (070-01: 6, 070-02: 3) before any work | Added real vendor confirmation and preregistration ACs; denominator was 7 and no work had started |
+| 2026-12-08 | Demo freeze and parity map admitted from the same plan revision | Independent Day 1 work; no change to scope, weights or denominators |
