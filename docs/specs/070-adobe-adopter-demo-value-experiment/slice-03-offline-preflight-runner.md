@@ -1,8 +1,8 @@
 ---
-status: REVIEWED
+status: RECONCILED
 frame_review: true
 dependencies: []
-last_verified:
+last_verified: 2026-12-08
 claimed_by: airlock-delivery-continuation
 ---
 
