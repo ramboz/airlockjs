@@ -25,7 +25,7 @@ Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
 | Exercise current adopter display and page view with local fixtures | n/a | done (smoke only) | One synthetic load per arm on the cached toolchain; no acceptance credit | [Contained adopter smoke](remaining-frontier.md#contained-adopter-smoke) |
-| Freeze offline inputs and prepare runner authoring | n/a | in-progress | Source-backed preparation only; no SDK load or new experiment | [Preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
+| Prepare and implement the offline preflight runner | n/a | in-progress | 070-03 frame and authoring readiness passed; SDK-free implementation only | [Runner slice](../specs/070-adobe-adopter-demo-value-experiment/slice-03-offline-preflight-runner.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
 | Working personalization and analytics journey, with real vendor confirmation | 2 | blocked | Real confirmation requires fresh scoped live authority | [Authority boundary](alloy-delivery-plan.md#pending-decisions) |
 | Preregistered equivalent three-arm measurement | 4 | blocked | Formal preflight needs the freeze, a reviewed runner and its own admission. Measurement also needs approved bands | [Day 1 freeze](../specs/070-adobe-adopter-demo-value-experiment/day-1-freeze.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
 | Clean adopter reproduction and value decision | 3 | queued | Owner value decision at the end | |

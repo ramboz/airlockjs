@@ -240,7 +240,7 @@ do not grant live authority.
 | [069-airlock-martech-library](069-airlock-martech-library/spec.md) | 069-05 — Real-Chromium display flows of the martech library (required for 069-03 AC6) | **DONE** |  |
 | [070-adobe-adopter-demo-value-experiment](070-adobe-adopter-demo-value-experiment/spec.md) | 070-01 — Three-arm adopter journey | DRAFT |  |
 | [070-adobe-adopter-demo-value-experiment](070-adobe-adopter-demo-value-experiment/spec.md) | 070-02 — Independent reproduction and recommendation | DRAFT |  |
-| [070-adobe-adopter-demo-value-experiment](070-adobe-adopter-demo-value-experiment/spec.md) | 070-03 — Offline preflight runner (authoring only) | DRAFT |  |
+| [070-adobe-adopter-demo-value-experiment](070-adobe-adopter-demo-value-experiment/spec.md) | 070-03 — Offline preflight runner (authoring only) | IN_PROGRESS (airlock-delivery-continuation) |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-01 — Gap register | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-02 — First shared-gap closure | RECONCILED (airlock-delivery-coordinator) |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 🔬 071-03 — T-CFG config forwarding characterization | **DONE** |  |

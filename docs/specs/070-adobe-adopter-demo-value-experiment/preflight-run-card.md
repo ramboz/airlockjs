@@ -201,12 +201,12 @@ One finite table, first match wins, classified by behaviour (method, path suffix
 | # | Request kind | Match | Answer |
 |---|---|---|---|
 | 1 | Consent | `POST`, path ends `/privacy/set-consent` | 200, fixed request id, one `state:store` handle carrying the synthetic consent cookie `general=in` |
-| 2 | Offer interact | `POST`, path ends `/v1/interact`, body parses as JSON and its structure carries a `propositionFetch` query (the `events[].query.personalization` path the product emits) whose `decisionScopes` equal exactly the frozen scope; at most once per sample | 200, fixed request id, one `personalization:decisions` handle with the synthetic offer |
+| 2 | Offer interact | `POST`, path ends `/v1/interact`, body parses as JSON and its structure carries a `propositionFetch` query (the `events[].query.personalization` path the product emits) whose `decisionScopes` are exactly the owned frozen decision scope, once, or that scope plus `__view__`, once (order-independent, regardless of arm); at most one such offer query per sample | 200, fixed request id, one `personalization:decisions` handle with the synthetic offer |
 | 3 | Non-offer interact | `POST`, path ends `/v1/interact`, body parses as JSON and carries no personalization query at all (page view, display, link event) | 200, fixed request id, empty `handle` |
 | 4 | Collect or beacon | `POST`, path ends `/v1/collect` | explicit matched 204, as the capture recorded. This is a matrix row, not a fallback |
 | 5 | CORS preflight | `OPTIONS`, only for the path of a listed `POST` row (1 to 4), with `Access-Control-Request-Method: POST` and request headers inside the allowed set below | explicit matched 204 with the common header set below |
 
-Classification rules. A body that does not parse, or that carries a personalization query for another scope, a malformed one or a second query, is not row 3. It matches no row and aborts. Only a body with no personalization query at all reaches row 3. An `OPTIONS` for any other path, method or header aborts. Row 1 answers the consent request the product sends, so it shows locally supported consent only. Revocation and failure behavior is not covered by any row here and stays a 070-01 control to be proved later. No row waives it.
+Classification rules. The set of scopes must be the owned scope alone or the owned scope plus `__view__`, each listed once. Whether `__view__` is present is recorded per arm as the section 6 default-scope observation. The body is not normalized and the record does not call a difference between arms acceptable. A missing owned scope, a duplicate, a wrong or unknown scope, and any other scope abort. A body that does not parse, or that carries a malformed personalization query or a second query, is not row 3. It matches no row and aborts. Only a body with no personalization query at all reaches row 3. An `OPTIONS` for any other path, method or header aborts. Row 1 answers the consent request the product sends, so it shows locally supported consent only. Revocation and failure behavior is not covered by any row here and stays a 070-01 control to be proved later. No row waives it.
 
 Common header set. Every matched vendor response (rows 1 to 5, including the 204s) carries the same fixed headers, attached by the matrix and never by the page:
 
@@ -262,6 +262,8 @@ These run without Chromium, the SDK or the network, against stubbed inputs. They
 | Foreign origin, missing origin, wildcard or non-listed preflight header or method | aborted, no answer |
 | `OPTIONS` for a path no `POST` row lists | aborted |
 | Malformed JSON, wrong-scope or malformed `propositionFetch` | aborted, never falls through to row 3 |
+| Offer query with the owned scope only; with the owned scope plus `__view__` (both orders) | admitted once, row 2 answer, `__view__` presence recorded, body not normalized |
+| Offer query with a missing owned scope, a duplicate scope, an unknown scope or `__view__` alone | aborted |
 | Missing or malformed harness response or header set | harness-invalid, not a product negative |
 | Library arm config carries a handle, `AIRLOCK_BOOT` or an extra `airlock` key | stop before launch |
 | Stock arm loads disagree on placement, or library arm loads disagree | recorded and stopped |
