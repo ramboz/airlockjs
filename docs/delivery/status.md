@@ -2,7 +2,7 @@
 
 # Delivery status
 
-Last update: 2026-12-08 12:23 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 12:54 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
@@ -41,6 +41,8 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Gap register reconciled, denominator frozen | n/a | done | No product acceptance implied | [Gap register](gap-register.md), [reconciliation review](../specs/071-alloy-full-parity-completion/reviews/slice-01-reconciliation.md) |
 | Locate the configuration drop | n/a | done | The host init configuration drops all three settings. Independent reviews cleared. No options were enabled and no parity proof was accepted | [Configuration characterization](../specs/071-alloy-full-parity-completion/slice-03-config-forwarding-proof.md) |
 | Preserve measured zero viewport dimensions | WIRE-01 / SR-30.3 (partial) | done (implementation only) | Implemented but unverified against stock; no parity credit | [071-02](../specs/071-alloy-full-parity-completion/slice-02-first-shared-gap-closure.md) |
+| Prepare viewport stock comparison | WIRE-01 / SR-30.3 (partial) | in-progress | Run card only; no SDK, browser, or capture authority | [Dispatch](campaign-manifest.md#what-can-start-now) |
+| Select next bounded shared-core fix | n/a | in-progress | Read-only candidate check before readiness and implementation | [Dispatch](campaign-manifest.md#what-can-start-now) |
 | Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG proof needs a separately admitted forwarding change; E-05 and E-07 still need stock runtime proof | [FT-4 and proof map](gap-register.md) |
 | Verify Assurance client ID persistence | S-07 | blocked | Needs the locked test runner, verified browser network isolation and a fresh narrow grant. No stock or browser execution authorized | [Proof map, batch (c)](gap-register.md) |
 | Close remaining behavior and evidence gaps | pending | blocked | Later work stays queued until its evidence, contract or authority gates clear | [Closure order](campaign-manifest.md#what-can-start-now) |
