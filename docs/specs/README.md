@@ -245,6 +245,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 🔬 071-03 — T-CFG config forwarding characterization | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-04 — Device orientation fallback | RECONCILED (airlock-delivery-coordinator) |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-05 — Egress diagnostic isolation | RECONCILED (airlock-delivery-coordinator) |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-06 — Hook environment projection | IN_PROGRESS (airlock-delivery-coordinator) |  |
 
 ## Deferred slices
 

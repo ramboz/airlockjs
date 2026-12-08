@@ -27,6 +27,7 @@ Plan: [delivery plan](alloy-delivery-plan.md). Reporting: [status](status.md).
 | `shared-core-next` | Identify one existing shared-core behavior that diverges from pinned source and can be fixed without changing the contract | Cite both sources, the observable defect, exact owned paths and a focused offline red-to-green check; no edits during selection | Register and viewport fix published; frame and readiness before coding | Read-only until the selected candidate is recorded | Sonnet 5.5, default |
 | `shared-gap-orientation` | 071-04: WIRE-01 / SR-30.2, fallback for missing or unrecognized device orientation | `AIRLOCK_REAL_CHROMIUM= npm test -- test/stock-context.test.js test/alloy-stock-shim.test.js test/adobe-069-01-handle-results.test.js`; witness red before green | Pinned source verified; independent frame/readiness before dispatch; recorded comparison required only for parity credit. Stop at three consecutive non-improving failures or any scope expansion | `core/stock-context.js`, `test/stock-context.test.js` only | Sonnet 5.5, default |
 | `shared-gap-egress-diagnostic` | 071-05: NET-01/C7, preserve successful response if the unknown-handle diagnostic callback throws | `AIRLOCK_REAL_CHROMIUM= npm test -- test/egress-bridge-seam.test.js`; witnessed red before green | Implemented and reviewed; recorded stock comparison pending | `core/wrapped-sdk-host.js`, `test/egress-bridge-seam.test.js` only | Sonnet 5.5, default |
+| `hook-environment-projection` | 071-06: WIRE-01 / SR-30.3 hook projection only; core collection unchanged | `AIRLOCK_REAL_CHROMIUM= npm test -- test/adobe-069-01-handle-results.test.js test/stock-context.test.js`; witness red before green | Frame and readiness before coding; recorded stock comparison needed for acceptance only | `adapters/eds/before-event-send.js`, `test/adobe-069-01-handle-results.test.js` | Sonnet 5.5, default |
 | `viewport-stock-plan` | Prepare the recorded comparison for WIRE-01 / SR-30.3 | One run card with exact missing evidence, environment prerequisites, proposed commands, pass/fail rules, and permission boundary | Reviewed viewport fix published; preparation only | `docs/delivery/viewport-stock-comparison-plan.md` | Inherited planning session |
 | `port-trial` | Port trial following the playbook | Playbook outcomes, [status](status.md) track 3 | Owner value decision, library choice, a drafted spec | Chosen by its spec | Sonnet 5.5, default |
 
@@ -38,7 +39,7 @@ quota ownership. Other diagnostic call sites do not inherit C7 authorization.
 The [viewport run card](viewport-stock-comparison-plan.md) records the owner's
 hold for real-page evidence; it does not authorize an SDK or browser run.
 
-The remaining-frontier pass uses the register's existing closure batches 1–6
+The [remaining-frontier pass](remaining-frontier.md) uses the register's existing closure batches 1–6
 and proof groups (a)–(e). The parity-map lane records what is already done, the
 first eligible implementation or hermetic regression, and the specific gates
 for what remains. In parallel, the function-contract lane prepares the open
