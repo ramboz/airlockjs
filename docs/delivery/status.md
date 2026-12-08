@@ -20,12 +20,13 @@ Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey 
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 9) | yellow (in progress) | Contained adopter smoke and runner authoring review passed; no experiment outcomes accepted | Prepare the formal preflight handoff. Its execution and live confirmation stay separately gated |
+| 0% (0 of 9) | yellow (in progress) | Contained adopter smoke and runner authoring review passed; committed preflight fixture verified offline; no experiment outcomes accepted | Formal preflight needs exact tools inside verified isolation, independently locked build outputs and separate admission. Live confirmation stays separately gated |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
 | Exercise current adopter display and page view with local fixtures | n/a | done (smoke only) | One synthetic load per arm on the cached toolchain; no acceptance credit | [Contained adopter smoke](remaining-frontier.md#contained-adopter-smoke) |
 | Prepare and implement the offline preflight runner | n/a | done (authoring only) | Independent reviews passed and evidence reconciled; no formal browser run or acceptance credit | [Runner slice](../specs/070-adobe-adopter-demo-value-experiment/slice-03-offline-preflight-runner.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
+| Bind the committed fixture for the formal preflight | n/a | done (fixture only) | Fixture bytes and manifest verified without the SDK or browser; release build inputs remain gated | [Input provenance handoff](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md#129-input-provenance-handoff) |
 | Working personalization and analytics journey, with real vendor confirmation | 2 | blocked | Real confirmation requires fresh scoped live authority | [Authority boundary](alloy-delivery-plan.md#pending-decisions) |
 | Preregistered equivalent three-arm measurement | 4 | blocked | Formal preflight needs the freeze, verified containment with locked tools and separate admission. Measurement also needs approved bands | [Day 1 freeze](../specs/070-adobe-adopter-demo-value-experiment/day-1-freeze.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
 | Clean adopter reproduction and value decision | 3 | queued | Owner value decision at the end | |

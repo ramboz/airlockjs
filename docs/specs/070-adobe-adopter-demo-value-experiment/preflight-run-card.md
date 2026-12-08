@@ -278,8 +278,41 @@ These run without Chromium, the SDK or the network, against stubbed inputs. They
 4. A separate grant names the verified containment, the locked toolchain and the one preflight run of 5 and 5. Without it nothing opens Chromium.
 5. The performance experiment waits for approved bands and the freeze rungs.
 
-None of these steps is taken or implied here.
+Steps 1 and 2 are complete for [070-03](slice-03-offline-preflight-runner.md).
+That closes runner authoring only. Steps 3 to 5 are separate.
 
 ### 12.8 Strongest open prerequisite
 
 A matched, locked toolchain (Chromium and esbuild at the release lock) inside a verified containment. The smoke ran on cached tools that differ from the lock, so no existing run can stand as formal evidence.
+
+### 12.9 Input provenance handoff
+
+**Fixture checked without the SDK or browser.** On clean revision
+`59a6e91a3a595e1541a4be8f8df84e37c9693b54`, the committed
+`test/fixtures/adobe-capture/s10-base.json` (blob `b9edf9e823822f1d38061048656f24e172916a75`)
+matched disk and the frozen SHA-256
+`344fb5517e3a5a371e15598c5821b76ff1f67c8b33f7c60bca2c75df9b15a12d`.
+The first probe passed the full JSON object as `manifest` and failed the shape
+check. The corrected probe took `.manifest` from the same hashed bytes and
+returned a `1280 × 800` viewport and screen, with locale `en-US`.
+
+For formal execution, get the bytes with `git show <admitted-commit>:test/fixtures/adobe-capture/s10-base.json`.
+Hash the whole file, parse those same bytes, and pass
+`{ sha256: digest, manifest: parsed.manifest }` to the runner. Do not hash the
+extracted object or feed the recorded URL or responses to the browser. The
+runner uses the approved loopback origin and the synthetic matrix.
+
+The checked fixture does not establish the rest of the launch inputs. The
+operator must take the Git revision and cleanliness from the actual checkout,
+use the frozen pins against the retained files, and build `BUILD_PLAN` from the
+admitted commit. The expected library and worker digests must come from a
+separate reference build of the same commit and plan with the locked toolchain.
+Do not construct the lock from the outputs it is meant to check. Record the
+commit, plan digest, tool versions and both artifact digests. Stop if any input
+is missing or disagrees.
+
+The current blocker is an environment with verified process-tree isolation,
+local IPC and the exact Chromium `151.0.7922.34` and esbuild `0.28.1`.
+Provision that environment and bind the real build inputs before seeking the
+separate section 8 grant for one ten-load run. The fixture check did not open
+Chromium, load pinned SDK assets, run the journey or earn acceptance credit.
