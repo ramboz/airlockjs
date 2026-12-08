@@ -12,7 +12,7 @@ Three things run in this order of priority:
 2. **Full Alloy parity completion**, in parallel. Close the remaining gaps to the pinned Alloy 2.31.1 bar. The first deliverable is a gap register, due in the first working day.
 3. **Next-library port trial** (48 hours), only after the owner records a value decision on the demo.
 
-The parity bar does not change. No finish date is promised. Nothing here approves spend, numeric performance bands or live access.
+The parity bar does not change. No finish date is promised. Nothing here approves numeric performance bands or live access. Agent work the owner asked for is authorized, with its cost reported, and needs no extra approval.
 
 **Owner-authorized execution priority is not release qualification.** The owner told us to execute in this order. The three release plans stay `candidate` until the owner commits them. The existing [Adobe Compatibility & Adoption](../releases/adobe-compatibility.md) plan (committed) and its history are untouched.
 
@@ -67,7 +67,7 @@ Not silent gates. Each is an open question for the owner.
 | Decision | Needed by | State |
 |---|---|---|
 | Numeric performance bands for the Adobe path | Before any pass or fail claim | Not approved. The demo reports differences only. |
-| Spend ceiling for any paid tooling or agent time | Before spending | None approved |
+| Paid services, tool purchases or scope expansion | Before buying or expanding | Not approved. Requested agent work is authorized with no numeric ceiling set; the coordinator reports its cost. |
 | Live or hosted access | Before any live step | None. The V19 hosted attempt failed its first identity check and its grant is spent. The cause is unverified. The coordinator asks for a new narrow grant if needed. |
 | Value decision on the demo | End of day 3 | Pending, opens the port trial |
 | Which library to port | Before the trial | Pending |

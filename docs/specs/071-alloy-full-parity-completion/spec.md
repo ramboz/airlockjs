@@ -12,7 +12,7 @@ use_cases: [UC-4, UC-10]
 
 ## Overview
 
-Close the remaining gaps to the full pinned Alloy 2.31.1 parity bar. The bar does not change. First a register places every open gap once with one owner, then gaps close one vertical slice at a time. Existing specs 064 and 069 stay the owners of what they already own; closed 064-15, 064-16, 064-32 and bug 008 are not reopened.
+Close the remaining gaps to the full pinned Alloy 2.31.1 parity bar. The bar does not change, and mapping is a milestone, not completion: the release ships only when every required pinned behavior is accepted on applicable source. First a register places every open gap once with one owner, then gaps close one vertical slice at a time. Existing specs 064 and 069 stay the owners of what they already own; closed 064-15, 064-16, 064-32 and bug 008 are not reopened.
 
 ## Assumptions
 

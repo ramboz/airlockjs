@@ -12,7 +12,7 @@ use_cases: [UC-2, UC-4, UC-11]
 
 ## Overview
 
-A 3 working day experiment that answers one question: does an adopter site get a better result through Airlock than through competent phased stock `aem-martech`? One supported journey runs in three equivalent arms, and a second session reproduces it. The output is a recommendation for the owner, not a release claim.
+A 3 working day experiment that answers one question: does an adopter site get a better result through Airlock than through competent phased stock `aem-martech`? One supported journey runs in three equivalent arms with preregistered rules and real vendor confirmation, and a second session reproduces it. The output is a recommendation for the owner, not a release claim.
 
 ## Assumptions
 
@@ -20,7 +20,7 @@ A 3 working day experiment that answers one question: does an adopter site get a
 - No numeric performance band is approved. The record reports differences only until the owner approves a band.
 - The accepted `vendor-adobe` source differs from a private notification candidate. Nothing here relies on the candidate, and its measurements are not claimed for this branch.
 - The supported demo journey does not need a separate bare-notification API form unless its own contract uses one. Not yet checked against the journey; the day 1 freeze must confirm it.
-- Live or hosted access does not exist today. The experiment runs offline unless the owner grants narrow access.
+- Live or hosted access does not exist today. Controlled measurement can run offline. The genuine vendor confirmation (real owned Target offer, Analytics page event) needs applicable existing evidence or a new narrow owner grant. Without either, the demo is blocked, not deferred.
 
 ## Decomposition
 

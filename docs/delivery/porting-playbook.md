@@ -7,7 +7,7 @@ How to take one browser library through the airlock, with a budget. Used by the 
 ## Read this first
 
 - The 48 hour target, the 4 hour cap on unplanned harness repair and the one hour adopter target are **unvalidated process budgets**. Nobody has measured them on a fresh port. They are things to test, not promises.
-- A blocked result is not delivery. Reporting "blocked" inside the budget keeps the work bounded, and that is all it does.
+- The 48 hours are elapsed hours from admission, including blocked time. A blocked result is not delivery, and a trial that ends blocked is reported as closed failed. Reporting "blocked" inside the budget keeps the work bounded, and that is all it does.
 - The Alloy work does not reset or count as a fresh 48 hour success. Its history stays as it is.
 - The GA4, Ads and Pixel connectors already exist. They reimplement the wire protocol. They are **not** ports of the official SDKs unless a port is explicitly scoped and delivered.
 - Nothing here promises compatibility with an arbitrary SDK.
@@ -32,7 +32,7 @@ Start from one short job manifest that points at existing artifacts:
 | Boundaries | Allowed endpoints, storage, rendering, consent, failure behavior |
 | Checks | Existing test and build commands, the stock-versus-chamber comparison |
 | Authority | Approved effects, targets, limits and expiry, if live work is needed |
-| Limits | Time budget, owner-set spend ceiling, repair limits, stop conditions |
+| Limits | Time budget, cost reported (owner-set ceiling if any), repair limits, stop conditions |
 
 Tools produce paths, hashes and receipts. The owner supplies the business contract, permissions and real policy decisions.
 
@@ -100,7 +100,7 @@ A successful port supplies a connector referencing the unmodified pinned SDK whe
 | Full contract delivered | Yes |
 | Approved subset delivered, labelled precisely | Yes |
 | Technically infeasible within constraints | No |
-| Blocked or budget exhausted | No |
+| Blocked or budget exhausted | No. Report the trial as closed failed, never as a shipped port or process proof |
 
 Progress is reported as accepted required behaviors over a frozen total, with the [status format](status.md), not test counts.
 

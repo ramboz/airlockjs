@@ -14,16 +14,16 @@ Rule: equal weight per active track, rounded down to a whole percent, tracks not
 
 ## Track 1: Demo and value
 
-Denominator (frozen): the 7 accepted acceptance criteria of [070-01](../specs/070-adobe-adopter-demo-value-experiment/slice-01-three-arm-journey.md) (4) and [070-02](../specs/070-adobe-adopter-demo-value-experiment/slice-02-reproduction-and-recommendation.md) (3). Start and checkpoints are recorded by the successor.
+Denominator (frozen): the 9 accepted acceptance criteria of [070-01](../specs/070-adobe-adopter-demo-value-experiment/slice-01-three-arm-journey.md) (6) and [070-02](../specs/070-adobe-adopter-demo-value-experiment/slice-02-reproduction-and-recommendation.md) (3). Start and checkpoints are recorded by the successor.
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% of 7 | yellow | Not started | Day 1 freeze of contract, access, baseline and rules |
+| 0% of 9 | yellow | Not started | Day 1 freeze of contract, access, baseline and rules |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Working personalization and analytics journey | 2 | queued | | |
-| Equivalent three-arm measurement | 2 | queued | | |
+| Working personalization and analytics journey, with real vendor confirmation | 2 | queued | | |
+| Preregistered equivalent three-arm measurement | 4 | queued | | |
 | Clean adopter reproduction and value decision | 3 | queued | Owner value decision at the end | |
 
 ## Track 2: Full Alloy parity completion
@@ -61,3 +61,4 @@ States: done, in-progress, queued, blocked (with the blocker in one line). Show 
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-08 | Template created, no numbers | Baselines not reconciled |
+| 2026-12-08 | Track 1 denominator set to 9 ACs (070-01: 6, 070-02: 3) before any work | Added real vendor confirmation and preregistration ACs; denominator was 7 and no work had started |

@@ -16,11 +16,10 @@ they stop informing a current release decision.
 > [ADR-0039](../decisions/adr-0039-airlock-boundary-acceptance.md) makes actual wire/response/
 > rendering conformance the acceptance gate; [downstream Adobe reporting](adobe-reporting-follow-up.md)
 > is an owner-approved nonblocking follow-up, not a staffed-export prerequisite.
-> Shaper is unavailable in the current authoring session; these plans retain the repository's existing
-> release-plan format, with no external Shaper state or release-signal artifact claimed.
+> The three newest candidate plans below were shaped with the Shaper helper; the older Adobe plans keep the
+> repository's existing release-plan format, with no external Shaper state or release-signal artifact claimed.
 >
-> **Execution order (owner-authorized, not release qualification):** the [Alloy delivery plan](../delivery/alloy-delivery-plan.md)
-> runs the three candidate plans below in order: value demo, full parity completion in parallel, then the port trial.
+> Delivery plan: [Alloy delivery plan](../delivery/alloy-delivery-plan.md).
 
 ## Candidate
 

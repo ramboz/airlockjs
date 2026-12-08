@@ -11,10 +11,10 @@ Do not move a plan from `candidate` to `committed` without an explicit user deci
 - Airlock has wire-protocol connectors for Ads, GA4 and Pixel, but those reimplement beacons and are not ports of the official SDKs. There is no measured, repeatable way to take another vendor library through the airlock, so adoption cost for the next library is unknown.
 ## Appetite
 
-- 48 hours of working time for one trial, started only after the owner records a value decision on the demo. The 48 hour budget, a 4 hour cap on unplanned harness work and a one hour adopter target are unvalidated process budgets, not promises. Architecture appetite is a ceiling: at most the existing wrapped-SDK host and bridge.
+- 48 elapsed hours for one trial, counted from admission and including any blocked time. It starts only after the owner records a value decision on the demo. The 48 hour budget, a 4 hour cap on unplanned harness work and a one hour adopter target are unvalidated process budgets, not promises. Architecture appetite is a ceiling: at most the existing wrapped-SDK host and bridge.
 ## Solution Outline
 
-- Follow the porting playbook for one named library, state up front whether the contract is full or a declared subset, and produce an adopter path that works end to end. A blocked result is reported as blocked, never as delivery. Owner-authorized execution priority is separate from release qualification: this plan stays a candidate until the owner commits it.
+- Follow the porting playbook for one named library, state up front whether the contract is full or a declared subset, and produce an adopter path that works end to end. A trial that ends blocked is reported as closed failed, never as a shipped port or as process proof. A delivered outcome needs the complete agreed contract, independent reproduction, the required real evidence, and recorded time, cost and human interventions. No arbitrary SDK compatibility is promised. Owner-authorized execution priority is separate from release qualification: this plan stays a candidate until the owner commits it.
 
 ### Vertical Scopes (delivery order)
 
@@ -75,6 +75,7 @@ review — not here.
 - Spike (architectural risk to retire early): None
 ## Release-Check Criteria
 
-- Trial ends as delivered, subset-delivered or blocked, with the evidence for that call
+- Trial ends as delivered or subset-delivered only with the complete agreed contract, independent reproduction, the required real evidence, and recorded elapsed time, cost and human interventions
+- A trial that ends blocked or out of budget is reported as closed failed, not as delivery or process proof
 
 _Last shaped: 2026-12-08_

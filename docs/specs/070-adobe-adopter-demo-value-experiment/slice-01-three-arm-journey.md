@@ -1,5 +1,6 @@
 ---
 status: DRAFT
+frame_review: true
 dependencies: []
 last_verified:
 # arch_review: true  # set to true when this slice changes module
@@ -32,19 +33,27 @@ last_verified:
 
 ## Slice 070-01 — Three-arm adopter journey
 
-**Goal:** One adopter page runs the same supported journey (init, consent, page view, one decision scope, one rendered offer, one link event) in three equivalent arms and yields a frozen measurement record.
+**Goal:** One adopter page runs the same supported journey in three equivalent arms, with real owned vendor confirmation and a preregistered measurement, and yields a frozen record.
 
 **DoR:**
-- ⬜ Day 1 freeze done: contract, access, baseline and equivalence rules written down before any measurement. Not started; the successor records the actual start.
-- ⬜ Owner has approved any numeric performance bands. None are approved today, so the record reports differences with no pass or fail band.
+- ⬜ Day 1 freeze done: journey contract, access, baseline and equivalence rules written down before any comparative run. Not started; the successor records the actual start.
+- ⬜ Live access for the vendor confirmation, if no applicable existing evidence passes the source-applicability check. No grant exists today (the last hosted attempt's grant is spent), so the coordinator asks for a narrow one when the freeze needs it.
 - ✅ Spec 069 slices 01 to 03 and 05 are DONE; the martech library exists on this branch.
 
 **Acceptance Criteria:**
 
-1. **Three arms, equivalent content.** No martech, competent phased stock `aem-martech` (Alloy 2.31.1) and Airlock run the same page and journey. Every synthetic input (offer, latency) is labelled in the record.
-2. **Display and analytics semantics are checked per arm.** The offer renders and the analytics call carries the expected fields in each arm. A missing semantic is a failure, not a footnote.
-3. **Frozen record.** The record names the source commit and tree, the run count and the rules, and carries no secrets or private paths.
-4. **Claim limit.** The record states it is not field data, not full parity and not a verdict on the whole product.
+1. **Pinned contract.** The journey uses the pinned, unmodified Alloy 2.31.1 SDK through the actual product entry, with explicit consent and context. The freeze confirms whether the journey needs a bare-notification API form; none is added otherwise.
+2. **Genuine vendor confirmation.** On an owned property, a real non-empty Target offer renders with native display semantics, Analytics receives a correctly routed page event, a trusted interaction is recorded, and revocation and failure paths keep their governance. Existing real evidence counts only after a source-applicability check against the measured source. A synthetic or replay record alone never closes this AC, and blocked live access means a blocked demo, not a deferral.
+3. **Preregistered measurement.** Before any comparative outcome, the record fixes the representative workload and device, repetitions, noise handling and analysis, and numeric benefit and regression rules. Calibration runs may come first; a success claim may not precede the thresholds. Metrics: startup, main-thread work, interaction, LCP, CLS, completeness and end-to-end latency.
+4. **Equivalent arms.** The none arm loads no SDK and sends no vendor traffic, with the same visible content and interaction. Required vendor semantics are compared between stock and Airlock only. Synthetic inputs (offer, latency) used in the controlled measurement are labelled, and the controlled measurement stays separate from the vendor confirmation in AC 2.
+5. **Frozen record.** The record names the source commit and tree, run counts and rules, and carries no secrets or private paths.
+6. **Claim limit.** The record states it is not field data, not full parity and not a verdict on the whole product.
+
+## Assumptions
+
+- The chosen journey does not need a separate bare-notification API form. Unverified; the day 1 freeze checks it.
+- Existing real vendor evidence, if any, applies to the accepted `vendor-adobe` source. Unverified; the source-applicability check decides.
+- An owned property with a non-empty Target offer and a routed Analytics page event is available or can be granted. Unverified; blocked access blocks the demo.
 
 ### Behavioral rules (optional)
 

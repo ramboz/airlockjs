@@ -1,5 +1,6 @@
 ---
 status: DRAFT
+frame_review: true
 dependencies: []
 last_verified:
 # arch_review: true  # set to true when this slice changes module
@@ -32,10 +33,10 @@ last_verified:
 
 ## Slice 071-01 — Gap register
 
-**Goal:** Every open row of the frozen parity inventory has a placement, reason, regression check and single owner in one register.
+**Goal:** Every open row of the frozen parity inventory and every required pinned behavior has a classification, placement, reason, regression check and single owner in one register, and the baseline mapping of the 123-row inventory to accepted required outcomes is reconciled.
 
 **DoR:**
-- ⬜ Baseline mapping of the 123-row inventory to accepted required outcomes is not yet reconciled. This slice produces it.
+- ✅ The pinned Alloy 2.31.1 input (the closeout and report inventory) is available.
 - ✅ [Spec 064](../064-adobe-parity-inventory/spec.md) inventory and the closeout record exist. Closed 064-15, 064-16, 064-32 and bug 008 stay closed.
 
 **Acceptance Criteria:**
@@ -43,7 +44,12 @@ last_verified:
 1. **Complete.** Each open or non-clean inventory row appears once, or is marked as already tracked by a named spec or bug (no duplicates).
 2. **Placed.** Each row names one of: shared runtime, shared wrapped-SDK host, Alloy connector, EDS adapter, tooling outside the runtime, plus the reason.
 3. **Checkable.** Each row names its regression check and one owner. Live-only rows are held open with their blocker.
-4. **Frozen denominator.** The register defines the accepted required outcomes used by the delivery status percentages. Compared-clean counts and differential rows are not counted as accepted.
+4. **Classified, with a path.** Each row is classified as implemented and proven, implemented and unproven, missing or incompatible, reusing accepted work. Classification alone neither proves nor forbids acceptance. The register adds the dependency critical path, bounded closure batches, and either an evidence-based completion range with confidence or a named bounded feasibility task.
+5. **Frozen denominator.** The register defines the accepted required outcomes used by the delivery status percentages. Compared-clean counts and differential rows are not counted as accepted. Required behaviors in excluded or unclaimed areas (media, push, streaming) and live-only rows count as required outcomes.
+
+## Assumptions
+
+- The 123-row inventory plus the pinned contract's excluded or unclaimed areas (media, push, streaming) can be mapped to required behaviors in the first working day. Unverified; if not, the register names a bounded feasibility task instead.
 
 ### Behavioral rules (optional)
 

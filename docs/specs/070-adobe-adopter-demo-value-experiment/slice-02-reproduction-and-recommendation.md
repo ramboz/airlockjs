@@ -1,5 +1,6 @@
 ---
 status: DRAFT
+frame_review: true
 dependencies: [070-01]
 last_verified:
 # arch_review: true  # set to true when this slice changes module
@@ -39,9 +40,13 @@ last_verified:
 
 **Acceptance Criteria:**
 
-1. **Clean reproduction.** The reproducer starts from a clean checkout of the recorded source identity and reports every difference from the original record.
+1. **Clean reproduction.** The reproducer starts from a clean checkout of the recorded source identity and reports every difference from the original record, applying the preregistered rules unchanged.
 2. **Recommendation with limits.** The recommendation is one of continue, revise or stop, cites the record, and lists what the lab could not show.
 3. **Owner decision requested, not assumed.** The result asks the owner for the value decision and the next-library trial start; it does not start the trial.
+
+## Assumptions
+
+- The preregistered rules and frozen record are enough for a second session to reproduce the run without the first lane's context. Unverified until the reproducer tries.
 
 ### Behavioral rules (optional)
 

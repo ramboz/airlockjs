@@ -1,5 +1,6 @@
 ---
 status: DRAFT
+frame_review: true
 dependencies: [071-01]
 last_verified:
 # arch_review: true  # set to true when this slice changes module
@@ -43,6 +44,10 @@ last_verified:
 1. **Fixed once, in the placed layer.** The change touches only the paths the lane owns and no vendor name enters shared code.
 2. **Recorded real-tag check.** The row's recorded request and response check passes without weakening it.
 3. **Regression.** A test fails without the fix and passes with it.
+
+## Assumptions
+
+- The first chosen gap is shared-neutral and fits one existing layer under the ADR-0067 placement rule. Unverified until the register places it.
 
 ### Behavioral rules (optional)
 
