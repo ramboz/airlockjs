@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { bootAlloy, createAlloyCommandBridge } from "../adapters/eds/index.js";
 import { runBeforeEventSend, stockContextXdm } from "../adapters/eds/before-event-send.js";
 import { MAX_HELD_BEACONS } from "../core/airlock.js";
+import { governStockContext } from "../core/stock-context.js";
 
 // Slice 069-01: the handle returns what stock returns. HERMETIC tests (a fake Worker records what the adapter posts and
 // plays back chamber messages); the real-Chromium differentials against pinned stock Alloy 2.31.1 are in
@@ -415,6 +416,75 @@ describe("069-01 AC2/AC3: the shared onBeforeEventSend helper", () => {
     expect(out.xdm.placeContext).toBeUndefined();
     expect(out.xdm.eventType).toBe("x");
     expect(out.data).toEqual({ k: 1, added: true });
+  });
+
+  describe("071-06: the browser environment label", () => {
+    const LABEL = { type: "browser" };
+    const full = { web: { url: "https://p.example/a" }, environment: { viewportWidth: 3, viewportHeight: 4 } };
+    const govern = (denylist) => governStockContext(full, denylist, []);
+    const seenBy = (context, content = { xdm: { eventType: "x" } }, contextGroups) => {
+      let seen;
+      const out = runBeforeEventSend(content, { hook: (c) => { seen = JSON.parse(JSON.stringify(c)); }, context, contextGroups });
+      return { seen, out };
+    };
+
+    it("a selected environment group with both dimensions removed by governance still carries the label", () => {
+      const ctx = govern(["viewportWidth", "viewportHeight"]);
+      expect(ctx.environment).toEqual({});
+      expect(stockContextXdm(ctx).environment).toEqual(LABEL);
+      const { seen, out } = seenBy(ctx);
+      expect(seen.xdm.environment).toEqual(LABEL);
+      expect(out.xdm.environment).toBeUndefined();
+    });
+
+    it("never reconstructs the group when governance removed it, with no snapshot, or when unselected", () => {
+      const denied = govern(["environment"]);
+      expect(Object.hasOwn(denied, "environment")).toBe(false);
+      expect(seenBy(denied).seen.xdm.environment).toBeUndefined();
+      expect(seenBy(undefined).seen.xdm.environment).toBeUndefined();
+      expect(seenBy({}).seen.xdm.environment).toBeUndefined();
+      expect(stockContextXdm(govern(["viewportWidth", "viewportHeight"]), ["web"]).environment).toBeUndefined();
+      expect(seenBy(govern(["viewportWidth", "viewportHeight"]), undefined, ["web"]).seen.xdm.environment).toBeUndefined();
+    });
+
+    it("positive and single dimensions keep their browserDetails shape", () => {
+      expect(stockContextXdm(full).environment).toEqual({ type: "browser", browserDetails: { viewportWidth: 3, viewportHeight: 4 } });
+      expect(stockContextXdm(govern(["viewportHeight"])).environment).toEqual({ type: "browser", browserDetails: { viewportWidth: 3 } });
+      expect(stockContextXdm(govern(["viewportWidth"])).environment).toEqual({ type: "browser", browserDetails: { viewportHeight: 4 } });
+    });
+
+    it("reads the environment record only when selected and own, and its dimensions only from an object", () => {
+      const trap = { get environment() { throw new Error("read"); } };
+      expect(() => stockContextXdm(trap, ["web"])).not.toThrow();
+      for (const bad of [null, undefined, 5, "x", []]) expect(stockContextXdm({ environment: bad }).environment).toBeUndefined();
+      const inherited = Object.create({ environment: { viewportWidth: 1 } });
+      expect(stockContextXdm(inherited).environment).toBeUndefined();
+      const dims = Object.create({ get viewportWidth() { throw new Error("read"); } });
+      expect(stockContextXdm({ environment: dims }).environment).toEqual(LABEL);
+    });
+
+    it("a page-supplied empty environment survives an untouched hook, but not an explicit hook removal", () => {
+      const ctx = govern(["viewportWidth", "viewportHeight"]);
+      const kept = runBeforeEventSend({ xdm: { environment: {} } }, { hook: () => {}, context: ctx });
+      expect(kept.xdm).toEqual({ environment: {} });
+      const removed = runBeforeEventSend({ xdm: { environment: {} } }, { hook: (c) => { delete c.xdm.environment; }, context: ctx });
+      expect(removed.xdm.environment).toBeUndefined();
+      expect(runBeforeEventSend({ xdm: { environment: {} } }, { hook: () => {}, context: govern(["environment"]) }).xdm).toEqual({ environment: {} });
+    });
+
+    it("with measured dimensions an untouched page-supplied empty environment is still stripped as before", () => {
+      expect(runBeforeEventSend({ xdm: { environment: {} } }, { hook: () => {}, context: full }).xdm).toEqual({});
+    });
+
+    it("a caller value or a hook edit survives; the untouched label does not leave", () => {
+      const ctx = govern(["viewportWidth", "viewportHeight"]);
+      const page = runBeforeEventSend({ xdm: { environment: { type: "browser" } } }, { hook: () => {}, context: ctx });
+      expect(page.xdm.environment).toEqual(LABEL);
+      const edited = runBeforeEventSend({ xdm: {} }, { hook: (c) => { c.xdm.environment.type = "other"; }, context: ctx });
+      expect(edited.xdm.environment).toEqual({ type: "other" });
+      const added = runBeforeEventSend({ xdm: {} }, { hook: (c) => { c.xdm.environment.browserDetails = { viewportWidth: 9 }; }, context: ctx });
+      expect(added.xdm.environment).toEqual({ browserDetails: { viewportWidth: 9 } });
+    });
   });
 
   it("a hook that changes nothing yields exactly the page's own event", () => {

@@ -101,7 +101,7 @@ counted config-validation obligation. FT-3 also checked the retained bundle.
 | ID | Assertion | Proof |
 |---|---|---|
 | SR-17.1 | The result exposes the constant sets `Event`, `MediaType`, `PlayerState`, `StreamType`, `MediaObjectKey`, `VideoMetadataKeys`, `AudioMetadataKeys`, `AdMetadataKeys` | shape |
-| SR-17.2 | `getInstance()` returns a tracker with its own state and a fresh player ID each call | shape |
+| SR-17.2 | `getInstance()` returns a tracker with its own state; the first valid start from null state mints its player ID | shape |
 | SR-17.3 | `createMediaObject` with valid input returns `{sessionDetails}` with `length` rounded | shape |
 | SR-17.4 | `createAdBreakObject` returns `{advertisingPodDetails}` mapping the position to `offset` and start time to `index` | shape |
 | SR-17.5 | `createAdObject` returns `{advertisingDetails}` mapping the id to `name` and position to `podPosition` | shape |
@@ -116,13 +116,13 @@ counted config-validation obligation. FT-3 also checked the retained bundle.
 | SR-17.14 | `createQoEObject` with invalid input logs a warning and returns `{}` | shape |
 | SR-17.15 | `trackSessionStart` with a valid media object sends the session start and returns that send's result | shape |
 | SR-17.16 | `trackSessionStart` with an empty media object warns and returns `{}` | shape |
-| SR-17.17 | `trackSessionStart` after the session ended warns and starts a new session | shape |
+| SR-17.17 | `trackSessionStart` with valid input warns and instantiates a session when tracker state is null (first start or after `destroy`) | shape |
 | SR-17.18 | `trackPlay` sends `play` | shape |
 | SR-17.19 | `trackPause` sends `pause` | shape |
 | SR-17.20 | `trackSessionEnd` sends `sessionEnd` | shape |
 | SR-17.21 | `trackComplete` sends `sessionComplete` | shape |
 | SR-17.22 | `trackError` sends `error` with the error name and source `player` | shape |
-| SR-17.23 | After `destroy` or completion, every `track*` call warns and returns `{}` (one parameterized case over the methods) | shape |
+| SR-17.23 | With null tracker state, `track*` event methods warn and return `{}` (one parameterized case); `destroy` resets that state, but completion alone does not | shape |
 | SR-17.24 | `trackEvent` maps `bufferComplete` and `seekComplete` to play, `stateStart` and `stateEnd` to a state update and `seekStart` to pause | shape |
 | SR-17.25 | `trackEvent` with empty info or an unknown event type warns and returns `{}` | shape |
 | SR-17.26 | `updatePlayhead` stores an integer for a number and ignores a non-number | shape |
@@ -1473,6 +1473,16 @@ Parent row dispositions and the 304-outcome denominator are unchanged; no parity
 preserves the successful response when the injected unknown-handle logger throws.
 Implemented and independently reviewed with fake egress only. Stock behavior
 is unverified; the parent disposition and 304-outcome denominator are unchanged.
+
+**2026-12-08, SR-17:** Assertions .2, .17 and .23 now describe when the pinned
+tracker creates an ID, restarts or resets, as documented in the
+[function-value options](../specs/071-alloy-full-parity-completion/function-value-contract-options.md#sr-17-tracker-helpers-characterization-against-the-option-split).
+This corrects wording only; IDs, scope, classification and acceptance did not change.
+
+**2026-12-08, WIRE-01 / SR-30.3:** The [hook environment projection](../specs/071-alloy-full-parity-completion/slice-06-hook-environment-projection.md)
+restores the browser label only for a selected, retained environment group.
+Implementation is reviewed; no recorded stock comparison or parity credit.
+Shared collection ownership and the parent disposition are unchanged.
 
 ## 123-row map
 

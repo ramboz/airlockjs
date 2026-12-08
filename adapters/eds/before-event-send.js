@@ -17,7 +17,9 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 /** The xdm Alloy's context components produce, from the collected page context; `groups` is Alloy's `context` option (default: all four). */
 export function stockContextXdm(context, groups = DEFAULT_GROUPS) {
   const on = (g) => !Array.isArray(groups) || groups.includes(g);
-  const { web = {}, device = {}, environment = {}, placeContext = {} } = context || {};
+  const { web = {}, device = {}, placeContext = {} } = context || {};
+  // Read the environment record once, only when selected and an own property; its dimensions only when it is an object.
+  const environment = on("environment") && isObject(context) && Object.hasOwn(context, "environment") ? context.environment : undefined;
   const xdm = {};
   const webXdm = {};
   if (web.url !== undefined) webXdm.webPageDetails = { URL: web.url };
@@ -29,9 +31,12 @@ export function stockContextXdm(context, groups = DEFAULT_GROUPS) {
   if (device.screenOrientation) dev.screenOrientation = String(device.screenOrientation).startsWith("portrait") ? "portrait" : "landscape";
   if (on("device") && Object.keys(dev).length) xdm.device = dev;
   const browserDetails = {};
-  if (environment.viewportWidth !== undefined) browserDetails.viewportWidth = environment.viewportWidth;
-  if (environment.viewportHeight !== undefined) browserDetails.viewportHeight = environment.viewportHeight;
-  if (on("environment") && Object.keys(browserDetails).length) xdm.environment = { type: "browser", browserDetails };
+  if (isObject(environment)) {
+    if (Object.hasOwn(environment, "viewportWidth") && environment.viewportWidth !== undefined) browserDetails.viewportWidth = environment.viewportWidth;
+    if (Object.hasOwn(environment, "viewportHeight") && environment.viewportHeight !== undefined) browserDetails.viewportHeight = environment.viewportHeight;
+  }
+  // Stock always labels the environment; the label follows a selected group that governance kept, never a removed one.
+  if (isObject(environment)) xdm.environment = Object.keys(browserDetails).length ? { type: "browser", browserDetails } : { type: "browser" };
   if (on("placeContext") && placeContext.localTime !== undefined) xdm.placeContext = { localTime: placeContext.localTime, localTimezoneOffset: placeContext.timezoneOffset };
   xdm.timestamp = new Date().toISOString();
   xdm.implementationDetails = { name: "https://ns.adobe.com/experience/alloy", version: ALLOY_VERSION, environment: "browser" };
@@ -84,6 +89,10 @@ export function runBeforeEventSend(content, { hook, context, contextGroups, diag
   }
   if (verdict === false) return { dropped: true, xdm };
   const out = { xdm: withoutUntouchedContext(isObject(seen.xdm) ? seen.xdm : {}, contextXdm, xdm) };
+  // The generated label alone must not erase an empty environment the page supplied, when the hook left it untouched.
+  const pageEnv = xdm.environment;
+  if (isObject(pageEnv) && !Object.keys(pageEnv).length && isObject(contextXdm.environment) && !("browserDetails" in contextXdm.environment) && !("environment" in out.xdm)
+    && isObject(seen.xdm) && JSON.stringify(seen.xdm.environment) === JSON.stringify(given.xdm.environment)) out.xdm.environment = {};
   if (JSON.stringify(seen.data) !== JSON.stringify(given.data)) out.data = clone(seen.data);
   else if (data !== undefined) out.data = data;
   return { dropped: false, ...out };

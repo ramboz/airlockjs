@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08, remaining-frontier dispatch. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08, hook projection and tracker preparation. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% | red (blocked) | Both baselines are frozen; no required product outcomes accepted | Demo is owner-held; the three reviewed fixes still lack recorded stock proof |
+| 0% | red (blocked) | Both baselines are frozen; no required product outcomes accepted | Demo is owner-held; the four reviewed fixes still lack recorded stock proof |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -34,7 +34,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 304) | red (acceptance blocked) | Register and configuration characterization complete; three shared fixes implemented but unverified against stock | Recorded stock evidence is still required; readiness and contract preparation continue |
+| 0% (0 of 304) | red (acceptance blocked) | Register and configuration characterization complete; four fixes implemented but unverified against stock | Recorded stock evidence is still required; scoped offline work is tracked separately |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
@@ -47,8 +47,8 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Correct missing device orientation | WIRE-01 / SR-30.2 (partial) | done (implementation only) | Implemented but unverified against stock; no parity credit | [071-04](../specs/071-alloy-full-parity-completion/slice-04-device-orientation-fallback.md) |
 | Isolate a failing egress diagnostic callback | NET-01/C7 (partial) | done (implementation only) | Implemented but unverified against stock; no parity credit | [071-05](../specs/071-alloy-full-parity-completion/slice-05-egress-diagnostic-isolation.md) |
 | Identify ready work across existing proof batches | n/a | done (readiness map) | Implementation and proof candidates advance separately | [Remaining frontier](remaining-frontier.md) |
-| Restore the browser label in the existing hook projection | WIRE-01 / SR-30.3 (partial) | in-progress | Isolated EDS implementation; no stock credit | [071-06](../specs/071-alloy-full-parity-completion/slice-06-hook-environment-projection.md) |
-| Prepare tracker-helper contract decision | SR-17 (partial) | in-progress | Static characterization only; no implementation contract approved | [Function-value options](../specs/071-alloy-full-parity-completion/function-value-contract-options.md) |
+| Restore the browser label in the existing hook projection | WIRE-01 / SR-30.3 (partial) | done (implementation only) | Reviewed, no recorded stock comparison | [071-06](../specs/071-alloy-full-parity-completion/slice-06-hook-environment-projection.md) |
+| Prepare tracker-helper contract decision | SR-17 (partial) | done (static preparation only) | Reviewed reuse/hold note; no implementation contract or acceptance | [Function-value options](../specs/071-alloy-full-parity-completion/function-value-contract-options.md) |
 | Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG proof needs a separately admitted forwarding change; E-05 and E-07 still need stock runtime proof | [FT-4 and proof map](gap-register.md) |
 | Verify Assurance client ID persistence | S-07 | blocked | Needs the locked test runner, verified browser network isolation and a fresh narrow grant. No stock or browser execution authorized | [Proof map, batch (c)](gap-register.md) |
 | Close remaining behavior and evidence gaps | pending | blocked | Later work stays queued until its evidence, contract or authority gates clear | [Closure order](campaign-manifest.md#what-can-start-now) |
