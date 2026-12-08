@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08 11:19 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 11:26 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | Parity source and inventory reconciliation advanced; demo preflight remains held by owner | Parity needs count review, retained-evidence links and resolution of open product contracts; live proof still requires separate authority |
+| 0% | yellow | Both active baselines are frozen; no required product outcomes accepted | Demo preflight remains held; parity closure needs scoped readiness, contract decisions and live proof |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -30,15 +30,15 @@ Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey 
 
 ## Track 2: Full Alloy parity completion
 
-Denominator: **baseline pending.** It is the set of accepted required outcomes that slice [071-01](../specs/071-alloy-full-parity-completion/slice-01-gap-register.md) derives from the frozen [inventory](../specs/064-adobe-parity-inventory/spec.md) and contracts. Milestone groups come from that mapping, not from a guessed list. Until the register is reconciled, no number is shown.
+Denominator (frozen): **304 required outcomes** in the [gap register](gap-register.md#current-canonical-tally-as-of-the-ft-3-closure-from-f2ec50f5), reviewed and reconciled by [071-01](../specs/071-alloy-full-parity-completion/slice-01-gap-register.md). Compared-clean, differential and historical lineage do not establish acceptance on the applicable build.
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | 304 required outcomes frozen for 071-01 review; 0 accepted. The crosswalk and bounded feasibility check are updated | The live scorecard adopts the count after 071-01 reconciliation; proof and implementation remain separate |
+| 0% (0 of 304) | yellow | Register and count reconciled; no product proof accepted | Admit the first closure only with a qualifying recorded fixture and scoped readiness |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | Independent compliance passed. Craft review and reconciliation still gate implementation and adoption of the reviewed count | [Gap register](gap-register.md), [inventory crosswalk](../specs/071-alloy-full-parity-completion/inventory-outcome-crosswalk.md), [compliance review](../specs/071-alloy-full-parity-completion/reviews/slice-01-compliance.md) |
+| Gap register reconciled, denominator frozen | n/a | done | No product acceptance implied | [Gap register](gap-register.md), [reconciliation review](../specs/071-alloy-full-parity-completion/reviews/slice-01-reconciliation.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
@@ -71,3 +71,4 @@ States: done, in-progress, queued, blocked (with the blocker in one line). Show 
 | 2026-12-08 | Placement moved to coordinator dispatch, not an ADR gate | Owner declined the draft as an orchestration decision. Product contract and evidence gates are unchanged. |
 | 2026-12-08 | Owner held the offline demo preflight | Revisit with a verified isolated environment and separate execution authority. Demo remains in scope; parity work continues. |
 | 2026-12-08 | 304 outcomes frozen in the parity register for review; scorecard still pending | FT-3 closed the static membership questions without changing scope. Adopt this count when 071-01 reconciles. |
+| 2026-12-08 | Track 2 adopted 304 required outcomes at 071-01 reconciliation | Independent compliance, craft and reconciliation passed. Both active tracks have zero accepted outcomes; equal weighting is unchanged. |

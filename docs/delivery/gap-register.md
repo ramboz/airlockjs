@@ -1,14 +1,14 @@
 # Alloy full-parity gap register (071-01)
 
-> Status: **304 required outcomes frozen for 071-01 review; 0 accepted.** Base `586d30a116ab003b18d561bd2ca10ab03bc0104a`
+> Status: **304 required outcomes adopted after 071-01 reconciliation; 0 accepted at adoption.** Base `586d30a116ab003b18d561bd2ca10ab03bc0104a`
 > (tree `31dafa1cb3577bc89d18175bdec9017e7bfb882a`). Docs only. Slice
-> [071-01](../specs/071-alloy-full-parity-completion/slice-01-gap-register.md) lifecycle is untouched.
+> [071-01](../specs/071-alloy-full-parity-completion/slice-01-gap-register.md) is done; this does not close product outcomes.
 
 ## Summary
 
 The 123 inventory rows map to **54 items** for placement and ownership. The **304 active
 outcome IDs** in the current canonical tally are the frozen denominator for parity, not the
-item or inventory totals. Scorecard adoption follows reconciliation of 071-01.
+item or inventory totals. The [scorecard](status.md) adopted the denominator after reconciliation.
 
 - **Accepted: 0.** 16 items are candidates (compared-clean in the inventory), but closeout blockers
   3 and 4 (applicability on the measured head; source/build identity) are open. Compared-clean and

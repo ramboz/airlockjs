@@ -1,8 +1,8 @@
 ---
-status: REVIEWED
+status: DONE
 frame_review: true
 dependencies: []
-last_verified:
+last_verified: 2026-12-08
 # arch_review: true  # set to true when this slice changes module
 #                    # boundaries, public contracts, or architecture-
 #                    # shaped concerns (triggers arch-review pass).
@@ -20,7 +20,6 @@ last_verified:
 #                     # said no. Leave commented until they answer
 #                     # (absent = not asked; jig asks on UI-related
 #                     # slices). ADR-0069.
-claimed_by: airlock-delivery-coordinator
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on
@@ -90,20 +89,17 @@ missing evidence leaves it unverified; do not declare completion from a build,
 a proposed script, or an unavailable environment.
 
 **DoD:**
-- [ ] All ACs pass; full test suite green (no regressions).
-- [ ] Implementer test coverage exercises each AC with at least one
-      fixture. Edge cases listed in the slice are covered explicitly.
-- [ ] Each new test has been shown to fail when its feature is removed —
-      the test is capable of failing, not vacuously green (mutate the
-      feature, watch the test go red, restore).
-- [ ] Reviewed by `reviewer` subagent. Reviewer prompt built by
+- [x] All five ACs passed independent compliance. This slice changes records only;
+      runtime suite, fixture and mutation checks do not apply. Static membership,
+      proof grouping and document references were checked.
+- [x] Reviewed by `reviewer` subagent. Reviewer prompt built by
       `review.py`.
 - [x] Implementation review passed.
-- [ ] Deviation log produced under this slice heading.
-- [ ] Reconciliation sweep produced under this slice heading.
-- [ ] Reconciliation review passed.
-- [ ] `docs/refinement-todo.md` updated if any decisions were
-      deferred during implementation.
+- [x] Deviation log produced under this slice heading.
+- [x] Reconciliation sweep produced under this slice heading.
+- [x] Reconciliation review passed.
+- [x] Deferred work and revisit triggers are recorded in the register;
+      no duplicate refinement entry is needed.
 
 ### For `kind: spike` slices
 
@@ -163,6 +159,7 @@ The original spec is preserved above. Implementation notes:
 
 1. The register uses two levels: 54 items for placement and ownership and 304 independently
    checkable outcome IDs for progress. Outcome IDs inherit the owner of their mapped item.
+   Inventory rows used only as evidence or placement add no outcome; for example,
    DS-02 records a server-side setting, not a separate client outcome. The live Launch,
    Assurance and URL-destination outcomes remain required and blocked on access.
 2. The count does not equate historical lineage, a test file, or a compared-clean row with
