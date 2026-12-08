@@ -70,9 +70,10 @@ from the current tree. The same two tests failed before the S13 change. No evide
 
 ## Contained local-fixture verification (2026-12-08)
 
-The new offline grant authorized this lane only. The previous macOS profile-socket
-failure remains a separate failed attempt; the demo and real-page viewport holds
-did not change.
+The offline grant covered local-fixture comparisons, including the bounded
+adopter smoke below. The earlier macOS profile-socket failure still stands.
+The grant did not lift the real-page viewport hold or admit live calls,
+deployment, activation, or demo measurement.
 
 **Boundary:** Docker Engine 28.5.1, Linux amd64 image
 `sha256:fc91d4eb11e53b9534e67bcfacf446c641f54de99e55fce2dcc65cdf84e288ae`.
@@ -122,3 +123,44 @@ pattern: a synthetic `state:store` consent handle. No download or weakened
 control was used to recover. E-07 stopped after three attempts; the last
 distinguished the rejected command from an unsettled command. No result was
 reclassified as a pass.
+
+### Contained adopter smoke
+
+The [069-05 eager/lazy display pattern](../../test/adobe-b5-martech.test.js)
+ran once per arm on `c99005edcefbff6dff9dfc7b1e2da131a1c5da60` (tree
+`18595999265d15b59418dfbd3b2c5b142ef1e920`). The same Linux image and
+tool versions above were used. In each container the SDK-free boundary probe
+passed before `timeout 100 node /smoke.mjs`. The script used the existing replay
+and library bundling helpers with empty starting state and a synthetic consent
+answer and `setHtml` offer. All three pinned input hashes were checked before
+loading the SDK.
+
+Both arms fetched the offer once, rendered it, emitted one page view and
+reported one display for that offer. Stock sent a separate
+`decisioning.propositionDisplay` event. Airlock carried the display on
+`web.webpagedetails.pageViews` and did not publish `window.alloy`. The first
+attempt failed at the immediate stock DOM assertion and did not reach Airlock.
+The second used a bounded DOM wait in both arms. Both receipts were kept.
+
+| Input or artifact | Identity |
+|---|---|
+| `s10-base` fixture | SHA-256 `344fb5517e3a5a371e15598c5821b76ff1f67c8b33f7c60bca2c75df9b15a12d` |
+| Stock martech `index.js` at `1aa3dee3c4791636efa9ad2994342f861c8e149b` | SHA-256 `e26eeb5ff4b54355e7170c4d7556bfc5d6198a2bbbf32525b62301367c2a032f` |
+| ACDL `acdl.min.js` | SHA-256 `c8d3a94761576569086cdc65e2bd9bbcfa6ccbf73fe1adf0709f815c684b778c` |
+| Pinned Alloy, adapter and rig worker | Same SHA-256 values as the comparisons above |
+| Airlock martech library bundle | SHA-256 `2dfc01707372d12c33588df034d05dfa31579790ffccab45ccec8b898cb2cb88` |
+| Boundary probe and passing smoke entry | SHA-256 `e6c7d92ad01355bb4b33468ad115b505e2650c53c121646932e038962e1ed161`, `2eff23d3ef6d03b32ea46ede91eef11e15f7fdd098bafd1e3ee0d52e9f5441fb` |
+
+The locked Chromium 151.0.7922.34 and esbuild 0.28.1 are installed on macOS,
+where containment is unverified after the profile-socket failure. The three
+cached Linux images checked had Chromium 157, 148, or 127 and esbuild 0.27.7
+or 0.21.5. The inspected npm cache had no Linux esbuild 0.28.1 tarball.
+No matched toolchain was found in the checked containment options. Nothing
+was downloaded.
+
+The smoke establishes a local functional path on the cached toolchain. It
+does not establish wire equivalence, timing, real vendor behavior or release
+acceptance. The separate [070 run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md)
+still needs a frozen journey and procedures, an admitted and reviewed runner,
+and scope for the formal ten-load run. The later value experiment also needs
+approved bands and real vendor confirmation.

@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08, contained fixture comparisons and remaining proof gates. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08, contained fixture comparisons and adopter smoke. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% | red (blocked) | The authorized local-fixture lane finished; no required product outcomes accepted | Demo is owner-held; parity needs release-applicable evidence and decisions on remaining contracts |
+| 0% | red (blocked) | The authorized local-fixture lane finished; no required product outcomes accepted | Demo needs runner readiness, freeze and real vendor confirmation; parity needs release-applicable evidence and decisions on remaining contracts |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -20,12 +20,13 @@ Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey 
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 9) | red (owner-held) | Offline fidelity preflight specified; no experiment outcomes accepted | Keep the owner hold in effect; no browser, live or measurement work is authorized |
+| 0% (0 of 9) | red (blocked) | Contained adopter smoke passed; no experiment outcomes accepted | Formal preflight and measurement are not ready or admitted; live authority is still missing |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Working personalization and analytics journey, with real vendor confirmation | 2 | blocked | Real confirmation requires fresh scoped live authority; offline planning continues | [Authority boundary](alloy-delivery-plan.md#pending-decisions) |
-| Preregistered equivalent three-arm measurement | 4 | blocked | Owner chose to hold the offline preflight. Revisit when a verified isolated browser environment is available; runner readiness and approved bands are still required | [Day 1 freeze](../specs/070-adobe-adopter-demo-value-experiment/day-1-freeze.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
+| Exercise current adopter display and page view with local fixtures | n/a | done (smoke only) | One synthetic load per arm on the cached toolchain; no acceptance credit | [Contained adopter smoke](remaining-frontier.md#contained-adopter-smoke) |
+| Working personalization and analytics journey, with real vendor confirmation | 2 | blocked | Real confirmation requires fresh scoped live authority | [Authority boundary](alloy-delivery-plan.md#pending-decisions) |
+| Preregistered equivalent three-arm measurement | 4 | blocked | Formal preflight needs the freeze, a reviewed runner and its own admission. Measurement also needs approved bands | [Day 1 freeze](../specs/070-adobe-adopter-demo-value-experiment/day-1-freeze.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
 | Clean adopter reproduction and value decision | 3 | queued | Owner value decision at the end | |
 
 ## Track 2: Full Alloy parity completion
@@ -41,7 +42,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Gap register reconciled, denominator frozen | n/a | done | No product acceptance implied | [Gap register](gap-register.md), [reconciliation review](../specs/071-alloy-full-parity-completion/reviews/slice-01-reconciliation.md) |
 | Locate the configuration drop | n/a | done | The host init configuration drops all three settings. Independent reviews cleared. No options were enabled and no parity proof was accepted | [Configuration characterization](../specs/071-alloy-full-parity-completion/slice-03-config-forwarding-proof.md) |
 | Preserve measured zero viewport dimensions | WIRE-01 / SR-30.3 (partial) | done (implementation only) | Implemented but unverified against stock; no parity credit | [071-02](../specs/071-alloy-full-parity-completion/slice-02-first-shared-gap-closure.md) |
-| Prepare viewport stock comparison | n/a | done (preparation only) | No retained zero-dimension recording; no SDK, browser, or capture authority | [Run card](viewport-stock-comparison-plan.md) |
+| Prepare viewport stock comparison | n/a | done (preparation only) | No retained zero-dimension recording; local-fixture authority does not cover this held comparison | [Run card](viewport-stock-comparison-plan.md) |
 | Run qualifying viewport comparison | WIRE-01 / SR-30.3 (partial) | blocked | Owner held for real-page evidence; no qualifying recording, replay selector or execution authority | [Run card](viewport-stock-comparison-plan.md) |
 | Select next bounded shared-core fix | n/a | done | Device orientation selected; frame review cleared | [071-04](../specs/071-alloy-full-parity-completion/slice-04-device-orientation-fallback.md) |
 | Correct missing device orientation | WIRE-01 / SR-30.2 (partial) | done (implementation only) | Implemented but unverified against stock; no parity credit | [071-04](../specs/071-alloy-full-parity-completion/slice-04-device-orientation-fallback.md) |
@@ -87,3 +88,4 @@ States: done, in-progress, queued, blocked (with the blocker in one line). Show 
 | 2026-12-08 | Owner held the offline demo preflight | Revisit with a verified isolated environment and separate execution authority. Demo remains in scope; parity work continues. |
 | 2026-12-08 | 304 outcomes frozen in the parity register for review; scorecard still pending | FT-3 closed the static membership questions without changing scope. Adopt this count when 071-01 reconciles. |
 | 2026-12-08 | Track 2 adopted 304 required outcomes at 071-01 reconciliation | Independent compliance, craft and reconciliation passed. Both active tracks have zero accepted outcomes; equal weighting is unchanged. |
+| 2026-12-08 | Local-fixture grant exercised, including the bounded adopter smoke | The old offline hold no longer applies to that work. Formal demo and real-page viewport gates remain. No change to acceptance counts. |

@@ -115,3 +115,17 @@ Sections 1 to 9 above are the published card unchanged. This receipt only separa
 5. The 070-01 DoR items satisfied, including the Day 1 freeze record.
 
 **The one actionable owner dependency if no verified control exists:** the owner provisions or names an isolated environment that already enforces default-deny external egress for a browser process tree (for example a network-isolated machine, VM or container the owner controls), or explicitly decides to hold the offline preflight. Without it the preflight stays blocked and no browser is launched. This receipt does not propose another policy attempt.
+
+## 11. Local-fixture authority and smoke receipt, 2026-12-08
+
+The later local-fixture grant allowed browser runs after whole-process
+external egress denial was verified. The Linux container passed that check
+and the [one-load-per-arm adopter smoke](../../delivery/remaining-frontier.md#contained-adopter-smoke)
+passed. The earlier macOS check still failed. The smoke used cached tools
+that differ from the release lock and did not run the ten-load procedure.
+
+The formal runner is still unimplemented. It needs its own readiness and
+review, a frozen journey and procedures, and authority covering the formal
+run. The value experiment also needs approved measurement bands and real
+vendor confirmation. The local grant did not authorize live calls,
+deployment, activation, or measurement.
