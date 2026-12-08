@@ -2,6 +2,8 @@
 
 **Status:** plan, not authorised, not run. 070-01 stays DRAFT. This card changes no lifecycle state, adds no code and starts no browser. It is the smallest runnable check that [the Day 1 freeze](day-1-freeze.md) names before any comparative sample (freeze sections 4, 5 and 10; the display selection rule and the proof-status wording live there and are not repeated here).
 
+**Isolation feasibility, 2026-12-08:** The one separately approved local check observed a successful unconfined loopback connection and `EPERM` in a child of confined Node. Under the same deny-all network policy, Chromium failed before loading its blank page: it could not bind its local profile singleton socket. The process exited and no retry or SDK run occurred. This policy is not a runnable browser control. Any replacement must preserve the IP-network denial while supporting necessary local IPC, and be verified separately before the demo runs.
+
 **Plain summary:** 10 offline page loads in local Chromium (5 stock, then 5 library) using local synthetic responses. Record what the arms sent and what the page showed, not how fast. Execution needs a reviewed runner, verified network isolation and separate browser approval (section 8).
 
 ## 1. What it answers (and what it does not)

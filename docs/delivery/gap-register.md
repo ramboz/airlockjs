@@ -248,14 +248,14 @@ static reading and needs controlled runtime proof.
 | E-10 | `getIdentity` rejects `CORE` namespace when third-party cookies are disabled | `components/Identity/getIdentity/createGetIdentityOptionsValidator.js:43` | CMD-05 | assert |
 | E-11 | Network failure: "Network request failed.", `onRequestFailure` callbacks run, error re-thrown | `core/network/injectSendNetworkRequest.js:97`, `core/edgeNetwork/handleRequestFailure.js` | ERR-01 | assert |
 | E-12 | Non-success status or malformed body: throws with status and body, `onRequestFailure` runs | `core/edgeNetwork/injectProcessWarningsAndErrors.js:31` | ERR-01 | assert |
-| E-13 | Server `warnings`/`errors` arrays in a valid body are logged or thrown | `core/edgeNetwork/injectProcessWarningsAndErrors.js:35+` | ERR-01 | **unresolved** (branch not read in this pass) |
+| E-13 | Server `warnings`/`errors` arrays in a valid body are logged or thrown | `core/edgeNetwork/injectProcessWarningsAndErrors.js:35+` | ERR-01 | **resolved**: warnings logged, errors logged as non-fatal, never thrown; assert the command still resolves (`core/edgeNetwork/injectProcessWarningsAndErrors.js:35-44`) |
 | E-14 | Demdex-blocked failure retried without the third-party domain | `core/edgeNetwork/injectSendEdgeNetworkRequest.js:44,147` | NET-01 | RT |
 | E-15 | `onBeforeEventSend` throws: `onRequestFailure` runs, command rejects with the error | `core/createEventManager.js:70-80` | CB-01 | assert |
 | E-16 | `onBeforeEventSend` returns `false`: logged, `onRequestFailure` runs, command **resolves `undefined`** (not an error) | `core/createEventManager.js:84-95` | CB-01 | assert |
-| E-17 | Consent declined after `setConsent out` rejects "The user declined consent." | `core/consent/createConsentStateMachine.js:74,86` | CMD-08 | assert; **unresolved** whether lines 74 and 86 are one state or two |
+| E-17 | Consent declined after `setConsent out` rejects "The user declined consent." | `core/consent/createConsentStateMachine.js:74,86` | CMD-08 | **resolved**: line 74 (`discardAll`) rejects events already queued while consent was pending when it becomes `out`; line 86 (`awaitOut`) rejects new events after `out`. Two states, two assertions, counted once as E-17 (multi-assertion unit) |
 | E-18 | Consent never set and `defaultConsent out`: "No consent preferences have been set." | `core/consent/createConsentStateMachine.js:82` | CMD-08 | assert |
 | E-19 | Consent pending: event waits or rejects "Consent is pending." per state | `core/consent/createConsentStateMachine.js:89` | CMD-08 | RT (wait vs reject by state) |
-| E-20 | Identity cookie absent after wait: "Identity cookie not found." (two paths: lines 36, 45) | `components/Identity/injectAwaitIdentityCookie.js:36,45` | CMD-05 | assert; **unresolved** whether the two paths are equivalent |
+| E-20 | Identity cookie absent after wait: "Identity cookie not found." (two paths: lines 36, 45) | `components/Identity/injectAwaitIdentityCookie.js:36,45` | CMD-05 | **resolved**: both paths (response without cookie, request failure without cookie) reject only the internal identity wait so the queued events go out one at a time without identity (`components/Identity/injectAwaitIdentityCookie.js:20-47`). One observable assertion with two triggers; the rejection text is trace-only; the warning is logged on the response path only |
 | E-21 | Legacy opt-in declined rejects | `components/Identity/visitorService/awaitVisitorOptIn.js:29` | CMD-05 | assert |
 | E-22 | `sendMediaEvent` without streaming config rejects "Streaming media is not configured." | `components/StreamingMedia/createStreamingMediaComponent.js:49` | MED-01 | assert |
 | E-23 | `createMediaSession` without streaming config rejects the same message | `components/StreamingMedia/createTrackMediaSession.js:22` | MED-01 | assert |
@@ -268,13 +268,13 @@ static reading and needs controlled runtime proof.
 | E-30 | Conversation HTTP failure: "Request failed with status N", logged, with retry delay | `components/BrandConcierge/createSendConversationServiceRequest.js:44-68` | CONV-01 | RT (retry count and delay) |
 | E-31 | Conversation failure delivered to `onStreamResponse({error})` and re-thrown | `components/BrandConcierge/createSendConversationEvent.js:102-123` | CONV-01 | assert |
 | E-32 | Stream idle timeout delivers a timeout error event | `components/BrandConcierge/createTimeoutWrapper.js:30-32` | CONV-01 | RT |
-| E-33 | Advertising identity failures: RampID timeout; RampID max retries; ID5 partner ID missing; ID5 object absent after load | `components/Advertising/identities/collectRampId.js:72,80`, `collectID5Id.js:34,41` | ADV-01 | **unresolved** whether these reach the `sendEvent` rejection or are swallowed; RT |
-| E-34 | Advertising ad-conversion and click-through handler errors re-thrown | `components/Advertising/handlers/createAdConversionHandler.js:42`, `clickThroughHandler.js:92` | ADV-01 | **unresolved** (caller handling) |
+| E-33 | Advertising identity failures: RampID timeout; RampID max retries; ID5 partner ID missing; ID5 object absent after load | `components/Advertising/identities/collectRampId.js:72,80`, `collectID5Id.js:34,41` | ADV-01 | **resolved**: non-fatal. `Promise.allSettled` plus an outer catch that logs (`components/Advertising/handlers/onBeforeSendEventHandler.js:70-130`) and `.catch(() => null)` in `identities/collectAllIdentities.js:15-55`; the failed id is omitted and the event is still sent. One observable assertion; rejection messages are trace-only; RampID is skipped on Chrome (separate behavior) |
+| E-34 | Advertising ad-conversion and click-through handler errors re-thrown | `components/Advertising/handlers/createAdConversionHandler.js:42`, `clickThroughHandler.js:92` | ADV-01 | **resolved**: component-internal, not command-reachable (Advertising adds no command; triggered from `Advertising/createComponent.js:42`). `sendAdConversion` catches and logs (`handlers/sendAdConversion.js:67`); the handler re-throws are trace-only. Observable only via the network call and log |
 | E-35 | Click-collection failure is logged by `handleError`, not surfaced as a command rejection | `components/ActivityCollector/attachClickActivityCollector.js:42` | LIFE-01 | assert |
 | E-36 | Audiences destination failure and Identity id-sync failure intentionally do not reject `sendEvent` (two assertions) | `components/Audiences/injectProcessDestinations.js:55`, `components/Identity/injectProcessIdSyncs.js:32` | ERR-01 | assert x2 |
-| E-37 | Redirect failure re-thrown from the redirect handler | `components/Personalization/handlers/createProcessRedirect.js:49` | PERS-01 | **unresolved** (how it surfaces) |
+| E-37 | Redirect failure re-thrown from the redirect handler | `components/Personalization/handlers/createProcessRedirect.js:49` | PERS-01 | **resolved**: contained. On collect failure the hiding element is shown again and the error re-thrown to the renderer, which settles it with `allSettled` and returns no display notification (`handlers/createProcessRedirect.js:49`, `handlers/createProcessPropositions.js:43-60,103`). Assert element restored and no notification; the re-throw is trace-only |
 | E-38 | `loadScript` failure and `awaitSelector` "Could not find: …" timeouts | `utils/dom/loadScript.js:68,80`, `utils/dom/awaitSelector.js:26,61,93,114` | PERS-01 | trace only unless a command-level path is shown |
-| E-39 | ECID decode failures (invalid varint x2, "No ECID found in cookie.") | `utils/createDecodeKndctrCookie.js:104,114,210,218` | CMD-05 | **unresolved** (reachable from `getIdentity`?) |
+| E-39 | ECID decode failures (invalid varint x2, "No ECID found in cookie.") | `utils/createDecodeKndctrCookie.js:104,114,210,218` | CMD-05 | **resolved**: the decoder catches every decode failure, warns and returns `null` (`utils/createDecodeKndctrCookie.js:222-250`); callers are `core/identity/createIdentity.js:67` (identity not marked acquired) and `components/BrandConcierge/createSendConversationEvent.js:70` (sends a null ECID). One observable assertion; the four throw sites are trace-only |
 
 **Side-effect units** (cookies, storage, transport, DOM, timers; reads are not side effects)
 
@@ -308,10 +308,25 @@ E-12, E-15, E-16, S-01..S-04, S-08, S-13). **Unresolved unit:** the relative ord
 `onBeforeEvent`, `onBeforeRequest`, `onResponse` and `onRequestFailure` across components is not
 derivable by static reading alone and needs controlled runtime proof (RT-ORDER).
 
+**Synthetic proof grouping (RT-ORDER and all RT units; documented, not executed).** One task
+builds a single synthetic harness: a stub transport and fake clock drive the pinned build through
+scripted scenarios, recording call order and observable outcomes only. Fixtures: (a) transport and
+consent: hook order across Identity, Consent, Personalization, RulesEngine and Advertising
+(RT-ORDER), consent pending then declined with queued-event discard (E-17, E-19), network failure
+and blocked-retry (E-14), beacon fallback (S-12); (b) identity and cookies: cookie missing
+with queued next send (E-20, both triggers), apex probe cleanup (S-05), undecodable cookie (E-39);
+(c) fake clock: S-14, S-20..S-22, E-32, plus push retry (E-28) and conversation retry (E-30);
+(d) DOM: S-17, redirect restore (E-37); (e) component families: Media, Push, streaming,
+conversation, Advertising (E-33, E-34). Routes to the same assertion are not recounted.
+
 **Counts (provisional, trace-derived, not a denominator).** 39 error units (E-01..E-39) and 22
-side-effect units (S-01..S-22). Within them: 4 trace-only (E-08, E-09, E-38, S-11); 7 flagged
-**unresolved** on static reading (E-13, E-17, E-20, E-33, E-34, E-37, E-39); 14 `RT` (E-05, E-07,
-E-14, E-19, E-28, E-30, E-32, S-05, S-07, S-14, S-17, S-20, S-21, S-22). Units
+side-effect units (S-01..S-22). Within them: 4 trace-only (E-08, E-09, E-38, S-11) plus the
+internal throw sites folded into resolved units (E-20 text, E-33 messages, E-34, E-39 throws,
+E-37 re-throw); **0 unresolved on static reading** (E-13, E-17, E-20, E-33, E-34, E-37, E-39
+resolved by caller paths); 14 `RT` (E-05, E-07,
+E-14, E-19, E-28, E-30, E-32, S-05, S-07, S-14, S-17, S-20, S-21, S-22); RT-ORDER remains the one
+open runtime-proof unit. E-34 is not command-reachable (internal, observable only as a log and
+network call).
 that need several assertions (E-04, E-27, E-36, S-04, S-08, S-12, S-15, S-16, S-19) are counted once
 and carry their assertion count in "Proof". Owners are existing register item IDs; a unit's home may
 be re-split in reconciliation.
@@ -328,8 +343,8 @@ handle types; PUSH-01 to `sendPushSubscription` and its five preconditions. Ever
 parent item's class and owner; none is accepted.
 
 **This census is a candidate list, not a denominator.** The grain is now fixed (observable outcome
-needing its own assertion); the error and side-effect units above are provisional because 7 are
-unresolved on static reading and 14 need controlled runtime proof. No total is frozen.
+needing its own assertion); the error and side-effect units above are provisional because 0 are
+unresolved on static reading, 14 need controlled runtime proof and RT-ORDER is open. No total is frozen.
 
 ### Facet status and what stays open
 
@@ -338,18 +353,18 @@ unresolved on static reading and 14 need controlled runtime proof. No total is f
 | 1. Commands (17) | **Closed** at registration and top-level option level |
 | 2. Callbacks | **Closed** (6) |
 | 3. Config keys | **Closed** |
-| 4. Errors | Mapped to 39 observable-outcome units (provisional); 7 unresolved, 4 trace-only |
+| 4. Errors | Mapped to 39 observable-outcome units (provisional); 0 unresolved on static reading, 4 trace-only |
 | 5. Results and side effects | Mapped to 22 side-effect units (provisional); lifecycle ordering unresolved (RT-ORDER) |
 | 6. Nested payloads | **Closed** (dynamic vs enumerated split) |
 
 All evidence is unindexed local source parsing at upstream `a175b806` (tree `4368cfff`); no bundle
 behavior was observed and revision identity is not byte equivalence. **No denominator is stated**:
-facets 4 and 5 are mapped but carry unresolved units and RT-ORDER, so the baseline stays pending.
+facets 4 and 5 are mapped but carry runtime-proof units and RT-ORDER, so the baseline stays pending.
 Media (MED-01), push (PUSH-01), conversation (CONV-01) and streaming (STRM-01) stay visible,
 required and open, and no exclusion is accepted. Accepted numerator stays 0.
 
-**Bounded missing path:** resolve the 7 unresolved units (E-13, E-17, E-20, E-33, E-34, E-37,
-E-39) by reading their callers, and one controlled runtime proof task for the 14 `RT` units and
+**Bounded missing path:** the 7 flagged units (E-13, E-17, E-20, E-33, E-34, E-37,
+E-39) are resolved by caller paths; remaining is one controlled runtime proof task for the 14 `RT` units and
 RT-ORDER (no live access needed). Both fit one timeboxed task; no owner decision is required.
 
 ## Items
@@ -530,16 +545,18 @@ need a design decision before any code. Batches 1, 2 and 5 can run in parallel.
 
 ## Completion estimate
 
-**None.** An estimate needs a resolved counting grain and a denominator enumerated across all FT-1
-facets. FT-1 has closed only the command facet (above), so the denominator is still pending. FT-2
-(media, push and streaming feasibility) is deferred and not started. The
-batches and critical path above are ordering only, not a schedule.
+**None.** The static FT-1 pass resolved its flagged caller paths, but the provisional census still
+needs deduplication, controlled proof for the noted runtime behaviors, and the FT-2 feature
+feasibility assessment before it can support a baseline. The batches and critical path above
+are ordering only, not a schedule.
 
 ## Open decisions
 
-1. Validate the counting grain during FT-1. The denominator is not frozen before enumeration.
-2. Complete the remaining read-only FT-1 facets and decompose bundled items before using them as
-   countable outcomes.
+1. Deduplicate the census at the observable-behavior grain; count neither internal traces nor
+   multiple routes to the same assertion.
+2. Plan the bounded synthetic proof for runtime-only distinctions and the feature feasibility
+   pass before freezing the denominator. Lack of acceptance evidence is not a reason to exclude a
+   known required behavior.
 3. Whether function-valued options (CB-01..CB-03) get a data-expression design, or an owner decision
    on their disposition. No exclusion is accepted meanwhile.
 4. Whether `evaluateRulesets` becomes site-callable (CMD-11).
@@ -558,4 +575,5 @@ batches and critical path above are ordering only, not a schedule.
   `a175b806…`). FT-1 command facet (17 commands) closed from unindexed source; facets 2-6 open;
   denominator still pending; no class, count or item changed.
 - 2026-12-08: FT-1 facets 2, 3 and 6 closed; facets 4 and 5 closed at category/class grain from unindexed source (`a175b806`, tree `4368cfff`); bundled items mapped to candidate units; denominator still pending; no class, count or item changed.
-- 2026-12-08: facets 4-5 regrained to observable outcomes (E-01..E-39, S-01..S-22; provisional, 7 unresolved, 14 runtime-proof, RT-ORDER open) with source anchors; throw/hook sites kept as trace coverage; 54 still provisional; no denominator, class or numerator change.
+- 2026-12-08: facets 4-5 regrained to observable outcomes (E-01..E-39, S-01..S-22; provisional, 14 runtime-proof, RT-ORDER open) with source anchors; throw/hook sites kept as trace coverage; 54 still provisional; no denominator, class or numerator change.
+- 2026-12-08: resolved the 7 flagged units by caller paths (observable vs internal marked) and documented the unexecuted synthetic proof grouping for RT-ORDER and 14 RT units; 54 still provisional, no denominator, no acceptance.
