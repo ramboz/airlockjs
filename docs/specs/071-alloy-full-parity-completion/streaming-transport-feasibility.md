@@ -224,6 +224,89 @@ setter on this stream path. Keep the synthetic cookie check as a prerequisite to
 - *Owner product choice:* whether stream events need an advisory handle diagnostic at all, and at
   what trusted-surface cost; whether any handle enforcement is wanted as a new control.
 
+## Architecture-review corrections: testable invariants (proposal, not accepted)
+
+These resolve three review findings as invariants a test can reject. Nothing here is accepted, and
+no limit value is chosen.
+
+**1. Aggregate bound, not only per-stream.** A per-stream cap and window do not bound many streams
+at once. Proposed invariants:
+
+- I1. The host holds one aggregate byte budget across all open streams of a host instance, plus a
+  maximum count of open streams. A stream's buffered bytes count against the aggregate until the
+  worker has read them or the stream closes.
+- I2. A stream request that would exceed either bound is **rejected at open**: the chamber's fetch
+  rejects with a `TypeError` (the shape stock already handles for a failed fetch), no request reaches
+  the wire, and a name-only diagnostic is emitted. An open stream is never silently dropped to make
+  room.
+- I3. Mid-stream overflow of a stream's own window errors that stream only (reader error), and
+  releases its share of the aggregate. Other streams are unaffected.
+- *How a limit is set:* the stock parser has no evidenced maximum frame size; a fixture gives a
+  lower bound on what must work, not a ceiling. Derive budgets from measured host and worker
+  headroom, including queued bytes and per-stream overhead. Document any deliberate limit and its
+  compatibility effect. Without those inputs, hold rather than infer a number.
+- *Rejecting proof (synthetic):* open N+1 fake streams, where N is the derived count; the N+1th must
+  fail at open as in I2 while the first N complete. Fill the aggregate with stalled readers; total
+  host-held bytes must never exceed the budget. A run that shows either exceeded rejects the design.
+
+**2. Cancellation, queued chunks and terminal signals.** Revoke, `dispose` and worker cancel need a
+defined outcome for data already in flight. Proposed invariants:
+
+- I4. On consent revoke, `dispose`, or worker cancel, the host stops posting new data immediately,
+  discards unsent data and closes the reader. Messages already posted cannot be recalled. Define
+  the worker cutoff explicitly: once it observes teardown, it discards unread data and accepts
+  no further payload for that stream. No claim here promises that data already observed can be
+  undone, or that a notification can overtake data on the same message channel.
+- I5. Exactly one terminal outcome per stream: `done`, `error`, or `cancelled`. After the first,
+  later signals for that stream id are ignored, and the main-thread side reports nothing further. A
+  `cancelled` stream surfaces to the reader as an abort-style error, never as a clean end, so stock
+  cannot mistake a truncated reply for a complete one.
+- I6. Consent revoke applies to **open** streams. Today `setConsent` re-runs only parked requests
+  and `dispose` rejects only parked requests (`core/wrapped-sdk-host.js:882-886,901-907`), so this
+  is new behaviour that applies only to opted-in streaming requests, and the old path is untouched.
+- I7. A worker chunk message that arrives for a closed or unknown stream id is dropped and counted
+  with a diagnostic; it never reopens the stream.
+- *Rejecting proof (synthetic):* revoke while one chunk is in flight and two are waiting to be
+  posted. Verify the host posts neither waiting chunk, closes its reader, and the worker delivers
+  no payload after observing teardown. Repeat for `dispose` and worker cancel. Duplicate terminal
+  signals and late chunks must not reopen a stream or emit a second terminal outcome.
+
+**3. ADR-0066 stays unchanged; a new message type is a separate decision.** ADR-0066's kill criteria
+stop on "any need to change a message type, a message field or the `caps.egress.dispatch` request
+shape" (`docs/decisions/adr-0066-chamber-result-bridge-order.md`, Kill criteria). Chunks need new
+message types, so streaming cannot ride ADR-0066 and must not be argued as an extension of it.
+
+- I8. ADR-0066's behaviour is unchanged: request posts stay reserved ahead of `result` and `fatal`,
+  the navigation gate stays capped at 250 ms, and nothing about responses is claimed by it. A stream
+  request is ordered as a request exactly as today.
+- I9. Chunk and terminal messages carry no ordering claim against `result`. The only guaranteed
+  order is the stream's own sequence. A command may settle before late chunks (stock already behaves
+  this way), and no consumer may depend on completion implying the stream ended.
+- I10. The new message types need their own decision, separate from ordinary dispatch and from this
+  note. The decision is the owner's, through the coordinator. This note proposes no ADR text.
+- *Rejecting proof:* the existing ADR-0066 tests (request-before-result order, 250 ms gate, a body
+  that settles) pass byte-for-byte unmodified with streaming present and unused. If any must change,
+  the design is rejected as needing an ADR-0066 change.
+
+**4. No behaviour change for clients that do not opt in.**
+
+- I11. Streaming is chosen per request by trusted host opt-in on a declared endpoint, never by
+  a chamber-supplied flag. Its contract is part of I10. Without it the request takes the whole-body path:
+  one `intercepted-fetch-response`, the existing `timeoutMs` race, and `res.text()` buffering.
+- I12. An old chamber that sends no opt-in never receives a chunk message. A new host that receives a
+  chunk-related message from a chamber that did not opt in rejects it with a diagnostic and no side
+  effects. A new chamber against an old host falls back to the whole-body path, or fails at open if
+  the host does not advertise streaming, rather than hanging.
+- *Rejecting proof:* run the existing wrapped-host, EDS egress and B6 suites unchanged with the
+  streaming code present; every non-stream response must be byte-identical to today's. Any diff
+  rejects the design.
+
+**Opt-in bounded candidate versus hold.** The candidate is this section plus the earlier invariants
+(same request seal, explicit endpoint scope, derived limits). It is viable only if the derived
+limits (I1) and the stock frame size are evidenced. If they are not, or the owner does not approve
+the separate message-type decision (I10), the recommendation is Option H (hold): keep the whole-body
+path and record the capability as unsupported. That is a product choice, not an ordinary dispatch.
+
 ## Open decisions and unresolved evidence
 
 **Product / owner decision (shared contract, ADR required, through the coordinator):**
@@ -259,6 +342,8 @@ C1 to C3 in the FT-2 addendum.
 - **S6** a worker that never cancels (stock never does) still has its main reader closed by the host
   deadline; a worker cancel, if sent, also closes it.
 - **S7** split a multibyte character across chunks; a stalled reader does not cause unbounded buffering.
+- **S8** aggregate and per-stream bounds, queued-chunk teardown, single terminal outcome, ADR-0066
+  suites unmodified, and no change without opt-in: see the invariants I1 to I12 above.
 - **Seal regressions:** undeclared endpoint still held (B6 reuse); a denied or parked request opens
   no stream; non-stream requests are byte-identical to today.
 - **C1** configured conversation delivers events in order via the callback, after S1.
