@@ -164,6 +164,66 @@ accept only after the owner picks the unchosen limits and the cookie and handle 
 is answered. The stock-lifetime read is done: because stock never cancels, T must carry its own
 host cleanup and deadline, which raises its cost but is not a blocker by itself.
 
+## Handle validation versus cookie mediation on a stream (capability-preservation analysis)
+
+Scope: the known stock stream event path (relayed pin a175b806, not re-read here: each response
+event is JSON-parsed, passed through `cookieTransfer.responseToCookies`, then delivered through
+`getPayloadsByType('brand-concierge:conversation')`). This traces which existing checks would still
+run if the body arrived as candidate byte chunks. It preserves them; it proposes no bypass.
+
+| Check | What source establishes (verified) | Runs with byte chunks? | Class |
+|---|---|---|---|
+| Response handle-type check | `checkHandleTypes` runs on main, on one whole body string, only for status 2xx, and **only raises a diagnostic** (`disposition: "ignored"`); it never blocks, strips or alters the response (`core/wrapped-sdk-host.js:289-304`, called at `:691`). `brand-concierge:conversation` is already in the consumed list (`connectors/alloy/connector.js:83`). Test coverage is whole-body JSON (`test/adobe-b2-egress.test.js:212`) | **No.** It needs a complete JSON string. On SSE text `JSON.parse` fails and it returns silently, so it would be silent even over a whole-body stream | **No verified boundary.** It is an observability diagnostic, not an enforcement gate, today and for streams |
+| Worker cookie-write mediation | The chamber's `document.cookie` setter delegates to a sync cache (`connectors/alloy/alloy-chamber.worker.js:236-243`), whose write posts `cookie-writeback` (`:138-141`). Main then drops an invalid name, an ungranted name, or a name whose storage purpose is denied, and reconciles only the rest (`core/wrapped-sdk-host.js:744-790`, `cookieWriteDenied` `:258-265`) | **Yes, unchanged, if** stock's `responseToCookies` writes through the shimmed `document.cookie`. The check keys on the write message, not on how the response body travelled | Verified boundary for the write. The premise that stock writes via `document.cookie` for this path is **not verified here** (stock source not read in this pass) |
+| Request seal (ceiling, integrity, consent, strip) | Request side only, before dispatch | Yes, unchanged | Verified; independent of the response |
+
+What this settles: the cookie boundary does not depend on the response transport, so chunking does
+not weaken it by itself. The handle check is not a boundary to preserve or lose: it is advisory and
+would stop reporting for streams unless something new feeds it. Treating it as a guard would be a
+false assurance.
+
+Pinned source follow-up: `core/createCookieTransfer.js:63-89` reads the state-store handle and calls
+`cookieJar.set`; `core/index.js:89,104-109` supplies the logging wrapper, which delegates in
+`utils/createLoggingCookieJar.js:27-32`. `utils/cookieJar.js:13-20` binds `js-cookie`. This establishes
+the source route to that dependency, not that the retained production bundle hits the chamber's
+setter on this stream path. Keep the synthetic cookie check as a prerequisite to claiming parity.
+
+**Minimum invariant for review (proposal, not a recipe).**
+
+1. *Cookie writes stay on the existing write-back mediation.* A streamed event may change a cookie
+   only through the chamber's shimmed cookie write, so the host's name, grant and consent checks run
+   per write, exactly as for a whole-body response. A transport design must add no second cookie
+   path (for example host-side cookie application from a chunk) and must change none of those checks.
+2. *Fail closed at the write, not at the byte stream.* If a cookie write is invalid, ungranted or
+   consent-denied, that write is dropped as today. The stream is not reinterpreted by the host to
+   decide this.
+3. *Handle governance is stated, not assumed.* The review records that the handle check is advisory,
+   and the design review decides whether stream events need separate observability. Do not assume
+   host-side parsing is required for an advisory diagnostic or add it by default.
+   An enforcing handle gate would be a **new** control, not preservation.
+4. *No host-side event parsing is required by 1 and 2.* Proposing it only for handle diagnostics
+   enlarges the trusted surface; whether that is worth it is the owner's call.
+
+**Smallest evidence that would falsify this shape.**
+
+- Static: show that `responseToCookies` (or anything on the stream path) sets cookies by a route
+  other than `document.cookie` in the chamber, for example a stored value read later by a different
+  writer. If so, invariant 1 does not hold and the shape is rejected.
+- Synthetic (documented, not run): a fake streamed event carrying an ungranted cookie name and a
+  consent-denied one produces `cookie-writeback` messages that the host drops with the existing
+  `cookie-scope` and `cookie-consent` diagnostics, and a granted name is reconciled. The same events
+  over the whole-body path give the identical result.
+- Synthetic: a streamed event with an unknown handle type raises no `unknown-handle` diagnostic,
+  confirming the gap rather than hiding it.
+
+**No verified boundary versus owner product choice.**
+
+- *No verified boundary (evidence, not a choice):* handle-type enforcement (none exists); whether
+  stock cookie writes on the stream path go only through `document.cookie`; whether stock acts on
+  unknown handle types in the worker.
+- *Owner product choice:* whether stream events need an advisory handle diagnostic at all, and at
+  what trusted-surface cost; whether any handle enforcement is wanted as a new control.
+
 ## Open decisions and unresolved evidence
 
 **Product / owner decision (shared contract, ADR required, through the coordinator):**
