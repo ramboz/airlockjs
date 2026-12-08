@@ -1,9 +1,10 @@
 ---
-status: READY_FOR_IMPLEMENTATION
+status: IN_PROGRESS
 frame_review: true
 kind: spike
 dependencies: [071-01]
 last_verified:
+claimed_by: airlock-delivery-coordinator
 ---
 
 ## Slice 071-03 — T-CFG config forwarding characterization

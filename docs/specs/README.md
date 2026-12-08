@@ -242,7 +242,7 @@ do not grant live authority.
 | [070-adobe-adopter-demo-value-experiment](070-adobe-adopter-demo-value-experiment/spec.md) | 070-02 — Independent reproduction and recommendation | DRAFT |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-01 — Gap register | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-02 — First shared-gap closure | DRAFT |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 🔬 071-03 — T-CFG config forwarding characterization | READY_FOR_IMPLEMENTATION |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 🔬 071-03 — T-CFG config forwarding characterization | IN_PROGRESS (airlock-delivery-coordinator) |  |
 
 ## Deferred slices
 
