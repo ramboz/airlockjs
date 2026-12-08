@@ -39,7 +39,8 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
 | Gap register reconciled, denominator frozen | n/a | done | No product acceptance implied | [Gap register](gap-register.md), [reconciliation review](../specs/071-alloy-full-parity-completion/reviews/slice-01-reconciliation.md) |
-| Prepare local proof | n/a | in-progress | Static feasibility estimated a subset; batch (a) still needs an inspected, hermetic proof plan | [FT-4 and proof map](gap-register.md) |
+| Prepare local proof | n/a | in-progress | The T-CFG characterization stops short of enabling options or proving parity. E-05 and E-07 still need stock runtime proof | [T-CFG draft](../specs/071-alloy-full-parity-completion/slice-03-config-forwarding-proof.md), [FT-4 and proof map](gap-register.md) |
+| Verify Assurance client ID persistence | S-07 | blocked | Needs the locked test runner, verified browser network isolation and a fresh narrow grant. No stock or browser execution authorized | [Proof map, batch (c)](gap-register.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 

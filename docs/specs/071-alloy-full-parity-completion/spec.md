@@ -28,3 +28,4 @@ Rules and Paths: 071-01 makes the register, 071-02 closes the first shared gap. 
 
 - [071-01 — Gap register](slice-01-gap-register.md)
 - [071-02 — First shared-gap closure](slice-02-first-shared-gap-closure.md)
+- [071-03 — T-CFG config forwarding characterization](slice-03-config-forwarding-proof.md)
