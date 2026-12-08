@@ -556,13 +556,9 @@ the provisional tally only.
 | SR-04.3 | `sendEvent` request carries `type` | facet 1 `sendEvent` options | unexecuted |
 | SR-04.4 | `sendEvent` request carries `mergeId` | facet 1 `sendEvent` options | unexecuted |
 | SR-04.5 | `sendEvent` request carries `edgeConfigOverrides` | facet 1 `sendEvent` options | unexecuted |
-| SR-09.1 | `subscribeRulesetItems` callback is invoked per emission | `components/RulesEngine/createSubscribeRulesetItems.js:131-149` | shape |
-| SR-09.2 | `subscribeRulesetItems` returns an `unsubscribe` handle that stops callbacks | same file, `:131-149` | shape |
 | SR-19.1 | `sendConversationEvent` resolves for the `message` form | `components/BrandConcierge/index.js:81` | shape |
 | SR-19.2 | `sendConversationEvent` resolves for the `xdm.conversation.feedback` form | same file, `:81` | shape |
 | SR-19.3 | `sendConversationEvent` resolves for the `data{type, payload}` form | same file, `:81` | shape |
-| SR-21.1 | `onBeforeEventSend` replacement of `xdm` and `data` is sent | `core/createEvent.js:102-153` | shape |
-| SR-21.2 | `onBeforeEventSend` emptying `xdm` drops the event | `core/createEvent.js:102-153` | shape |
 | SR-26.1 | `clickCollectionEnabled` turns click capture on or off | facet 3 `ActivityCollector` keys | unexecuted |
 | SR-26.2 | `internalLinkEnabled` controls internal-link capture | facet 3 `ActivityCollector` keys | unexecuted |
 | SR-26.3 | `externalLinkEnabled` controls external-link capture | facet 3 `ActivityCollector` keys | unexecuted |
@@ -582,14 +578,53 @@ versus Target split; SR-25 four URL keys (`orgId`, `datastreamId`, `edgeDomain`,
 SR-31 `dspEnabled`, `advertiserSettings` and `id5PartnerId` success effects; SR-17 and SR-24 handle
 or callback result details. Each stays a required parent row until a source-anchored split exists.
 
-**Counts (provisional, no denominator).** 16 grouped parents (10 E/S, 6 SR) become **47 child IDs**
-(E-04 5, E-17 2, E-27 5, E-36 2, S-04 2, S-08 2, S-12 2, S-15 2, S-16 2, S-19 2, SR-04 5, SR-09 2,
-SR-19 3, SR-21 2, SR-26 6, SR-29 3). The index is now 89 - 16 + 47 = **120 rows**, and 10 ambiguous
+**Counts (provisional, no denominator).** 14 grouped parents (10 E/S, 4 SR) become **43 child IDs**
+(E-04 5, E-17 2, E-27 5, E-36 2, S-04 2, S-08 2, S-12 2, S-15 2, S-16 2, S-19 2, SR-04 5,
+SR-19 3, SR-26 6, SR-29 3); SR-09 and SR-21 are split in the callback reconciliation below. The index is 89 - 14 + 43 = **118 rows**, and 10 ambiguous
 items above remain uncounted and open. Proof status of the children: 3 RT (E-17.1, S-12.1, S-12.2),
-7 shape (SR-09.1, SR-09.2, SR-19.1 to SR-19.3, SR-21.1, SR-21.2), the other 37 unexecuted.
+3 shape (SR-19.1 to SR-19.3), the other 37 unexecuted.
 
-**Remaining gaps:** the 10 ambiguous items; the 12 shapes (3 rows, SR-09, SR-19 and SR-21, are split above); RT-ORDER and the
+**Remaining gaps:** the 10 ambiguous items; the 12 shapes (SR-19 is split above; SR-09 and SR-21 in the callback reconciliation); RT-ORDER and the
 RT units; live-only A-11, A-13 and DS-12. No frozen denominator, no accepted count, no percentage.
+
+#### Callback reconciliation for SR-09, SR-21, SR-22, SR-23, SR-24 (static, 2026-12-08)
+
+Inputs: the [pinned-callback note](../specs/071-alloy-full-parity-completion/function-value-contract-options.md) and the register's existing evidence. No mechanism or design is chosen here; a
+"difference" is a recorded observation, not an acceptance or exclusion. **Shape** (a function value cannot cross the airlock today) is kept apart from **acceptance** (none; accepted stays 0). The
+current build's `unsupported-callback` diagnostic is a build state, not an accepted outcome. These rows replace the SR-09, SR-21, SR-22, SR-23 and SR-24 parent rows.
+
+| Child ID | Stock outcome (pinned source) | Current-build difference known | Status |
+|---|---|---|---|
+| SR-09.1 | Callback receives the grouped, filtered propositions array per emission plus a collection helper as the second argument | Page subscriber is called with one argument, one proposition per call | difference known; shape |
+| SR-09.2 | Command resolves `{unsubscribe}` | Returns an unsubscribe closure directly | difference known; exact stop behavior unresolved |
+| SR-09.3 | Explicit empty `surfaces` or `schemas` arrays match nothing | Treated as no filter | difference known; shape |
+| SR-09.4 | Registration emits cached propositions (`emitPropositions` at registration) | Chamber registers once; replay on page subscribe unverified | unresolved |
+| SR-09.5 | Callback runs inside Alloy per emission (timing against the triggering response) | Chamber callback, then `decisions.deliver`, then a later asynchronous main-thread call | difference known; shape |
+| SR-09.6 | Subscription needs no `decisions` wiring | Without `decisions.deliver` the subscription is a no-op | difference known; shape |
+| SR-21.1 | `onBeforeEventSend`: mutation or reassignment of `xdm` on the argument is read back | Not available; function rejected with `unsupported-callback` | shape |
+| SR-21.2 | An emptied `xdm` property is removed from the finalized content | Not available | shape; removing `xdm` alone does not establish that the whole event is dropped |
+| SR-21.3 | Mutation or reassignment of `data` on the argument is read back | Not available | shape |
+| SR-21.4 | Only the literal return `false` cancels by return value; other returns do not themselves cancel | Not available | shape; cancellation is covered by E-16 |
+| SR-22.1 | `filterClickDetails` is called synchronously; `false` suppresses the click | Not available; clicks are a main-thread concern here | shape |
+| SR-22.2 | `filterClickDetails` mutations to the click properties are kept | Not available | shape |
+| SR-22.3 | `filterClickProperties` is accepted by the config validator | Chamber disables click collection | known; observable effect unresolved (no invocation found) |
+| SR-23.1 | `onBeforeLinkClickSend` (deprecated) is called synchronously as the fallback when the modern filter is absent | Not available | shape |
+| SR-23.2 | `false` suppresses the click | Not available | shape |
+| SR-23.3 | Mutations to the click `xdm` and `data` are kept | Not available | shape |
+| SR-23.4 | The deprecated hook takes precedence over event grouping rules (facet 2 evidence) | Not available | shape; how it relates to SR-23.1 fallback is unresolved |
+| SR-24.1 | `getPlayerDetails` return is destructured for `playhead` without await | Not available | shape |
+| SR-24.2 | `getPlayerDetails` return is destructured for `qoeDataDetails` without await | Not available | shape |
+
+**Unresolved and uncounted:** stock behavior when a `subscribeRulesetItems` callback throws (stock
+unknown); whether `filterClickProperties` has any observable configured behavior; the order of
+SR-23.1 and SR-23.4 on one click; per-helper timing for the SR-17 tracker result; whether the SR-21
+mutation readback and SR-21.2 are one assertion. Each stays a required open row, not an exclusion.
+
+**Counts (provisional, no denominator).** SR-09 6 children, SR-21 4, SR-22 3, SR-23 4 and SR-24 2
+make **19 children**. They replace 5 parent rows (SR-09, SR-21, SR-22, SR-23, SR-24), so
+the index is 118 - 5 + 19 = **132** provisional rows, not a unique outcome count. None are accepted. Remaining
+gaps: the unresolved items above, the 12 flagged shapes (SR-09, 15, 17 to 24, 33, 34), RT-ORDER and
+the RT units, and the live-only A-11, A-13 and DS-12.
 
 ### What blocks freezing versus ordinary proof
 
@@ -910,3 +945,5 @@ are ordering only, not a schedule.
 - 2026-12-08: added success-result assertions SR-01..SR-34 to the crosswalk (12 flagged shapes); denominator still pending on the SR/S pairing pass.
 - 2026-12-08: added SR and E/S pairing table (15 duplicate sub-assertions, no whole row removed); denominator still pending on 12 shapes and RT proof.
 - 2026-12-08: added child-ID crosswalk for grouped units (47 children, 10 ambiguous uncounted); denominator still pending.
+- 2026-12-08: reconciled SR-09/21/22/23/24 with the published callback evidence (19 children, index 132 provisional); denominator still pending.
+- 2026-12-08: child-ID totals corrected to 43 children / 118 rows after SR-09 and SR-21 moved to the callback reconciliation; final index 132.
