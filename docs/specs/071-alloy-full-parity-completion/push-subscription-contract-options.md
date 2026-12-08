@@ -90,6 +90,36 @@ Minimum shape (proposal, not frozen):
 - **Out of runtime:** the service worker click and push listeners, the site's worker file, and
   real push-service delivery.
 
+## Count gate (spec 071-01): stock outcomes versus assumptions
+
+Classification only. No current-build proof is claimed and nothing here recommends approval.
+
+**Already-defined stock Push outcomes (these are the membership; the design below does not change
+them):**
+
+- SR-18: `sendPushSubscription` submits the subscription (shape flagged "page capability").
+- SR-33.1 to SR-33.3: `pushNotifications` config (`vapidPublicKey`, `appId`, `trackingDatasetId`).
+  The register counts the three distinct observable uses.
+- E-26: unconfigured rejection.
+- E-27: five preconditions, one outcome each (no service-worker support, no push support,
+  permission not granted, no registration, no VAPID key).
+- E-28: subscribe-failure outcome. Stock behavior is the corrected reading above (re-entry after a
+  found subscription and successful unsubscribe, no attempt counter).
+- E-29: tracking call with a missing config field, one message naming the field.
+- S-10: subscription details cached.
+
+**Mechanism assumptions (do not add or remove members):** the page-subscription capability, its
+result shape, the three gates, the stock-to-capability route, and the unsubscribe grant. These
+decide how an outcome is delivered, not whether it exists.
+
+**Count review still open:** whether E-28's rethrow and successful unsubscribe/re-entry need
+separate IDs. The path is a real state change and is not authorized for execution.
+
+**Smallest safe proof classes (documented, not run):** SR-18, SR-33, E-27, E-29 and S-10 are
+assert-class against a fake page-API provider and fake edge; E-28 is a recovery-path check with no
+attempt-count assertion; real permission, subscription, delivery and the stock-to-capability route
+stay live-only or unproven.
+
 ## Not proven (stays open)
 
 - Whether host entry and EDS adapter forward the `pushNotifications` block (the shared T-CFG proof).

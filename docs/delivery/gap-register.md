@@ -263,10 +263,10 @@ static reading and needs controlled runtime proof.
 | E-25 | `sendMediaEvent` for an unknown or missing session rejects | `components/StreamingMedia/createTrackMediaEvent.js:51` | MED-01 | assert |
 | E-26 | `sendPushSubscription` unconfigured rejects "Push notifications module is not configured." | `components/PushNotifications/index.js:84` | PUSH-01 | assert |
 | E-27 | Push preconditions, one outcome each: no service-worker support; no push support; permission not granted; no registration; no VAPID key | `components/PushNotifications/helpers/getPushSubscriptionDetails.js:42,46,52,62,67` | PUSH-01 | assert x5 |
-| E-28 | Push subscribe failure retried once then original error re-thrown | `components/PushNotifications/helpers/getPushSubscriptionDetails.js:85-115` | PUSH-01 | RT |
+| E-28 | A subscribe failure is rethrown for that attempt if no old subscription exists or unsubscribe returns false; successful unsubscribe re-enters subscription acquisition without a fixed retry count | `components/PushNotifications/helpers/getPushSubscriptionDetails.js:89-118` | PUSH-01 | RT; separate failure and recovery cases, no real subscription mutation authorized |
 | E-29 | Push tracking call with missing config field: "Cannot send tracking call. <field> is missing." | `components/PushNotifications/request/makeSendServiceWorkerTrackingData.js:74` | PUSH-01 | assert |
 | E-30 | Conversation HTTP failure: "Request failed with status N", logged, with retry delay | `components/BrandConcierge/createSendConversationServiceRequest.js:44-68` | CONV-01 | RT (retry count and delay) |
-| E-31 | Conversation failure delivered to `onStreamResponse({error})` and re-thrown | `components/BrandConcierge/createSendConversationEvent.js:102-123` | CONV-01 | assert |
+| E-31 | Retired parent: command rejection and late callback-only failure are covered by E-31.1 and E-31.2 | See child anchors | CONV-01 | not counted |
 | E-32 | Stream idle timeout delivers a timeout error event | `components/BrandConcierge/createTimeoutWrapper.js:30-32` | CONV-01 | RT |
 | E-33 | Advertising identity failures: RampID timeout; RampID max retries; ID5 partner ID missing; ID5 object absent after load | `components/Advertising/identities/collectRampId.js:72,80`, `collectID5Id.js:34,41` | ADV-01 | **resolved**: non-fatal. `Promise.allSettled` plus an outer catch that logs (`components/Advertising/handlers/onBeforeSendEventHandler.js:70-130`) and `.catch(() => null)` in `identities/collectAllIdentities.js:15-55`; the failed id is omitted and the event is still sent. One observable assertion; rejection messages are trace-only; RampID is skipped on Chrome (separate behavior) |
 | E-34 | Advertising ad-conversion and click-through handler errors re-thrown | `components/Advertising/handlers/createAdConversionHandler.js:42`, `clickThroughHandler.js:92` | ADV-01 | **resolved**: component-internal, not command-reachable (Advertising adds no command; triggered from `Advertising/createComponent.js:42`). `sendAdConversion` catches and logs (`handlers/sendAdConversion.js:67`); the handler re-throws are trace-only. Observable only via the network call and log |
@@ -1082,7 +1082,7 @@ Parents SR-02, SR-05, SR-10, SR-11, SR-12, SR-14 and SR-27 are retired into the 
 |---|---|---|---|
 | SR-02.1 | The `setDebug{enabled}` command switches debug logging on or off | `core/createLogController.js`; persistence stays S-06 | unexecuted |
 | SR-02.2 | `debugEnabled: true` in the config starts debug logging at `configure`, and queued logs are flushed | `core/buildAndValidateConfig.js` | unexecuted |
-| SR-41.1 | `renderDecisions` true renders the returned propositions; false (default) delivers them unrendered. One option, two branches, one unit; the per-action DOM effect stays S-15 to S-17 | `core/createEventManager.js` (`sendEvent`, `applyResponse` option defaults) | unexecuted; effect read in Personalization pending |
+| SR-41.1 | `renderDecisions` true renders the returned propositions (the false branch is SR-41.4); the per-action DOM effect stays S-15 to S-17 | `core/createEventManager.js` (`sendEvent`, `applyResponse` option defaults) | unexecuted; effect read in Personalization pending |
 | SR-41.2 | `decisionScopes` are carried in the request | same | unexecuted; Personalization source not read |
 | SR-41.3 | The `personalization` option (surfaces and related fields) is carried in the request and honored on `applyResponse` | same | unexecuted; Personalization source not read |
 | SR-10.1 | `getIdentity` resolves `{identity}` keyed by each requested namespace, with `null` for one that is not available | `Identity/createComponent.js` (`getIdentity.run`) | unexecuted |
@@ -1134,6 +1134,58 @@ E-20's two paths are folded because both are one function returning one rejectio
 3. Push page capability: SR-18, SR-33.x, E-27, E-29.
 4. SR-03 result fields (component callbacks not traced); SR-41.1 to SR-41.3 effects (Personalization source not read); SR-08 public status.
 5. Inventory, live-hold and retained-acceptance linkage by ID (separate worker).
+
+#### Unread-source closure (static, 2026-12-08, from 641db894)
+
+Read: `core/createEventManager.js`, `core/edgeNetwork/mergeLifecycleResponses.js`, `injectApplyResponse.js`, `components/Personalization/createComponent.js`, `createFetchDataHandler.js`, `components/RulesEngine/index.js`, `createEvaluateRulesetsCommand.js`. Nothing executed.
+
+**SR-03 `sendEvent` result (retired into three).** The result is the merge of every component's `onResponse` return value; no single component owns it.
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| SR-03.1 | The result always carries a `propositions` array, `[]` when nothing was returned | `Personalization/createComponent.js` (`onResponse(() => ({propositions: []}))`) | unexecuted |
+| SR-03.2 | Visible proposition items for which rendering was not attempted also appear in `decisions`; render-attempted items do not | `Personalization/handlers/injectCreateProposition.js:99-117` | unexecuted |
+| SR-03.3 | Return values merge across components: array values concatenate, other keys are assigned in order (lifecycle, then caller, then pre-request) | `mergeLifecycleResponses.js` | unexecuted |
+
+**SR-08 `evaluateRulesets` (retired into three).** Stock registers it as a public command of the RulesEngine component. "Rig-only" describes the Airlock host (ADR-0063), a mechanism, and does not change whether the stock obligation counts; CMD-11 keeps the placement.
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| SR-08.1 | It resolves with the result of applying the locally evaluated propositions (the `applyResponse` merge), with no network request | `createEvaluateRulesetsCommand.js` | unexecuted |
+| SR-08.2 | `renderDecisions: true` renders the evaluated propositions; otherwise they are returned unrendered | same | unexecuted |
+| SR-08.3 | `personalization.decisionContext` keys are merged over the default rules-engine context (type, source), so caller keys win | `RulesEngine/index.js` | unexecuted |
+
+Unknown option fields reject with the standard shape error; folded to the E-04 family, not a new ID.
+
+**SR-41 effects (SR-41.1 narrowed to the true branch in its existing row; SR-41.4 to .7 added).**
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| SR-41.4 | `renderDecisions` false (default) returns the propositions unrendered | same | unexecuted |
+| SR-41.5 | `personalization.decisionContext` is merged over the default edge context for client-side rule evaluation, caller keys win | `Personalization/createComponent.js`; `RulesEngine/index.js` | unexecuted |
+| SR-41.6 | In authoring mode, a warning is logged, personalization is disabled in the request (`query.enabled: false`) and no personalization work runs | `Personalization/createComponent.js` | unexecuted |
+| SR-41.7 | When the request fails, the pre-hidden containers are shown again and the pending view cache update is cancelled | same (`onRequestFailure`) | unexecuted; counts with E-11/E-12 as the failure family, one outcome per effect |
+
+SR-41.2 (`decisionScopes` in the request) and SR-41.3 (`personalization` fields such as surfaces in the request) stay as written; their request-side field names are carried by the wire contract, not read again here.
+
+**Tally.** Added 10 IDs (SR-03.1–.3, SR-08.1–.3, SR-41.4–.7), retired 2 parents (SR-03, SR-08): **317 defined, 46 retired or folded, 271 active counted** (SR 178, E 61, S 32). Candidate only; accepted 0; no denominator or percentage.
+
+**Stock response and recovery follow-up.** SR-03.2 is now grounded without a new ID.
+Audiences maps `activation:pull` handles to public `destinations`, independent of merge mechanics
+and push-destination effects. Streaming errors must distinguish command settlement from callbacks.
+
+| ID | Required outcome | Pinned anchor | Owner / proof |
+|---|---|---|---|
+| SR-03.4 | `sendEvent` returns the `activation:pull` payloads as `destinations` | `components/Audiences/injectProcessResponse.js:19-28` | CMD-03; compare the result using a synthetic recorded-shape fixture |
+| E-31.1 | Event finalization failure invokes `onStreamResponse` with `{error}` and rejects the command | `components/BrandConcierge/createSendConversationEvent.js:96-104` | CONV-01; separate from E-30 transport retry |
+| E-31.2 | A parser-reported error after response head invokes `onStreamResponse` with `{error}` without rejecting the already settled command | `components/BrandConcierge/createSendConversationEvent.js:115-149` | CONV-01, depends on STRM-01 for proof; distinct from E-32 idle timeout |
+
+**Current tally:** 320 defined, 47 retired or folded, **273 active candidates**
+(SR 179, E 62, S 32). No new acceptance proved and no denominator frozen. Review remaining
+tracker and subscriber public effects and whether E-28 needs separate independently failing
+outcomes. Keep known Push and stream obligations in scope irrespective of the approved delivery mechanism.
+
+Mechanism, live authority and stock proof on the current build do not change whether these obligations count.
 
 ### Linked work (not outcomes)
 
@@ -1456,3 +1508,4 @@ are ordering only, not a schedule.
 - 2026-12-08: final contract-residual pass: E-40 folded into E-17.1/.2 and E-18 (public outcome resolves {}); SR-28/32/33 split (11 IDs); SR-35.2 merge precedence resolved; 239 active candidate, no denominator; two ambiguities left (onBeforeEventSend vs overrides, E-19 caller).
 - 2026-12-08: count review from 64fcf50c: SR-36 to SR-40 owner links confirmed with added inventory links; E-19 split into E-19.1 to E-19.4 (caller resolved); 247 active candidate (284 defined, 37 retired), no denominator; unresolved families and first closure item (SR-12) named.
 - 2026-12-08: grouped-parent sweep: SR-02/05/10/11/12/14/27 retired; 20 new children plus 3 new SR-41 IDs; E-19 triggers retained against precedent; 263 active candidate (307 defined, 44 retired), no denominator; four evidence gaps named.
+- 2026-12-08: unread-source closure: SR-03 and SR-08 retired into three children each, SR-41.4–.7 added; 271 active candidate (317 defined, 46 retired), no denominator; two single-read residuals named.

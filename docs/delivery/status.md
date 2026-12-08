@@ -2,7 +2,7 @@
 
 # Delivery status
 
-Last update: 2026-12-08 11:00 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 11:03 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
@@ -34,7 +34,7 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | 123 inventory rows mapped; 263 candidate IDs, retained evidence linked and function-value obligations clarified; no new parity outcomes accepted | 263 is not the denominator. Confirm the remaining public stock behaviors and finish the count review |
+| baseline pending | yellow | 123 inventory rows mapped; 273 candidate IDs, retained evidence linked, and Push and streaming obligations separated from their proposed mechanisms; no new parity outcomes accepted | 273 is not the denominator. Independent review must confirm completeness and identify any remaining count blockers |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|

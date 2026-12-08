@@ -307,6 +307,57 @@ limits (I1) and the stock frame size are evidenced. If they are not, or the owne
 the separate message-type decision (I10), the recommendation is Option H (hold): keep the whole-body
 path and record the capability as unsupported. That is a product choice, not an ordinary dispatch.
 
+## 071-01 count gate: stock streaming obligations by outcome (proposal, no count)
+
+Maps what stock does on this path to the existing outcome IDs in the
+[gap register](../../delivery/gap-register.md) and the
+[crosswalk](inventory-outcome-crosswalk.md). It adds no outcome ID, makes no count claim, accepts
+nothing, and leaves the register's folds as they are. Stock lines are the coordinator's static read
+of the retained pinned source (relayed, not re-read, not run).
+
+**A. Observable stock behavior (what a test could assert about the SDK's own contract).**
+
+| ID | Stock obligation | Owner item | Where it is observable |
+|---|---|---|---|
+| E-30 | Non-ok status or failed fetch **before the body** retries (4 attempts, delays per the register), logged "Request failed with status N" | CONV-01 | fake clock and fake fetch; no stream needed |
+| E-31 | Pre-body failure is delivered to `onStreamResponse({error})` and re-thrown (register wording) | CONV-01 | fake fetch; callback shape is out of scope |
+| E-32 | Idle timeout delivers one timeout error event; later events are ignored | CONV-01 | fake clock plus a stream |
+| S-21 | The idle timer starts after the head and resets on each event or ping | CONV-01 | fake clock plus a stream that sends data at intervals |
+| SR-19 | `sendConversationEvent` resolves for the `message`, feedback and `data` forms | CONV-01 | resolves **before** later events: stock does not await the parser |
+| SR-20 | `onStreamResponse` receives each stream event, in order, as it arrives | STRM-01 | needs a stream that can deliver partial data |
+| SR-34 | `streamTimeout` config drives E-32 and S-21; `stickyConversationSession` is separate | CONV-01 | config pass-through (T-CFG) plus fake clock |
+
+Per the register's fold, SR-20 keeps only the stream-events half (the `{error}` and timeout
+deliveries are E-31 and E-32), and SR-34 keeps only `stickyConversationSession`. This note keeps
+that split. Of these, only SR-20 and the post-head half of E-32 and S-21 **require the transport**;
+E-30, E-31 (pre-body) and the SR-19 resolve are observable with the whole-body bridge once the
+endpoint is declared.
+
+**B. Host bridge invariants (ours, not stock behavior).** I1 to I12 above and the cookie and handle
+invariants are properties of the proposed host, not outcomes of the SDK. They are not outcomes, are
+not members of the frozen count, and a green result on them would not stand in for A. They gate
+whether a transport can exist; A is what the transport must then show. ADR-0066 stays unchanged and
+is not an outcome either: the stream is ordered only as a request today.
+
+**C. Implementation feasibility (source-verified, not an outcome).** The buffering seam
+(`await res.text()`), the 5 s race, and the whole-string response message are the only host
+obstacles to SR-20 and the post-head E-32 and S-21. Candidate A and Option H are unchanged by this
+mapping: under H the whole-body path keeps E-30, E-31 and SR-19 reachable and leaves SR-20, E-32 and
+S-21 as recorded known differences, not claimed. No numeric budget is claimed or implied; limits
+stay derived or hold, as in I1.
+
+**D. Stock outcomes versus implementation proof.**
+
+1. `createSendConversationEvent.js:96-104,115-149` confirms E-31.1 for finalization rejection and
+   E-31.2 for a parser-reported error after command settlement. Only the latter needs the transport.
+2. The cookie-trace section above records the stock route. Whether the bundle's stream path invokes
+   the existing chamber setter is an implementation proof gap, not another stock obligation.
+3. A host deadline firing before the stock idle callback is a possible incompatibility to check,
+   not grounds to remove E-32 or S-21 from the count.
+
+Not flagged because membership does not change: maximum frame size, chunk timing against the real
+endpoint, and the function-value shape of `onStreamResponse` (a separate decision).
+
 ## Open decisions and unresolved evidence
 
 **Product / owner decision (shared contract, ADR required, through the coordinator):**
