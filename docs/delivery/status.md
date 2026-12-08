@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08 08:39 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 08:54 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | Demo freeze and parity map started in parallel | Live demo authority remains unavailable; parity denominator pending |
+| baseline pending | red | Both Day 1 drafts passed frame review as planning records | The bounded custody check did not find the pinned inputs; live authority remains unavailable |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -20,12 +20,12 @@ Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey 
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 9) | yellow | Day 1 freeze in progress | Verify the existing journey and recommend bands before comparative runs |
+| 0% (0 of 9) | red | Day 1 freeze frame reviewed; no experiment outcomes accepted | Exact stock comparator inputs and applicable evidence needed; numeric bands and live authority still pending |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
 | Working personalization and analytics journey, with real vendor confirmation | 2 | blocked | Real confirmation requires fresh scoped live authority; offline planning continues | [Authority boundary](alloy-delivery-plan.md#pending-decisions) |
-| Preregistered equivalent three-arm measurement | 4 | in-progress | Numeric bands need owner approval before comparative outcomes | [Day 1 scope](campaign-manifest.md#what-can-start-now) |
+| Preregistered equivalent three-arm measurement | 4 | blocked | Exact stock source and applicable preflight evidence needed; bands require owner approval before comparative outcomes | [Day 1 freeze](../specs/070-adobe-adopter-demo-value-experiment/day-1-freeze.md) |
 | Clean adopter reproduction and value decision | 3 | queued | Owner value decision at the end | |
 
 ## Track 2: Full Alloy parity completion
@@ -34,11 +34,11 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | Gap register started | Reconcile required outcomes and applicable evidence by Dec 8, 17:00 PT |
+| baseline pending | red | 123 inventory rows mapped; 54 provisional items, not a denominator | Verify exact pinned input and enumerate the additive 071 contract before freezing it |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | | [Register scope](alloy-delivery-plan.md#gap-register) |
+| Gap register reconciled, denominator frozen | n/a | blocked | Pinned option and behavior enumeration has not run; current tally is provisional | [Gap register](gap-register.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Needs the register and placement review | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
@@ -66,3 +66,4 @@ States: done, in-progress, queued, blocked (with the blocker in one line). Show 
 | 2026-12-08 | Template created, no numbers | Baselines not reconciled |
 | 2026-12-08 | Track 1 denominator set to 9 ACs (070-01: 6, 070-02: 3) before any work | Added real vendor confirmation and preregistration ACs; denominator was 7 and no work had started |
 | 2026-12-08 | Demo freeze and parity map admitted from the same plan revision | Independent Day 1 work; no change to scope, weights or denominators |
+| 2026-12-08 | Day 1 draft frames passed review; pinned inputs and proof are unresolved | No change to scope, weights or denominators; both lanes remain blocked before outcomes can be accepted |
