@@ -2,7 +2,7 @@
 
 # Delivery status
 
-Last update: 2026-12-08, C7 closeout. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08, remaining-frontier dispatch. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
@@ -34,7 +34,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 304) | red (blocked) | Register and configuration characterization complete; three shared fixes implemented but unverified against stock | Recorded stock evidence is still required; no next bounded implementation was admitted |
+| 0% (0 of 304) | red (acceptance blocked) | Register and configuration characterization complete; three shared fixes implemented but unverified against stock | Recorded stock evidence is still required; readiness and contract preparation continue |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
@@ -46,6 +46,8 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Select next bounded shared-core fix | n/a | done | Device orientation selected; frame review cleared | [071-04](../specs/071-alloy-full-parity-completion/slice-04-device-orientation-fallback.md) |
 | Correct missing device orientation | WIRE-01 / SR-30.2 (partial) | done (implementation only) | Implemented but unverified against stock; no parity credit | [071-04](../specs/071-alloy-full-parity-completion/slice-04-device-orientation-fallback.md) |
 | Isolate a failing egress diagnostic callback | NET-01/C7 (partial) | done (implementation only) | Implemented but unverified against stock; no parity credit | [071-05](../specs/071-alloy-full-parity-completion/slice-05-egress-diagnostic-isolation.md) |
+| Identify ready work across existing proof batches | n/a | in-progress | Use the existing register, not a new inventory | [Closure order](campaign-manifest.md#what-can-start-now) |
+| Prepare tracker-helper contract decision | SR-17 (partial) | in-progress | Static characterization only; no implementation contract approved | [Function-value options](../specs/071-alloy-full-parity-completion/function-value-contract-options.md) |
 | Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG proof needs a separately admitted forwarding change; E-05 and E-07 still need stock runtime proof | [FT-4 and proof map](gap-register.md) |
 | Verify Assurance client ID persistence | S-07 | blocked | Needs the locked test runner, verified browser network isolation and a fresh narrow grant. No stock or browser execution authorized | [Proof map, batch (c)](gap-register.md) |
 | Close remaining behavior and evidence gaps | pending | blocked | Later work stays queued until its evidence, contract or authority gates clear | [Closure order](campaign-manifest.md#what-can-start-now) |

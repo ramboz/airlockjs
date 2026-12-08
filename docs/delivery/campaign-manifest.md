@@ -30,13 +30,20 @@ Plan: [delivery plan](alloy-delivery-plan.md). Reporting: [status](status.md).
 | `viewport-stock-plan` | Prepare the recorded comparison for WIRE-01 / SR-30.3 | One run card with exact missing evidence, environment prerequisites, proposed commands, pass/fail rules, and permission boundary | Reviewed viewport fix published; preparation only | `docs/delivery/viewport-stock-comparison-plan.md` | Inherited planning session |
 | `port-trial` | Port trial following the playbook | Playbook outcomes, [status](status.md) track 3 | Owner value decision, library choice, a drafted spec | Chosen by its spec | Sonnet 5.5, default |
 
-**Continuation boundary (2026-12-08):** No next shared-core fix is admitted.
+**C7 continuation boundary (2026-12-08):** No adjacent NET-01 fix was admitted.
 Adjacent NET-01 residuals do not meet the bounded criteria: C3 lacks a pinned
 non-string body case, C4 is chamber-specific, C5 needs an endpoint policy
 decision without a demonstrated stock failure, and C8 changes cross-instance
 quota ownership. Other diagnostic call sites do not inherit C7 authorization.
 The [viewport run card](viewport-stock-comparison-plan.md) records the owner's
 hold for real-page evidence; it does not authorize an SDK or browser run.
+
+The remaining-frontier pass uses the register's existing closure batches 1–6
+and proof groups (a)–(e). The parity-map lane records what is already done, the
+first eligible implementation or hermetic regression, and the specific gates
+for what remains. In parallel, the function-contract lane prepares the open
+SR-17 tracker-helper choice in the existing options note. Neither lane changes
+the outcome count or authorizes execution outside the existing scope.
 
 Formal runtime checks (full suites, spec lint, board and index checks) belong to the coordinator and run once after a settled batch. A lane runs its own TDD or targeted commands only when its kickoff explicitly delegates them. Repo-relative check commands come from `package.json` (`npm test`, `npm run lint`, `npm run rig:*`). The spec helpers are `workflow.py` and `adr.py` from the jig spec-workflow and adr-workflow skills.
 
