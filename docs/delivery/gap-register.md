@@ -56,9 +56,8 @@ schedule input. The campaign denominator is **pending** (see "FT-1 result").
 
 ## FT-1 result
 
-**FT-1 outcome: command surface closed against inspectable source; option-level partly listed;
-results, errors, side effects, nested schemas and the full config set still open; denominator
-pending.** Input checks 1 and 2 below are history. Input check 3 supplied the source.
+**FT-1 outcome: facets 1, 2, 3 and 6 closed; facets 4 and 5 mapped to observable-outcome units
+(provisional; unresolved units and runtime-proof units flagged); denominator pending.** Input checks 1 and 2 below are history. Input check 3 supplied the source.
 
 - **Required (history):** the pinned Alloy 2.31.1 bundle, SHA-256
   `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8` (152,336 bytes), and its
@@ -121,8 +120,19 @@ MED-01 bundle several command forms that a test can drive and verify separately.
 `onBeforeLinkClickSend` (deprecated) and `clickCollection.filterClickProperties`
 (`components/ActivityCollector/configValidators.js`), `subscribeRulesetItems.callback`,
 `createMediaSession.getPlayerDetails`, and `sendConversationEvent.onStreamResponse`. Each maps to
-CB-01..CB-03, CMD-12, MED-01 and STRM-01. Callback return and ordering semantics are **not yet
-enumerated**.
+CB-01..CB-03, CMD-12, MED-01 and STRM-01. Semantics traversed (source coordinates relative to
+`packages/core/src/`):
+
+| Callback | Observed semantics |
+|---|---|
+| `onBeforeEventSend` | Runs in `event.finalize` (`core/createEvent.js:102-153`). Receives `{xdm, data}` copies the callback may replace; a throw cancels the event; `false` cancels; any other return sends; an emptied `xdm` is dropped |
+| `onBeforeLinkClickSend` | Deprecated; validator warns; takes precedence over event grouping rules (`ActivityCollector/createInjectClickedElementProperties.js:58-64`) |
+| `clickCollection.filterClickProperties` | Click-property filter; the deprecation text names `filterClickDetails`, a key the validator does not define (observation only) |
+| `subscribeRulesetItems.callback` | Required; invoked per emission with propositions; command returns an `unsubscribe` handle (`RulesEngine/createSubscribeRulesetItems.js:131-149`) |
+| `createMediaSession.getPlayerDetails` | Required for form 1; returns `{playhead, qoeDataDetails}` and is called at augmentation (`StreamingMedia/createMediaEventManager.js:64-68`) |
+| `sendConversationEvent.onStreamResponse` | Called with stream events and `{error}` on failure or timeout (`BrandConcierge/createSendConversationEvent.js:102-142`, `createTimeoutWrapper.js`) |
+
+Facet 2 is **closed** at six callbacks. Not claimed: runtime ordering across lifecycle hooks.
 
 ### Facet 3: configuration observed (partial)
 
@@ -136,8 +146,29 @@ BrandConcierge `conversation{stickyConversationSession, streamTimeout, …}`; Co
 `streamingMedia{channel, playerName, appVersion, mainPingInterval, adPingInterval, …}`; RulesEngine
 `personalizationStorageEnabled`; Personalization `prehidingStyle, targetMigrationEnabled,
 autoCollectPropositionInteractions`; Context `context`; PushNotifications `pushNotifications{vapidPublicKey,
-appId, trackingDatasetId}`. The "…" marks keys not yet read. Config keys map to CMD-01 and the
+appId, trackingDatasetId}`. Completed keys: core `edgeConfigId` (alias of `datastreamId`);
+ActivityCollector `downloadLinkQualifier`; Advertising `advertising.id5PartnerId`; Identity none
+beyond the two above; Context default-enabled `web, device, environment, placeContext` and
+default-disabled `highEntropyUserAgentHints, oneTimeAnalyticsReferrer`; StreamingMedia
+`mainPingInterval` (10-50) and `adPingInterval` (1-10); Personalization
+`autoCollectPropositionInteractions{AJO, Target}`. The combined validator rejects unknown keys and
+requires `datastreamId` and `orgId` (`core/buildAndValidateConfig.js`). Audiences, DataCollector,
+EventMerge, LibraryInfo and MediaAnalyticsBridge add none. Config keys map to CMD-01 and the
 component items; ADV-01, MED-01, PUSH-01 and CONV-01 own the keys of the exposure-gated components.
+Facet 3 is **closed**.
+
+**Option keys (facet 1 depth, also closed):** `sendEvent` (`xdm.eventType, xdm.identityMap, type,
+data, documentUnloading, renderDecisions, decisionScopes, personalization{decisionScopes, surfaces,
+sendDisplayEvent, includeRenderedPropositions, defaultPersonalizationEnabled, decisionContext},
+datasetId` (deprecated), `mergeId, edgeConfigOverrides, advertising.handleAdvertisingData`);
+`applyResponse` (`renderDecisions, responseHeaders, responseBody.handle[], personalization`);
+`applyPropositions` (`propositions[], metadata, viewName`); `evaluateRulesets` (`renderDecisions,
+personalization.decisionContext`); `subscribeRulesetItems` (`surfaces, schemas, callback`);
+`getIdentity` (`namespaces`); `appendIdentityToUrl` (`url`); `setConsent` (`consent, identityMap,
+edgeConfigOverrides`); `createMediaSession` (two forms; `playerId, getPlayerDetails, xdm, playhead,
+sessionDetails, edgeConfigOverrides`); `sendMediaEvent` (`playerId, xdm{eventType, mediaCollection},
+playhead, sessionID`; 18 event types); `sendConversationEvent` (three forms: `message`+callback,
+`xdm.conversation.feedback`, `data{type, payload}`+callback); `setDebug` (`enabled`).
 
 ### Facet 4: errors and early outcomes (partial)
 
@@ -147,25 +178,179 @@ command skipped when configure failed (resolves never), option-validation failur
 `documentationUri`, "Streaming media is not configured." (`sendMediaEvent`,
 `getMediaAnalyticsTracker`), "Push notifications module is not configured." (`sendPushSubscription`),
 and the event cancel on `onBeforeEventSend` returning false. Each non-result is normalized to `{}`
-when a command resolves a non-object. Per-command error lists are not complete.
+when a command resolves a non-object. Further categories read from source (about 73 throw sites;
+categories only, messages not transcribed): consent declined and pending; identity cookie not found
+and legacy opt-in declined; network request failure; push preconditions (module unconfigured, no
+service worker support, no push support, no registration, no VAPID key); BrandConcierge request
+status and stream timeout; Advertising RampID timeout/retries and ID5 partner/object checks;
+`loadScript` and `awaitSelector` failures; ECID cookie decode errors; `createEvent` finalize-order
+errors (`core/createEvent.js:44,188`). The category list above is superseded by the
+observable-outcome map below (E-01..E-39); exact message text per throw site stays a per-item
+regression task, not an enumeration unit.
+
+### Facet 5: results and side effects
+
+Lifecycle hooks (`core/createLifecycle.js`): `onBeforeEvent, onBeforeRequest, onClick,
+onComponentsRegistered, onDecision, onRequestFailure, onResponse`. Users: ActivityCollector
+(BeforeEvent, Click, ComponentsRegistered), Advertising (BeforeEvent, ComponentsRegistered),
+Audiences (Response), BrandConcierge (BeforeEvent), Consent (Response, RequestFailure), Context
+(BeforeEvent), Identity (BeforeRequest, Response), MediaAnalyticsBridge (BeforeEvent, Response),
+Personalization (BeforeEvent, BeforeRequest, Click, ComponentsRegistered, RequestFailure, Response),
+RulesEngine (BeforeEvent, BeforeRequest, ComponentsRegistered, Response), StreamingMedia
+(BeforeEvent, Response). DataCollector, EventMerge, LibraryInfo and PushNotifications register none.
+Response handles consumed: `personalization:decisions, activation:push, activation:pull,
+identity:exchange, identity:result, identity:persist, state:store`, the BrandConcierge conversation
+handle and `media-analytics:new-session`; `locationHint:result` and `consent:preferences` are not
+consumed (existing H-09/H-10). Result shapes: `getLibraryInfo` returns `{libraryInfo{version,
+configs, commands, components}}`; `getIdentity` returns `{identity, edge}`; `appendIdentityToUrl`
+returns `{url}`; `sendEvent`/`applyResponse` return the response object with `propositions`;
+non-objects normalize to `{}`. Personalization registers 16 DOM-action modules
+(`initDomActionsModules.js`: append/prepend/replace/set HTML, set text, set attribute, set style,
+set image source, insert before/after, move, rearrange, remove, resize, custom code, collect
+interactions) plus in-app-message, redirect, ruleset-item and measurement handlers. Side-effect
+classes: cookies (`kndctr`, `mboxEdgeCluster`, `adobe_mc`, legacy `AMCV`, `demdex`), persistent and
+session storage, network paths (`/v1/interact`, push and `/brand-concierge`), DOM mutation, timers
+(media pings, stream timeouts) and script loading. The side-effect units S-01..S-22 below supersede
+this class list; per-hook cookie and storage keys are verified per item, not enumerated here.
+
+### Facet 6: nested payloads
+
+Enumerated SDK semantics: option keys above, 16 DOM actions, 18 media event types, handle types,
+`identityMap` entry fields (`authenticatedState` ambiguous/authenticated/loggedOut, `id`,
+`namespace.code`, `primary`, `xid`). Dynamic and not SDK semantics: `xdm`, `data`, `payload`,
+`sessionDetails`, `mediaCollection` content, `edgeConfigOverrides` content and server response
+schemas. Facet 6 is **closed** on that split.
+
+### Facets 4-5 at contract grain: observable outcomes (source-anchored, provisional)
+
+Grain correction (coordinator, after `eae559db`): the unit is an **observable outcome that needs its
+own assertion**, not a throw site, hook invocation or internal key. Throw, reject, cookie, storage,
+network and timer sites found by a source-wide pattern scan (unindexed, hand-assigned, not
+machine-verified) are **trace coverage** for these units. Sites are grouped only where the same
+observable outcome is demonstrated by the source; otherwise they stay separate or are flagged.
+Anchors are relative to `packages/core/src/`. "Proof" = what must be shown; every unit keeps its
+parent item's class and none is accepted. **RT** marks a unit whose outcome cannot be settled from
+static reading and needs controlled runtime proof.
+
+**Error and early-outcome units**
+
+| Unit | Observable outcome | Anchor | Item | Proof |
+|---|---|---|---|---|
+| E-01 | `configure` twice rejects with the "may only be configured once" message | `core/injectExecuteCommand.js:31` | CMD-01 | assert |
+| E-02 | Any command before `configure` rejects "must be configured first" | `core/injectExecuteCommand.js:43` | CMD-01 | assert |
+| E-03 | Unknown command rejects and lists available commands (incl. `configure`, `setDebug`) | `core/injectExecuteCommand.js:69` | CMD-01 | assert |
+| E-04 | Option-validation failure: aggregated messages `'path': Expected X, but got Y` and `'path' is a required option` plus doc URI; one shape across the validator family (required, noUnknownFields, objectOf, arrayOf, mapOf) | `utils/validation/*.js`, `core/validateCommandOptions.js:27` | ERR-01 | assert per validator class |
+| E-05 | Renamed-key validator (`edgeConfigId`, `datasetId`) warns and maps, or throws per its message | `utils/validation/createRenamedValidator.js:32` | CMD-01, CMD-03 | RT (which branch throws) |
+| E-06 | Config validation failure: "Resolve these configuration problems" and `configure` rejects | `core/buildAndValidateConfig.js:20` | CMD-01 | assert |
+| E-07 | Commands issued after a failed `configure` never resolve | `core/injectExecuteCommand.js:64-113` | CMD-01 | RT |
+| E-08 | Component init/registration failure rejects `configure` with stacked message | `core/initializeComponents.js:29`, `core/createComponentRegistry.js:22,27` | CMD-01 | trace only (no public trigger with the fixed component set) |
+| E-09 | Duplicate command name across components | `core/createComponentRegistry.js:51` | n/a | trace only (internal invariant) |
+| E-10 | `getIdentity` rejects `CORE` namespace when third-party cookies are disabled | `components/Identity/getIdentity/createGetIdentityOptionsValidator.js:43` | CMD-05 | assert |
+| E-11 | Network failure: "Network request failed.", `onRequestFailure` callbacks run, error re-thrown | `core/network/injectSendNetworkRequest.js:97`, `core/edgeNetwork/handleRequestFailure.js` | ERR-01 | assert |
+| E-12 | Non-success status or malformed body: throws with status and body, `onRequestFailure` runs | `core/edgeNetwork/injectProcessWarningsAndErrors.js:31` | ERR-01 | assert |
+| E-13 | Server `warnings`/`errors` arrays in a valid body are logged or thrown | `core/edgeNetwork/injectProcessWarningsAndErrors.js:35+` | ERR-01 | **unresolved** (branch not read in this pass) |
+| E-14 | Demdex-blocked failure retried without the third-party domain | `core/edgeNetwork/injectSendEdgeNetworkRequest.js:44,147` | NET-01 | RT |
+| E-15 | `onBeforeEventSend` throws: `onRequestFailure` runs, command rejects with the error | `core/createEventManager.js:70-80` | CB-01 | assert |
+| E-16 | `onBeforeEventSend` returns `false`: logged, `onRequestFailure` runs, command **resolves `undefined`** (not an error) | `core/createEventManager.js:84-95` | CB-01 | assert |
+| E-17 | Consent declined after `setConsent out` rejects "The user declined consent." | `core/consent/createConsentStateMachine.js:74,86` | CMD-08 | assert; **unresolved** whether lines 74 and 86 are one state or two |
+| E-18 | Consent never set and `defaultConsent out`: "No consent preferences have been set." | `core/consent/createConsentStateMachine.js:82` | CMD-08 | assert |
+| E-19 | Consent pending: event waits or rejects "Consent is pending." per state | `core/consent/createConsentStateMachine.js:89` | CMD-08 | RT (wait vs reject by state) |
+| E-20 | Identity cookie absent after wait: "Identity cookie not found." (two paths: lines 36, 45) | `components/Identity/injectAwaitIdentityCookie.js:36,45` | CMD-05 | assert; **unresolved** whether the two paths are equivalent |
+| E-21 | Legacy opt-in declined rejects | `components/Identity/visitorService/awaitVisitorOptIn.js:29` | CMD-05 | assert |
+| E-22 | `sendMediaEvent` without streaming config rejects "Streaming media is not configured." | `components/StreamingMedia/createStreamingMediaComponent.js:49` | MED-01 | assert |
+| E-23 | `createMediaSession` without streaming config rejects the same message | `components/StreamingMedia/createTrackMediaSession.js:22` | MED-01 | assert |
+| E-24 | `getMediaAnalyticsTracker` without streaming config rejects the same message | `components/MediaAnalyticsBridge/createMediaAnalyticsBridgeComponent.js:54` | MED-01 | assert |
+| E-25 | `sendMediaEvent` for an unknown or missing session rejects | `components/StreamingMedia/createTrackMediaEvent.js:51` | MED-01 | assert |
+| E-26 | `sendPushSubscription` unconfigured rejects "Push notifications module is not configured." | `components/PushNotifications/index.js:84` | PUSH-01 | assert |
+| E-27 | Push preconditions, one outcome each: no service-worker support; no push support; permission not granted; no registration; no VAPID key | `components/PushNotifications/helpers/getPushSubscriptionDetails.js:42,46,52,62,67` | PUSH-01 | assert x5 |
+| E-28 | Push subscribe failure retried once then original error re-thrown | `components/PushNotifications/helpers/getPushSubscriptionDetails.js:85-115` | PUSH-01 | RT |
+| E-29 | Push tracking call with missing config field: "Cannot send tracking call. <field> is missing." | `components/PushNotifications/request/makeSendServiceWorkerTrackingData.js:74` | PUSH-01 | assert |
+| E-30 | Conversation HTTP failure: "Request failed with status N", logged, with retry delay | `components/BrandConcierge/createSendConversationServiceRequest.js:44-68` | CONV-01 | RT (retry count and delay) |
+| E-31 | Conversation failure delivered to `onStreamResponse({error})` and re-thrown | `components/BrandConcierge/createSendConversationEvent.js:102-123` | CONV-01 | assert |
+| E-32 | Stream idle timeout delivers a timeout error event | `components/BrandConcierge/createTimeoutWrapper.js:30-32` | CONV-01 | RT |
+| E-33 | Advertising identity failures: RampID timeout; RampID max retries; ID5 partner ID missing; ID5 object absent after load | `components/Advertising/identities/collectRampId.js:72,80`, `collectID5Id.js:34,41` | ADV-01 | **unresolved** whether these reach the `sendEvent` rejection or are swallowed; RT |
+| E-34 | Advertising ad-conversion and click-through handler errors re-thrown | `components/Advertising/handlers/createAdConversionHandler.js:42`, `clickThroughHandler.js:92` | ADV-01 | **unresolved** (caller handling) |
+| E-35 | Click-collection failure is logged by `handleError`, not surfaced as a command rejection | `components/ActivityCollector/attachClickActivityCollector.js:42` | LIFE-01 | assert |
+| E-36 | Audiences destination failure and Identity id-sync failure intentionally do not reject `sendEvent` (two assertions) | `components/Audiences/injectProcessDestinations.js:55`, `components/Identity/injectProcessIdSyncs.js:32` | ERR-01 | assert x2 |
+| E-37 | Redirect failure re-thrown from the redirect handler | `components/Personalization/handlers/createProcessRedirect.js:49` | PERS-01 | **unresolved** (how it surfaces) |
+| E-38 | `loadScript` failure and `awaitSelector` "Could not find: …" timeouts | `utils/dom/loadScript.js:68,80`, `utils/dom/awaitSelector.js:26,61,93,114` | PERS-01 | trace only unless a command-level path is shown |
+| E-39 | ECID decode failures (invalid varint x2, "No ECID found in cookie.") | `utils/createDecodeKndctrCookie.js:104,114,210,218` | CMD-05 | **unresolved** (reachable from `getIdentity`?) |
+
+**Side-effect units** (cookies, storage, transport, DOM, timers; reads are not side effects)
+
+| Unit | Observable effect | Anchor | Item | Proof |
+|---|---|---|---|---|
+| S-01 | Response `state:store` handle writes cookies with server-given attributes | `core/createCookieTransfer.js:89` | STORE-01 | assert |
+| S-02 | Audiences destination writes cookies from the response | `components/Audiences/injectProcessDestinations.js:37` | AUD-01 | assert |
+| S-03 | Legacy `AMCV` `MCMID|<ecid>` cookie written when ID migration is on | `components/Identity/createLegacyIdentity.js:63` | CMD-05 | assert |
+| S-04 | Consent cookie removed and consent-hash storage written or cleared | `components/Consent/createStoredConsent.js:25`, `createConsentHashStore.js:21,48` | CMD-08 | assert x2 (cookie removal; hash store) |
+| S-05 | Apex-domain probe sets then removes a cookie (cleanup behavior) | `utils/getApexDomain.js:36,39` | STORE-01 | RT |
+| S-06 | `setDebug` persists to session storage | `core/createLogController.js:39` | CMD-02 | assert |
+| S-07 | Assurance validation client ID persisted | `utils/request/createGetAssuranceValidationTokenParams.js:23` | DBG-01 | RT |
+| S-08 | Rules-engine storage written on decisions and cleared | `components/RulesEngine/utils/storage.js:27,45` | PERS-01 | assert x2 |
+| S-09 | Click activity stored then removed after being sent | `components/ActivityCollector/createClickActivityStorage.js:19,30` | LIFE-01 | assert |
+| S-10 | Push subscription details cached | `components/PushNotifications/request/makeSendPushSubscriptionRequest.js:80` | PUSH-01 | assert |
+| S-11 | Namespaced storage prefix and persistent/session split | `utils/injectStorage.js:50,63` | STORE-01 | trace only (infrastructure; asserted through S-04, S-06, S-08..S-10) |
+| S-12 | Transport choice: `sendBeacon` when available, fall back to `fetch` if it returns false; data-collection requests use beacon in the unload case | `core/network/requestMethods/injectSendBeaconRequest.js:16`, `utils/request/createDataCollectionRequest.js:22-51` | NET-01 | assert x2 |
+| S-13 | Beacon response edge info is merged (not overwritten) | `components/Identity/createComponent.js:55` | CMD-05 | assert |
+| S-14 | Network retry delay timer | `core/network/injectSendNetworkRequest.js:58` | NET-01 | RT |
+| S-15 | Redirect via `location.href` vs `location.replace` | `components/Personalization/dom-actions/createRedirect.js:16,18` | PERS-01 | assert x2 |
+| S-16 | Custom-code and script actions inject `<script>` into head or a parent | `components/Personalization/dom-actions/scripts.js:32,99` | PERS-01 | assert x2 |
+| S-17 | In-app message iframe inserted into the DOM | `components/Personalization/in-app-message-actions/actions/displayIframeContent.js:101-253` | PERS-01 | RT (insertion variants) |
+| S-18 | SurferID element appended to body | `components/Advertising/identities/collectSurferId.js:32,37` | ADV-01 | assert |
+| S-19 | RampID and ID5 script loading (two scripts) | `collectRampId.js:139`, `collectID5Id.js:85` | ADV-01 | assert x2 |
+| S-20 | Media ping timers (session ping; response-handler ping) | `components/StreamingMedia/createTrackMediaEvent.js:86`, `createMediaResponseHandler.js:32` | MED-01 | RT |
+| S-21 | Conversation stream timeout resets on each event | `components/BrandConcierge/createTimeoutWrapper.js:41,54,66` | CONV-01 | RT |
+| S-22 | Advertising identity wait timers (RampID, ID5, SurferID) | `collectRampId.js:90,220`, `collectID5Id.js:96`, `collectSurferId.js:67` | ADV-01 | RT |
+
+**Lifecycle hooks** stay trace coverage. The assertion is the outcome each hook produces (E-11,
+E-12, E-15, E-16, S-01..S-04, S-08, S-13). **Unresolved unit:** the relative ordering of
+`onBeforeEvent`, `onBeforeRequest`, `onResponse` and `onRequestFailure` across components is not
+derivable by static reading alone and needs controlled runtime proof (RT-ORDER).
+
+**Counts (provisional, trace-derived, not a denominator).** 39 error units (E-01..E-39) and 22
+side-effect units (S-01..S-22). Within them: 4 trace-only (E-08, E-09, E-38, S-11); 7 flagged
+**unresolved** on static reading (E-13, E-17, E-20, E-33, E-34, E-37, E-39); 14 `RT` (E-05, E-07,
+E-14, E-19, E-28, E-30, E-32, S-05, S-07, S-14, S-17, S-20, S-21, S-22). Units
+that need several assertions (E-04, E-27, E-36, S-04, S-08, S-12, S-15, S-16, S-19) are counted once
+and carry their assertion count in "Proof". Owners are existing register item IDs; a unit's home may
+be re-split in reconciliation.
+
+### Candidate census and bundled-item decomposition
+
+Grain: one unit per independently verifiable behavior. Candidate unit families: commands 17;
+config keys (core 7 plus `edgeConfigId` alias, and the per-component keys in facet 3); option keys
+per command as listed; callbacks 6; lifecycle hooks 7; consumed handle types 9; DOM actions 16;
+media event types 18; error categories per owner. Bundled items map as: CMD-03 (`sendEvent`) to its
+option keys; MED-01 to `createMediaSession` (2 forms), `sendMediaEvent` (18 types),
+`getMediaAnalyticsTracker` and `streamingMedia` config; CONV-01 to three message forms; WIRE-01 to
+handle types; PUSH-01 to `sendPushSubscription` and its five preconditions. Every unit keeps its
+parent item's class and owner; none is accepted.
+
+**This census is a candidate list, not a denominator.** The grain is now fixed (observable outcome
+needing its own assertion); the error and side-effect units above are provisional because 7 are
+unresolved on static reading and 14 need controlled runtime proof. No total is frozen.
 
 ### Facet status and what stays open
 
 | Facet | Status |
 |---|---|
 | 1. Commands (17) | **Closed** at registration and top-level option level |
-| 2. Callbacks | Named; semantics open |
-| 3. Config keys | Partial; `…` keys unread |
-| 4. Errors | Partial |
-| 5. Results and side effects (cookies, storage, requests, DOM, timers, lifecycle hooks) | **Not enumerated** |
-| 6. Nested schemas (`xdm`, `identityMap`, `edgeConfigOverrides`, media and conversation payloads) | **Not enumerated** |
+| 2. Callbacks | **Closed** (6) |
+| 3. Config keys | **Closed** |
+| 4. Errors | Mapped to 39 observable-outcome units (provisional); 7 unresolved, 4 trace-only |
+| 5. Results and side effects | Mapped to 22 side-effect units (provisional); lifecycle ordering unresolved (RT-ORDER) |
+| 6. Nested payloads | **Closed** (dynamic vs enumerated split) |
 
-Because facets 2-6 cannot be closed in this pass, **no denominator is stated**. A unit count would
-mix a closed facet with open ones. Media (MED-01), push (PUSH-01), conversation (CONV-01) and
-streaming (STRM-01) stay visible, required and open, and no exclusion is accepted.
+All evidence is unindexed local source parsing at upstream `a175b806` (tree `4368cfff`); no bundle
+behavior was observed and revision identity is not byte equivalence. **No denominator is stated**:
+facets 4 and 5 are mapped but carry unresolved units and RT-ORDER, so the baseline stays pending.
+Media (MED-01), push (PUSH-01), conversation (CONV-01) and streaming (STRM-01) stay visible,
+required and open, and no exclusion is accepted. Accepted numerator stays 0.
 
-**Remaining FT-1 work (timeboxed, not started):** read facets 2-6 from the same source, then
-decompose bundled items to the counting grain below. Dependent on nothing beyond the custody above.
+**Bounded missing path:** resolve the 7 unresolved units (E-13, E-17, E-20, E-33, E-34, E-37,
+E-39) by reading their callers, and one controlled runtime proof task for the 14 `RT` units and
+RT-ORDER (no live access needed). Both fit one timeboxed task; no owner decision is required.
 
 ## Items
 
@@ -372,3 +557,5 @@ batches and critical path above are ordering only, not a schedule.
 - 2026-12-08: owner-approved one-time asset fetch verified (digests equal pins; source tag commit
   `a175b806…`). FT-1 command facet (17 commands) closed from unindexed source; facets 2-6 open;
   denominator still pending; no class, count or item changed.
+- 2026-12-08: FT-1 facets 2, 3 and 6 closed; facets 4 and 5 closed at category/class grain from unindexed source (`a175b806`, tree `4368cfff`); bundled items mapped to candidate units; denominator still pending; no class, count or item changed.
+- 2026-12-08: facets 4-5 regrained to observable outcomes (E-01..E-39, S-01..S-22; provisional, 7 unresolved, 14 runtime-proof, RT-ORDER open) with source anchors; throw/hook sites kept as trace coverage; 54 still provisional; no denominator, class or numerator change.

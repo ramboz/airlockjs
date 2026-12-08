@@ -96,6 +96,8 @@ Workload and device (identical in all arms, all conditions):
 
 Strong-demo confirmation (AC2) needs, on an owned Adobe property, in the stock arm and the `airlock` arm only:
 
+Keep the evidence separate: the Target check requires a real response that reaches the renderer. The Analytics check records correctly routed dispatch and the response, if the native transport exposes one. Neither beacon admission nor a synthetic status establishes delivery, and neither a routing check nor a response is downstream reporting proof.
+
 | Check | Confirmed when |
 |---|---|
 | Real Target personalization | The query body carries the owned decision scope. The real edge answer contains the owned activity's non-empty proposition, and the **response→render** chain is genuine: the `propositionFetch` response is the one read (not a synthetic or beacon result), it reaches `applyPropositions`, and the slot then holds the owned content (hash compared). The same owned activity, experience, item and scope appear in both arms. |
@@ -229,7 +231,7 @@ Limits that apply at every rung: one property, `stock` and `airlock` arms only (
 | AC | Freeze state |
 |---|---|
 | 1 Pinned contract | **Frozen for preflight** (sections 1, 2, 4). Matching native display placements are valid. Stock-separate vs library-bundled is the only allowed mismatch under AC4 and 069-05 AC8. The journey needs no bare-notification form and no harness-sent display. |
-| 2 Genuine vendor confirmation | **Specified and blocked** (sections 5, 7, 8). Needs a new narrow grant. Target response→render is required. Analytics read response is conditional on the transport predicates in section 5 and may be an AC2 limit, surfaced for decision. |
+| 2 Genuine vendor confirmation | **Specified and blocked** (sections 5, 7, 8). Needs a new narrow grant. Target response→render is required. Record what the native Analytics transport actually proves; a beacon without delivery evidence is not a pass for delivery. |
 | 3 Preregistered measurement | **Frozen except approval** (section 6). Bands are recommended, not approved. |
 | 4 Equivalent arms | **Frozen** (sections 2, 4). Synthetic offer and latency are labelled in the offline measurement only. |
 | 5 Frozen record | Fields fixed: commit and tree of the run, counts, seeds, rules. No secrets or private paths. Produced on Day 2. |
