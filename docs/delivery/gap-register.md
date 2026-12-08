@@ -367,6 +367,84 @@ required and open, and no exclusion is accepted. Accepted numerator stays 0.
 E-39) are resolved by caller paths; remaining is one controlled runtime proof task for the 14 `RT` units and
 RT-ORDER (no live access needed). Both fit one timeboxed task; no owner decision is required.
 
+## FT-2 feasibility addendum: Media, Push, streaming, conversation (read-only, provisional)
+
+All four families stay **required and in scope**; nothing here is an exclusion or a scope
+reduction. This is a placement and proof map, not a denominator. FT-1 units for these families
+(E-/S- rows, CMD and callback facets) are **not re-enumerated**; internal traces are not counted.
+Evidence: current Airlock source at the parent commit (read through Scout) plus the pinned Alloy
+2.31.1 source (unindexed third-party static parsing, nothing executed; revision identity is not byte
+equivalence). Items stay as MED-01, PUSH-01, CONV-01, STRM-01 (class IN, shared-gap-4).
+
+### What the current runtime does (verified in source)
+
+- **Egress path.** The chamber replaces Alloy's `fetch` with a shim that posts the request to the
+  main thread and builds a `Response` from the one whole body string it gets back
+  (`connectors/alloy/alloy-chamber.worker.js:367-420`, `core/wrapped-sdk-host.js:630-636`). No chunk,
+  no `ReadableStream` bridge exists.
+- **Per-request bound.** The main-thread dispatch races a `timeoutMs` (default 5000 ms) and answers
+  status 0 on expiry (`core/wrapped-sdk-host.js:219,637-650`). A long-lived stream would hit it.
+- **Seal.** A request outside the declared endpoint ceiling is held and answered with status 0
+  (`core/wrapped-sdk-host.js:421-431`). This is why `sendConversationEvent` is held today
+  (`test/adobe-b6-surface.test.js`, AC3) and `/va` is not reachable.
+- **Config pass-through.** The connector forwards unknown host config keys into Alloy `configure`
+  (`connectors/alloy/connector.js:268`). Whether the host entry and the EDS adapter accept
+  `streamingMedia`, `pushNotifications` and `conversation` keys is **not shown**; it is one config
+  proof (T-CFG below), not an assumption.
+- **Current proven state.** Only the "not configured" rejections and the seal hold are proven
+  (B6 test, source-derived/synthetic, not capture-verified). No configured path is proven.
+
+### Candidate placement per family
+
+| Family | Strongest candidate placement | Real dependency constraints (source-anchored) | Needs |
+|---|---|---|---|
+| Media (MED-01) | **Alloy connector** config pass-through plus a host-declared ceiling entry for the media endpoint; core unchanged. Pings run on worker timers (`StreamingMedia/createMediaResponseHandler.js:32`, `createTrackMediaEvent.js:86`), which the chamber has. | Config keys `streamingMedia.{channel, playerName, appVersion, mainPingInterval 10-50, adPingInterval 1-10}`. `getMediaAnalyticsTracker` resolves an object of functions (`getInstance`, helpers; `MediaAnalyticsBridge/createMediaAnalyticsBridgeComponent.js`) and `getPlayerDetails` is a function option, so both cross the airlock only through the function-value boundary of CB-01..CB-03. `media-analytics:new-session` is a host-visible event. | Owner decision on the function-value design (open decision 3, shared). No ADR for the data path. Live proof for the real media service response shape. |
+| Push (PUSH-01) | **Shared wrapped host capability** (neutral "page subscription" grant on the bridge) with the Alloy chamber consuming it; the service-worker listeners stay an **out-of-runtime** artifact. | `getPushSubscriptionDetails` needs `window.navigator.serviceWorker`, `PushManager` and `Notification` (`PushNotifications/helpers/getPushSubscriptionDetails.js:41-45`), page-only APIs absent in the worker; subscription state goes to IndexedDB (`saveToIndexedDb.js`); config keys `pushNotifications.{vapidPublicKey, appId, trackingDatasetId}`; the click and push listeners (`serviceWorkerPushListener.js`, `serviceWorkerNotificationClickListener.js`) run in the site's service worker, outside any chamber. | **ADR required:** a new main-thread capability (permission prompt, subscription, storage) is a shared-contract change through the coordinator. Live proof for real permission and push-service delivery. |
+| Conversation (CONV-01) | **Alloy connector** for config and ceiling; **depends on STRM-01** for incremental delivery. | Plain `fetch` POST with `Accept: text/event-stream`, 4 attempts with 2000/3000/5000 ms delays, SSE parse over `response.body.getReader()`, per-event `onStreamResponse` callbacks and an idle-stream timeout (`BrandConcierge/createSendConversationServiceRequest.js:20-70`, `createStreamParser.js:85-130`, `createTimeoutWrapper.js`). Config `conversation.{stickyConversationSession, streamTimeout}`. With the whole-body shim the events arrive together after the stream ends and `onStreamResponse` is a function option. | Function-value decision (shared with MED-01). Depends on the STRM-01 contract. Live proof for the real endpoint. |
+| Streaming (STRM-01) | **Core / shared wrapped host** (vendor-neutral): a chunked response bridge (new message type, `ReadableStream` in the chamber shim, stream-aware timeout and teardown). | Today's whole-body shim, the 5000 ms bound, and the seal's whole-response model. Whether response governance, consent changes and `dispose` apply mid-stream is not defined. Order with ADR-0066 result bridge needs a statement. | **ADR required:** a new bridge contract (shared, through the coordinator). Live proof of real chunk timing. |
+
+### Synthetic end-to-end regressions (one per distinct path or failure; documented, not executed)
+
+All run in the real-Chromium replay rig on a fake edge and fake clock, no live service. IDs are
+proposals; the existing B6 test already covers the "not configured" and seal-hold failures, so those
+are reused, not duplicated.
+
+- **T-CFG (shared precondition):** each of the three config blocks reaches Alloy `configure` from the
+  host entry and the EDS adapter.
+- **Media:** M1 session start returns a session id and the ping fires on the fake clock at the
+  configured interval; M2 media endpoint outside the ceiling is held and the command rejects (extends
+  the existing seal hold); M3 consent denied or pending parks or drops the media request; M4
+  function-valued tracker/option crosses (or is rejected visibly) per the decision. Reused: "not
+  configured".
+- **Push:** P1 configured plus a faked subscription yields the expected request shape with fake
+  keys; P2 unsupported browser or permission denied rejects; P3 consent out rejects; P4 the
+  service-worker tracking path as an out-of-runtime rig test. Reused: "not configured".
+- **Streaming:** S1 a fake SSE source with three delayed chunks is seen in order and before the stream
+  ends; S2 a mid-stream failure reaches the callback as an error; S3 no data within the timeout
+  yields the timeout error; S4 ping comments reset the timeout without a callback; S5 consent change
+  or `dispose` mid-stream stops delivery and releases the reader.
+- **Conversation:** C1 a configured stream delivers events through `onStreamResponse` in order
+  (needs S1); C2 non-2xx retries on the 2000/3000/5000 ms schedule, then rejects "Network request
+  failed after all retries"; C3 the endpoint outside the ceiling stays held (reused B6).
+
+### What stays beyond this pass
+
+- **ADR or owner decision:** (1) the chunked bridge contract (STRM-01); (2) the page-subscription
+  capability (PUSH-01); (3) function-valued options and results across the airlock (MED-01, CONV-01;
+  the existing open decision 3). Each is a shared contract, so it routes through the coordinator.
+- **Live proof only:** real media, push-service and conversation endpoint behavior (A-12 and the
+  per-family service responses); A-11, A-13 and DS-12 stay required and open. Synthetic fixtures are
+  source-derived and prove the Airlock side, not the vendor's.
+- **Unresolved here:** whether response governance and ADR-0066 ordering apply to chunks; whether
+  host and adapter forward the three config blocks (T-CFG settles it); the media service response
+  shape the response handler expects.
+- **Dependencies:** STRM-01 before the CONV-01 delivery assertions; MED-01 and PUSH-01 independent of
+  each other. Suggested batches: (a) T-CFG plus media data path; (b) streaming contract (ADR) then
+  streaming and conversation regressions; (c) push capability (ADR) then push regressions; (d) the
+  function-value decision for the tracker and callbacks.
+- **No denominator:** these regressions and decisions are not a count; the baseline stays pending
+  until FT-1 closure, dedup and proof of scope. 54 stays provisional, accepted stays 0.
+
 ## Items
 
 Evidence for the inventory columns is [the compatibility report](../releases/adobe-compatibility-report.md);
@@ -577,3 +655,4 @@ are ordering only, not a schedule.
 - 2026-12-08: FT-1 facets 2, 3 and 6 closed; facets 4 and 5 closed at category/class grain from unindexed source (`a175b806`, tree `4368cfff`); bundled items mapped to candidate units; denominator still pending; no class, count or item changed.
 - 2026-12-08: facets 4-5 regrained to observable outcomes (E-01..E-39, S-01..S-22; provisional, 14 runtime-proof, RT-ORDER open) with source anchors; throw/hook sites kept as trace coverage; 54 still provisional; no denominator, class or numerator change.
 - 2026-12-08: resolved the 7 flagged units by caller paths (observable vs internal marked) and documented the unexecuted synthetic proof grouping for RT-ORDER and 14 RT units; 54 still provisional, no denominator, no acceptance.
+- 2026-12-08: FT-2 feasibility addendum (Media, Push, streaming, conversation): placement, dependency constraints, synthetic regressions and ADR/owner/live-proof needs recorded; all four stay in scope; 54 still provisional, no denominator, accepted 0.

@@ -50,13 +50,13 @@ One register at `docs/delivery/gap-register.md`, created by slice 071-01. One ro
 | Column | Meaning |
 |---|---|
 | Row | Inventory row or contract item |
-| Placement | shared runtime, shared wrapped-SDK host, Alloy connector, EDS adapter, or tooling outside the runtime |
+| Placement | Primary layer: shared runtime, shared wrapped-SDK host, Alloy connector, EDS adapter, or tooling outside the runtime. Link supporting work in other layers without counting it again. |
 | Reason | Why that layer (per [ADR-0067](../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md), Proposed) |
 | Regression | The check that fails without the fix |
 | Owner | One lane or role handle |
 | State | open, held (with blocker), closed (with evidence link) |
 
-Placement rule: shared-neutral behavior is fixed once in core or the shared wrapped-SDK host. Vendor semantics stay vendor-side. EDS behavior stays in the adapter. Harness tooling stays out of the runtime. No speculative framework.
+Proposed placement rule: shared-neutral behavior is fixed once in core or the shared wrapped-SDK host. Vendor SDK behavior stays vendor-side; EDS page translation stays in the adapter. Harness tooling stays out of the runtime. A cross-layer outcome still has one owner and one end-to-end check. Supporting work names its owner, paths, boundary contract, landing branch and integration order. The coordinator takes any required change outside `vendor-adobe` to the repository owner for approval; the dependency stays held until separately authorized and landed. No speculative framework.
 
 Evidence limits that carry over: the 51 compared-clean rows are not "51 of 123 behaviors covered", and differential rows are not accepted. The accepted `vendor-adobe` source differs from a private notification candidate, so nothing from the candidate is merged or claimed here. The measured source and the all-12 identity rule stay as the existing report states them. Performance bands for the Adobe path are not approved.
 

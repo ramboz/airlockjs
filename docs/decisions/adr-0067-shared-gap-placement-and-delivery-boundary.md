@@ -24,20 +24,24 @@ The layers today are `core/`, the shared wrapped-SDK host (`core/wrapped-sdk-hos
 - **Cons:** Duplicate fixes, shared behavior diverges per lane, vendor logic can end up in shared code.
 
 ### Option B: Place every gap once, by what it is, with one owner
-- **Pros:** One fix per gap. The code-home rule is applied up front. Parallel lanes share a single register.
+- **Pros:** Simple when the whole fix fits one layer.
+- **Cons:** A cross-layer behavior needs either duplicate register rows or a change outside one lane's owned paths.
+
+### Option C: Track each outcome once, with linked work for each layer it actually touches
+- **Pros:** One owner and one end-to-end check per outcome; paths and contract changes remain explicit. A single-layer fix needs no extra work item.
 - **Cons:** A short placement step before code. The coordinator serializes shared-contract changes.
 
-### Option C: A new shared compatibility framework first
+### Option D: A new shared compatibility framework first
 - **Pros:** One place for all compatibility behavior.
 - **Cons:** Speculative, large, and not needed by any gap we can name today.
 
 ## Recommended Decision
 
-Option B. Every gap gets one row in the gap register ([delivery plan](../delivery/alloy-delivery-plan.md#gap-register)) with a placement, a reason, a regression check and a single owner:
+Option C. Every outcome gets one row in the gap register ([delivery plan](../delivery/alloy-delivery-plan.md#gap-register)) with a primary placement, a reason, an end-to-end check and one accountable owner. When proof requires changes in another layer, record each dependency's owner, paths, boundary contract, landing branch and integration order under that row. Linked work is not a second outcome. The coordinator reviews shared contract changes and sequences integration; the accountable owner owns the result, not every file. For work outside `vendor-adobe`, the coordinator records the hold and brings the exact branch, scope and landing owner to the repository owner for approval. Only the separately authorized landing owner can execute that dependency. Dependent implementation stays held until the dependency lands; this ADR authorizes no branch mutation.
 
 - Shared-neutral behavior (no vendor names, no EDS) lands once in `core/` or the shared wrapped-SDK host.
-- Vendor semantics stay in the connector or chamber for that vendor.
-- EDS page behavior stays in `adapters/eds/`.
+- Vendor SDK behavior stays in its connector or chamber. The EDS adapter owns page-to-vendor translation at its existing boundary; that translation can legitimately use vendor-shaped input without teaching shared core about the vendor.
+- EDS page behavior stays in `adapters/eds/`. For example, [ADR-0064](adr-0064-stock-adobe-consent-path.md) puts consent translation and the page handle in the adapter, and the vendor call in the chamber. That change alone did not modify the shared host. The broader consent outcome also needed [068-03's vendor-neutral host check](../specs/068-seam-consent-follow-up/slice-03-opt-out-consent-check.md), landed on `main` before the Adobe-specific 064-33 work on `vendor-adobe`. Track the dependency without counting or owning the outcome twice.
 - Harness, capture and measurement tooling stays outside the runtime (`rig/`, `probes/`).
 - The delivery boundary: a lane may change only the paths it owns. A change to a shared contract goes through the global coordinator.
 
@@ -65,13 +69,14 @@ here explicitly as an assumption. Never assert an unverified claim as fact._
 _Risk-gated: omit this section (or write "None") when the decision has no
 unverified load-bearing assumptions — do not pad with boilerplate._
 
-- The layer list above matches the current tree. I read `core/wrapped-sdk-host.js`, `adapters/eds/` and `adapters/eds/alloy-bridge.js` through the code index, not by running them.
-- Existing ADRs 0060 to 0066 do not already cover gap placement. I checked their headings, not every paragraph.
+- One accountable owner with explicit per-layer work is enough to keep a cross-layer fix moving without duplicating acceptance evidence; evaluate that against the kill criteria below.
 
 ## Kill criteria
 
 - The register becomes a bottleneck: more than a few gaps wait on a placement call for more than a working day.
 - Two lanes still end up fixing one gap despite the register.
+- An end-to-end check waits more than a working day on shared work whose landing owner, branch or order was not recorded.
+- A cross-branch request remains undecided after one working day: pause the affected lane, show the missing decision in delivery status, and keep the outcome in scope.
 
 ## Open questions
 

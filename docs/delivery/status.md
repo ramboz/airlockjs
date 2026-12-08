@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08 09:23 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 09:28 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | Static parity tranche mapped; offline Chromium isolation attempt blocked | Demo still needs a workable isolated browser and separate live authority; parity still needs a deduplicated census |
+| baseline pending | yellow | Parity feature feasibility mapped; offline Chromium isolation still blocked | Demo needs a workable isolated browser and separate live authority; parity needs a deduplicated census and placement approval |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -38,8 +38,8 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | Flagged caller paths resolved; deduplication, controlled proof and feature feasibility remain open | [Gap register](gap-register.md) |
-| Close remaining behavior and evidence gaps | pending | queued | Needs the register and placement review | [Closure order](campaign-manifest.md#what-can-start-now) |
+| Gap register reconciled, denominator frozen | n/a | in-progress | Media, push, streaming and conversation feasibility mapped. Deduplication and controlled proof remain open | [Gap register](gap-register.md) |
+| Close remaining behavior and evidence gaps | pending | queued | Needs the register and [placement ADR](../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md), still Proposed | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
 ## Track 3: Next-library port trial
