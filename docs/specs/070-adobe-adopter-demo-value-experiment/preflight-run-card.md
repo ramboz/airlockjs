@@ -129,3 +129,117 @@ review, a frozen journey and procedures, and authority covering the formal
 run. The value experiment also needs approved measurement bands and real
 vendor confirmation. The local grant did not authorize live calls,
 deployment, activation, or measurement.
+
+## 12. Authoring choices closed from source (docs only, no runner code)
+
+This section fixes what the source already settles, so a runner can be written without guessing. It adds no code, grants nothing and is not a result. The smoke in section 11 is local-fixture evidence, not acceptance. Paths below are repo paths. The three pinned inputs are named by role and hash only.
+
+### 12.1 Three phases, kept apart
+
+| Phase | What it is | What it needs |
+|---|---|---|
+| A. Fidelity authoring | Writing the offline runner and its SDK-free tests. No Chromium. | A real Jig DoR for the runner slice (section 8 item 4) and review. |
+| B. Fidelity preflight | The 5 stock loads, then 5 library loads of section 7. Opens Chromium. | Phase A done, a verified egress control and a fresh browser grant naming it. |
+| C. Performance experiment | The comparative samples of the freeze, section 6. | A passed preflight, approved bands and the live-access rungs of the freeze, section 8. |
+
+Phase A can start once its own DoR is real. The 070-01 DoR items for the freeze and live access stay unchecked until their owners check them. Nothing here checks them. Phases B and C do not follow from A.
+
+### 12.2 Journey input and synthetic fixture (frozen)
+
+- Replay base: the recorded `s10-base` fixture, read only, through `replayFixture` in `rig/adobe-b1-replay.mjs` with `event: null`, `skipSteps: true`, a `serve` map and a `respond` hook. Viewport and locale come from the fixture. No viewport change.
+- Offer target, one pre-run choice: the freeze (section 3, item 3) fixes a separate `#offer` slot with a reserved height, and the hero image stays the LCP element. The 069-05 test targets a `#hero` block instead. This preflight follows the freeze: the page has one `main`, a hero image, a `#offer` block with default text and a reserved height, and the dom-action `setHtml` targets `#offer`. The test's `#hero` is a pattern only. The choice is made once, before the first load, and a later change restarts the selection rule (freeze section 4, rule 5). The page adds the `data-block-status="loaded"` marker at the decoration point the freeze section 4 names. The harness never adds it.
+- Offer answer: the test's `OFFER` shape and scope, answered by one fixed `syntheticAnswer` function for both arms. Identity, consent and request ids are labelled synthetic in the evidence record. No recorded identity value is replayed.
+- Config, stock arm: stock `initMartech` with the test's `webSDKConfig` and `martechConfig`, through the pinned `index.js`.
+- Config, library arm: the real product entry only. `initMartech(webSDKConfig, martechConfig)` from `adapters/eds/martech.js` with `martechConfig.airlock = { bundleUrl, workerUrl }` and no `handle`. The library maps `webSDKConfig` to boot options itself (`adapters/eds/martech.js:355-372`). The runner does not pre-boot a chamber, does not pass `AIRLOCK_BOOT` or a handle, and does not change the spec freeze. The test's pre-booted `boot: true` path with `placements` is a different entry and is not this journey.
+- Order: consent is set before `martechEager`. `martechLazy` follows first paint. `martechDelayed` runs at 3 s and is a no-op without `launchUrls`.
+- Unresolved runnable assumption (for frame review): `martechConfig.airlock` accepts only `bundleUrl` and `workerUrl` (`adapters/eds/martech.js:341-347`). Whether the library renders a dom-action into `#offer` through that entry without a separate placement declaration is not proven in source. The contained smoke ([receipt](../../delivery/remaining-frontier.md#contained-adopter-smoke)) is reported by the coordinator as having used this same product entry with no extra placements and as having rendered `#hero`. The repo receipt itself names only the 069-05 pattern and the replay and bundling helpers. What stays unverified is the full `#offer` journey: its timing and geometry (reserved height, hero image as LCP). If the library cannot render into `#offer` through the entry, the preflight stops and records it. It does not add a placement key or a handle to make the arm pass.
+- Interaction: one trusted click on a page-owned link whose handler calls `pushEventToDataLayer('web.webinteraction.linkClicks', xdm)`. It follows `martechLazy` in the stock arm.
+- Not used as is: `ensureMartechAsset` and `ensureAlloyBundle` download on a cold cache. `rig/adobe-path-budget.mjs` hand-calls `sendEvent` and uses a shim arm. The runner reads pinned local files and fails when one is missing.
+
+### 12.3 Equivalence predicates
+
+Each is checked per arm from the recorded network list and page state. A miss is a product or harness finding and never a quiet pass.
+
+1. One offer fetch, one render of the `#offer` change, one page view, one display report.
+2. Display packaging follows the single selection rule of the freeze section 4. Stock bundled means the library must bundle. Stock separate is the accepted 069-05 AC8 case (`test/adobe-b5-martech.test.js:579-595`). Any other pairing stops the run and is recorded.
+3. The display reference carries the native proposition identity of the offer. The harness builds none.
+4. Request count and kind may differ only as predicate 2 allows. Ordering, routing and the decision scope are compared as the freeze requires.
+5. The Analytics beacon or fetch branch follows the transport predicates of the freeze section 5. A synthetic 204 or an admitted beacon is recorded as that and is not a vendor response.
+6. Body visibility is recorded at the end of each load. Stock never restores it on the performance-optimized path and the library does. Record it and do not equalise it.
+
+### 12.4 Minimal harness interfaces
+
+One new file, `rig/adobe-demo-preflight.mjs`, written only in phase A. It adds no dependency and keeps three small parts.
+
+- `loadPins()` returns the three pinned inputs from explicit local paths given by environment variables. It checks each SHA-256 against `rig/adobe-b5-martech.mjs:13-20` and the Alloy pin in `rig/adobe-b1-replay.mjs:18-19`, and throws on any gap. It never calls a download path.
+- `runArm(browser, arm, pins, offer)` uses the strict adaptation of section 12.4b (not the stock `replayFixture` fallbacks) with the serve map of section 12.2 and returns one evidence record. The record holds the ordered request list with kind, host and a body digest, the display packaging, the rendered `#offer` text, the call order from `window.__sdkCalls` for the stock arm, the final body style and every host seen.
+- `main()` runs the pre-Chrome checks, then 5 stock arms, then 5 library arms, with zero retries. It stops at the first invalid sample and writes one JSON record with no timings.
+
+The runner does not copy the pinned inputs into the repo and does not print private paths.
+
+### 12.4a Observations per arm
+
+The preflight records the display placement for all 5 stock loads and all 5 library loads. Within each arm all 5 must agree, or the run stops and records it. The stock result is frozen first by the freeze section 4 rule. The library result is then checked against it with the existing permitted difference only: stock-separate with library-bundled (069-05 AC8), or matching native placements. Stock-bundled with anything but library-bundled holds the comparison. No new difference is allowed here.
+
+### 12.4b Strict local replay adaptation (smallest change, written in phase A)
+
+`replayFixture` (`rig/adobe-b1-replay.mjs:119-205`) is not safe as is for this runner. It fulfils any unknown host with a 204, it answers a vendor host from the recorded capture when no override is given, and it reuses the last recorded answer when it runs past the list. The adaptation is a runner-local route handler, or a small opt-in flag on the helper, that:
+
+1. Treats vendor hostnames as logical intercepted hosts. They are answered locally and never reach a real network. This is separate from actual external egress, which the process-tree control of section 4 denies.
+2. Answers an intercepted vendor request only from the fixed synthetic answer (section 12.2). Never from the recorded capture, never from the last recorded answer, never with a default 204.
+3. Aborts any other host and marks the sample invalid and the run failed.
+4. In strict mode the default answers are unreachable by construction: no branch fulfils an unknown host with a 204, no branch reads the recorded capture or its last answer, and the route handler ends in an abort. A request the handler did not expect is aborted, recorded and fails the sample.
+5. Records every request before answering: method, host, path, a body digest, whether it was intercepted, aborted or answered, and the order.
+6. Keeps `boot: false` for the stock arm. For the library arm it does not pre-boot (section 12.2).
+
+The helper change stays opt-in so existing tests keep their behaviour. A smaller alternative is a copy of the route logic inside the runner file, with no helper change. Either is a phase A decision under the runner DoR.
+
+SDK-free attestation: the strict handler, the host policy and the evidence record are unit-tested against stubbed request objects. No pinned SDK file, Chromium or network is loaded. The tests show the abort and no-fallback rules by construction.
+
+### 12.5 Pre-Chrome checks, in order
+
+Section 5 items 1 to 8 stand. This list makes them exact. All must pass before any browser process starts.
+
+1. The named egress control is present and reports itself active for the process tree. Absent means stop.
+2. The working tree is clean and the runner revision is recorded.
+3. The three pinned files exist and match their hashes.
+4. The `s10-base` fixture matches the digest in the [contained adopter smoke](../../delivery/remaining-frontier.md#contained-adopter-smoke).
+5. The library bundle is built from committed source and its hash is recorded. Toolchain versions are recorded and compared with the release lock. A mismatch is a deviation and stops formal use.
+6. No proxy variable is set and no download path is reachable from the runner.
+7. The synthetic offer, identity and consent values carry the synthetic label.
+8. The expected host set is the page origin, the loopback server and the logical vendor hosts that section 12.4b item 1 intercepts and answers locally. Those intercepted hosts never reach a real network. Any other host, at any time, aborts the run and fails it.
+
+### 12.6 SDK-free negative test matrix
+
+These run without Chromium, the SDK or the network, against stubbed inputs. They show the checks fail closed.
+
+| Case | Expected |
+|---|---|
+| A pinned file has a wrong hash | `loadPins` throws before launch |
+| A pinned file is missing | throws, no download attempted |
+| Environment path unset | throws |
+| Egress control absent or reports inactive | stop before launch |
+| Proxy variable set | stop |
+| Working tree dirty | stop |
+| Fixture digest differs | stop |
+| Offer or identity lacks the synthetic label | stop |
+| Request to a host outside the expected set (stubbed) | aborted, sample invalid, run stops, no retry |
+| Vendor-host request beyond the fixed answers, or one the recorded capture could answer | fixed synthetic answer only, never the capture or a 204 |
+| Library arm config carries a handle, `AIRLOCK_BOOT` or an extra `airlock` key | stop before launch |
+| Stock arm loads disagree on placement, or library arm loads disagree | recorded and stopped |
+| A second sample would follow an invalid one | not started |
+| Stock and library disagree on display packaging outside predicate 2 | recorded and stopped |
+
+### 12.7 Clean admission path
+
+1. A runner slice is written under its own spec with a real DoR. This card and the 070-01 slice are not that slice.
+2. Phase A authoring happens under that DoR and is reviewed independently.
+3. The owner checks the 070-01 DoR items for the freeze and live access, or leaves them open.
+4. A separate grant names the verified containment, the locked toolchain and the one preflight run of 5 and 5. Without it nothing opens Chromium.
+5. The performance experiment waits for approved bands and the freeze rungs.
+
+None of these steps is taken or implied here.
+
+### 12.8 Strongest open prerequisite
+
+A matched, locked toolchain (Chromium and esbuild at the release lock) inside a verified containment. The smoke ran on cached tools that differ from the lock, so no existing run can stand as formal evidence.

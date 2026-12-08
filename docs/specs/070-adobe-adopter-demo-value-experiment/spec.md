@@ -30,5 +30,6 @@ Paths: 070-01 produces the three-arm record, 070-02 reproduces it independently 
 
 - [070-01 — Three-arm adopter journey](slice-01-three-arm-journey.md)
 - [070-02 — Independent reproduction and recommendation](slice-02-reproduction-and-recommendation.md)
+- [070-03 — Offline preflight runner (authoring only)](slice-03-offline-preflight-runner.md)
 
 Record: [Day 1 freeze](day-1-freeze.md) (journey, access, baseline and measurement rules for 070-01).
