@@ -94,3 +94,24 @@ No-go, with no Chrome started or the run stopped and recorded:
 - A2: Chromium's `sendBeacon` accepts a small POST offline-resolved; if it returns false, Alloy falls back to fetch (freeze section 5 predicates) and that is recorded, not corrected.
 - A3: the decoration timing in section 4 matches the journey page in 070-01; if the journey page defines another, it replaces A3 before load 1.
 - A4: `adobe-path-budget.mjs` or its summary tooling may need fidelity confirmation against this card before any Day 2 comparison reuses its scenario; this card does not edit it.
+
+## 10. Readiness receipt, 2026-12-08 (appended to published card revision 889c56d1)
+
+Sections 1 to 9 above are the published card unchanged. This receipt only separates four things that are easy to blur. It grants nothing, changes no spec or board status, and is not a result.
+
+| Gate | State | Basis |
+|---|---|---|
+| Independent frame review | Passed for the 070-01 frame at `a7597e0` (verdict `pass`, `reviews/slice-01-frame-critique.md` at 889c56d1). | It certifies the frame only: no run, no band approval, no permission, no readiness. It does not review this card's runner or isolation. |
+| Runner coding readiness | Not ready. | 070-01 DoR (`slice-01-three-arm-journey.md:39-40`): the Day 1 freeze item is unchecked and the live-access item is unchecked. Section 8 item 4 also needs a real Jig DoR for the runner's own slice. Not started. |
+| Isolation check already spent | Spent, failed for Chromium. | The one approved check showed confined Node denied (`EPERM`) but Chromium exited before a blank page because the profile singleton socket bind was denied (Isolation feasibility paragraph above). The same deny-all policy is not a browser control. No retry is implied. |
+| New browser grant | Not requested, not assumed. | Section 8 item 2 and 4: a fresh grant that names a verified egress control. |
+
+**Evidence a separately provisioned offline runner needs before any new browser grant** (all must exist and be recorded; none is produced by this card):
+
+1. A named default-deny external egress control for the whole Node + Chromium process tree, outside the runner, with its provisioner and version.
+2. Proof from a separately authorised check that, with the control on, Chromium starts and loads a blank page (exit 0), and that numeric IPv4, IPv6 and UDP connects from the process tree are denied. Loopback and local IPC are allowed only as the control needs.
+3. The runner reviewed against its own DoR, with the section 5 pre-Chrome checks failing closed when the control is absent.
+4. The three pinned files readable at explicit paths with matching hashes, and a synthetic fixture validated (section 5).
+5. The 070-01 DoR items satisfied, including the Day 1 freeze record.
+
+**The one actionable owner dependency if no verified control exists:** the owner provisions or names an isolated environment that already enforces default-deny external egress for a browser process tree (for example a network-isolated machine, VM or container the owner controls), or explicitly decides to hold the offline preflight. Without it the preflight stays blocked and no browser is launched. This receipt does not propose another policy attempt.
