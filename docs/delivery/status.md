@@ -2,7 +2,7 @@
 
 # Delivery status
 
-Last update: 2026-12-08 09:40 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 09:44 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
@@ -38,7 +38,7 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | Crosswalk done; grouping remains open. Function-valued callbacks and Push are being assessed separately; streaming remains open | [Gap register](gap-register.md) |
+| Gap register reconciled, denominator frozen | n/a | in-progress | The crosswalk now splits 16 grouped rows; ambiguous behaviors and product contracts still prevent a baseline. Push has a candidate capability but no proven stock route | [Gap register](gap-register.md), [Push feasibility](../specs/071-alloy-full-parity-completion/push-subscription-contract-options.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 

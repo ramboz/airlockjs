@@ -514,6 +514,83 @@ The function-value design covers only part of the 12 flagged shapes; push and st
 separate dependencies. The 16 DOM actions and 18 media event types are grouped here, not frozen
 counts. Unexecuted runtime proof affects acceptance, not inclusion of known required behavior.
 
+#### Child-ID crosswalk for grouped units (static, 2026-12-08)
+
+Each grouped row above splits into child IDs where the assertions fail independently: one assertion
+and one reference per ID, anchors taken from the existing E/S rows and facets 1 to 3 (no new source
+sweep). Keep all children in scope pending the baseline review. "Proof" records the evidence or
+contract still needed (`unexecuted` = static evidence only, `RT` = needs controlled runtime proof,
+`shape` = contract shape unresolved, not a reason to exclude). Child rows replace their parent for
+the provisional tally only.
+
+| Child ID | Assertion | Reference | Proof |
+|---|---|---|---|
+| E-04.1 | `required` validator reports `'path' is a required option` | `utils/validation/*.js`, `core/validateCommandOptions.js:27` | unexecuted |
+| E-04.2 | `noUnknownFields` validator reports an unknown field | `utils/validation/*.js` | unexecuted |
+| E-04.3 | `objectOf` validator reports `'path': Expected X, but got Y` | `utils/validation/*.js` | unexecuted |
+| E-04.4 | `arrayOf` validator reports the same shape for an element | `utils/validation/*.js` | unexecuted |
+| E-04.5 | `mapOf` validator reports the same shape for a value | `utils/validation/*.js` | unexecuted |
+| E-17.1 | Events queued during pending consent reject when consent becomes `out` | `core/consent/createConsentStateMachine.js:74` | RT |
+| E-17.2 | New events after `out` reject "The user declined consent." | `core/consent/createConsentStateMachine.js:86` | unexecuted |
+| E-27.1 | No service-worker support rejects | `components/PushNotifications/helpers/getPushSubscriptionDetails.js:42` | unexecuted |
+| E-27.2 | No push support rejects | same file, `:46` | unexecuted |
+| E-27.3 | Permission not granted rejects | same file, `:52` | unexecuted |
+| E-27.4 | No service-worker registration rejects | same file, `:62` | unexecuted |
+| E-27.5 | No VAPID key rejects | same file, `:67` | unexecuted |
+| E-36.1 | Audiences destination failure does not reject `sendEvent` | `components/Audiences/injectProcessDestinations.js:55` | unexecuted |
+| E-36.2 | Identity id-sync failure does not reject `sendEvent` | `components/Identity/injectProcessIdSyncs.js:32` | unexecuted |
+| S-04.1 | Consent cookie is removed | `components/Consent/createStoredConsent.js:25` | unexecuted |
+| S-04.2 | Consent-hash storage is written or cleared (write versus clear split: see ambiguous list) | `components/Consent/createConsentHashStore.js:21,48` | unexecuted |
+| S-08.1 | Rules-engine storage is written on decisions | `components/RulesEngine/utils/storage.js:27` | unexecuted |
+| S-08.2 | Rules-engine storage is cleared | `components/RulesEngine/utils/storage.js:45` | unexecuted |
+| S-12.1 | `sendBeacon` is used when available | `core/network/requestMethods/injectSendBeaconRequest.js:16` | RT |
+| S-12.2 | `fetch` is used when `sendBeacon` returns false | `utils/request/createDataCollectionRequest.js:22-51` | RT |
+| S-15.1 | Redirect uses `location.href` | `components/Personalization/dom-actions/createRedirect.js:16` | unexecuted |
+| S-15.2 | Redirect uses `location.replace` | same file, `:18` | unexecuted |
+| S-16.1 | Script action injects `<script>` into head | `components/Personalization/dom-actions/scripts.js:32` | unexecuted |
+| S-16.2 | Script action injects `<script>` into a parent | same file, `:99` | unexecuted |
+| S-19.1 | RampID script is loaded | `components/Advertising/identities/collectRampId.js:139` | unexecuted |
+| S-19.2 | ID5 script is loaded | `components/Advertising/identities/collectID5Id.js:85` | unexecuted |
+| SR-04.1 | `sendEvent` request carries `xdm` | facet 1 `sendEvent` options | unexecuted |
+| SR-04.2 | `sendEvent` request carries `data` | facet 1 `sendEvent` options | unexecuted |
+| SR-04.3 | `sendEvent` request carries `type` | facet 1 `sendEvent` options | unexecuted |
+| SR-04.4 | `sendEvent` request carries `mergeId` | facet 1 `sendEvent` options | unexecuted |
+| SR-04.5 | `sendEvent` request carries `edgeConfigOverrides` | facet 1 `sendEvent` options | unexecuted |
+| SR-09.1 | `subscribeRulesetItems` callback is invoked per emission | `components/RulesEngine/createSubscribeRulesetItems.js:131-149` | shape |
+| SR-09.2 | `subscribeRulesetItems` returns an `unsubscribe` handle that stops callbacks | same file, `:131-149` | shape |
+| SR-19.1 | `sendConversationEvent` resolves for the `message` form | `components/BrandConcierge/index.js:81` | shape |
+| SR-19.2 | `sendConversationEvent` resolves for the `xdm.conversation.feedback` form | same file, `:81` | shape |
+| SR-19.3 | `sendConversationEvent` resolves for the `data{type, payload}` form | same file, `:81` | shape |
+| SR-21.1 | `onBeforeEventSend` replacement of `xdm` and `data` is sent | `core/createEvent.js:102-153` | shape |
+| SR-21.2 | `onBeforeEventSend` emptying `xdm` drops the event | `core/createEvent.js:102-153` | shape |
+| SR-26.1 | `clickCollectionEnabled` turns click capture on or off | facet 3 `ActivityCollector` keys | unexecuted |
+| SR-26.2 | `internalLinkEnabled` controls internal-link capture | facet 3 `ActivityCollector` keys | unexecuted |
+| SR-26.3 | `externalLinkEnabled` controls external-link capture | facet 3 `ActivityCollector` keys | unexecuted |
+| SR-26.4 | `downloadLinkEnabled` controls download-link capture | facet 3 `ActivityCollector` keys | unexecuted |
+| SR-26.5 | `eventGroupingEnabled` controls grouping of click events | facet 3 `ActivityCollector` keys | unexecuted |
+| SR-26.6 | `sessionStorageEnabled` off does not store click activity | facet 3 `ActivityCollector` keys | unexecuted |
+| SR-29.1 | `prehidingStyle` is applied while personalization loads | facet 3 `Personalization` keys | unexecuted |
+| SR-29.2 | `targetMigrationEnabled` controls Target migration handling | facet 3 `Personalization` keys | unexecuted |
+| SR-29.3 | `autoCollectPropositionInteractions` controls proposition interaction collection | facet 3 `Personalization` keys | unexecuted |
+
+**Left ambiguous and uncounted (explicit, not inferred):** SR-05 per-action rendering (16 DOM actions;
+only S-15, S-16, S-17 have an evidenced effect each); SR-16 per-event-type sends (18 media types are
+listed, but no per-type assertion is evidenced); E-04 document-URI suffix (one shared assertion or a
+sixth child is not shown); S-12 unload-case beacon (same assertion as S-12.1 or distinct is not
+shown); S-04.2 write versus clear; SR-26.4 `downloadLinkQualifier` as a separate assertion; SR-29.3 AJO
+versus Target split; SR-25 four URL keys (`orgId`, `datastreamId`, `edgeDomain`, `edgeBasePath`);
+SR-31 `dspEnabled`, `advertiserSettings` and `id5PartnerId` success effects; SR-17 and SR-24 handle
+or callback result details. Each stays a required parent row until a source-anchored split exists.
+
+**Counts (provisional, no denominator).** 16 grouped parents (10 E/S, 6 SR) become **47 child IDs**
+(E-04 5, E-17 2, E-27 5, E-36 2, S-04 2, S-08 2, S-12 2, S-15 2, S-16 2, S-19 2, SR-04 5, SR-09 2,
+SR-19 3, SR-21 2, SR-26 6, SR-29 3). The index is now 89 - 16 + 47 = **120 rows**, and 10 ambiguous
+items above remain uncounted and open. Proof status of the children: 3 RT (E-17.1, S-12.1, S-12.2),
+7 shape (SR-09.1, SR-09.2, SR-19.1 to SR-19.3, SR-21.1, SR-21.2), the other 37 unexecuted.
+
+**Remaining gaps:** the 10 ambiguous items; the 12 shapes (3 rows, SR-09, SR-19 and SR-21, are split above); RT-ORDER and the
+RT units; live-only A-11, A-13 and DS-12. No frozen denominator, no accepted count, no percentage.
+
 ### What blocks freezing versus ordinary proof
 
 | Kind | Items |
@@ -526,7 +603,7 @@ counts. Unexecuted runtime proof affects acceptance, not inclusion of known requ
 | Work | Placement | Depends on |
 |---|---|---|
 | MED-01 | shared wrapped host plus Alloy | function-value decision |
-| PUSH-01 | shared page-subscription capability; service-worker listeners out of runtime | Product capability design and owner decision |
+| PUSH-01 | [candidate page-subscription capability](../specs/071-alloy-full-parity-completion/push-subscription-contract-options.md); service-worker listeners out of runtime | Stock routing and recovery authority are unverified; no design accepted |
 | STRM-01 | shared chunked bridge | Product transport design and ADR-0066 ordering |
 | CONV-01 | Alloy connector | STRM-01 before delivery assertions |
 
@@ -832,3 +909,4 @@ are ordering only, not a schedule.
 - 2026-12-08: added canonical observable-outcome index and crosswalk (aliases folded, contract-shape vs proof split); denominator still pending.
 - 2026-12-08: added success-result assertions SR-01..SR-34 to the crosswalk (12 flagged shapes); denominator still pending on the SR/S pairing pass.
 - 2026-12-08: added SR and E/S pairing table (15 duplicate sub-assertions, no whole row removed); denominator still pending on 12 shapes and RT proof.
+- 2026-12-08: added child-ID crosswalk for grouped units (47 children, 10 ambiguous uncounted); denominator still pending.
