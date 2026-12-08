@@ -189,5 +189,63 @@ row-level retained-acceptance links are not asserted here.
   duplicates E-15/E-16), this note links both IDs and does not apply or change the fold.
 - Trace-only outcomes (E-08, E-09, E-38, S-11) are linked where an owner item lists them but are
   not observable candidates in the register's count.
-- Remaining: link retained acceptance by outcome, distinguish it from current-build proof, and
-  settle unfiled 064-35, the live grant, and shared-gap-1..5 ownership.
+- Annex A links retained acceptance history without treating it as current-build proof.
+
+## Annex A: historical evidence audit (standalone; tables above unchanged)
+
+Read-only. Source: slice files under [064](../064-adobe-parity-inventory/spec.md) and
+[069](../069-airlock-martech-library/spec.md) at `7b1978f3`, their `status:` lines and acceptance
+text, and test-file existence in the tree. Nothing was run, so no row below is proof on the current
+build. Labels:
+
+- **Lineage (L)**: a slice with `status: DONE` whose acceptance text covers the behavior. This is
+  history, not acceptance of the outcome ID, and the slices are not reopened.
+- **Artifact (T)**: the named test file exists at the base. "Not re-run" always applies. Tests marked
+  *gated* run only with `AIRLOCK_REAL_CHROMIUM=1`.
+- **Missing (X)**: no artifact located, or the artifact is inaccessible from this tree.
+- The [register](../../delivery/gap-register.md) now contains SR-30.x, SR-35.x and SR-36–40.
+  Those IDs were not defined at the audit baseline; the annex links only the behavior supported
+  by the named slice text, not all children added after the audit baseline.
+
+### A1. Priority 3 items
+
+| Item | Outcome IDs | L (slice, what its text covers) | T (not re-run) | X |
+|---|---|---|---|---|
+| CMD-04 | SR-06, o/S-01 | 064-26 host command entry; 064-28 view cache; 064-29 first-push parity; 064-32 first-push edge cases | `adobe-apply-response-queue`, `adobe-h1-host-command`, `adobe-b4-personalization` | 064-32 residual (notification-shaped push); no current-build proof |
+| CMD-10 | SR-07, o/S-15..17 | 064-20, 064-23, 064-24, 064-25, 064-29 | `adobe-b4-personalization` | carried gaps in C-10 note; no run |
+| CMD-08 | SR-12, SR-27, E-17..19, o/S-04 | 064-30 full Adobe consent object; 064-33 opt-out forward check; 064-34 registration overlap (SYNTHETIC responses, 0 captures); 068-01..04 | `alloy-adobe-consent`, `opt-out-consent-registration`, `adobe-064-34-consent-refusal-chromium` (*gated*) | 067-03 stale "in" cookie; "064-35" unfiled; 068 slice text not re-read here |
+| STORE-01 | SR-28, o/S-01, o/S-05 | 064-27 storage grant (consent hash persists, `validation.clientId` generated once, two real-Chromium loads); 064-17 storage before-state replay | `adobe-storage-grant`, `eds-boot-alloy-storage-default`, `adobe-b1-replay` | "064-35" consent-retry and storage slice unfiled; o/S-11 is trace-only |
+| PERS-01 | SR-05.x, SR-29.4..6, o/S-08, o/S-15..17, E-37 | 064-20 host DOM; 064-23 SPA view cache and decision scopes; 064-24 redirect and display notification; 064-25 interact notification; 064-32 | `adobe-b4-personalization`, `adobe-notification-delivery` | 064-32 residual; browser-oracle failure on the 064-32 docs commit undiagnosed (register) |
+| HND-01 | none (H-09/H-10 are evidence-only per the crosswalk) | 069-01 handle results | `adobe-069-01-handle-results`, `adobe-069-01-handle-results-chromium` | fixture is referenced as `s10-base.js`; only `s10-base.json` exists, so the name in the slice does not resolve |
+| LAUNCH-01 | SR-03, SR-12, o/S-04; SR-39 (open) | 064-21 martech launch; 069-03 library; 069-05 display flows | `adobe-b5-martech`, `adobe-069-03-martech`, `alloy-connector` | collect bodies SYNTHETIC; Launch bridge live-only; no live grant |
+| DSE-05 | SR-04.5, SR-35.x | 069-03 per-event overrides (per the register) | `adobe-069-03-martech` | SR-35 children are not individually attested by this lineage |
+| CB-01..03 | SR-21, SR-22, SR-23, E-15, E-16 | 064-19 acceptance 2: dispositioned as incompatible plus an `unsupported-callback` diagnostic. This is a disposition, not parity | `adobe-b3-commands` | 069-04 (`READY_FOR_IMPLEMENTATION`) has no implementation; no parity evidence exists |
+| Global DONE list | n/a | 064-02..04 (datastream record, capture tooling and session), 064-15/16 (report, release check): infrastructure, no outcome proof | `adobe-capture-recorder`, `adobe-stock-wire-recorder`, `adobe-compat-report`, `adobe-release-check` | 064-01 and 064-05..14 abandoned: not used as lineage |
+
+### A2. The 16 clean (IP) items
+
+| Item | Outcome IDs | L | T (not re-run) | X |
+|---|---|---|---|---|
+| CMD-01 | SR-01, E-01..E-03, E-05..E-08 | 064-17 S1, S2, S5 compare clean | `adobe-b1-replay` | error branches are RT in the register: no retained slice names them |
+| CMD-03 | SR-03, E-05 | 064-19 S3 to S7 compare clean | `adobe-b3-commands` | none located |
+| CMD-05 | SR-10, E-10, E-20, E-21, E-39, o/S-03, o/S-13 | 064-19 rows 3 to 9 | `adobe-b3-commands` | decode-failure (E-39) not named in any slice text read |
+| CMD-06, CMD-07, CMD-09 | SR-11, SR-14, SR-13 | 064-19 rows 3 to 9 | `adobe-b3-commands` | none located |
+| CMD-08 | see A1 | see A1 | see A1 | see A1 |
+| WIRE-01 | SR-04, SR-25 | 064-18 S0, S3, S6, S8, S11 request and transport shape through chamber dispatch | `adobe-b2-egress`, `egress-bridge-seam` | none located; SR-25.x sub-rows not individually named |
+| NET-01 | E-14, o/S-12, o/S-14 | 064-18 (fetch init carried, `sendBeacon` routed or denied with diagnostic) | `adobe-b2-egress`, `egress-bridge-seam` | E-14 demdex retry and S-14 retry timer are RT with no named slice |
+| RESP-01 | none evidenced | 064-18 acceptance 4 (unknown handle raises a visible error) | `adobe-b2-egress` | none located |
+| ERR-01 | E-04, E-11..E-13, E-36 | 064-18 transport; error semantics not separately named in a slice | `adobe-b2-egress` | E-04.x validator sub-rows have no slice; E-13 resolved in register text only |
+| CTX-01 | SR-30 (SR-30.1..4 default, SR-30.5 opt-in hints) | 064-17 acceptance 1: defaults `[web, device, environment, placeContext]` fed by real host values; a reduced list is a site opt-in | `adobe-b1-replay` | SR-30.5..8 not named in the slice; hints R-17 "not collected, carried gap" |
+| LIFE-01 | SR-26, E-35, o/S-09 | 064-19 S7 page, link, SPA view clean; 064-20 link-click collection and `clickCollectionEnabled:false` | `adobe-b3-commands`, `adobe-b4-personalization` | SR-26.x config keys not individually named |
+| DSE-02 | none evidenced (DS-36) | 064-18 acceptance 3 (edge domain kind honored); report DS-36 compared clean, first-party CNAME never recorded | `adobe-b2-egress` | first-party CNAME case unclaimed |
+| DSE-03 | none evidenced (DS-30) | 064-18 acceptance 5 (default allowlist covers ID-sync destinations); report S9-05 replays through the chamber | `adobe-b2-egress` | none located |
+
+### A3. What this audit leaves open
+
+- No current-build proof is claimed. A test-file link is not a passing check; the proof queue is
+  separate from the required-outcome count. E-14, S-14, E-39 and E-04.x have no named retained
+  slice in this audit.
+- 064-35 is unfiled. The 064-32 and 067-03 residuals remain open, and the 069-01 fixture name
+  does not resolve. This annex does not amend those records.
+- CB-01..03 have disposition lineage only. The contract remains open, as do the required live
+  checks for A-11, A-13 and DS-12.

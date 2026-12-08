@@ -254,7 +254,7 @@ static reading and needs controlled runtime proof.
 | E-16 | `onBeforeEventSend` returns `false`: logged, `onRequestFailure` runs, command **resolves `undefined`** (not an error) | `core/createEventManager.js:84-95` | CB-01 | assert |
 | E-17 | Consent declined after `setConsent out` rejects "The user declined consent." | `core/consent/createConsentStateMachine.js:74,86` | CMD-08 | **resolved**: line 74 (`discardAll`) rejects events already queued while consent was pending when it becomes `out`; line 86 (`awaitOut`) rejects new events after `out`. Two states, two assertions, counted once as E-17 (multi-assertion unit) |
 | E-18 | Consent never set and `defaultConsent out`: "No consent preferences have been set." | `core/consent/createConsentStateMachine.js:82` | CMD-08 | assert |
-| E-19 | Pending consent defers sends; `appendIdentityToUrl` instead resolves without appending identity | `core/createEventManager.js:70`; `components/Identity/createComponent.js:103-133` | CMD-08, CMD-06 | RT; split or fold these distinct public behaviors during count review |
+| E-19 | **Retired into E-19.1 to E-19.4** (pending-consent send versus `appendIdentityToUrl`; see Count review) | `core/createEventManager.js:70`; `components/Identity/createComponent.js:103-133` | CMD-08, CMD-06 | RT |
 | E-20 | Identity cookie absent after wait: "Identity cookie not found." (two paths: lines 36, 45) | `components/Identity/injectAwaitIdentityCookie.js:36,45` | CMD-05 | **resolved**: both paths (response without cookie, request failure without cookie) reject only the internal identity wait so the queued events go out one at a time without identity (`components/Identity/injectAwaitIdentityCookie.js:20-47`). One observable assertion with two triggers; the rejection text is trace-only; the warning is logged on the response path only |
 | E-21 | Legacy opt-in declined rejects | `components/Identity/visitorService/awaitVisitorOptIn.js:29` | CMD-05 | assert |
 | E-22 | `sendMediaEvent` without streaming config rejects "Streaming media is not configured." | `components/StreamingMedia/createStreamingMediaComponent.js:49` | MED-01 | assert |
@@ -995,7 +995,7 @@ the global one for that key rather than deep-merging. The local `datastreamId` i
 | E-19 immediate-reject caller | **Exact remaining ambiguity**: `withConsent` caller not traced |
 | Dynamic keys (`xdm`, `data`, `payload`, `sessionDetails`, `mediaCollection`, override content) | **Pass-through**, not enumerated (SR-35.3) |
 
-Tally effect: defined 275, retired or folded 36, **active counted 239** (SR 149, E 58, S 32). A candidate, not a denominator; accepted 0, no percentage.
+Tally effect (before the count review): defined 275, retired or folded 36, **active counted 239** (SR 149, E 58, S 32). A candidate, not a denominator; accepted 0, no percentage.
 
 ### What blocks freezing versus ordinary proof
 
@@ -1028,6 +1028,49 @@ is not the public result.
 |---|---|
 | **Unresolved contract shape (blocks freezing)** | Function values across the airlock (`getPlayerDetails`, tracker result, `onStreamResponse`, CB-01..CB-03, open decision 3); chunked response bridge (STRM-01); push page-subscription capability (PUSH-01); whether chunk governance and ADR-0066 ordering apply to chunks |
 | **Ordinary unexecuted proof** | 14 RT units; RT-ORDER; T-CFG config forwarding check; synthetic regressions M1-M4, P1-P4, S1-S5, C1-C3; live-only A-11, A-13, DS-12 |
+
+#### Count review (static, 2026-12-08, from 64fcf50c)
+
+Read only the register, the inventory crosswalk rows for R-17, R-22 and R-27, and `components/Identity/createComponent.js:103-133` (retained pinned source, nothing executed).
+
+**SR-36 to SR-40 owner links, confirmed.** Every owner item exists in the item table and the inventory ID exists in the 123-row map. One link is added for each,
+because the inventory homes the evidence in a different item from the behavior owner. Nothing is removed.
+
+| ID | Behavior owner (primary) | Linked inventory home | Note |
+|---|---|---|---|
+| SR-36 | CMD-05 (alloy, public result of `getIdentity`) | WIRE-05 (core, R-27 recorded header) | Two items, one outcome; counted once on SR-36 |
+| SR-37 | DBG-01 (alloy) | ID-03 (alloy, R-22 token), A-13 | The request-side field is separate from S-07 persistence and from SR-38 |
+| SR-38 | DBG-01 | A-13 | Live-only, required, open |
+| SR-39 | LAUNCH-01 (eds) | A-11 | Live-only, required, open |
+| SR-40 | DSM-02 (tools) | DS-12 | Source path and synthetic proof first; live confirmation stays open |
+
+R-17 stays on existing SR-30.5; WIRE-03 (class MI) is the missing-capability item behind that ID and adds no new outcome.
+
+**E-19 split, no hidden removal.** The old row joined two public behaviors. `appendIdentityToUrl` calls `withConsent()` (the only caller, `Identity/createComponent.js:107`),
+so the immediate-reject branch of the consent state machine is reachable only there. Its single catch warns "Unable to append identity to url." and returns the **options unchanged**;
+it does not use the `{}` path of E-40. This resolves the E-19 caller ambiguity.
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| E-19.1 | A send issued while consent is pending waits and proceeds when consent becomes `in` | `core/createEventManager.js:70`; `core/consent/createConsentStateMachine.js:91` | RT |
+| E-19.2 | `appendIdentityToUrl` with consent pending warns and returns its options unchanged | `Identity/createComponent.js:107,125` | unexecuted |
+| E-19.3 | `appendIdentityToUrl` after consent is declined (or default `out`) also returns its options unchanged, not `{}` | same | unexecuted |
+| E-19.4 | `appendIdentityToUrl` when the identity fetch fails returns its options unchanged | same | unexecuted |
+
+E-19.1 differs from E-17.1: that discards queued sends on `out`, this releases them on `in`. E-19.2 to E-19.4 are distinct conditions of one catch; they are kept because each can fail independently. Discard of queued sends stays E-17.1.
+
+**ID arithmetic.** 280 defined (275 + SR-36 to SR-40); E-19 retired and E-19.1 to E-19.4 added, so 284 defined, 37 retired or folded, **247 active counted** (SR 154, E 61, S 32). A candidate, not a denominator; accepted 0.
+
+**Count-affecting families still unresolved.**
+
+1. Function-value shapes across the airlock: SR-15/SR-17 (tracker and `getPlayerDetails` results), SR-20 stream callback, CB-01 to CB-03. Decides which result and callback units exist.
+2. Chunked response bridge (STRM-01) and whether chunk governance applies: decides the stream and conversation delivery units (SR-20, S-21, CONV-01).
+3. Push page-subscription capability (PUSH-01): decides whether SR-33.1 to SR-33.3 and the E-27/E-29 units stay one set or split by capability.
+4. Grouped active parents not yet split to assertion grain: SR-05, SR-10, SR-12, SR-27 (and SR-01 to SR-03, SR-06 to SR-08, SR-11, SR-13, SR-14, SR-18, SR-15, SR-17, SR-20). Each may hide independently failing assertions.
+5. Inventory and retained-acceptance linkage by ID (sets 1, 2 and 6): separate worker; not claimed here.
+
+**First independent closure item.** Split SR-12 (`setConsent`: resolves, gates egress, folds `identityMap`, folds local `edgeConfigOverrides`) to assertion grain. It needs only the Consent
+and Identity sources already retained and depends on none of families 1 to 3.
 
 ### Linked work (not outcomes)
 
@@ -1348,3 +1391,4 @@ are ordering only, not a schedule.
 - 2026-12-08: canonical tally by ID (208 active counted IDs, running totals withdrawn); S-12.1/S-12.3, SR-21.4 and S-04.2 corrected; click homed with SR-29; six sets without IDs named; no denominator.
 - 2026-12-08: missing-ID sets 3 and 4 closed for key families (27 IDs added, SR-30/SR-34/E-06 retired; 232 active candidate, no denominator); remaining source gaps named.
 - 2026-12-08: final contract-residual pass: E-40 folded into E-17.1/.2 and E-18 (public outcome resolves {}); SR-28/32/33 split (11 IDs); SR-35.2 merge precedence resolved; 239 active candidate, no denominator; two ambiguities left (onBeforeEventSend vs overrides, E-19 caller).
+- 2026-12-08: count review from 64fcf50c: SR-36 to SR-40 owner links confirmed with added inventory links; E-19 split into E-19.1 to E-19.4 (caller resolved); 247 active candidate (284 defined, 37 retired), no denominator; unresolved families and first closure item (SR-12) named.
