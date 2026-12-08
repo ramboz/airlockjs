@@ -726,6 +726,29 @@ describe("boot(config) — AC1/AC5 (spec 035-01): the boot seed is scoped to all
     expect(initOf(alloyWorker()).apex).toBeUndefined();
   });
 
+  it("064-17: the apex probe tries suffixes from the last label, removes its cookie at the first accepted one and sends that apex", async () => {
+    const writes = [];
+    const jar = new Map();
+    vi.stubGlobal("location", { hostname: "a.b.example" });
+    vi.stubGlobal("document", {
+      get cookie() { return [...jar.keys()].map((k) => `${k}=1`).join("; "); },
+      set cookie(v) {
+        writes.push(v);
+        const domain = /domain=([^;]+)/.exec(v)[1];
+        if (/expires=/.test(v)) jar.delete("com.adobe.alloy.getTld");
+        else if (domain !== "example") jar.set("com.adobe.alloy.getTld", domain); // a stand-in public suffix rejects the first
+      },
+    });
+    await bootAlloy({ ...alloyEntry(), cookieGrantNarrowing: ["com.adobe.alloy.getTld"] });
+    expect(writes).toEqual([
+      "com.adobe.alloy.getTld=1; domain=example",
+      "com.adobe.alloy.getTld=1; domain=b.example",
+      "com.adobe.alloy.getTld=; domain=b.example; expires=Thu, 01 Jan 1970 00:00:00 GMT",
+    ]);
+    expect(jar.size).toBe(0);
+    expect(initOf(alloyWorker()).apex).toBe("b.example");
+  });
+
   it("067-05 AC4: alloy write-back drops a stock cookie whose storage purpose is denied, keeps one whose purpose is granted", async () => {
     const writes = [];
     vi.stubGlobal("document", { get cookie() { return ""; }, set cookie(v) { writes.push(v); } });
