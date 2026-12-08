@@ -1,7 +1,7 @@
 # Remaining frontier: what is ready and what is gated
 
-> Status: Draft, planning only. Static read at base `0d5e8ff9`; nothing was run. This is not an acceptance
-> record: nothing here changes a lifecycle state, a gate or the counts, and recorded stock credit stays zero.
+> Readiness and evidence receipt. The initial static read used `0d5e8ff9`; later isolated checks name
+> their own revisions below. This is not a stock acceptance record.
 
 Built on the [gap register](gap-register.md) (proof groups (a) to (e), closure batches 1 to 6, FT-4) and the
 [status](status.md). It does not rebuild the inventory. Before this pass, three reviewed fixes were already settled
@@ -25,7 +25,7 @@ Implementation and independent review are complete; the stock comparison is not.
 | Pinned source | `components/Context/injectEnvironment.js`: the environment object is created as `{ type: "browser" }` and `browserDetails` is added only for non-negative integer dimensions, so `type` is present whatever the dimensions are. |
 | Before and after | The hook used to get no environment when the selected, governed snapshot was present but empty. It now gets the stock browser label in that case, without restoring an absent or excluded group. |
 | Scope shipped | The existing EDS projection changed; collection, denylist and chamber behavior did not. Untouched generated context is still removed before dispatch. |
-| Owned paths | `adapters/eds/before-event-send.js`; the regression goes in the existing `test/adobe-069-01-handle-results.test.js` (the `stockContextXdm` test, which already covers the positive-dimension projection). |
+| Owned paths | `adapters/eds/before-event-send.js` and the existing `test/adobe-069-01-handle-results.test.js`, which now covers the no-dimension projection as well. |
 | Red then green | A present empty record gives the hook `environment` equal to `{ type: "browser" }`; a missing record or an excluded group still gives no environment. The untouched label does not leave the hook. See 071-06. |
 | Selector | `AIRLOCK_REAL_CHROMIUM= npm test -- test/adobe-069-01-handle-results.test.js test/stock-context.test.js` (the manifest's offline form; no browser, SDK or network). |
 | Evidence class | Source-backed and hermetic. No recording exists or is needed to implement it. Stock credit stays zero, and the register disposition stays implemented-but-unverified. |
@@ -36,11 +36,11 @@ Implementation and independent review are complete; the stock comparison is not.
 | Batch | Already done (proof) | Ready now | Gate for the rest | Revisit trigger |
 |---|---|---|---|---|
 | 1 `shared-gap-1` | Viewport zero, orientation, C7 diagnostic isolation and the EDS browser label are implemented, unverified. WIRE-05 / SR-36 has retained recorded lineage, not current acceptance. NET-01 residuals screened; S-05 adapter control completed. | No further bounded implementation established. | WIRE-03 client hints would change governed collection or bridge behavior; missing recorded values are a separate proof gap. STORE-01 getTld mirror: parity needs a two-arm real-browser comparison. The consent-retry carry lacks a concrete isolated failure; the report puts post-settlement retry outside the current guarantee. HND-01, WIRE-02, WIRE-04: recorded-only or browser-set, no failing behavior established. | Approved collection contract; fresh browser grant; an isolated consent-retry case within the existing contract. |
-| 2 `shared-gap-2` | None as acceptance. CMD-04, CMD-10, CMD-12, PERS-01 and AUD-01 are differential or source-derived. | Nothing isolated to one layer. | CMD-11 needs the owner decision on site-callable `evaluateRulesets`. PERS-01 carries seven separate residuals that each need a failing test chosen first. AUD-01 pixels do not leave the chamber. | The CMD-11 decision, or one PERS-01 carry with a named failing assertion. |
+| 2 `shared-gap-2` | None as acceptance. CMD-04, CMD-10, CMD-12, PERS-01 and AUD-01 are differential or source-derived. | Nothing isolated to one layer. | [ADR-0063](../decisions/adr-0063-host-command-entry.md) explicitly keeps CMD-11 rig-only. PERS-01 needs an isolated failing case within the approved renderer contract. AUD-01 pixels do not leave the chamber. | Explicit reconsideration of ADR-0063, an approved pixel capability, or an isolated PERS-01 case. |
 | 3 `shared-gap-3` | 071-03 located the configuration drop; the three settings are not forwarded. | Nothing. | A function-value contract decision (CB-01 to CB-03, 069-04); a data-expression design or an owner disposition. | The decision lands; the SR-17 lane is its own thread. |
 | 4 `shared-gap-4` | [SR-17 tracker characterization](../specs/071-alloy-full-parity-completion/function-value-contract-options.md#sr-17-tracker-helpers-characterization-against-the-option-split) and its follow-on manager/cache read independently reviewed; no product acceptance. | No implementation admitted. | MED-01, PUSH-01, CONV-01, STRM-01, ADV-01: approved contracts and, where noted, the ADR-0066 streaming question. SR-17 needs a choice about synchronous tracker state and late reads. | Implementation contract approved; recorded comparisons still separate. |
-| 5 `shared-gap-5` | Capture state S11 has browser-gated replay cases, not a located applicable receipt. S12 is a partial reference; S13 is a recorded reference pair. | Fixture-only check of the S13 report's response-field claim. | S11 replay needs browser authority; S12 has no full input. Live-only A-11, A-13 and DS-12 stay required and open. | S13 fixture check; qualifying input or a separate grant for the remaining proof. |
-| 6 `coordinator` | None. | Nothing. | Live grant, which does not exist; applicability re-verification of the 16 IP candidates; source and build identity. | A live grant. |
+| 5 `shared-gap-5` | Capture state S11 has browser-gated day-2 replay cases, not a day-1/day-2 drift comparison or a located applicable receipt. S12 is a partial reference. S13's fixture test checks equal field paths on the one body-bearing response pair. | No further fixture-only claim established. | S11 replay needs browser authority; S12 has no full input. Live-only A-11, A-13 and DS-12 stay required and open. | Qualifying input or a separate grant for the remaining proof. |
+| 6 `coordinator` | The upstream source and bundle digests were verified at intake. No applicable release build or live result was compared. | No final release re-verification can start on a candidate that is not yet cut. | A-11, A-13 and DS-12 need fresh live authority. The 16 applicability candidates need the final source/build identity and qualifying evidence on that build. | A release candidate with the required evidence or a separate live grant. |
 
 ## Proof groups (a) to (e)
 
@@ -54,10 +54,16 @@ Implementation and independent review are complete; the stock comparison is not.
 
 ## What this changes and does not change
 
-- No count, denominator, classification, lifecycle or gate changes. The numerator stays zero.
+- This receipt changes no count, denominator, evidence class or acceptance gate. The numerator stays zero; slice lifecycle is tracked in the spec board.
 - Recorded real-tag evidence is still the acceptance route for each batch row; the viewport hold is unchanged.
-- No runtime, browser, SDK, capture or live work was done to write this.
+- No production runtime, browser, SDK, new capture or live work was run for these receipts.
 
 **S-05 control receipt:** independent source review passed and
 `AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot-alloy.test.js` passed all 67 tests
 on integrated `3b05130e`. No production change or parity credit.
+
+**S13 reference receipt:** `AIRLOCK_REAL_CHROMIUM= npm test -- test/adobe-compat-report.test.js -t 'S-13 egress pair'`
+passed both checks. The matching interact response has 26 field paths per capture; the page GET
+has no recorded body. The check does not compare field values or array cardinality. The unfiltered
+suite still rejects the historical Adobe-path measurement because its measured source files differ
+from the current tree. The same two tests failed before the S13 change. No evidence gate was changed.

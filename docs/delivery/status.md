@@ -2,7 +2,7 @@
 
 # Delivery status
 
-Last update: 2026-12-08, hook projection and tracker preparation. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08, isolated S-05 and S13 checks and remaining proof gates. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
@@ -49,6 +49,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Identify ready work across existing proof batches | n/a | done (readiness map) | Implementation and proof candidates advance separately | [Remaining frontier](remaining-frontier.md) |
 | Restore the browser label in the existing hook projection | WIRE-01 / SR-30.3 (partial) | done (implementation only) | Reviewed, no recorded stock comparison | [071-06](../specs/071-alloy-full-parity-completion/slice-06-hook-environment-projection.md) |
 | Verify adapter apex-probe control | S-05 (Airlock side only) | done (isolated proof only) | Fake jar verifies suffix order, cleanup and worker init; real stock comparison and mirror visibility still unproven | [Frontier group (c)](remaining-frontier.md#proof-groups-a-to-e) |
+| Check recorded egress-pair field paths | EVID-01 / capture state S13 | done (reference check only) | One body-bearing response pair; no value comparison or stock credit | [Remaining frontier](remaining-frontier.md#closure-batches-1-to-6) |
 | Prepare tracker-helper contract decision | SR-17 (partial) | done (static preparation only) | Reviewed reuse/hold note; no implementation contract or acceptance | [Function-value options](../specs/071-alloy-full-parity-completion/function-value-contract-options.md) |
 | Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG proof needs a separately admitted forwarding change; E-05 and E-07 still need stock runtime proof | [FT-4 and proof map](gap-register.md) |
 | Verify Assurance client ID persistence | S-07 | blocked | Needs the locked test runner, verified browser network isolation and a fresh narrow grant. No stock or browser execution authorized | [Proof map, batch (c)](gap-register.md) |

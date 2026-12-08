@@ -1442,7 +1442,7 @@ placement code is cited in the reason. "State" is open for every item.
 | ADV-01 | Advertising, ActivityCollector and Advertising service | MI | alloy | A-12 remainder, DS-22. No path on the default surface; B6 disposition must be confirmed. | `test/adobe-b6-surface.test.js` | shared-gap-4 |
 | AUD-01 | Audience activation: `activation:push`, `activation:pull`, pixels | IU | host | H-05, H-06 source-derived; URL/ID-sync pixels do not leave the chamber. | `test/adobe-b6-surface.test.js` | shared-gap-2 |
 | HND-01 | `locationHint:result` and `consent:preferences` handles | IU | alloy | H-09, H-10 observed and ignored by Alloy; recorded only. | `test/adobe-069-01-handle-results.test.js` | shared-gap-1 |
-| EVID-01 | Drift and reference evidence (second-day, normal browser, egress pair) | IU | tools | Capture states S11–S13, not the source-trace IDs S-11–S-13. S11 has browser-gated day-2 replay cases; no applicable run receipt was located in this pass. S12/S13 remain recorded references. | `test/adobe-compat-report.test.js`, `test/adobe-b2-egress.test.js`, `test/adobe-b3-commands.test.js` | shared-gap-5 |
+| EVID-01 | Drift and reference evidence (second-day, normal browser, egress pair) | IU | tools | Capture states S11–S13, not the source-trace IDs S-11–S-13. S11 has browser-gated day-2 replay cases, not a day-1/day-2 drift comparison or a located applicable run receipt. S12 is a partial unreplayed reference. S13 has a fixture-only field-path check for the single body-bearing response pair, not value equality or stock proof. | `test/adobe-compat-report.test.js`, `test/adobe-b2-egress.test.js`, `test/adobe-b3-commands.test.js` | shared-gap-5 |
 | DSA-01 | Analytics service, report suite, visitor namespace | IU | tools | DS-01..DS-04 record server-side settings. DS-02 is evidence placement, not a separate client outcome. | `test/adobe-compat-report.test.js` | shared-gap-5 |
 | DST-01 | Target service, property token, environment, namespace | IU | tools | DS-05..DS-09 recorded or no effect. | `test/adobe-compat-report.test.js` | shared-gap-5 |
 | DSM-01 | Audience Manager service and cookie destinations | IU | tools | DS-10, DS-11. | `test/adobe-compat-report.test.js` | shared-gap-5 |
@@ -1631,7 +1631,7 @@ Closure batches 1–3 have no combined range: batch 1 lacks the qualifying fixtu
 2. Assign the proof-stage worker when the evidence and readiness gates clear.
 3. Whether function-valued options (CB-01..CB-03) get a data-expression design, or an owner decision
    on their disposition. No exclusion is accepted meanwhile.
-4. Whether `evaluateRulesets` becomes site-callable (CMD-11).
+4. Whether to revisit [ADR-0063](../decisions/adr-0063-host-command-entry.md), which keeps `evaluateRulesets` rig-only (CMD-11).
 5. Who files the missing "064-35" consent-retry slice.
 6. A live grant for LAUNCH-01, DBG-01 and DSM-02.
 

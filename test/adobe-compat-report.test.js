@@ -235,3 +235,39 @@ describe("compatibility report validation spawn cost", () => {
     } finally { process.env.PATH = before; rmSync(dir, { recursive: true, force: true }); }
   });
 });
+
+describe("S-13 egress pair: recorded response field paths", () => {
+  const load = (name) => JSON.parse(readFileSync(join(ROOT, `test/fixtures/adobe-capture/${name}.json`), "utf8"));
+  const key = (q) => { const u = new URL(q.url); return `${q.method} ${u.origin}${u.pathname}`; };
+  // Field paths only, never values: array elements merge under one "[]" step, so order and length do not matter.
+  const paths = (v, p = "") => {
+    if (Array.isArray(v)) return new Set([`${p}[]`, ...v.flatMap((x) => [...paths(x, `${p}[]`)])]);
+    if (v && typeof v === "object") {
+      const ks = Object.keys(v);
+      return ks.length ? new Set(ks.flatMap((k) => [...paths(v[k], `${p}.${k}`)])) : new Set([`${p}{}`]);
+    }
+    return new Set([p]);
+  };
+  const withBody = (f) => f.requests.filter((q) => q.response_body);
+  const [a, b] = [load("s13-default"), load("s13-vpn-ch")];
+
+  it("pairs the same recorded calls and finds identical response field paths", () => {
+    const [ra, rb] = [withBody(a), withBody(b)];
+    expect(ra.length).toBeGreaterThan(0);
+    expect(ra.map(key)).toEqual(rb.map(key));
+    for (const [x, y] of ra.map((q, i) => [q, rb[i]])) {
+      expect(x.response_body_truncated || y.response_body_truncated).toBeFalsy();
+      const [pa, pb] = [paths(JSON.parse(x.response_body)), paths(JSON.parse(y.response_body))];
+      expect(pa.size).toBeGreaterThan(1);
+      expect([...pa].sort()).toEqual([...pb].sort());
+    }
+  });
+
+  it("detects a missing, added or renamed field path", () => {
+    const base = { handle: [{ type: "t", payload: [{ k: 1 }] }], requestId: "x" };
+    expect([...paths(base)].sort()).toEqual([...paths({ requestId: "y", handle: [{ payload: [{ k: 2 }, { k: 3 }], type: "u" }] })].sort());
+    for (const changed of [{ handle: base.handle }, { ...base, extra: 1 }, { handle: [{ type: "t", payload: [{ j: 1 }] }], requestId: "x" }]) {
+      expect([...paths(changed)].sort()).not.toEqual([...paths(base)].sort());
+    }
+  });
+});
