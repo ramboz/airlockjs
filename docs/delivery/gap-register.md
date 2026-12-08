@@ -1580,17 +1580,26 @@ need a design decision before any code. Batches 1, 2 and 5 can run in parallel.
 **No defensible full-delivery range yet; no range is given.** The FT-3 membership check is complete.
 The batches and critical path give order, not a schedule.
 
-**FT-4: schedule feasibility (open, timeboxed 60 minutes, static, no SDK execution).**
+**FT-4: schedule feasibility (partial result, static, no SDK execution).**
 
 | Field | Value |
 |---|---|
 | Owner | coordinator, with the proof-stage worker |
 | Inputs | Placed proof batches, comparable work from landed 064 to 069 slices, and the current contract and live-access gates |
 | Output | A range with confidence for each closure batch (1 to 6) and proof batch (a to e), combined along the critical path; list any batch whose blocker prevents an estimate |
-| Expected range and confidence | **None yet.** A range would be invented without the baseline and placements |
+| Expected range and confidence | **6–12 working days serial for the scoped local proof below**, medium-low confidence. This is measured in workdays, not a calendar forecast; it excludes unresolved implementation, contract and access work. |
 | Specific blocker | No approved implementation contract for STRM-01, PUSH-01 or function values; no live grant for A-11, A-13 and DS-12 |
 
-Full completion still depends on approved contracts, current-build proof and live authority.
+The local estimate uses the observed cadence of 069-01 through 069-03 and 064-33/34 as a rough analogue, not measured effort. The extended review history of 064-32 shows why the high end is not a cap.
+
+| Proof batch | Local range | Assumption or blocker |
+|---|---|---|
+| (a) | 1–2 workdays | Existing runner can observe the three config blocks and the lifecycle cases. Missing forwarding becomes separate fix work. |
+| (b) | 2–4 workdays | Reuse setup from (a); hook-order assertions must fit the existing ordering contract. |
+| (c), (d) | 1–2 workdays each | Independent; use synthetic persistence inputs and the existing personalization test seam, respectively. |
+| (e), S-22 only | 1–2 workdays | Scoped identity timer assertions; the rest of (e) has no range. |
+
+Closure batches 1–3 have no combined range: batch 1 lacks the qualifying fixture for the known missing behavior, batch 2 has not isolated a ready single-layer closure, and batch 3 includes unapproved function contracts. Batch 4 requires Push, streaming and media contract decisions. Batch 5 requires a scoped tooling dispatch, and batch 6 needs live authority. The coordinator revisits those ranges when the named inputs are in place. FT-4 gives neither a full critical-path estimate nor new proof or execution authority.
 
 ## Open decisions
 

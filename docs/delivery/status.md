@@ -39,6 +39,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
 | Gap register reconciled, denominator frozen | n/a | done | No product acceptance implied | [Gap register](gap-register.md), [reconciliation review](../specs/071-alloy-full-parity-completion/reviews/slice-01-reconciliation.md) |
+| Prepare local proof | n/a | in-progress | Static feasibility estimated a subset; batch (a) still needs an inspected, hermetic proof plan | [FT-4 and proof map](gap-register.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
