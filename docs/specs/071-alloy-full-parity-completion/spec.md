@@ -30,3 +30,4 @@ Rules and Paths: 071-01 makes the register, 071-02 closes the first shared gap. 
 - [071-02 — First shared-gap closure](slice-02-first-shared-gap-closure.md)
 - [071-03 — T-CFG config forwarding characterization](slice-03-config-forwarding-proof.md)
 - [071-04 — Device orientation fallback](slice-04-device-orientation-fallback.md)
+- [071-05 — Egress diagnostic isolation](slice-05-egress-diagnostic-isolation.md)
