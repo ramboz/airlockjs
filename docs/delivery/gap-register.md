@@ -1,25 +1,139 @@
 # Alloy full-parity gap register (071-01)
 
-> Status: **Inventory-mapped subtotal; denominator pending; not accepted.** Base `586d30a116ab003b18d561bd2ca10ab03bc0104a`
+> Status: **304 required outcomes frozen for 071-01 review; 0 accepted.** Base `586d30a116ab003b18d561bd2ca10ab03bc0104a`
 > (tree `31dafa1cb3577bc89d18175bdec9017e7bfb882a`). Docs only. Slice
 > [071-01](../specs/071-alloy-full-parity-completion/slice-01-gap-register.md) lifecycle is untouched.
 
 ## Summary
 
-**This register is an inventory-mapped subtotal, not a denominator.** It maps the 123 inventory rows
-to **54 behavior items** so each row has a class, home, reason, regression check and owner. It is not
-a complete enumeration of pinned Alloy 2.31.1 behavior. 54 is not frozen, not a baseline and not a
-schedule input. The campaign denominator is **pending** (see "FT-1 result").
+The 123 inventory rows map to **54 items** for placement and ownership. The **304 active
+outcome IDs** in the current canonical tally are the frozen denominator for parity, not the
+item or inventory totals. Scorecard adoption follows reconciliation of 071-01.
 
 - **Accepted: 0.** 16 items are candidates (compared-clean in the inventory), but closeout blockers
-  3 and 4 (applicability on the measured head; source/build identity) are open. No percentage is
-  stated, and "51 of 123" is not a progress figure.
+  3 and 4 (applicability on the measured head; source/build identity) are open. Compared-clean and
+  differential results are not acceptance; "51 of 123" is not a progress figure.
 - **A-11, A-13 and DS-12 stay live-only, required and open.** No live grant exists (the V19 hosted
   attempt's grant is spent).
 - **Media, push, conversation and streaming stay visible, required and open.** "Incompatible" describes
   the current build only. It is not an accepted exclusion and does not lower the bar.
-- **No completion estimate is given.** It needs a resolved scope, counting grain and enumerated
-  denominator.
+- **Completion timing remains open.** FT-3 bounds the residual inventory work; it does not estimate
+  closure of mechanisms or live proof.
+
+## Current canonical tally (as of the FT-3 closure, from f2ec50f5)
+
+This header is the one current tally. Earlier running totals and pending-baseline language describe
+prior passes. The frozen membership is every distinct ID in the first column of an E, S or SR
+definition table, less the retirement IDs below. **Accepted: 0 of 304**; no retained acceptance
+applies to a current outcome without applicable evidence. Any membership change requires a dated
+change-log entry naming the affected IDs and rationale, and a matching status change.
+
+| Measure | Count |
+|---|---|
+| Defined IDs | **353** |
+| Retired or folded (replaced by children or a named owner) | **49** |
+| Active required outcomes | **304** (SR 206, E 66, S 32) |
+| Inventory-mapped items (unchanged, subtotal only) | 54 |
+
+Arithmetic: base 320 defined, 47 retired, 273 active (SR 179, E 62, S 32); this turn adds SR-17.1 to
+SR-17.28 and E-28.1 to E-28.5 (33 IDs), retires SR-17 and E-28 (+2): 353, 49, 304.
+
+**Retirement IDs.** This turn: SR-17, E-28. Earlier, by pass: the 29 parents of the canonical tally
+view (c853e7e9); SR-30, SR-34, E-06; SR-28, SR-32, SR-33 and E-40 (folded); E-19; SR-02, SR-05,
+SR-10, SR-11, SR-12, SR-14, SR-27; SR-03, SR-08; E-31. Each child list is in its own section.
+
+**Proof stages (ordinary unexecuted proof, not membership).** The synthetic proof is one stage, run by a
+proof-stage worker the coordinator assigns, in the batches already documented in "Synthetic proof
+grouping": (a) T-CFG, then the media data path; (b) streaming contract, then streaming and conversation
+regressions; (c) push capability, then push regressions (E-28.x with a fake push manager); (d) the
+function-value decision, then tracker and callback regressions (SR-17.x, SR-24.x); (e) RT-ORDER, the
+one cross-cutting hook-order proof. The original 14 RT groups cover E-05, E-07, E-14, E-19.x,
+E-28.x, E-30, E-32, S-05, S-07, S-14, S-17, S-20, S-21 and S-22. T-CFG is a shared precondition (do the three
+config blocks reach `configure`?) and belongs to batch (a).
+
+**What "tools" means here.** Items homed in `tools` (the DS-xx and EVID rows; `rig/` and `probes/`) are
+server-side or recorded evidence and proof (reports, comparisons, recorded fixtures). They are not
+product implementation, are not shipped runtime and do not reduce the bar. Live-only A-11, A-13 and
+DS-12 stay required and open.
+
+**Mechanism feasibility is separate from membership.** Where an obligation needs a design that does not
+exist yet (function values, chunked bridge, push page capability), it is still counted. The
+design only decides where the work goes and when it can be proved.
+
+## FT-3: named, timeboxed residue
+
+Timebox 45 minutes, read-only and static, with the parity-map worker and coordinator. The exit is a
+source-backed membership disposition for each residual, not an execution or mechanism decision.
+
+| Residue | Input | Owner | Exit | Depends on |
+|---|---|---|---|---|
+| E-28 recovery grain | Pinned `getPushSubscriptionDetails.js` | parity map | Record distinct return, retry and rejection outcomes, with equivalent retries parameterized | None |
+| SR-17 helper and tracker effects | Pinned `createMediaHelper.js`, `createGetInstance.js` | parity map | Enumerate exported helper and tracker effects | None |
+| Config key `filterClickProperties` (SR-22.3) | Hash-verified pinned bundle | coordinator | Locate references and inspect their roles | None |
+
+Static exit met on Dec 8: the source dispositions are below. The bundle has one literal
+`filterClickProperties` occurrence, in its validator declaration, and no observed call site.
+Keep the config obligation without adding a callback effect. Synthetic proof remains queued in
+the proof stages above; no SDK, browser or subscription was run for FT-3.
+
+## Stock residue closure (static, 2026-12-08, from f2ec50f5)
+
+Read: `PushNotifications/helpers/getPushSubscriptionDetails.js`, `MediaAnalyticsBridge/createMediaHelper.js`,
+`createGetInstance.js`, `createMediaAnalyticsBridgeComponent.js`, and the only occurrence of
+`filterClickProperties` in the retained source (`ActivityCollector/configValidators.js`). Nothing executed.
+
+**E-28 (retired into five).** The failure outcomes differ, not just a parameter: the first two reject with the
+original error, the third succeeds, the fourth rejects with a different error, the fifth rejects with the
+browser error.
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| E-28.1 | Subscribe fails and no existing subscription is found: the subscribe error rejects | `getPushSubscriptionDetails.js:89-118` | RT |
+| E-28.2 | Subscribe fails, a subscription exists and `unsubscribe()` returns false: the subscribe error rejects | same | RT |
+| E-28.3 | Subscribe fails, `unsubscribe()` returns true and the retry succeeds: the command resolves with endpoint and keys | same | RT |
+| E-28.4 | The retry also fails: the retry's own error rejects, not the first error (the code comment says "original"; the code re-enters the function). The loop repeats while each retry leaves a subscription; this is one parameterized case, not an ID per pass | same | RT |
+| E-28.5 | `getSubscription()` or `unsubscribe()` itself rejects: that rejection propagates | same | RT |
+
+**SR-22.3 (resolved).** `filterClickProperties` appears only in the config validator (a callback key); no
+invocation exists in the retained source. The key is accepted and nothing else happens, so it stays one
+counted accepted-config obligation. A bundle-level confirmation is FT-3.
+
+**SR-17 (retired into 28).** `getMediaAnalyticsTracker` rejects when `streamingMedia` is not configured
+(E-24). Otherwise it logs and resolves:
+
+| ID | Assertion | Proof |
+|---|---|---|
+| SR-17.1 | The result exposes the constant sets `Event`, `MediaType`, `PlayerState`, `StreamType`, `MediaObjectKey`, `VideoMetadataKeys`, `AudioMetadataKeys`, `AdMetadataKeys` | shape |
+| SR-17.2 | `getInstance()` returns a tracker with its own state and a fresh player ID each call | shape |
+| SR-17.3 | `createMediaObject` with valid input returns `{sessionDetails}` with `length` rounded | shape |
+| SR-17.4 | `createAdBreakObject` returns `{advertisingPodDetails}` mapping the position to `offset` and start time to `index` | shape |
+| SR-17.5 | `createAdObject` returns `{advertisingDetails}` mapping the id to `name` and position to `podPosition` | shape |
+| SR-17.6 | `createChapterObject` returns `{chapterDetails}` | shape |
+| SR-17.7 | `createStateObject` returns `{name}` for a name matching `[a-zA-Z0-9_]{1,64}` | shape |
+| SR-17.8 | `createQoEObject` returns `bitrate`, `droppedFrames`, `framesPerSecond` (from `fps`) and `timeToStart` (from `startupTime`) | shape |
+| SR-17.9 | `createMediaObject` with invalid input logs a warning and returns `{}` | shape |
+| SR-17.10 | `createAdBreakObject` with invalid input logs a warning and returns `{}` | shape |
+| SR-17.11 | `createAdObject` with invalid input logs a warning and returns `{}` | shape |
+| SR-17.12 | `createChapterObject` with invalid input logs a warning and returns `{}` | shape |
+| SR-17.13 | `createStateObject` with invalid input logs a warning and returns `{}` | shape |
+| SR-17.14 | `createQoEObject` with invalid input logs a warning and returns `{}` | shape |
+| SR-17.15 | `trackSessionStart` with a valid media object sends the session start and returns that send's result | shape |
+| SR-17.16 | `trackSessionStart` with an empty media object warns and returns `{}` | shape |
+| SR-17.17 | `trackSessionStart` after the session ended warns and starts a new session | shape |
+| SR-17.18 | `trackPlay (event `play`)` sends its event | shape |
+| SR-17.19 | `trackPause (event `pause`)` sends its event | shape |
+| SR-17.20 | `trackSessionEnd (event `sessionEnd`)` sends its event | shape |
+| SR-17.21 | `trackComplete (event `sessionComplete`)` sends its event | shape |
+| SR-17.22 | `trackError (event `error` with the error name and source `player`)` sends its event | shape |
+| SR-17.23 | After `destroy` or completion, every `track*` call warns and returns `{}` (one parameterized case over the methods) | shape |
+| SR-17.24 | `trackEvent` maps `bufferComplete` and `seekComplete` to play, `stateStart` and `stateEnd` to a state update and `seekStart` to pause | shape |
+| SR-17.25 | `trackEvent` with empty info or an unknown event type warns and returns `{}` | shape |
+| SR-17.26 | `updatePlayhead` stores an integer for a number and ignores a non-number | shape |
+| SR-17.27 | `updateQoEObject` stores the object and ignores a falsy value | shape |
+| SR-17.28 | `destroy` warns and ends the session | shape |
+
+The stored playhead and QoE are read back by the augmentation callback (SR-24.1, SR-24.2); that read
+stays with SR-24 and is not a second outcome. Ambiguous or open: none that changes membership.
 
 ## Rules this register follows
 
@@ -263,7 +377,7 @@ static reading and needs controlled runtime proof.
 | E-25 | `sendMediaEvent` for an unknown or missing session rejects | `components/StreamingMedia/createTrackMediaEvent.js:51` | MED-01 | assert |
 | E-26 | `sendPushSubscription` unconfigured rejects "Push notifications module is not configured." | `components/PushNotifications/index.js:84` | PUSH-01 | assert |
 | E-27 | Push preconditions, one outcome each: no service-worker support; no push support; permission not granted; no registration; no VAPID key | `components/PushNotifications/helpers/getPushSubscriptionDetails.js:42,46,52,62,67` | PUSH-01 | assert x5 |
-| E-28 | A subscribe failure is rethrown for that attempt if no old subscription exists or unsubscribe returns false; successful unsubscribe re-enters subscription acquisition without a fixed retry count | `components/PushNotifications/helpers/getPushSubscriptionDetails.js:89-118` | PUSH-01 | RT; separate failure and recovery cases, no real subscription mutation authorized |
+| E-28 | Retired parent: subscribe failure and recovery are covered by E-28.1 to E-28.5 | `components/PushNotifications/helpers/getPushSubscriptionDetails.js:89-118` | PUSH-01 | not counted |
 | E-29 | Push tracking call with missing config field: "Cannot send tracking call. <field> is missing." | `components/PushNotifications/request/makeSendServiceWorkerTrackingData.js:74` | PUSH-01 | assert |
 | E-30 | Conversation HTTP failure: "Request failed with status N", logged, with retry delay | `components/BrandConcierge/createSendConversationServiceRequest.js:44-68` | CONV-01 | RT (retry count and delay) |
 | E-31 | Retired parent: command rejection and late callback-only failure are covered by E-31.1 and E-31.2 | See child anchors | CONV-01 | not counted |
@@ -428,7 +542,7 @@ current airlock (function values, chunking, page capability).
 | SR-14 | `getLibraryInfo` returns `libraryInfo{version, configs, commands, components}` | CMD-07 | assert |
 | SR-15 | `createMediaSession` (2 forms) resolves a session id | MED-01 | shape (callback value) |
 | SR-16 | `sendMediaEvent` sends each of the 18 event types (grouped, 18) | MED-01 | assert |
-| SR-17 | `getMediaAnalyticsTracker` resolves a tracker | MED-01 | shape (function result) |
+| SR-17 | Retired parent: the tracker result is covered by SR-17.1 to SR-17.28 | MED-01 | not counted |
 | SR-18 | `sendPushSubscription` submits the subscription | PUSH-01 | shape (page capability) |
 | SR-19 | `sendConversationEvent` resolves for `message`, feedback and `data` forms (grouped, 3) | CONV-01 | shape (streaming) |
 | SR-20 | `onStreamResponse` receives stream events and `{error}` | STRM-01 | shape (chunked bridge) |
@@ -607,7 +721,7 @@ current build's `unsupported-callback` diagnostic is a build state, not an accep
 | SR-21.4 | Any return other than the literal `false` (for example `true` or `undefined`) does not cancel the event | Not available | shape; the `false` cancel itself is E-16 (duplicate, not counted here); only the negative assertion is kept |
 | SR-22.1 | `filterClickDetails` is called synchronously; `false` suppresses the click | Not available; clicks are a main-thread concern here | shape |
 | SR-22.2 | `filterClickDetails` mutations to the click properties are kept | Not available | shape |
-| SR-22.3 | `filterClickProperties` is accepted by the config validator | Chamber disables click collection | known; observable effect unresolved (no invocation found) |
+| SR-22.3 | `filterClickProperties` is accepted by the config validator | Chamber disables click collection | resolved: validator-only in the pinned source (see FT-3 closure); counted as an accepted-config obligation |
 | SR-23.1 | `onBeforeLinkClickSend` (deprecated) is called synchronously as the fallback when the modern filter is absent | Not available | shape |
 | SR-23.2 | `false` suppresses the click | Not available | shape |
 | SR-23.3 | Mutations to the click `xdm` and `data` are kept | Not available | shape |
@@ -1026,7 +1140,7 @@ is not the public result.
 
 | Kind | Items |
 |---|---|
-| **Unresolved contract shape (blocks freezing)** | Function values across the airlock (`getPlayerDetails`, tracker result, `onStreamResponse`, CB-01..CB-03, open decision 3); chunked response bridge (STRM-01); push page-subscription capability (PUSH-01); whether chunk governance and ADR-0066 ordering apply to chunks |
+| **Unresolved contract shape (blocks implementation or proof, not count)** | Function values across the airlock, chunked response bridge, Push page capability, and governance or ordering on chunk delivery |
 | **Ordinary unexecuted proof** | 14 RT units; RT-ORDER; T-CFG config forwarding check; synthetic regressions M1-M4, P1-P4, S1-S5, C1-C3; live-only A-11, A-13, DS-12 |
 
 #### Count review (static, 2026-12-08, from 64fcf50c)
@@ -1198,13 +1312,9 @@ Mechanism, live authority and stock proof on the current build do not change whe
 
 ### Remaining boundary and finite closure check
 
-The denominator stays **pending**. The index covers error and side-effect candidates (facets 4 and 5)
-and has attached success-result groups for the 17 commands, 6 callbacks and config keys
-(SR-01..SR-34). The table above folds overlapping assertions. Before freezing, split groups that
-can fail independently and resolve contract shapes that affect which outcomes are required.
-T-CFG and the runtime proof set are acceptance work, not a reason to exclude known required
-outcomes. The coordinator records deduplication and coverage; no new approval of counting grain
-is needed.
+The current canonical tally incorporates the error, side-effect and success-result definitions,
+including children and aliases. T-CFG and runtime proof stay in the acceptance queue and cannot
+remove known required outcomes from the denominator.
 
 ## FT-2 feasibility addendum: Media, Push, streaming, conversation (read-only, provisional)
 
@@ -1281,8 +1391,8 @@ are reused, not duplicated.
   each other. Suggested batches: (a) T-CFG plus media data path; (b) streaming contract (ADR) then
   streaming and conversation regressions; (c) push capability (ADR) then push regressions; (d) the
   function-value decision for the tracker and callbacks.
-- **No denominator:** these regressions and decisions are not a count; the baseline stays pending
-  until FT-1 closure, dedup and proof of scope. 54 stays provisional, accepted stays 0.
+- **Counting:** these regressions and design decisions are not additional outcomes. Membership
+  follows the current canonical tally.
 
 ## Items
 
@@ -1453,7 +1563,7 @@ Order is risk first: shared-neutral work that unblocks many items comes before w
 | 1 `shared-gap-1` | WIRE-02..05, ID-03, CMD-02, HND-01, NET-01 residuals, STORE-01 residuals | core, alloy | none |
 | 2 `shared-gap-2` | CMD-04, CMD-10..12, PERS-01, AUD-01 | host, eds | batch 1 for wire facts |
 | 3 `shared-gap-3` | CB-01..03, 069-04 | host | design decision (ADR) |
-| 4 `shared-gap-4` | MED-01, PUSH-01, CONV-01, STRM-01, ADV-01 | core, alloy | design decision (ADR or FT-2) |
+| 4 `shared-gap-4` | MED-01, PUSH-01, CONV-01, STRM-01, ADV-01 | core, alloy | contract design decision (coordinator-owned placement) |
 | 5 `shared-gap-5` | DS items, EVID-01 | tools | live authority for live-only evidence |
 | 6 `coordinator` | LAUNCH-01, DBG-01, DSM-02, applicability re-verification of all 16 IP candidates, source/build identity | any | live grant, which does not exist today |
 
@@ -1462,18 +1572,14 @@ need a design decision before any code. Batches 1, 2 and 5 can run in parallel.
 
 ## Completion estimate
 
-**None.** The static FT-1 pass resolved its flagged caller paths, but the provisional census still
-needs deduplication, controlled proof for the noted runtime behaviors, and the FT-2 feature
-feasibility assessment before it can support a baseline. The batches and critical path above
-are ordering only, not a schedule.
+**No defensible full-delivery range yet.** The bounded FT-3 membership check above is complete.
+The batches and critical path provide order, not a schedule; full completion still depends on
+approved contracts, current-build proof and live authority.
 
 ## Open decisions
 
-1. Deduplicate the census at the observable-behavior grain; count neither internal traces nor
-   multiple routes to the same assertion.
-2. Plan the bounded synthetic proof for runtime-only distinctions and the feature feasibility
-   pass before freezing the denominator. Lack of acceptance evidence is not a reason to exclude a
-   known required behavior.
+1. Record any correction to the frozen membership using the dated change process above.
+2. Assign the proof-stage worker when the evidence and readiness gates clear.
 3. Whether function-valued options (CB-01..CB-03) get a data-expression design, or an owner decision
    on their disposition. No exclusion is accepted meanwhile.
 4. Whether `evaluateRulesets` becomes site-callable (CMD-11).
@@ -1509,3 +1615,5 @@ are ordering only, not a schedule.
 - 2026-12-08: count review from 64fcf50c: SR-36 to SR-40 owner links confirmed with added inventory links; E-19 split into E-19.1 to E-19.4 (caller resolved); 247 active candidate (284 defined, 37 retired), no denominator; unresolved families and first closure item (SR-12) named.
 - 2026-12-08: grouped-parent sweep: SR-02/05/10/11/12/14/27 retired; 20 new children plus 3 new SR-41 IDs; E-19 triggers retained against precedent; 263 active candidate (307 defined, 44 retired), no denominator; four evidence gaps named.
 - 2026-12-08: unread-source closure: SR-03 and SR-08 retired into three children each, SR-41.4–.7 added; 271 active candidate (317 defined, 46 retired), no denominator; two single-read residuals named.
+- 2026-12-08: FT-3 named; E-28 split into 5, SR-17 into 28, SR-22.3 resolved as validator-only; one canonical tally header (353 defined, 49 retired, 304 active), proof stages and tools meaning stated; stale FT-2 prerequisite and SR-34 upper bound removed; accepted 0, no denominator.
+- 2026-12-08: FT-3 static exit verified, including the single validator occurrence in the pinned bundle. Froze the 304-ID denominator for 071-01 review; 0 accepted. Did not change product scope.

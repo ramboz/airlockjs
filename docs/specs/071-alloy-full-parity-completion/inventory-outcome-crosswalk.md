@@ -1,8 +1,31 @@
 # 071-01 inventory-to-outcome crosswalk (proposed)
 
-> Status: **Proposed working note. Not accepted; denominator still pending.** Read from public
-> `vendor-adobe` `7b1978f3420cc2a4ca7c15241e69e9a43108053e`. Docs only. Adds no outcome ID, no
-> acceptance and no count. Slice [071-01](slice-01-gap-register.md) lifecycle is untouched.
+> Status: **Proposed working note. Not accepted; denominator still pending.** Written against
+> public `vendor-adobe` `7b1978f3420cc2a4ca7c15241e69e9a43108053e` (the **audit baseline**) and
+> reconciled to the current register at `f2ec50f5afe3376805abf909db38e49e17444888` (the **current
+> owner/index**). Docs only. Adds no outcome ID, no acceptance and no count. Slice
+> [071-01](slice-01-gap-register.md) lifecycle is untouched.
+
+## Baseline versus current index
+
+The tables below keep the audit-baseline mapping so the historical audit stays readable. The
+[register](../../delivery/gap-register.md) is the only authority for current ID membership and
+counts; this note keeps no tally of its own.
+
+- **Retired parents.** Several parent IDs named below were later retired into children. At the
+  current register these include SR-02, SR-03, SR-04, SR-05, SR-08 to SR-12, SR-14, SR-16, SR-19,
+  SR-21 to SR-27, SR-29 to SR-31 and SR-34, E-04, E-06, E-17, E-19, E-27, E-36 and S-04, S-08, S-12,
+  S-15, S-16, S-19. SR-28, SR-32 and SR-33 are also split into children, and E-40 is folded into
+  E-17.1/.2 and E-18. A parent named in a table below is **historical**: read it as its register
+  children. Where this note links a parent to a row, the link is lineage, not a statement that the
+  parent is still an active ID. Look up the children in the register's ID index.
+- **Resolved dispositions.** Four baseline "none evidenced" or UNKNOWN placements are now owned:
+  WIRE-03 (R-17) to SR-30.5, WIRE-05 (R-27) to SR-36, ID-03 (R-22) to SR-37, and the live-only
+  holds LAUNCH-01 (A-11) to SR-39, DBG-01 (A-13) to SR-38 (with SR-37 for the request side) and
+  DSM-02 (DS-12) to SR-40. SR-36 to SR-40 are open outcomes, not accepted. The candidate names
+  proposed earlier in this note are superseded by those IDs.
+- **Lineage versus proof.** Slice and test-file links (Annex A) are retained lineage. They are not
+  proof on the current build, and nothing was run for this update.
 
 ## Purpose and rules
 
@@ -10,7 +33,7 @@ Links each of the 123 frozen inventory rows, through the gap register's 54 items
 the register already defines. Source for every mapping is the
 [gap register](../../delivery/gap-register.md): the Items table (row membership), the
 observable-outcome index (E-01..E-39 and S-01..S-22, each with an owning item) and the
-success-result table (SR-01..SR-34, each with an owner item). Inventory evidence itself is in the
+success-result table (SR-01..SR-34 at the audit baseline, each with an owner item; since extended, see the section above). Inventory evidence itself is in the
 [compatibility report](../../releases/adobe-compatibility-report.md) and
 [spec 064](../064-adobe-parity-inventory/spec.md); it is linked, not re-audited.
 
@@ -19,8 +42,8 @@ success-result table (SR-01..SR-34, each with an owner item). Inventory evidence
 - **Link is not a count.** One row may reach several IDs through its item; the 123 rows and 54
   items stay the only legacy counts. The link follows the item's owner column; where an outcome is
   owned by a different item than the row's, the item link is shown, not a direct row-to-outcome claim.
-- **`none evidenced`** means the register assigns no E/S/SR outcome to that item. No ID is invented;
-  the link stays unresolved until the coordinator decides whether the item needs one.
+- **`none evidenced`** means the register assigned no E/S/SR outcome to that item at the audit
+  baseline. No ID is invented; cells later resolved by the register show the current ID.
 - Totals reconcile to the register: 54 items (16 IP, 27 IU, 4 MI, 7 IN), 123 rows.
 
 ## Priority 1: open or non-clean items (38 items, classes IU/MI/IN)
@@ -40,13 +63,13 @@ success-result table (SR-01..SR-34, each with an owner item). Inventory evidence
 | CB-02 | IN | F-02 | none evidenced | SR-22 |
 | CB-03 | IN | F-03 | none evidenced | SR-23 |
 | WIRE-02 | IU | R-02 | none evidenced | none evidenced |
-| WIRE-03 | MI | R-17 | none evidenced | none evidenced |
+| WIRE-03 | MI | R-17 | none evidenced | SR-30.5 (baseline: none evidenced) |
 | WIRE-04 | IU | R-19 | none evidenced | none evidenced |
-| WIRE-05 | IU | R-27 | none evidenced | none evidenced |
-| ID-03 | IU | R-22 | none evidenced | none evidenced |
+| WIRE-05 | IU | R-27 | none evidenced | SR-36 (baseline: none evidenced) |
+| ID-03 | IU | R-22 | none evidenced | SR-37 (baseline: none evidenced) |
 | PERS-01 | IU | A-08, H-04, S-04 | E-37, E-38, o/S-08, o/S-15, o/S-16, o/S-17 | SR-05, SR-29 |
-| LAUNCH-01 | IU | A-11, S-10 | none evidenced | none evidenced |
-| DBG-01 | IU | A-13 | o/S-07 | none evidenced |
+| LAUNCH-01 | IU | A-11, S-10 | none evidenced | SR-39 (live-only, open; baseline: none evidenced) |
+| DBG-01 | IU | A-13 | o/S-07 | SR-37 (request side), SR-38 (live session, open); baseline: none evidenced |
 | ADV-01 | MI | A-12, DS-22 | E-33, E-34, o/S-18, o/S-19, o/S-22 | SR-31 |
 | AUD-01 | IU | H-05, H-06 | o/S-02 | none evidenced |
 | HND-01 | IU | H-09, H-10 | none evidenced | none evidenced |
@@ -54,7 +77,7 @@ success-result table (SR-01..SR-34, each with an owner item). Inventory evidence
 | DSA-01 | IU | DS-01, DS-02, DS-03, DS-04 | none evidenced | none evidenced |
 | DST-01 | IU | DS-05, DS-06, DS-07, DS-08, DS-09 | none evidenced | none evidenced |
 | DSM-01 | IU | DS-10, DS-11 | none evidenced | none evidenced |
-| DSM-02 | IU | DS-12 | none evidenced | none evidenced |
+| DSM-02 | IU | DS-12 | none evidenced | SR-40 (baseline: none evidenced) |
 | DSP-01 | IU | DS-13, DS-14, DS-15, DS-16, DS-21, DS-23 | none evidenced | none evidenced |
 | DSG-17 | IU | DS-17 | none evidenced | none evidenced |
 | DSG-18 | IU | DS-18 | none evidenced | none evidenced |
@@ -66,8 +89,9 @@ success-result table (SR-01..SR-34, each with an owner item). Inventory evidence
 | DSE-04 | IU | DS-32, S-09 | none evidenced | none evidenced |
 | DSE-05 | IU | DS-35 | none evidenced | none evidenced |
 
-"none evidenced" in these columns is a column fact, not a gap: 29 of 38 items have no E/S owner and
-24 have no SR owner, but an absent column does not mean missing behavior. The next section
+"none evidenced" in these columns is a column fact, not a gap: at the audit baseline 29 of 38 items
+had no E/S owner and 24 no SR owner (six of those SR cells are now filled, above), but an absent
+column does not mean missing behavior. The next section
 classifies each such entry against its inventory criterion. Fold links the register itself records
 (its SR-to-E/S pairing table) add: CMD-04 to o/S-01, CMD-10 to o/S-15..17, CMD-12 to o/S-08,
 CMD-02 to o/S-06 (already shown), SR-22/SR-23 to E-35, SR-21 to E-15/E-16.
@@ -86,10 +110,10 @@ compatibility report's, quoted in short.
 | C-10 `applyPropositions` | rendering, prehiding, click collection proven vs stock; notification-shaped push, default surface query and three smaller gaps carried | SR-07, o/S-15..17, SR-05.x, SR-29.4..6; the carried gaps are residuals of those rows | covered |
 | C-11 `evaluateRulesets` | rig-only, not site-callable | SR-08; site-callability is open decision 4 | covered (decision separate) |
 | R-02 interact vs collect | S10 collect bodies are SYNTHETIC vs stock | o/S-12.1 and o/S-12.3 hold the beacon/collect and interact endpoint choice; SR-04 holds body fields | covered; the gap is proof state (synthetic), tied to A-11 |
-| R-17 client hints | "not collected, carried gap, no claim" | SR-30 covers opt-in context fields as one unsplit row; whether high-entropy hints are in it is UNKNOWN from the register | evidence/placement; split SR-30 only if hints are a stock opt-in field (coordinator check) |
+| R-17 client hints | "not collected, carried gap, no claim" | **SR-30.5** (opt-in `highEntropyUserAgentHints`, owner WIRE-03; register source `components/Context/`). Baseline classification: SR-30 as one unsplit row, hints UNKNOWN | now owned by SR-30.5; the baseline UNKNOWN is resolved. Parent SR-30 is retired into SR-30.1..8 |
 | R-19 Accept-Language | browser-set; owner accepted S12 header differences | none needed | evidence/placement |
-| R-27 `x-adobe-edge` | delivered to chamber, "not acted on (F2, carried)" | none; what stock does with it is not stated in the register | UNKNOWN: needs a stock-source read before any class |
-| R-22 `adobeAepValidationToken` | request side synthetic (064-22) | o/S-07 covers only the persisted validation client ID | **candidate** `ASSURANCE-VALIDATION-TOKEN-PARAM`: the token appears in the request when the page supplies it |
+| R-27 `x-adobe-edge` | delivered to chamber, "not acted on (F2, carried)" | **SR-36** (`getIdentity().edge` exposes the extracted region; owners CMD-05 and WIRE-05). Baseline: none, stock behavior unstated | now owned by SR-36 (open); the baseline UNKNOWN is resolved by the register's pinned-source read |
+| R-22 `adobeAepValidationToken` | request side synthetic (064-22) | o/S-07 covers only the persisted validation client ID; **SR-37** holds the request-side field (owner DBG-01, also ID-03) | now owned by SR-37 (open), separate from o/S-07 persistence; supersedes the baseline candidate `ASSURANCE-VALIDATION-TOKEN-PARAM` |
 | H-05 / H-06 activation | consumed; cookie destinations dropped unless `kndctr_`; URL destinations tag pixel-not-bridged | o/S-02 (destination cookies), E-36.1 (failure) | cookie path covered; URL path see DS-12 |
 | H-09 / H-10 | observed in corpus; Alloy ignores them | none | evidence/placement (no observable stock effect) |
 | S-11, S-12, S-13 (inventory) | recordings and reference captures | n/a | evidence/placement |
@@ -103,12 +127,12 @@ compatibility report's, quoted in short.
 
 | Row | Exact criterion (report) | Active ID elsewhere | Class |
 |---|---|---|---|
-| A-11 / S-10 (inventory) | S10 set-consent and interact replay; the two collects SYNTHETIC; "Launch extension bridge is live-only" | set-consent: SR-12, o/S-04; interact: SR-03/SR-04; collects: o/S-12.1 | replay parts covered; Launch bridge behavior is a **candidate** `LAUNCH-EXTENSION-BRIDGE-LIVE` (live-only, after 069-03 wrapper work) |
-| A-13 | request side with SYNTHETIC inputs; "Assurance session itself is live-only" | o/S-07 (client ID persisted) only | request param: **candidate** `ASSURANCE-VALIDATION-TOKEN-PARAM` (shared with R-22); session: **candidate** `ASSURANCE-SESSION-LIVE` (live-only) |
-| DS-12 | Audience Manager URL destinations: no response change; "URL destinations do not leave the chamber (IMG tagged pixel-not-bridged)" | o/S-02 holds cookie destinations only | **candidate** `AUDIENCE-URL-DESTINATION-PIXEL`: stock loads URL destinations as image requests; the airlock does not bridge them. Whether stock does this and its observable form is from report H-05 text only; confirm in stock source |
+| A-11 / S-10 (inventory) | S10 set-consent and interact replay; the two collects SYNTHETIC; "Launch extension bridge is live-only" | set-consent: SR-12 (children), o/S-04; interact: SR-03/SR-04 (children); collects: o/S-12.1; Launch bridge: **SR-39** | replay parts covered; Launch bridge behavior is SR-39 (live-only, open), superseding the baseline candidate `LAUNCH-EXTENSION-BRIDGE-LIVE` |
+| A-13 | request side with SYNTHETIC inputs; "Assurance session itself is live-only" | o/S-07 (client ID persisted); **SR-37** (request field); **SR-38** (live session) | request param SR-37 and live session SR-38 (live-only, open), superseding the baseline candidates `ASSURANCE-VALIDATION-TOKEN-PARAM` and `ASSURANCE-SESSION-LIVE` |
+| DS-12 | Audience Manager URL destinations: no response change; "URL destinations do not leave the chamber (IMG tagged pixel-not-bridged)" | o/S-02 holds cookie destinations only; **SR-40** (URL destination image request distinct from a cookie destination) | SR-40 (source path confirmed in the register; synthetic proof and live confirmation open), superseding the baseline candidate `AUDIENCE-URL-DESTINATION-PIXEL` |
 
-These working names reflect the initial pass. The pinned-source follow-up below records their
-register dispositions; none is accepted.
+The earlier working names are superseded by the register IDs shown in each row. They are kept in
+the rows only as baseline history; none is accepted.
 
 ### DBG-01 and o/S-07
 
@@ -122,9 +146,9 @@ stay separate: this note links, it does not accept.
 
 | Inventory row | Item | Outcome links | Evidence source and state | Unresolved |
 |---|---|---|---|---|
-| A-11 (Launch and aem-martech) | LAUNCH-01 (with S-10) | none evidenced | Compatibility report row A-11: differential; two collect bodies are SYNTHETIC; Launch bridge live-only. Register: "Live-only, required, open"; test `test/adobe-069-03-martech.test.js` | Live grant (register open decision 6); no outcome ID assigned |
-| A-13 (Debug) | DBG-01 | o/S-07 (debug-related outcome per register owner column) | Report row A-13: synthetic for the Assurance request side; Assurance session live-only | Live grant; o/S-07 verified for DBG-01 (see below) |
-| DS-12 (Audience Manager URL destinations) | DSM-02 | none evidenced | Report row DS-12: recorded, no response change in 10 min; effect live-only | Live grant; no outcome ID assigned |
+| A-11 (Launch and aem-martech) | LAUNCH-01 (with S-10) | SR-39 (open) | Compatibility report row A-11: differential; two collect bodies are SYNTHETIC; Launch bridge live-only. Register: "Live-only, required, open"; test `test/adobe-069-03-martech.test.js` | Live grant (register open decision 6); SR-39 proof is live-only |
+| A-13 (Debug) | DBG-01 | o/S-07 (persisted client ID); SR-37 (request field); SR-38 (live session, open) | Report row A-13: synthetic for the Assurance request side; Assurance session live-only | Live grant for SR-38; o/S-07 verified for DBG-01 (see below) |
+| DS-12 (Audience Manager URL destinations) | DSM-02 | SR-40 (open) | Report row DS-12: recorded, no response change in 10 min; effect live-only | Synthetic proof, then live grant; no acceptance claimed |
 
 DS-02 (DSA-01) is live-only but nonblocking per the register. Open decision 6 (a live grant for
 LAUNCH-01, DBG-01 and DSM-02) is the single unresolved dependency shared by all three.
@@ -203,7 +227,8 @@ build. Labels:
 - **Artifact (T)**: the named test file exists at the base. "Not re-run" always applies. Tests marked
   *gated* run only with `AIRLOCK_REAL_CHROMIUM=1`.
 - **Missing (X)**: no artifact located, or the artifact is inaccessible from this tree.
-- The [register](../../delivery/gap-register.md) now contains SR-30.x, SR-35.x and SR-36–40.
+- The [register](../../delivery/gap-register.md) now contains SR-30.x, SR-35.x and SR-36–40
+  (current owner/index `f2ec50f5`).
   Those IDs were not defined at the audit baseline; the annex links only the behavior supported
   by the named slice text, not all children added after the audit baseline.
 
@@ -247,5 +272,5 @@ build. Labels:
   slice in this audit.
 - 064-35 is unfiled. The 064-32 and 067-03 residuals remain open, and the 069-01 fixture name
   does not resolve. This annex does not amend those records.
-- CB-01..03 have disposition lineage only. The contract remains open, as do the required live
-  checks for A-11, A-13 and DS-12.
+- CB-01..03 have disposition lineage only. The contract remains open (the register's SR-21 to SR-23 children carry the current obligations), as do the required live
+  checks for A-11 (SR-39), A-13 (SR-38) and DS-12 (SR-40).

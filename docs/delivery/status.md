@@ -2,7 +2,7 @@
 
 # Delivery status
 
-Last update: 2026-12-08 11:07 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 11:11 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
@@ -34,11 +34,11 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | 123 inventory rows mapped; 273 candidate IDs, retained evidence linked, and Push and streaming obligations separated from their proposed mechanisms; no new parity outcomes accepted | 273 is not the denominator. Independent review must confirm completeness and identify any remaining count blockers |
+| baseline pending | yellow | 304 required outcomes frozen for 071-01 review; 0 accepted. The crosswalk and bounded feasibility check are updated | The live scorecard adopts the count after 071-01 reconciliation; proof and implementation remain separate |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | Independent review found the inventory, placement and checks substantially covered. The count, bounded feasibility task and crosswalk corrections are in progress; no implementation gate has cleared | [Gap register](gap-register.md), [inventory crosswalk](../specs/071-alloy-full-parity-completion/inventory-outcome-crosswalk.md), [compliance review](../specs/071-alloy-full-parity-completion/reviews/slice-01-compliance.md) |
+| Gap register reconciled, denominator frozen | n/a | in-progress | Corrections are in place; independent re-review and reconciliation are still required before implementation | [Gap register](gap-register.md), [inventory crosswalk](../specs/071-alloy-full-parity-completion/inventory-outcome-crosswalk.md), [compliance review](../specs/071-alloy-full-parity-completion/reviews/slice-01-compliance.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
@@ -70,3 +70,4 @@ States: done, in-progress, queued, blocked (with the blocker in one line). Show 
 | 2026-12-08 | One-time pinned input fetch verified; read-only preflight and enumeration started | File digests and upstream source revision match; no runtime or live evidence produced |
 | 2026-12-08 | Placement moved to coordinator dispatch, not an ADR gate | Owner declined the draft as an orchestration decision. Product contract and evidence gates are unchanged. |
 | 2026-12-08 | Owner held the offline demo preflight | Revisit with a verified isolated environment and separate execution authority. Demo remains in scope; parity work continues. |
+| 2026-12-08 | 304 outcomes frozen in the parity register for review; scorecard still pending | FT-3 closed the static membership questions without changing scope. Adopt this count when 071-01 reconciles. |
