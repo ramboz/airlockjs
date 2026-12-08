@@ -1,10 +1,9 @@
 ---
-status: REVIEWED
+status: DONE
 frame_review: true
 kind: spike
 dependencies: [071-01]
-last_verified:
-claimed_by: airlock-delivery-coordinator
+last_verified: 2026-12-08
 ---
 
 ## Slice 071-03 — T-CFG config forwarding characterization
@@ -97,7 +96,7 @@ AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot-alloy.test.js -t 'T-CFG config 
 
 ### Deviation log (after reconciliation)
 
-The fake bundle handover assigns a command recorder; it does not load code. The fake worker
+The fake bundle handover assigns a command recorder; it does not load code. The fake `self`
 needed only `postMessage`, `fetch` and `importScripts` before handover. The harness clones
 the recorded init message after host boot to simulate the worker boundary. Entry presence is
 test setup, not an independent observation. Init construction and posting appear as one
