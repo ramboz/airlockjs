@@ -401,6 +401,62 @@ Everything else in E-01..E-39 and S-01..S-22 is already one unit per outcome and
 - Four feature families (MED-01, PUSH-01, CONV-01, STRM-01) and the live-only holds (A-11/LAUNCH-01,
   A-13/DBG-01, DS-12/DSM-02) are kept as required and open; their outcomes are not assumed.
 
+### Success-result assertions (static, from facets 1 to 3; added 2026-12-08)
+
+One row per success outcome that needs its own assertion, built only from the enumerated command,
+callback and config evidence above. Routes folded onto an existing row are not recounted: the
+`debugEnabled` key folds into SR-02; `edgeConfigId` into SR-01; `datasetId` into SR-04. A grouped row
+lists its sub-assertions. Unexecuted proof is acceptance evidence still to be gathered and does not
+exclude or discount a required behavior. "Shape" marks a contract shape not yet supported by the
+current airlock (function values, chunking, page capability).
+
+| Outcome | Success assertion | Owner item | Proof / flag |
+|---|---|---|---|
+| SR-01 | `configure` accepts a valid config and applies it | CMD-01 | assert |
+| SR-02 | `setDebug{enabled}` and `debugEnabled` toggle debug state | CMD-02 | assert |
+| SR-03 | `sendEvent` resolves the normalized result | CMD-03 | assert |
+| SR-04 | `sendEvent` request carries `xdm`, `data`, `type`, `mergeId`, `edgeConfigOverrides` (grouped, 5) | WIRE-01 | assert |
+| SR-05 | Decisions and rendering follow `renderDecisions`, `decisionScopes`, `personalization` (routes from `sendEvent`, `applyResponse`) | PERS-01 | assert |
+| SR-06 | `applyResponse` processes handles as a received response | CMD-04 | assert |
+| SR-07 | `applyPropositions` renders the supplied propositions | CMD-10 | assert |
+| SR-08 | `evaluateRulesets` returns evaluated propositions (rig-only) | CMD-11 | assert |
+| SR-09 | `subscribeRulesetItems` invokes the callback per emission and returns `unsubscribe` (grouped, 2) | CMD-12 | shape (callback value) |
+| SR-10 | `getIdentity` resolves ECID and CORE per `namespaces` | CMD-05 | assert |
+| SR-11 | `appendIdentityToUrl` returns the URL with `adobe_mc` | CMD-06 | assert |
+| SR-12 | `setConsent` resolves and gates egress; `identityMap`, `edgeConfigOverrides` fold in | CMD-08 | assert |
+| SR-13 | `createEventMergeId` returns an id usable as `eventMergeId` | CMD-09 | assert |
+| SR-14 | `getLibraryInfo` returns `libraryInfo{version, configs, commands, components}` | CMD-07 | assert |
+| SR-15 | `createMediaSession` (2 forms) resolves a session id | MED-01 | shape (callback value) |
+| SR-16 | `sendMediaEvent` sends each of the 18 event types (grouped, 18) | MED-01 | assert |
+| SR-17 | `getMediaAnalyticsTracker` resolves a tracker | MED-01 | shape (function result) |
+| SR-18 | `sendPushSubscription` submits the subscription | PUSH-01 | shape (page capability) |
+| SR-19 | `sendConversationEvent` resolves for `message`, feedback and `data` forms (grouped, 3) | CONV-01 | shape (streaming) |
+| SR-20 | `onStreamResponse` receives stream events and `{error}` | STRM-01 | shape (chunked bridge) |
+| SR-21 | `onBeforeEventSend`: replace payload, `false` cancels, throw cancels, empty `xdm` dropped (grouped, 4) | CB-01 | shape (callback value) |
+| SR-22 | `clickCollection.filterClickProperties` filters click properties | CB-02 | shape (callback value) |
+| SR-23 | `onBeforeLinkClickSend` (deprecated) takes precedence over grouping | CB-03 | shape (callback value) |
+| SR-24 | `getPlayerDetails` is called at augmentation and supplies playhead and QoE | MED-01 | shape (callback value) |
+| SR-25 | `orgId`, `datastreamId`, `edgeDomain`, `edgeBasePath` shape the request URL | WIRE-01 | assert |
+| SR-26 | `clickCollection` keys control link-click capture (grouped, 6) | LIFE-01 | assert |
+| SR-27 | `defaultConsent` sets the initial consent state | CMD-08 | assert |
+| SR-28 | `thirdPartyCookiesEnabled`, `idMigrationEnabled` change identity cookies | STORE-01 | assert |
+| SR-29 | `prehidingStyle`, `targetMigrationEnabled`, `autoCollectPropositionInteractions`, `personalizationStorageEnabled` (grouped, 4) | PERS-01 | assert |
+| SR-30 | `context` default and opt-in fields are collected | CTX-01 | assert |
+| SR-31 | `advertising` config (`rampIdJSPath`, `dspEnabled`, `advertiserSettings`, `id5PartnerId`) | ADV-01 | assert |
+| SR-32 | `streamingMedia` config and ping intervals (10-50, 1-10) | MED-01 | assert |
+| SR-33 | `pushNotifications` config (`vapidPublicKey`, `appId`, `trackingDatasetId`) | PUSH-01 | shape (page capability) |
+| SR-34 | `conversation` config (`stickyConversationSession`, `streamTimeout`) | CONV-01 | shape (streaming) |
+
+Counts: 34 success candidates; **12** carry a flagged shape (SR-09, SR-15, SR-17 to SR-24, SR-33,
+SR-34) and the other 22 are ordinary unexecuted proof. Together with the 55 error and side-effect
+candidates the index has **89 provisional entries**, not 89 distinct observable outcomes.
+
+Residual before a denominator: (a) one pairing pass between SR rows and the S-units for the same
+behavior (for example SR-28 and S-03 both cover the legacy identity-cookie write) so no behavior
+counts twice; (b) the flagged shapes; (c) split groups where individual behaviors can fail
+independently, before counting them.
+No denominator, percentage or accepted count is stated; accepted stays 0.
+
 ### What blocks freezing versus ordinary proof
 
 | Kind | Items |
@@ -419,14 +475,13 @@ Everything else in E-01..E-39 and S-01..S-22 is already one unit per outcome and
 
 ### Remaining boundary and finite closure check
 
-The denominator stays **pending**. The index covers error and side-effect outcomes (facets 4 and 5)
-plus named aliases. It does not yet hold outcome-grain **success-result** units for the 17 commands,
-6 callbacks and config keys (facets 1 to 3 are closed as registrations, not as outcomes). Closure is
-one finite check: (1) attach independently verifiable success outcomes for command, callback and
-config routes, folding equivalent assertions; (2) resolve any contract shape that affects which
-outcomes are required; (3) record the coordinator's deduplication and coverage check. T-CFG and the
-RT proof set remain needed for acceptance where applicable; a known required outcome doesn't need
-to pass before it can be counted in the denominator. No further source audit is needed for (1).
+The denominator stays **pending**. The index covers error and side-effect candidates (facets 4 and 5)
+and has attached success-result groups for the 17 commands, 6 callbacks and config keys
+(SR-01..SR-34). Before freezing, reconcile overlaps between SR and E/S assertions, split groups
+that can fail independently, and resolve contract shapes that affect which outcomes are required.
+T-CFG and the runtime proof set are acceptance work, not a reason to exclude known required
+outcomes. The coordinator records deduplication and coverage; no new approval of counting grain
+is needed.
 
 ## FT-2 feasibility addendum: Media, Push, streaming, conversation (read-only, provisional)
 
@@ -718,3 +773,4 @@ are ordering only, not a schedule.
 - 2026-12-08: resolved the 7 flagged units by caller paths (observable vs internal marked) and documented the unexecuted synthetic proof grouping for RT-ORDER and 14 RT units; 54 still provisional, no denominator, no acceptance.
 - 2026-12-08: FT-2 feasibility addendum (Media, Push, streaming, conversation): placement, dependency constraints, synthetic regressions and ADR/owner/live-proof needs recorded; all four stay in scope; 54 still provisional, no denominator, accepted 0.
 - 2026-12-08: added canonical observable-outcome index and crosswalk (aliases folded, contract-shape vs proof split); denominator still pending.
+- 2026-12-08: added success-result assertions SR-01..SR-34 to the crosswalk (12 flagged shapes); denominator still pending on the SR/S pairing pass.

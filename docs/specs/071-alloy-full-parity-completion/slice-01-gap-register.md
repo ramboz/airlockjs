@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 frame_review: true
 dependencies: []
 last_verified:
@@ -20,6 +20,7 @@ last_verified:
 #                     # said no. Leave commented until they answer
 #                     # (absent = not asked; jig asks on UI-related
 #                     # slices). ADR-0069.
+claimed_by: airlock-delivery-coordinator
 ---
 
 <!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on

@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08 09:32 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 09:36 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | Parity feature feasibility and provisional crosswalk mapped; offline Chromium isolation still blocked | Demo needs a workable isolated browser and separate live authority; parity needs success outcomes and unresolved product contracts mapped |
+| baseline pending | yellow | Parity success-result groups mapped; offline Chromium isolation still blocked | Demo needs a workable isolated browser and separate live authority; parity needs remaining overlaps and product contract shapes resolved |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -38,7 +38,7 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | Error and side-effect aliases folded; success outcomes and contract-shape questions remain open | [Gap register](gap-register.md) |
+| Gap register reconciled, denominator frozen | n/a | in-progress | Success-result groups attached; overlap, grouping and product contract-shape questions remain open | [Gap register](gap-register.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
