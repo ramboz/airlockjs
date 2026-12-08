@@ -33,21 +33,37 @@ last_verified:
 
 ## Slice 071-02 — First shared-gap closure
 
-**Goal:** One shared-neutral gap from the register goes from row to fixed behavior, with a regression in the placed layer.
+**Goal:** Preserve measured zero document-root dimensions in the existing shared stock-context path
+([WIRE-01 / SR-30.3](../../delivery/gap-register.md)). No new context group, field, or capability.
 
 **DoR:**
-- ⬜ 071-01 is DONE and the chosen row's placement is reviewed.
-- ⬜ The coordinator records the dispatch, owned paths and any contract, branch or evidence dependencies that must clear before implementation.
+- 071-01 is done. WIRE-01 places measurement collection in shared core.
+- The [manifest](../../delivery/campaign-manifest.md) fixes the owned paths and local checks.
+  Pinned source plus isolated regression evidence is enough to implement and review this
+  one fix. Recorded stock evidence is still required for parity acceptance.
 
 **Acceptance Criteria:**
 
-1. **Fixed once, in the placed layer.** The change touches only the paths the lane owns and no vendor name enters shared code.
-2. **Recorded real-tag check.** The row's recorded request and response check passes without weakening it.
-3. **Regression.** A test fails without the fix and passes with it.
+1. **Keep the real measurement.** `core/stock-context.js` preserves numeric zero from
+   `documentElement.clientWidth` and `clientHeight` independently, even when the window
+   dimensions are positive. Nonzero measurements, fallback when the root measurement is
+   missing, group selection and denylist behavior stay unchanged.
+2. **Isolated regression.** Show red then green with a fake page object. The existing
+   stock-context shim receives those same fields without a shim change. No browser, SDK,
+   network, new bridge or feature activation is part of this slice.
+3. **Track verification separately.** After implementation review, record the
+   fix as implemented but unverified. Only a scoped recorded stock request/response
+   comparison that exercises the corrected case can advance parity acceptance. Local
+   success is not stock equivalence and earns zero credit.
 
 ## Assumptions
 
-- The first chosen gap is shared-neutral and fits one existing layer. Unverified until the coordinator reviews the selected row.
+- Pinned Alloy 2.31.1 source (`a175b806b3573d0c758ad6c8316c25f648500b56`),
+  `packages/core/src/components/Context/injectEnvironment.js:15–34`, reads document-root
+  client dimensions and includes values `>= 0`. Airlock's collector currently uses a
+  truthy fallback; its existing shim maps the collected values back onto the document root.
+- The isolated regression checks the shared path, not behavior in the shipped stock bundle.
+  No qualifying zero-dimension capture is known; keep the stock comparison pending.
 
 ### Behavioral rules (optional)
 
@@ -87,7 +103,8 @@ missing evidence leaves it unverified; do not declare completion from a build,
 a proposed script, or an unavailable environment.
 
 **DoD:**
-- [ ] All ACs pass; full test suite green (no regressions).
+- [ ] Implementation criteria pass and the manifest's isolated collector and shim suites are green.
+- [ ] Recorded stock comparison disposition is explicit; it may remain pending at implementation closeout, with zero parity credit.
 - [ ] Implementer test coverage exercises each AC with at least one
       fixture. Edge cases listed in the slice are covered explicitly.
 - [ ] Each new test has been shown to fail when its feature is removed —
