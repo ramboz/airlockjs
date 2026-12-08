@@ -35,8 +35,8 @@ Adjacent NET-01 residuals do not meet the bounded criteria: C3 lacks a pinned
 non-string body case, C4 is chamber-specific, C5 needs an endpoint policy
 decision without a demonstrated stock failure, and C8 changes cross-instance
 quota ownership. Other diagnostic call sites do not inherit C7 authorization.
-The [viewport run card](viewport-stock-comparison-plan.md) identifies the next
-evidence decision; it does not authorize an SDK or browser run.
+The [viewport run card](viewport-stock-comparison-plan.md) records the owner's
+hold for real-page evidence; it does not authorize an SDK or browser run.
 
 Formal runtime checks (full suites, spec lint, board and index checks) belong to the coordinator and run once after a settled batch. A lane runs its own TDD or targeted commands only when its kickoff explicitly delegates them. Repo-relative check commands come from `package.json` (`npm test`, `npm run lint`, `npm run rig:*`). The spec helpers are `workflow.py` and `adr.py` from the jig spec-workflow and adr-workflow skills.
 

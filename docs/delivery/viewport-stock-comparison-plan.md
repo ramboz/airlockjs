@@ -49,10 +49,10 @@ request/response comparison that exercises the corrected case can advance parity
 - **Observational recording of the pinned SDK on a synthetic page** is recorded here as a separate evidence
   class. It observes the real pinned bundle, but on a page we construct, not the recorded real-tag page. It is
   not assumed to satisfy the real-tag requirement.
-- **Open eligibility decision (named, not assumed):** whether a recording of the pinned bundle on a constructed
-  collapsed-root page counts as the "recorded real-tag" check, or whether a zero root must be recorded on the
-  real tag's page. The existing corpus has no such record, and the wording does not say. The coordinator or
-  owner must decide before the run; until then the result earns zero acceptance credit either way.
+- **Owner decision (2026-12-08): Hold for real-page evidence.** A constructed
+  collapsed-root page does not qualify for this viewport check. A zero root
+  must be recorded on the real tag's page. No browser, SDK or capture run is
+  authorized by this decision.
 
 ## 3. What a qualifying capture must contain
 
@@ -144,11 +144,13 @@ Both need a separate lane and a code or test change, outside this card.
 Synthetic identifiers only. Publish only sanitized recordings (no cookies, tokens, real hosts, local paths or
 account data) and receipts that state pass or fail, case names, the digest check and the egress statement.
 
-## 9. Minimum separate permission
+## 9. Separate permission for a supporting experiment only
 
-One fresh narrow owner grant, requested by the coordinator (campaign manifest: browser effects need a fresh
-narrow owner grant), limited to: a local Chromium for one recording session (the geometry-feasible zero cases
-plus the positive control) against local synthetic pages; no vendor, public or paid endpoints.
+A synthetic-page experiment would require a fresh narrow owner grant for one
+local Chromium recording session (the geometry-feasible zero cases plus the
+positive control), with no vendor, public or paid endpoints. It would produce
+supporting evidence only and is not an unblock for parity. Do not schedule it
+under the current hold.
 
 Installing dependencies or browsers, or any download, is **not** covered and the coordinator cannot grant it.
 It would need its own explicit owner authorization, separate from this grant. No other scope change and no retry
@@ -156,6 +158,7 @@ of the held demo.
 
 ## 10. Blocker
 
-Blocked on a missing capture and a missing selector, not on a hunt for recordings: the retained corpus has no
-qualifying zero-dimension record. The smallest unblock is the grant above, the eligibility decision
-above, and one lane to author the zero-case recorder and replay selector.
+Held for real-page evidence. The retained corpus has no qualifying
+zero-dimension record. Reopen when a qualifying recording is available or a
+specific real-tag page and authorized capture path are in scope. Recording and
+replay tooling and any required execution permission remain separate prerequisites.
