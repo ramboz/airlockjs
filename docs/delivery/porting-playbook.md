@@ -69,7 +69,7 @@ Answer with source or executable evidence:
 | Missing shared runtime capability | Separate platform prerequisite, own owner decision |
 | Arbitrary synchronous DOM access or incompatible callbacks | Prove a safe design or stop |
 
-A new runtime architecture or a general compatibility framework is not a two-day connector task. Placement of any gap follows [ADR-0067](../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md) (Proposed). A Node VM is not a security sandbox.
+A new runtime architecture or a general compatibility framework is not a two-day connector task. The coordinator places and dispatches gaps using the [delivery plan](alloy-delivery-plan.md#gap-register). A Node VM is not a security sandbox.
 
 ## 4. Same scenarios against stock and Airlock
 

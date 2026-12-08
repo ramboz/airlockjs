@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08 09:28 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 09:32 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | Parity feature feasibility mapped; offline Chromium isolation still blocked | Demo needs a workable isolated browser and separate live authority; parity needs a deduplicated census and placement approval |
+| baseline pending | yellow | Parity feature feasibility and provisional crosswalk mapped; offline Chromium isolation still blocked | Demo needs a workable isolated browser and separate live authority; parity needs success outcomes and unresolved product contracts mapped |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -38,8 +38,8 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | Media, push, streaming and conversation feasibility mapped. Deduplication and controlled proof remain open | [Gap register](gap-register.md) |
-| Close remaining behavior and evidence gaps | pending | queued | Needs the register and [placement ADR](../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md), still Proposed | [Closure order](campaign-manifest.md#what-can-start-now) |
+| Gap register reconciled, denominator frozen | n/a | in-progress | Error and side-effect aliases folded; success outcomes and contract-shape questions remain open | [Gap register](gap-register.md) |
+| Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
 ## Track 3: Next-library port trial
@@ -68,3 +68,4 @@ States: done, in-progress, queued, blocked (with the blocker in one line). Show 
 | 2026-12-08 | Demo freeze and parity map admitted from the same plan revision | Independent Day 1 work; no change to scope, weights or denominators |
 | 2026-12-08 | Day 1 draft frames passed review; pinned inputs and proof are unresolved | No change to scope, weights or denominators; both lanes remain blocked before outcomes can be accepted |
 | 2026-12-08 | One-time pinned input fetch verified; read-only preflight and enumeration started | File digests and upstream source revision match; no runtime or live evidence produced |
+| 2026-12-08 | Placement moved to coordinator dispatch, not an ADR gate | Owner declined the draft as an orchestration decision. Product contract and evidence gates are unchanged. |

@@ -21,7 +21,7 @@ The parity bar does not change. No finish date is promised. Nothing here approve
 | Track | Release plan (candidate) | Spec | Other |
 |---|---|---|---|
 | Demo and value | [Alloy adopter value demo](../releases/alloy-adopter-value-demo.md) | [070](../specs/070-adobe-adopter-demo-value-experiment/spec.md) (DRAFT), reuses [057](../specs/057-adobe-adoption-release-qualification/spec.md), [069](../specs/069-airlock-martech-library/spec.md) | |
-| Full parity | [Alloy full parity completion](../releases/alloy-full-parity-completion.md) | [071](../specs/071-alloy-full-parity-completion/spec.md) (DRAFT), reuses [064](../specs/064-adobe-parity-inventory/spec.md), [069](../specs/069-airlock-martech-library/spec.md) | [ADR-0067](../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md) (Proposed) |
+| Full parity | [Alloy full parity completion](../releases/alloy-full-parity-completion.md) | [071](../specs/071-alloy-full-parity-completion/spec.md) (DRAFT), reuses [064](../specs/064-adobe-parity-inventory/spec.md), [069](../specs/069-airlock-martech-library/spec.md) | [Coordinator dispatch rules](#gap-register) |
 | Port trial | [Next-library port trial](../releases/library-port-trial.md) | none yet, drafted after the library is chosen | [Porting playbook](porting-playbook.md) |
 
 Evidence base: [closeout](../releases/adobe-compatibility-closeout.md), [report](../releases/adobe-compatibility-report.md), [slate](../releases/README.md). Specs 070 and 071 and ADR-0067 carry provisional local numbers reserved with `--no-push`. They are not on `origin/main`, and the owner or the integrating session decides when they are published.
@@ -51,12 +51,13 @@ One register at `docs/delivery/gap-register.md`, created by slice 071-01. One ro
 |---|---|
 | Row | Inventory row or contract item |
 | Placement | Primary layer: shared runtime, shared wrapped-SDK host, Alloy connector, EDS adapter, or tooling outside the runtime. Link supporting work in other layers without counting it again. |
-| Reason | Why that layer (per [ADR-0067](../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md), Proposed) |
+| Reason | Why that layer owns the change and which evidence supports that placement |
 | Regression | The check that fails without the fix |
 | Owner | One lane or role handle |
 | State | open, held (with blocker), closed (with evidence link) |
+| Linked work | For a dependency in another layer, record or link its owner, paths, boundary contract, landing branch, integration order and state. Do not count it as another outcome. |
 
-Proposed placement rule: shared-neutral behavior is fixed once in core or the shared wrapped-SDK host. Vendor SDK behavior stays vendor-side; EDS page translation stays in the adapter. Harness tooling stays out of the runtime. A cross-layer outcome still has one owner and one end-to-end check. Supporting work names its owner, paths, boundary contract, landing branch and integration order. The coordinator takes any required change outside `vendor-adobe` to the repository owner for approval; the dependency stays held until separately authorized and landed. No speculative framework.
+Coordinator dispatch rule: shared-neutral behavior is fixed once in core or the shared wrapped-SDK host. Vendor SDK behavior stays vendor-side; EDS page translation stays in the adapter. Harness tooling stays out of the runtime. A cross-layer outcome still has one owner and one end-to-end check. Supporting work names its owner, paths, boundary contract, landing branch and integration order. The coordinator dispatches ready, in-plan work to the owning lanes and records out-of-plan work as deferred, with the reason and a trigger to revisit it. A required outcome stays visible even when some work is deferred. Changes outside `vendor-adobe` still need separate repository-owner approval; actual product or architecture changes still follow their own review gates.
 
 Evidence limits that carry over: the 51 compared-clean rows are not "51 of 123 behaviors covered", and differential rows are not accepted. The accepted `vendor-adobe` source differs from a private notification candidate, so nothing from the candidate is merged or claimed here. The measured source and the all-12 identity rule stay as the existing report states them. Performance bands for the Adobe path are not approved.
 
@@ -72,7 +73,6 @@ Not silent gates. Each is an open question for the owner.
 | Value decision on the demo | End of day 3 | Pending, opens the port trial |
 | Which library to port | Before the trial | Pending |
 | Commit the three release plans (candidate to committed) | Owner's choice | Pending |
-| ADR-0067 frame review and acceptance | Before parity closure lanes rely on it | Pending |
 | Publishing provisional spec and ADR numbers | Integration | Pending |
 
 ## Reporting

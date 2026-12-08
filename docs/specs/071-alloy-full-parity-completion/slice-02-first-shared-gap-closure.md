@@ -37,7 +37,7 @@ last_verified:
 
 **DoR:**
 - ⬜ 071-01 is DONE and the chosen row's placement is reviewed.
-- ⬜ [ADR-0067](../../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md) is Proposed; placement follows it unless the owner decides otherwise.
+- ⬜ The coordinator records the dispatch, owned paths and any contract, branch or evidence dependencies that must clear before implementation.
 
 **Acceptance Criteria:**
 
@@ -47,7 +47,7 @@ last_verified:
 
 ## Assumptions
 
-- The first chosen gap is shared-neutral and fits one existing layer under the ADR-0067 placement rule. Unverified until the register places it.
+- The first chosen gap is shared-neutral and fits one existing layer. Unverified until the coordinator reviews the selected row.
 
 ### Behavioral rules (optional)
 

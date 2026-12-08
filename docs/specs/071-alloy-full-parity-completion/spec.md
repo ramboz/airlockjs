@@ -8,7 +8,7 @@ use_cases: [UC-4, UC-10]
 
 # Spec 071: Alloy full parity completion
 
-> Plan: [Alloy full parity completion](../../releases/alloy-full-parity-completion.md) (candidate). Frozen inventory: [spec 064](../064-adobe-parity-inventory/spec.md). Placement rules: [ADR-0067](../../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md) (Proposed). Definition of done: [ADR-0061](../../decisions/adr-0061-definition-of-done-vendor-compatibility.md).
+> Plan: [Alloy full parity completion](../../releases/alloy-full-parity-completion.md) (candidate). Frozen inventory: [spec 064](../064-adobe-parity-inventory/spec.md). Placement and dispatch: [delivery plan](../../delivery/alloy-delivery-plan.md#gap-register). Definition of done: [ADR-0061](../../decisions/adr-0061-definition-of-done-vendor-compatibility.md).
 
 ## Overview
 

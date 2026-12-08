@@ -53,7 +53,7 @@ demoable value on its own (not "just the data model" / "just the parser").
 | Item | Evidence | Rationale |
 |---|---|---|
 | Live-only rows A-11, A-13, DS-12 (required, blocked for authority) | Closeout | They remain required for the full bar. Live authority is spent; they stay open and visible, and no full label is possible while they are unproven |
-| Vendor semantics versus shared fixes | [ADR-0067](../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md) (Proposed) | Each lands once, in its own layer |
+| Vendor semantics versus shared fixes | [Coordinator dispatch rules](../delivery/alloy-delivery-plan.md#gap-register) | One accountable owner per outcome; linked work in other layers is not counted again |
 
 ### Risk-First
 
@@ -63,7 +63,7 @@ demoable value on its own (not "just the data model" / "just the parser").
 
 ## JIG Handoff
 
-- [Spec 071](../specs/071-alloy-full-parity-completion/spec.md), [spec 064](../specs/064-adobe-parity-inventory/spec.md), [spec 069](../specs/069-airlock-martech-library/spec.md) and [ADR-0067](../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md) (Proposed). Delivery order: [delivery plan](../delivery/alloy-delivery-plan.md). Architecture appetite: at most the existing layers.
+- [Spec 071](../specs/071-alloy-full-parity-completion/spec.md), [spec 064](../specs/064-adobe-parity-inventory/spec.md) and [spec 069](../specs/069-airlock-martech-library/spec.md). Delivery order and dispatch: [delivery plan](../delivery/alloy-delivery-plan.md). Architecture appetite: at most the existing layers.
 
 ### Architecture appetite
 

@@ -30,7 +30,7 @@ Formal runtime checks (full suites, spec lint, board and index checks) belong to
 ## What can start now
 
 - **Safe to start:** `demo-value` day 1 (freeze contract, access, baseline and rules; docs only until the freeze is reviewed) and `parity-map` (docs only). Both start on the first working day. The successor records the actual start.
-- **Waits for readiness or review:** any code change under `core/`, `adapters/eds/`, `connectors/` or `rig/`. The slice must be READY_FOR_IMPLEMENTATION, and 070-01 and 071-02 are DRAFT today. Moving them forward needs the owner or reviewer gates in [workflow](../workflow.md). `shared-gap-<n>` waits on the register and on ADR-0067 (Proposed).
+- **Waits for readiness or review:** any code change under `core/`, `adapters/eds/`, `connectors/` or `rig/`. The slice must be READY_FOR_IMPLEMENTATION, and 070-01 and 071-02 are DRAFT today. Moving them forward needs the owner or reviewer gates in [workflow](../workflow.md). `shared-gap-<n>` waits on the register, a scoped placement review, and any actual contract or branch dependency. The coordinator dispatches in-plan work or records the reason and revisit trigger for deferral.
 - **Waits for the owner:** the port trial (value decision, library), any live step, any paid service or tool purchase or scope expansion, any numeric band. Agent work the owner already requested needs no further ask.
 
 ## Successor binding record

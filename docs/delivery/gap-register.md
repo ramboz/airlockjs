@@ -43,7 +43,7 @@ schedule input. The campaign denominator is **pending** (see "FT-1 result").
   - `MI` missing: required, no implementation on the surface a site needs.
   - `IN` incompatible: cannot work through the airlock as built. A current-build fact, not an
     accepted exclusion; each needs a resolution path or an owner decision.
-- **Placement** (ADR-0067): `core` shared core; `host` shared wrapped-SDK host
+- **Placement** ([coordinator dispatch rules](alloy-delivery-plan.md#gap-register)): `core` shared core; `host` shared wrapped-SDK host
   (`core/wrapped-sdk-host.js`); `alloy` Alloy connector/chamber (`connectors/alloy/`); `eds` EDS
   adapter (`adapters/eds/`); `tools` out-of-runtime (`rig/`, `probes/`).
 - **Applicability.** Inventory evidence is bound to accepted source commit
@@ -367,6 +367,67 @@ required and open, and no exclusion is accepted. Accepted numerator stays 0.
 E-39) are resolved by caller paths; remaining is one controlled runtime proof task for the 14 `RT` units and
 RT-ORDER (no live access needed). Both fit one timeboxed task; no owner decision is required.
 
+## Canonical observable-outcome index and crosswalk (provisional, no denominator)
+
+Rule: a canonical outcome is one behavior that needs its own assertion. Commands, options, hooks,
+handles, aliases and callbacks are **routes**; a route folded onto an existing outcome is not counted
+again. Primary placement and dependencies are **linked work** on an outcome, never a second outcome.
+Static parsing of pinned source only. Placement here is a dispatch proposal, not product approval.
+No scope or grant is reduced; no percentage; accepted stays 0.
+
+### Alias and multi-route folds
+
+| Canonical outcome | Routes folded in (not recounted) | Units | Owner item | Proof |
+|---|---|---|---|---|
+| Datastream id required/accepted | `edgeConfigId` alias of `datastreamId`; renamed-key validator | E-05 | CMD-01 | RT |
+| Deprecated-key tolerated | `datasetId` (sendEvent), `onBeforeLinkClickSend` | E-05 + CB-03 route | CMD-03, CB-03 | RT |
+| Streaming media not configured, rejected | `createMediaSession`, `sendMediaEvent`, `getMediaAnalyticsTracker` | E-22, E-23, E-24 fold to one | MED-01 | assert |
+| Consent declined (out and pending states) | two states, one multi-assertion unit | E-17 | CMD-08 | assert (multi) |
+| Identity cookie not found | two triggers, one observable outcome | E-20 | CMD-05 | assert |
+| Beacon versus fetch transport | choice by size/unload; one multi-assertion unit | S-12 | NET-01 | assert (multi) |
+| Conversation message delivered | three message forms of `sendConversationEvent`; `onStreamResponse` route | CONV-01 forms | CONV-01 | shape unresolved |
+| Streamed chunks reach the caller | `onStreamResponse`, conversation streaming responses | STRM-01 | STRM-01 | shape unresolved |
+| Media session details supplied | `getPlayerDetails` callback; tracker result handle | MED-01 | MED-01 | shape unresolved |
+| Push subscription recorded | `sendPushSubscription`; five preconditions are separate error outcomes | PUSH-01 | PUSH-01 | shape unresolved |
+| Ruleset items subscribed | `subscribeRulesetItems` plus its callback (decisions as data) | CMD-12 | CMD-12 | assert |
+
+Everything else in E-01..E-39 and S-01..S-22 is already one unit per outcome and maps to itself.
+
+### Counts after folding (provisional index, not a denominator)
+
+- Static units 61 (39 E, 22 S); folding E-22..E-24 gives **59** candidate outcomes.
+- 4 are trace-only and not observable (E-08, E-09, E-38, S-11): **55** observable candidates.
+- Of those, 14 need controlled runtime proof (RT) and RT-ORDER stays open as a cross-cutting proof.
+- Four feature families (MED-01, PUSH-01, CONV-01, STRM-01) and the live-only holds (A-11/LAUNCH-01,
+  A-13/DBG-01, DS-12/DSM-02) are kept as required and open; their outcomes are not assumed.
+
+### What blocks freezing versus ordinary proof
+
+| Kind | Items |
+|---|---|
+| **Unresolved contract shape (blocks freezing)** | Function values across the airlock (`getPlayerDetails`, tracker result, `onStreamResponse`, CB-01..CB-03, open decision 3); chunked response bridge (STRM-01); push page-subscription capability (PUSH-01); whether chunk governance and ADR-0066 ordering apply to chunks |
+| **Ordinary unexecuted proof** | 14 RT units; RT-ORDER; T-CFG config forwarding check; synthetic regressions M1-M4, P1-P4, S1-S5, C1-C3; live-only A-11, A-13, DS-12 |
+
+### Linked work (not outcomes)
+
+| Work | Placement | Depends on |
+|---|---|---|
+| MED-01 | shared wrapped host plus Alloy | function-value decision |
+| PUSH-01 | shared page-subscription capability; service-worker listeners out of runtime | Product capability design and owner decision |
+| STRM-01 | shared chunked bridge | Product transport design and ADR-0066 ordering |
+| CONV-01 | Alloy connector | STRM-01 before delivery assertions |
+
+### Remaining boundary and finite closure check
+
+The denominator stays **pending**. The index covers error and side-effect outcomes (facets 4 and 5)
+plus named aliases. It does not yet hold outcome-grain **success-result** units for the 17 commands,
+6 callbacks and config keys (facets 1 to 3 are closed as registrations, not as outcomes). Closure is
+one finite check: (1) attach independently verifiable success outcomes for command, callback and
+config routes, folding equivalent assertions; (2) resolve any contract shape that affects which
+outcomes are required; (3) record the coordinator's deduplication and coverage check. T-CFG and the
+RT proof set remain needed for acceptance where applicable; a known required outcome doesn't need
+to pass before it can be counted in the denominator. No further source audit is needed for (1).
+
 ## FT-2 feasibility addendum: Media, Push, streaming, conversation (read-only, provisional)
 
 All four families stay **required and in scope**; nothing here is an exclusion or a scope
@@ -656,3 +717,4 @@ are ordering only, not a schedule.
 - 2026-12-08: facets 4-5 regrained to observable outcomes (E-01..E-39, S-01..S-22; provisional, 14 runtime-proof, RT-ORDER open) with source anchors; throw/hook sites kept as trace coverage; 54 still provisional; no denominator, class or numerator change.
 - 2026-12-08: resolved the 7 flagged units by caller paths (observable vs internal marked) and documented the unexecuted synthetic proof grouping for RT-ORDER and 14 RT units; 54 still provisional, no denominator, no acceptance.
 - 2026-12-08: FT-2 feasibility addendum (Media, Push, streaming, conversation): placement, dependency constraints, synthetic regressions and ADR/owner/live-proof needs recorded; all four stay in scope; 54 still provisional, no denominator, accepted 0.
+- 2026-12-08: added canonical observable-outcome index and crosswalk (aliases folded, contract-shape vs proof split); denominator still pending.

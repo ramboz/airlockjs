@@ -11,6 +11,8 @@ frame_review: true
 
 Proposed (2026-12-08)
 
+**Disposition (2026-12-08): declined as an ADR.** The owner classified this as an orchestration decision, not a product decision. The [delivery plan](../delivery/alloy-delivery-plan.md#gap-register) now owns the dispatch guidance. This draft is retained as history, is not awaiting acceptance, and is not a gate for implementation.
+
 ## Context
 
 The [Alloy delivery plan](../delivery/alloy-delivery-plan.md) runs several lanes in parallel: an adopter demo, full pinned Alloy parity completion and a later library port. Each will find gaps. The [conventions](../conventions.md) code-home rule says where vendor-free helpers go, and [ADR-0061](adr-0061-definition-of-done-vendor-compatibility.md) and [ADR-0062](adr-0062-stock-default-parity.md) say what counts as done. None of them says where a gap found by a lane gets fixed, or who owns a fix that several lanes need. Without that, one gap gets fixed twice in two layers, or a vendor rule leaks into the shared host.
@@ -80,4 +82,4 @@ unverified load-bearing assumptions — do not pad with boilerplate._
 
 ## Open questions
 
-- Frame review and owner acceptance are pending. This ADR stays Proposed until then.
+- None for this draft. Actual product or architecture decisions are handled separately.

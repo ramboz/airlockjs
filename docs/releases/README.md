@@ -26,7 +26,7 @@ they stop informing a current release decision.
 | Release plan | Why it matters now | Handoff notes |
 |---|---|---|
 | [Alloy adopter value demo](alloy-adopter-value-demo.md) | Shows whether an adopter site does better through Airlock than through phased stock `aem-martech`; the lab so far used synthetic inputs | JIG handoff: [spec 070](../specs/070-adobe-adopter-demo-value-experiment/spec.md) |
-| [Alloy full parity completion](alloy-full-parity-completion.md) | The pinned Alloy 2.31.1 bar is still unmet; open gaps need one placement and one owner each | JIG handoff: [spec 071](../specs/071-alloy-full-parity-completion/spec.md), [ADR-0067](../decisions/adr-0067-shared-gap-placement-and-delivery-boundary.md) |
+| [Alloy full parity completion](alloy-full-parity-completion.md) | The pinned Alloy 2.31.1 bar is still unmet; each required outcome needs an accountable owner | JIG handoff: [spec 071](../specs/071-alloy-full-parity-completion/spec.md), [coordinator dispatch](../delivery/alloy-delivery-plan.md#gap-register) |
 | [Next-library port trial](library-port-trial.md) | Measures the real cost of porting one more library; starts only after the owner's value decision | [Porting playbook](../delivery/porting-playbook.md) |
 | [Vendor Parity & Adoption Assurance](vendor-parity-assurance.md) | Scoped reports, identity/conversion/transport fidelity and customer outcome evidence; post-Adobe candidate, no version committed | Existing 026/038-048 foundations; one observed vendor/journey at a time |
 | [Granular Chamber Policy](granular-chamber-policy.md) | Per-input/capability grants, revocation and retention; candidate, with Adobe-critical dependencies pulled forward | Policy contract and lifecycle/security decision before implementation |
