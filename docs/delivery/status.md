@@ -30,11 +30,11 @@ Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey 
 
 ## Track 2: Full Alloy parity completion
 
-Denominator (frozen): **304 required outcomes** in the [gap register](gap-register.md#current-canonical-tally-as-of-the-ft-3-closure-from-f2ec50f5), reviewed and reconciled by [071-01](../specs/071-alloy-full-parity-completion/slice-01-gap-register.md). Compared-clean, differential and historical lineage do not establish acceptance on the applicable build.
+Denominator (frozen): **304 required outcomes** in the [gap register](gap-register.md), reviewed and reconciled by [071-01](../specs/071-alloy-full-parity-completion/slice-01-gap-register.md). Compared-clean, differential and historical lineage do not establish acceptance on the applicable build.
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 304) | yellow | Register and count reconciled; no product proof accepted | Admit the first closure only with a qualifying recorded fixture and scoped readiness |
+| 0% (0 of 304) | yellow | Register and count reconciled; no product proof accepted | First closure needs a qualifying recorded fixture and scoped readiness. The available client-hints capture does not show high-entropy values |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
