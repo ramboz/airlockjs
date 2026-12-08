@@ -1,31 +1,28 @@
 ---
 slice: 071-03 — T-CFG config forwarding characterization
 pass: frame-critique
-verdict: needs-changes
+verdict: pass
 reviewer: jig:reviewer
-reviewed_at: 2026-12-08T19:36:17Z
-prompt_source: review.py frame-critique 071-03 at 45fe30c5
+reviewed_at: 2026-12-08T19:38:32Z
+prompt_source: review.py frame-critique 071-03 at 3b420ce2 (corrected draft)
 ---
 
-VERDICT: needs-changes
+VERDICT: pass
 
 REASONING:
-The slice depends most on this assumption: "`self.alloy` is a `vi.fn()` … the worker passes it to the connector at `:556-560`." That assumption is wrong. Once the worker receives `init`, `boot()` calls `install()` before anything else, and `install()` replaces `self.alloy` with Alloy's base-code queue function. Normally the stock bundle loaded by `importScripts` takes over that queue. With the inert `importScripts` the slice asks for, nothing does. So the injected mock is never called, the connector's `configure` call sits in `self.alloy.q`, and `await host.init(caps)` never finishes. The rest of the frame holds up: the host side already has `RecordingWorker` and `initOf` in `test/eds-boot-alloy.test.js`, the hop map matches the code, and the joined path plus the one negative control fit a spike. Without the fix, criterion 2 fails against a mock with zero calls. That is easy to mistake for the "Stop (blocked)" case, even though the data is there and no stock bundle is needed.
+The load-bearing assumption holds when checked against the source. The host side can capture the posted init message with no I/O: bootAlloy builds `config` from a fixed list (index.js:2048), `host.init` posts it (index.js:2132, wrapped-sdk-host.js:829-831), and the only host fetch is on the intercepted-dispatch path (index.js:1842). The existing RecordingWorker/`initOf` pattern in test/eds-boot-alloy.test.js already does this. On the worker side, `boot` installs the queue, calls `self.importScripts` once through the raw-URL branch when `trustedTypes` is absent (:120-132), revokes it (:527), confines egress (:534), then passes `self.alloy` to the connector after the handover (:556-560). So an `importScripts` mock that assigns a recorder resolving `{}` lets `configure` settle without stock code or network. The fetch shim captures the fake `self.fetch` at module load and never calls it on this path. The joined path with one routing negative control is feasible and useful within a one-hour spike, because it can find a drop in the middle that two endpoint stubs would miss.
 
 SPECIFIC ISSUES:
-- connectors/alloy/alloy-chamber.worker.js:484-491 (`install`): `self.alloy = function () { … (self.alloy.q = …).push([resolve, reject, args]) }` replaces any fake `self.alloy` before `loadStockBundle` (:519). The connector is then given this queue function (`alloy: self.alloy`, :556-560). This contradicts the slice's "Injected `alloy`" harness bullet and AC1's "The injected `self.alloy` records the `configure` call."
-- connectors/alloy/connector.js:351-355 + worker :563: `await getAlloy()("configure", …)` returns a promise that nothing resolves under an inert `importScripts`. Boot never reaches `configureSettled`, consent, or the later steps. The test must not wait for boot to finish.
-- test/alloy-adobe-consent.test.js:549-553 (the borrowed "064-30 AC7" pattern) works only because it never sends `init`, so `install` never runs. There is no existing precedent for an `init` sent under a fake `self`. The slice's "these needs are new" note is right, but the `alloy` bullet is not.
-- slice-03 "Stop (blocked)" wording: with the current harness, a hanging `configure` or a mock with zero calls could be logged as "needs the stock bundle". That would be a false stop.
-
-Smallest revision (pick one, and state it in the Harness requirements):
-(a) Make the `importScripts` mock stand in for the bundle's handover: `importScripts: vi.fn(() => { self.alloy = recorder; })`, where `recorder = vi.fn(async () => ({}))`. The connector reads `self.alloy` after `loadStockBundle`, so it gets the recorder. No code is loaded, the call count is still exactly 1, and `configure` resolves. Or:
-(b) Keep `importScripts` fully inert and read hop 5 from the retained queue: `self.alloy.q.find(e => e[2][0] === "configure")[2][1]`, after a few ticks and without awaiting settlement. Record that boot does not complete by design. Note that after `install` the fake `self` is still the same object, so `self.alloy.q` stays reachable. It is not revoked the way `importScripts` is.
-Also update AC1's wording to match. Add to Stop (blocked) that a queued `configure` that never settles is expected harness behaviour, not a missing prerequisite.
-
-Remaining risk (unchanged, acceptable for a spike): `applyEgressConfinement(self)` and the module-level `winBack`/`navBack` setup may need more inert members on `self`. The slice already marks these UNKNOWN and covers them with a stop condition.
+- slice-03 AC1 / hop 1 (index.js:2915,2966) — Non-blocking. Hop 1 is cited at `bootConnector`, which is not exported (defined at :2911, called only from `boot()` at :3064). AC1 says the test boots "through `bootAlloy`". If the test calls `bootAlloy` directly, the hop-1 presence check only looks at the test's own input, and the `...rest` spread is checked by reading the code, not at runtime. Say which entry the test uses (`boot({connectors:[{type:"alloy",…}]})` or `bootAlloy` directly). If it is direct, label hop 1 as checked statically.
+- slice-03 Harness "fake self" — Non-blocking. The order of host and worker is not stated. Recommend running bootAlloy and capturing init before setting `globalThis.self` and importing the worker under `vi.resetModules()`. That keeps the fake `self` out of host-side code, so any host code that checks for `self` cannot pick it up. Also delete `self` afterwards, as the 064-30 AC7 block does (test/alloy-adobe-consent.test.js:549-555).
 
 RECONCILIATION NOTES:
-- If the implementer picks (a), the deviation log should say the `importScripts` mock stands in for the bundle's `self.alloy` handover. It loads no code, but it is not a pure no-op. That keeps "no stock bundle evaluated" an honest claim.
-- If (b), the log should say boot stops at `configure` and that `summary.configureSettled` and the later boot steps are never run.
-- Scout was not available in this session. These findings come from reading source only (UNINDEXED). Scout's impact and affected-test analyses were not run, so their results are unknown, not negative.
+- Status of the earlier review record (reviews/slice-03-frame-critique.md):
+  - Finding 1 (`install()` replaces the injected `self.alloy`): **resolved**. The draft uses option (a): the `importScripts` mock stands in for the bundle handover by assigning the recorder to `self.alloy`.
+  - Finding 2 (`configure` never settles): **resolved**. The recorder resolves `{}`.
+  - Finding 3 (no precedent for sending `init` under a fake `self`): **resolved**. The draft says "these needs are new".
+  - Finding 4 (false-stop risk in Stop (blocked)): **resolved**. The Stop (blocked) text now says a command that never settles means the stub handover did not occur.
+  - The extra fake-`self` members needed for boot are still marked UNKNOWN until the first run. They are covered by the stop condition, which is acceptable for a spike.
+- The deviation log should say that the `importScripts` mock assigns `self.alloy` (a stand-in for the handover that loads no code). It should also list every inert fake-`self` member that boot needed.
+- Results should be recorded as a characterization with T-CFG still UNPROVEN. If the test calls `bootAlloy` directly, hop 1 should be labelled as checked statically.
+- Scout was not available, so this is a source-only review (UNINDEXED). Scout's impact and affected-test analyses were not run, so their results are unknown, not negative. No tests were run.

@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: READY_FOR_IMPLEMENTATION
 frame_review: true
 kind: spike
 dependencies: [071-01]
@@ -22,7 +22,7 @@ last_verified:
 
 **DoR:**
 - [x] 071-01 is done and T-CFG has one primary placement.
-- [ ] Frame review passes and the worker has the locked, locally installed test runner.
+- [x] Independent frame review passed. The coordinator verified the existing hermetic host test with the locked runner; the worker must confirm its own runner before editing.
 
 **Base:** public `5e87a267`. Line numbers are at that base.
 
@@ -45,7 +45,7 @@ Two endpoint stubs cannot show a drop between them. This characterization joins 
 
 ## Acceptance Criteria
 
-1. **Real joined path.** A test boots the Alloy entry through `bootAlloy` with a recording worker, takes the `init` message it actually posted, and delivers that same object to the real `alloy-chamber.worker.js` under a fake `self`. The command stub installed during the fake bundle handover records `configure`. No payload is re-typed between hops.
+1. **Real joined path.** A test calls `boot({ connectors: [entry] })` with a recording worker, takes the `init` message it actually posted, and delivers that same object to the real `alloy-chamber.worker.js` under a fake `self`. Capture the host message before installing the fake `self`; restore globals after the test. The command stub installed during the fake bundle handover records `configure`. No payload is re-typed between hops.
 2. **Control path.** The entry also sets existing forwarded keys (`thirdPartyCookiesEnabled`, `clickCollectionEnabled`, `context`). The test asserts each reaches `configure` with its entry value. This shows the harness can see forwarding.
 3. **Target-block outcomes.** The entry sets all three blocks with distinct values. For each block the test records presence at hop 1 (entry), hop 3 (init `config`) and hop 5 (`configure` argument), and the first hop where it is absent. Per hop 2, absent at hop 3 is the expected recorded outcome. The assertion pins the observed outcome (for example "first divergence: init config"), so a later source change that starts forwarding turns the characterization red and forces it to be updated. No assertion claims T-CFG is proven.
 4. **One routing negative control.** Run once, shown red, then reverted: edit the test's feed so hop 4 receives the init `config` with one control key removed. Criterion 2 must fail for that key. This shows a drop in the middle is detected by the joined path, which two endpoint stubs would miss. No other mutation or invalid-config case is required.
