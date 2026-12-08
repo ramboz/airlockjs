@@ -2,7 +2,7 @@
 
 # Delivery status
 
-Last update: 2026-12-08 11:03 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 11:07 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
@@ -38,7 +38,7 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | Inventory, pinned-source follow-ups and historical lineage are recorded. Grouped outcomes and the effect of open function-value, Push and streaming contracts on the count are under review | [Gap register](gap-register.md), [inventory crosswalk](../specs/071-alloy-full-parity-completion/inventory-outcome-crosswalk.md), [callbacks](../specs/071-alloy-full-parity-completion/function-value-contract-options.md), [Push](../specs/071-alloy-full-parity-completion/push-subscription-contract-options.md), [streaming](../specs/071-alloy-full-parity-completion/streaming-transport-feasibility.md) |
+| Gap register reconciled, denominator frozen | n/a | in-progress | Independent review found the inventory, placement and checks substantially covered. The count, bounded feasibility task and crosswalk corrections are in progress; no implementation gate has cleared | [Gap register](gap-register.md), [inventory crosswalk](../specs/071-alloy-full-parity-completion/inventory-outcome-crosswalk.md), [compliance review](../specs/071-alloy-full-parity-completion/reviews/slice-01-compliance.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
