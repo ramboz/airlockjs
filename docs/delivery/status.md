@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08 09:09 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 09:14 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | Pinned inputs now verified; both Day 1 drafts passed frame review | Stock source preflight and Alloy enumeration are in progress; live authority remains unavailable |
+| baseline pending | yellow | Stock source preflight and Alloy command inventory delivered | Demo needs a runnable preflight and separately authorized live identity check; parity enumeration continues |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -20,12 +20,12 @@ Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey 
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 9) | yellow | Exact stock files verified; no experiment outcomes accepted | Read-only comparator preflight underway; numeric bands and live authority still pending |
+| 0% (0 of 9) | yellow | Stock comparator grounded in pinned source; no experiment outcomes accepted | Runnable comparator preflight, numeric bands and live authority still pending |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
 | Working personalization and analytics journey, with real vendor confirmation | 2 | blocked | Real confirmation requires fresh scoped live authority; offline planning continues | [Authority boundary](alloy-delivery-plan.md#pending-decisions) |
-| Preregistered equivalent three-arm measurement | 4 | in-progress | Inspect pinned stock source before deciding the runnable preflight; bands require owner approval before comparative outcomes | [Day 1 freeze](../specs/070-adobe-adopter-demo-value-experiment/day-1-freeze.md) |
+| Preregistered equivalent three-arm measurement | 4 | in-progress | Exact stock source inspected; runnable preflight and owner-approved bands still required | [Day 1 freeze](../specs/070-adobe-adopter-demo-value-experiment/day-1-freeze.md) |
 | Clean adopter reproduction and value decision | 3 | queued | Owner value decision at the end | |
 
 ## Track 2: Full Alloy parity completion
@@ -38,7 +38,7 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | Pinned behavior enumeration underway; current tally is provisional | [Gap register](gap-register.md) |
+| Gap register reconciled, denominator frozen | n/a | in-progress | All 17 commands mapped from source; other facets remain open and the tally stays provisional | [Gap register](gap-register.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Needs the register and placement review | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 

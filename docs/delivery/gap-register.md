@@ -56,9 +56,11 @@ schedule input. The campaign denominator is **pending** (see "FT-1 result").
 
 ## FT-1 result
 
-**FT-1 outcome: blocked on exact source; baseline pending. No enumeration was done.**
+**FT-1 outcome: command surface closed against inspectable source; option-level partly listed;
+results, errors, side effects, nested schemas and the full config set still open; denominator
+pending.** Input checks 1 and 2 below are history. Input check 3 supplied the source.
 
-- **Required:** the pinned Alloy 2.31.1 bundle, SHA-256
+- **Required (history):** the pinned Alloy 2.31.1 bundle, SHA-256
   `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8` (152,336 bytes), and its
   inspectable source. The `aem-martech` `index.js` and ACDL 3.0.1 are wanted for the demo.
 - **Input check 1 (this checkout):** only the pin is recorded. No bundle, source tree or
@@ -66,13 +68,104 @@ schedule input. The campaign denominator is **pending** (see "FT-1 result").
 - **Input check 2 (retained inputs, read-only):** The bounded custody check found only site assets,
   not the pinned vendor inputs. A historical capture reference did not resolve to a retained
   file matching the Alloy digest.
-- **Result:** Alloy 2.31.1 bundle: **not found**. Alloy source: **not found**. `aem-martech`
-  `index.js`: **not found**. ACDL: **not found**. No digest of those could be verified.
-- **Precise missing input:** a file whose SHA-256 equals the pin above (and its source), plus the
-  `aem-martech` `index.js` and ACDL files, in existing custody. Nothing further was searched or
-  acquired. Details of the custody locations are kept private and are not recorded here.
-- **Not done:** no option, result, error, callback or side-effect list was produced from memory or
-  from the inventory, and no estimate was changed.
+- **Input check 3 (owner-approved one-time asset-only fetch, no execution):**
+
+  | Input | Identity | Digest check |
+  |---|---|---|
+  | Alloy 2.31.1 bundle (public CDN) | 152,336 bytes, SHA-256 `7dd09409…da32e8` | equals the pin |
+  | `aem-martech` `src/index.js` @ `1aa3dee3c4791636efa9ad2994342f861c8e149b` | 32,421 bytes, SHA-256 `e26eeb5f…032f` | equals the pin |
+  | ACDL `src/acdl.min.js` (same commit) | 6,281 bytes, SHA-256 `c8d3a947…778c` | equals the pin |
+  | `adobe/alloy` tag `@adobe/alloy@2.31.1` | commit `a175b806b3573d0c758ad6c8316c25f648500b56`, tree `4368cfff57324c4ec37aa83103e9f261550915e1`, `package.json` version 2.31.1, checked-out HEAD equals the commit | matches recorded prefix `a175b806` |
+
+  The assets sit in private custody, not in this repository. Nothing was installed, built or run.
+  **Limits:** the matching digest identifies the bundle bytes and the tag identifies the source
+  revision. Neither proves that the bundle was built from this source (the "trailing-LF" note in
+  064 section 1 is unchanged), and neither accepts any behavior.
+- **Evidence label.** The source tree is not attached to Scout (no local attach tool), so everything
+  below is **unindexed third-party evidence**: targeted local read-only parsing of command
+  registrations and validators, paths relative to `packages/core/src/`. Option lists come from the
+  source validators, not from the bundle; no bundle behavior was observed.
+
+### Facet 1: commands (closed)
+
+The registry has **17 public commands** (2 core, 15 from components), the same set as spec 064's
+closed list. Audiences, ActivityCollector, Advertising and Context add none. Dispatch, errors for
+unknown/early commands and result normalization are in `core/injectExecuteCommand.js`.
+
+| Command | Registration | Top-level options (validator) | Register item |
+|---|---|---|---|
+| `configure` | `core/injectExecuteCommand.js` | config keys (facet 3) | CMD-01 |
+| `setDebug` | `core/injectExecuteCommand.js` | `enabled` (required, no unknown) | CMD-02 |
+| `sendEvent` | `components/DataCollector/index.js:19` | `type, xdm, data, documentUnloading, renderDecisions, decisionScopes, personalization{decisionScopes, surfaces, sendDisplayEvent, includeRenderedPropositions, defaultPersonalizationEnabled, decisionContext}, datasetId, mergeId, edgeConfigOverrides, advertising{handleAdvertisingData}` (`validateUserEventOptions.js`) | CMD-03, DSE-05, ADV-01 |
+| `applyResponse` | `components/DataCollector/index.js` | `renderDecisions, responseHeaders, responseBody{handle[{type,payload}]}, personalization{sendDisplayEvent, decisionContext}` (`validateApplyResponse.js`) | CMD-04 |
+| `applyPropositions` | `components/Personalization/createComponent.js:125` | `propositions[{id, scope, scopeDetails{decisionProvider}, items[{id, schema, data}]}], metadata, viewName` | CMD-10 |
+| `evaluateRulesets` | `components/RulesEngine/index.js:124` | `renderDecisions, personalization{decisionContext}` (`createEvaluateRulesetsCommand.js`) | CMD-11 |
+| `subscribeRulesetItems` | `components/RulesEngine/createSubscribeRulesetItems.js` | `surfaces, schemas, callback` (callback required) | CMD-12 |
+| `getIdentity` | `components/Identity/createComponent.js:64` | `namespaces` (ECID, CORE; `createGetIdentityOptionsValidator.js`) | CMD-05 |
+| `appendIdentityToUrl` | `components/Identity/createComponent.js` | `url` (required, non-empty) | CMD-06 |
+| `setConsent` | `components/Consent/createComponent.js:54` | `consent` (required, non-empty), `identityMap`, `edgeConfigOverrides` | CMD-08 |
+| `createEventMergeId` | `components/EventMerge/createComponent.js:15` | none | CMD-09 |
+| `getLibraryInfo` | `components/LibraryInfo/index.js:41` | none; result `libraryInfo{version, configs, commands, components}` | CMD-07 |
+| `createMediaSession` | `components/StreamingMedia/createStreamingMediaComponent.js:37` | `playerId, getPlayerDetails` (callback, required), `xdm.mediaCollection.sessionDetails`; second form adds `playhead` (`validateMediaSessionOptions.js`) | MED-01 |
+| `sendMediaEvent` | same file | `playerId, xdm{eventType, mediaCollection}`; second form requires `playhead` and `sessionID` | MED-01 |
+| `getMediaAnalyticsTracker` | `components/MediaAnalyticsBridge/createMediaAnalyticsBridgeComponent.js:50` | none; resolves a tracker with `getInstance`, event/type constants and helpers | MED-01 |
+| `sendPushSubscription` | `components/PushNotifications/index.js:80` | none; throws when unconfigured | PUSH-01 |
+| `sendConversationEvent` | `components/BrandConcierge/index.js:81` | `message` or `xdm{interactionId, conversationId, conversation.feedback{…}}` or `data{type, payload}`; each of the `message` and `data` forms takes `onStreamResponse` | CONV-01, STRM-01 |
+
+All 17 are already carried by an existing item; none is a new row. Granularity differs: CMD-03 and
+MED-01 bundle several command forms that a test can drive and verify separately.
+
+### Facet 2: callbacks seen in the source
+
+`onBeforeEventSend` (core config; cancel message in `core/createEventManager.js:18`),
+`onBeforeLinkClickSend` (deprecated) and `clickCollection.filterClickProperties`
+(`components/ActivityCollector/configValidators.js`), `subscribeRulesetItems.callback`,
+`createMediaSession.getPlayerDetails`, and `sendConversationEvent.onStreamResponse`. Each maps to
+CB-01..CB-03, CMD-12, MED-01 and STRM-01. Callback return and ordering semantics are **not yet
+enumerated**.
+
+### Facet 3: configuration observed (partial)
+
+Core: `debugEnabled, datastreamId, edgeDomain, edgeBasePath, orgId, onBeforeEventSend,
+edgeConfigOverrides` (`core/config/createCoreConfigs.js:25-31`). By component:
+ActivityCollector `clickCollectionEnabled, clickCollection{internalLinkEnabled, externalLinkEnabled,
+downloadLinkEnabled, sessionStorageEnabled, eventGroupingEnabled, filterClickProperties},
+onBeforeLinkClickSend`; Advertising `advertising{rampIdJSPath, dspEnabled, advertiserSettings[…]}`;
+BrandConcierge `conversation{stickyConversationSession, streamTimeout, …}`; Consent
+`defaultConsent`; Identity `thirdPartyCookiesEnabled, idMigrationEnabled`; StreamingMedia
+`streamingMedia{channel, playerName, appVersion, mainPingInterval, adPingInterval, …}`; RulesEngine
+`personalizationStorageEnabled`; Personalization `prehidingStyle, targetMigrationEnabled,
+autoCollectPropositionInteractions`; Context `context`; PushNotifications `pushNotifications{vapidPublicKey,
+appId, trackingDatasetId}`. The "…" marks keys not yet read. Config keys map to CMD-01 and the
+component items; ADV-01, MED-01, PUSH-01 and CONV-01 own the keys of the exposure-gated components.
+
+### Facet 4: errors and early outcomes (partial)
+
+Recorded from source, mapped to ERR-01 (shape already compared clean) and the owning command item:
+configure called twice, command before configure, unknown command (lists available commands),
+command skipped when configure failed (resolves never), option-validation failure with
+`documentationUri`, "Streaming media is not configured." (`sendMediaEvent`,
+`getMediaAnalyticsTracker`), "Push notifications module is not configured." (`sendPushSubscription`),
+and the event cancel on `onBeforeEventSend` returning false. Each non-result is normalized to `{}`
+when a command resolves a non-object. Per-command error lists are not complete.
+
+### Facet status and what stays open
+
+| Facet | Status |
+|---|---|
+| 1. Commands (17) | **Closed** at registration and top-level option level |
+| 2. Callbacks | Named; semantics open |
+| 3. Config keys | Partial; `…` keys unread |
+| 4. Errors | Partial |
+| 5. Results and side effects (cookies, storage, requests, DOM, timers, lifecycle hooks) | **Not enumerated** |
+| 6. Nested schemas (`xdm`, `identityMap`, `edgeConfigOverrides`, media and conversation payloads) | **Not enumerated** |
+
+Because facets 2-6 cannot be closed in this pass, **no denominator is stated**. A unit count would
+mix a closed facet with open ones. Media (MED-01), push (PUSH-01), conversation (CONV-01) and
+streaming (STRM-01) stay visible, required and open, and no exclusion is accepted.
+
+**Remaining FT-1 work (timeboxed, not started):** read facets 2-6 from the same source, then
+decompose bundled items to the counting grain below. Dependent on nothing beyond the custody above.
 
 ## Items
 
@@ -252,15 +345,16 @@ need a design decision before any code. Batches 1, 2 and 5 can run in parallel.
 
 ## Completion estimate
 
-**None.** An estimate needs a resolved scope, a counting grain and an enumerated denominator. FT-1
-is blocked (above). FT-2 (media, push and streaming feasibility) is deferred and not started. The
+**None.** An estimate needs a resolved counting grain and a denominator enumerated across all FT-1
+facets. FT-1 has closed only the command facet (above), so the denominator is still pending. FT-2
+(media, push and streaming feasibility) is deferred and not started. The
 batches and critical path above are ordering only, not a schedule.
 
 ## Open decisions
 
 1. Validate the counting grain during FT-1. The denominator is not frozen before enumeration.
-2. Provide the hash-verified 2.31.1 bundle and source (plus `aem-martech` `index.js` and ACDL) from
-   existing custody so FT-1 can run.
+2. Complete the remaining read-only FT-1 facets and decompose bundled items before using them as
+   countable outcomes.
 3. Whether function-valued options (CB-01..CB-03) get a data-expression design, or an owner decision
    on their disposition. No exclusion is accepted meanwhile.
 4. Whether `evaluateRulesets` becomes site-callable (CMD-11).
@@ -275,3 +369,6 @@ batches and critical path above are ordering only, not a schedule.
   blocked on missing hash-verified material.
 - 2026-12-08: scope hold removed (071 is an additive crosswalk; 064 untouched). FT-1 re-checked
   against supplied custody pointers: Alloy bundle and source, `aem-martech` and ACDL not found.
+- 2026-12-08: owner-approved one-time asset fetch verified (digests equal pins; source tag commit
+  `a175b806…`). FT-1 command facet (17 commands) closed from unindexed source; facets 2-6 open;
+  denominator still pending; no class, count or item changed.
