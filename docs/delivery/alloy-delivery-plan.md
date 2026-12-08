@@ -41,7 +41,7 @@ flowchart LR
 
 - The demo and the gap register start together. They share no files, except that shared-contract changes go through the coordinator.
 - The port trial waits for the value decision. It is not started speculatively.
-- Closure lanes (071-02 onward) wait for the register and for placement review. The [bounded 071-02 exception](campaign-manifest.md#what-can-start-now) separates implementation from recorded acceptance for one fix. 069-04 (READY, low priority) is not started unless the register puts it in scope.
+- Closure lanes (071-02 onward) wait for the register and for placement review. The [bounded shared-core rule](campaign-manifest.md#what-can-start-now) separates implementation from recorded acceptance for admitted fixes. 069-04 (READY, low priority) is not started unless the register puts it in scope.
 
 ## Gap register
 
