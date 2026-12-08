@@ -201,10 +201,25 @@ One finite table, first match wins, classified by behaviour (method, path suffix
 | # | Request kind | Match | Answer |
 |---|---|---|---|
 | 1 | Consent | `POST`, path ends `/privacy/set-consent` | 200, fixed request id, one `state:store` handle carrying the synthetic consent cookie `general=in` |
-| 2 | Offer interact | `POST`, path ends `/v1/interact`, body carries the `propositionFetch` query for the frozen scope; at most once per sample | 200, fixed request id, one `personalization:decisions` handle with the synthetic offer |
-| 3 | Non-offer interact | `POST`, path ends `/v1/interact`, body has no `propositionFetch` query (page view, display, link event) | 200, fixed request id, empty `handle` |
+| 2 | Offer interact | `POST`, path ends `/v1/interact`, body parses as JSON and its structure carries a `propositionFetch` query (the `events[].query.personalization` path the product emits) whose `decisionScopes` equal exactly the frozen scope; at most once per sample | 200, fixed request id, one `personalization:decisions` handle with the synthetic offer |
+| 3 | Non-offer interact | `POST`, path ends `/v1/interact`, body parses as JSON and carries no personalization query at all (page view, display, link event) | 200, fixed request id, empty `handle` |
 | 4 | Collect or beacon | `POST`, path ends `/v1/collect` | explicit matched 204, as the capture recorded. This is a matrix row, not a fallback |
-| 5 | CORS preflight | `OPTIONS` | explicit matched 204 with the CORS headers, as the smoke script's non-POST branch does |
+| 5 | CORS preflight | `OPTIONS`, only for the path of a listed `POST` row (1 to 4), with `Access-Control-Request-Method: POST` and request headers inside the allowed set below | explicit matched 204 with the common header set below |
+
+Classification rules. A body that does not parse, or that carries a personalization query for another scope, a malformed one or a second query, is not row 3. It matches no row and aborts. Only a body with no personalization query at all reaches row 3. An `OPTIONS` for any other path, method or header aborts. Row 1 answers the consent request the product sends, so it shows locally supported consent only. Revocation and failure behavior is not covered by any row here and stays a 070-01 control to be proved later. No row waives it.
+
+Common header set. Every matched vendor response (rows 1 to 5, including the 204s) carries the same fixed headers, attached by the matrix and never by the page:
+
+- `access-control-allow-origin`: the exact approved fixture origin, and only that. A request from any other origin, or with none, aborts. No wildcard and no echo of an arbitrary origin.
+- `access-control-allow-credentials`: `true`, because the product sends credentialed cross-origin requests.
+- `access-control-allow-methods`: `POST, OPTIONS`.
+- `access-control-allow-headers`: the explicit list of request headers the product sends (frozen from source when authoring), no `*`. A preflight asking for anything else aborts.
+- `content-type: application/json` on the 200 JSON responses only. The 204s carry no body and no content type.
+- `vary: origin`.
+
+The retained smoke script attached one such header object to every answer, preflight and POST alike (lines 41 to 42, digest `2eff23d3…41fb`). That script echoed the request origin or `*`, allowed `*` headers and allowed `GET`. This card is stricter on purpose and the smoke does not prove it.
+
+A missing or malformed harness response (header set absent, wrong origin value, bad JSON body) is harness-invalid. It stops the run and is never scored as a product negative.
 
 Not in the matrix, because neither source nor the frozen fixture names them for this journey: a standalone identity request and any `GET`. They abort. A `POST` whose path or body the table cannot classify, a second offer query in one sample, an unparseable body and every other host also abort before any answer is chosen. If a later source reading shows the real journey needs another row, that is a recorded stop and a frame-review change, not a runtime addition.
 
@@ -243,6 +258,11 @@ These run without Chromium, the SDK or the network, against stubbed inputs. They
 | Vendor-host request the matrix cannot classify (unknown path, `GET`, identity, unparseable body, second offer query) | aborted before any answer, sample invalid, run stops |
 | One request per matrix row of section 12.4c, both arms | the row's answer, never a recorded or default one |
 | Matrix rows are the only 204 source | a 204 appears only from rows 4 and 5 |
+| Exact header policy asserted on every row (1 to 5) | the common header set of section 12.4c, exactly |
+| Foreign origin, missing origin, wildcard or non-listed preflight header or method | aborted, no answer |
+| `OPTIONS` for a path no `POST` row lists | aborted |
+| Malformed JSON, wrong-scope or malformed `propositionFetch` | aborted, never falls through to row 3 |
+| Missing or malformed harness response or header set | harness-invalid, not a product negative |
 | Library arm config carries a handle, `AIRLOCK_BOOT` or an extra `airlock` key | stop before launch |
 | Stock arm loads disagree on placement, or library arm loads disagree | recorded and stopped |
 | A second sample would follow an invalid one | not started |
