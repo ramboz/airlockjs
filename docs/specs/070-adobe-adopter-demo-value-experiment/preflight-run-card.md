@@ -148,11 +148,11 @@ Phase A can start once its own DoR is real. The 070-01 DoR items for the freeze 
 
 - Replay base: the recorded `s10-base` fixture, read only, through `replayFixture` in `rig/adobe-b1-replay.mjs` with `event: null`, `skipSteps: true`, a `serve` map and a `respond` hook. Viewport and locale come from the fixture. No viewport change.
 - Offer target, one pre-run choice: the freeze (section 3, item 3) fixes a separate `#offer` slot with a reserved height, and the hero image stays the LCP element. The 069-05 test targets a `#hero` block instead. This preflight follows the freeze: the page has one `main`, a hero image, a `#offer` block with default text and a reserved height, and the dom-action `setHtml` targets `#offer`. The test's `#hero` is a pattern only. The choice is made once, before the first load, and a later change restarts the selection rule (freeze section 4, rule 5). The page adds the `data-block-status="loaded"` marker at the decoration point the freeze section 4 names. The harness never adds it.
-- Offer answer: the test's `OFFER` shape and scope, answered by one fixed `syntheticAnswer` function for both arms. Identity, consent and request ids are labelled synthetic in the evidence record. No recorded identity value is replayed.
+- Offer answer: the test's `OFFER` shape and scope, returned only by the offer row of the response matrix in section 12.4c, one matrix for both arms. Identity, consent and request ids are labelled synthetic in the evidence record. No recorded identity value is replayed.
 - Config, stock arm: stock `initMartech` with the test's `webSDKConfig` and `martechConfig`, through the pinned `index.js`.
 - Config, library arm: the real product entry only. `initMartech(webSDKConfig, martechConfig)` from `adapters/eds/martech.js` with `martechConfig.airlock = { bundleUrl, workerUrl }` and no `handle`. The library maps `webSDKConfig` to boot options itself (`adapters/eds/martech.js:355-372`). The runner does not pre-boot a chamber, does not pass `AIRLOCK_BOOT` or a handle, and does not change the spec freeze. The test's pre-booted `boot: true` path with `placements` is a different entry and is not this journey.
 - Order: consent is set before `martechEager`. `martechLazy` follows first paint. `martechDelayed` runs at 3 s and is a no-op without `launchUrls`.
-- Unresolved runnable assumption (for frame review): `martechConfig.airlock` accepts only `bundleUrl` and `workerUrl` (`adapters/eds/martech.js:341-347`). Whether the library renders a dom-action into `#offer` through that entry without a separate placement declaration is not proven in source. The contained smoke ([receipt](../../delivery/remaining-frontier.md#contained-adopter-smoke)) is reported by the coordinator as having used this same product entry with no extra placements and as having rendered `#hero`. The repo receipt itself names only the 069-05 pattern and the replay and bundling helpers. What stays unverified is the full `#offer` journey: its timing and geometry (reserved height, hero image as LCP). If the library cannot render into `#offer` through the entry, the preflight stops and records it. It does not add a placement key or a handle to make the arm pass.
+- Unresolved runnable assumption (for frame review): `martechConfig.airlock` accepts only `bundleUrl` and `workerUrl` (`adapters/eds/martech.js:341-347`). Whether the library renders a dom-action into `#offer` through that entry without a separate placement declaration is not proven in source. The contained smoke ([receipt](../../delivery/remaining-frontier.md#contained-adopter-smoke)) used a retained script with SHA-256 `2eff23d3ef6d03b32ea46ede91eef11e15f7fdd098bafd1e3ee0d52e9f5441fb`, which matches the public receipt. The script was read, not run. Its lines 26 to 28 define the offer, lines 37 to 39 set `boot: false` and a `#hero` page, lines 40 to 52 are the responder, lines 57 to 65 call `initMartech` and the eager and lazy phases, and line 63 passes `airlock: { bundleUrl, workerUrl }` for the library arm only. So the smoke used the same real product entry with no extra placements and rendered `#hero`. Its responder always answered synthetically: a 204 with CORS headers for any non-`POST`, and for a `POST` a fixed 200 with a `state:store` handle for the consent path and a decisions handle when the body carried `propositionFetch`. It never fell back to a recorded answer. The smoke does not prove the strict finite matrix of section 12.4c or the full `#offer` journey. What stays unverified is that matrix's adequacy for the full journey and the `#offer` timing and geometry (reserved height, hero image as LCP). If the library cannot render into `#offer` through the entry, the preflight stops and records it. It does not add a placement key or a handle to make the arm pass.
 - Interaction: one trusted click on a page-owned link whose handler calls `pushEventToDataLayer('web.webinteraction.linkClicks', xdm)`. It follows `martechLazy` in the stock arm.
 - Not used as is: `ensureMartechAsset` and `ensureAlloyBundle` download on a cold cache. `rig/adobe-path-budget.mjs` hand-calls `sendEvent` and uses a shim arm. The runner reads pinned local files and fails when one is missing.
 
@@ -186,13 +186,29 @@ The preflight records the display placement for all 5 stock loads and all 5 libr
 `replayFixture` (`rig/adobe-b1-replay.mjs:119-205`) is not safe as is for this runner. It fulfils any unknown host with a 204, it answers a vendor host from the recorded capture when no override is given, and it reuses the last recorded answer when it runs past the list. The adaptation is a runner-local route handler, or a small opt-in flag on the helper, that:
 
 1. Treats vendor hostnames as logical intercepted hosts. They are answered locally and never reach a real network. This is separate from actual external egress, which the process-tree control of section 4 denies.
-2. Answers an intercepted vendor request only from the fixed synthetic answer (section 12.2). Never from the recorded capture, never from the last recorded answer, never with a default 204.
+2. Answers an intercepted vendor request only from the fixed, finite response matrix of section 12.4c, shared by both arms. Never from the recorded capture, never from the last recorded answer, never with a default 204. A request the matrix does not classify aborts before any answer is chosen.
 3. Aborts any other host and marks the sample invalid and the run failed.
 4. In strict mode the default answers are unreachable by construction: no branch fulfils an unknown host with a 204, no branch reads the recorded capture or its last answer, and the route handler ends in an abort. A request the handler did not expect is aborted, recorded and fails the sample.
 5. Records every request before answering: method, host, path, a body digest, whether it was intercepted, aborted or answered, and the order.
 6. Keeps `boot: false` for the stock arm. For the library arm it does not pre-boot (section 12.2).
 
 The helper change stays opt-in so existing tests keep their behaviour. A smaller alternative is a copy of the route logic inside the runner file, with no helper change. Either is a phase A decision under the runner DoR.
+
+### 12.4c Fixed synthetic response matrix (both arms)
+
+One finite table, first match wins, classified by behaviour (method, path suffix and what the body contains), never by request index. It applies on the logical vendor host `edge.adobedc.net` only. Rows come from source or from frozen fixture evidence. The frozen `s10-base` capture records exactly: a `POST` to `/ee/v1/privacy/set-consent` (200), a `POST` to `/ee/<region>/v1/interact` (200) and `POST`s to `/ee/<region>/v1/collect` (204, resource type `ping`). The retained smoke script adds a non-POST row.
+
+| # | Request kind | Match | Answer |
+|---|---|---|---|
+| 1 | Consent | `POST`, path ends `/privacy/set-consent` | 200, fixed request id, one `state:store` handle carrying the synthetic consent cookie `general=in` |
+| 2 | Offer interact | `POST`, path ends `/v1/interact`, body carries the `propositionFetch` query for the frozen scope; at most once per sample | 200, fixed request id, one `personalization:decisions` handle with the synthetic offer |
+| 3 | Non-offer interact | `POST`, path ends `/v1/interact`, body has no `propositionFetch` query (page view, display, link event) | 200, fixed request id, empty `handle` |
+| 4 | Collect or beacon | `POST`, path ends `/v1/collect` | explicit matched 204, as the capture recorded. This is a matrix row, not a fallback |
+| 5 | CORS preflight | `OPTIONS` | explicit matched 204 with the CORS headers, as the smoke script's non-POST branch does |
+
+Not in the matrix, because neither source nor the frozen fixture names them for this journey: a standalone identity request and any `GET`. They abort. A `POST` whose path or body the table cannot classify, a second offer query in one sample, an unparseable body and every other host also abort before any answer is chosen. If a later source reading shows the real journey needs another row, that is a recorded stop and a frame-review change, not a runtime addition.
+
+Whether this finite matrix is adequate for the full journey (consent, query, offer, page view, display, link event, revocation, failure) is not proven. It is a named assumption. A real request outside it stops the run and is recorded. It grants nothing and is not acceptance.
 
 SDK-free attestation: the strict handler, the host policy and the evidence record are unit-tested against stubbed request objects. No pinned SDK file, Chromium or network is loaded. The tests show the abort and no-fallback rules by construction.
 
@@ -224,7 +240,9 @@ These run without Chromium, the SDK or the network, against stubbed inputs. They
 | Fixture digest differs | stop |
 | Offer or identity lacks the synthetic label | stop |
 | Request to a host outside the expected set (stubbed) | aborted, sample invalid, run stops, no retry |
-| Vendor-host request beyond the fixed answers, or one the recorded capture could answer | fixed synthetic answer only, never the capture or a 204 |
+| Vendor-host request the matrix cannot classify (unknown path, `GET`, identity, unparseable body, second offer query) | aborted before any answer, sample invalid, run stops |
+| One request per matrix row of section 12.4c, both arms | the row's answer, never a recorded or default one |
+| Matrix rows are the only 204 source | a 204 appears only from rows 4 and 5 |
 | Library arm config carries a handle, `AIRLOCK_BOOT` or an extra `airlock` key | stop before launch |
 | Stock arm loads disagree on placement, or library arm loads disagree | recorded and stopped |
 | A second sample would follow an invalid one | not started |
