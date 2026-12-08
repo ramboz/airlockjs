@@ -95,3 +95,65 @@ So **synchronous parity for CB-01 to CB-03 is blocked, not excluded.** The quest
 ## What this note does not do
 
 It edits no source, test, ADR, board or lifecycle state. It designs no streaming transport or push capability, and no generic framework.
+
+## Count-gate section: what is countable, what is open, what needs an owner contract
+
+> A read-only split of the evidence above. It recommends no mechanism, treats no outcome as accepted and reopens no decision. Nothing was run or acquired. Pinned anchors are relative to `packages/core/src/` and are the ones already cited in this note or in [gap-register.md](../../delivery/gap-register.md) (E-15 and E-16 rows, SR-21 to SR-24, open decision 3).
+
+### Countable now, independent of any mechanism
+
+Stock obligations that hold whichever way Airlock carries, or fails to carry, a function. Whether the current build meets each is a separate question.
+
+| Id | Stock obligation | Pinned anchor |
+|---|---|---|
+| E-15 | `onBeforeEventSend` throws: `onRequestFailure` runs, command rejects with the error | `core/createEventManager.js:70-80` |
+| E-16 | `onBeforeEventSend` returns `false`: `onRequestFailure` runs, command resolves `undefined` | `core/createEventManager.js:84-95` |
+| SR-21 | Synchronous call in `finalize`; only `false` or a throw changes control flow; mutated or reassigned `xdm`/`data` properties are copied back | `core/createEvent.js:129-151` |
+| SR-22 | `filterClickDetails` is called synchronously, `false` cancels, otherwise mutations are kept | `ActivityCollector/createGetClickedElementProperties.js:25-63`, `createClickedElementProperties.js:162-175` |
+| SR-23 | Deprecated `onBeforeLinkClickSend` is the fallback when the modern filter is absent; called synchronously, `false` cancels, otherwise mutations to click `xdm`/`data` are kept | `createClickedElementProperties.js:176-198`; precedence at `createInjectClickedElementProperties.js:58-64` |
+| SR-24 / SR-15 | `getPlayerDetails` is called at augmentation and `playhead` and `qoeDataDetails` are destructured directly from its return, not awaited | `StreamingMedia/createMediaEventManager.js:64-68` |
+| SR-09 | Preprocessed propositions array, collection helper as second argument, `emitPropositions(id)` on registration, command resolves `{ unsubscribe }`; whole filtered array per emission; explicit empty filter arrays match nothing. Unsubscribe deletes the subscription; callback calls have no local catch, so a throw interrupts the current fan-out (the outer command or gateway result is not inferred) | `RulesEngine/createSubscribeRulesetItems.js`; `utils/createSubscription.js:26-30,55-75` |
+| SR-17 | Resolves an object with synchronous `getInstance`, eight constants and a spread of helpers; `createMediaHelper.js:199-205` enumerates six object builders; `createGetInstance.js:102-245` enumerates track, start, play, pause, end, complete, error, event, `updatePlayhead`, `updateQoEObject` and `destroy` | `MediaAnalyticsBridge/createMediaAnalyticsBridgeComponent.js:51-79`; `createMediaHelper.js:199-205`; `createGetInstance.js:102-245` |
+| SR-20 | Callback receives stream events and `{error}` on failure or timeout | `BrandConcierge/createSendConversationEvent.js:102-142` |
+
+### Remaining stock evidence
+
+Only what the note above does not already resolve.
+
+| Gap | Open point |
+|---|---|
+| SR-21, empty `xdm` | `core/createEvent.js:137-153` copies back the argument, then deletes the empty `xdm` property in `finalize`. This is not whole-event cancellation; the proof must distinguish them |
+| SR-22, `filterClickProperties` | Validator declaration only; no invocation was found. Whether it has any separately observable configured behavior is unread. Do not count it as having `filterClickDetails`' call-site obligations |
+| SR-17, helpers | The member list is verified; each method's exact public effect and return value is marked for characterization, not read |
+| SR-09 | Cached-replay behavior against the adapter, and how a fan-out-interrupting throw surfaces in the outer command or gateway result, are unverified. Unsubscribe-deletes and no-local-catch are verified |
+| SR-20 | Chunk delivery shares STRM-01 and is out of scope |
+
+### Owner-required contract choices (not decided here)
+
+Preserving the stock public contract means a page function called synchronously with in-place effects. No grounded mechanism meets that for SR-21 to SR-24 (see the no-patch seam section). Anything else changes the public contract and is the owner's call.
+
+| Contract | Choice |
+|---|---|
+| SR-21 to SR-23 | Stock synchronous contract (blocked, no mechanism), a different public contract (data expression or page-authored pre-dispatch hook), or a named incompatibility. Register open decision 3 |
+| SR-24 | Same split; stock reads the return without awaiting |
+| SR-17 | Decided after each helper's public effect is characterized |
+| SR-20 callback half | Follows STRM-01's transport |
+| SR-09 | A difference list exists (timing, grouping, empty filters, lifetime, preconditions); the owner picks which differences are acceptable after the open points above are read |
+
+### Smallest rejecting proof per unresolved contract
+
+Pass/fail checks a candidate must meet. None was run, and none presupposes a mechanism.
+
+| Contract | Smallest rejecting proof |
+|---|---|
+| SR-21 copy-back | `onBeforeEventSend: (c) => { c.xdm.x = 1; }` then `sendEvent`. Reject a candidate if the request lacks `x` |
+| E-16 | `() => false` must resolve the command `undefined` with no request. A Promise-returning stand-in is rejected, since a Promise is not `false` |
+| E-15 | `() => { throw new Error("boom") }` must reject with that error and run `onRequestFailure` |
+| Library hook is not CB-01 parity | The same callback on the library path receives the page-authored event; reject it as CB-01 evidence if its argument differs from the SDK-finalized content |
+| SR-22 | Mutate a field on the `filterClickDetails` argument, return a different object, and check that the mutation, not the returned object, is reflected in the click data. A separate literal `false` case must reject the click properties |
+| `filterClickProperties` | A click with only this key set: record whether the sent properties change. The expected result is unverified |
+| SR-23 | Same click proof with only `onBeforeLinkClickSend`, then with both keys set to show `filterClickDetails` wins |
+| SR-24 | A callback returning `{playhead: 5}` then `{playhead: 6}` must produce 5 then 6 on successive events; a Promise-returning stand-in yields undefined fields and is rejected |
+| SR-17 | Call each helper with a return-dependent argument; reject a candidate that returns data where stock returns a callable |
+| SR-09 | Two emissions, one outside the `schemas`/`surfaces` filter, an empty `schemas: []`, then `unsubscribe` and a throwing callback: callback count, per-call array grouping, replay on registration, post-unsubscribe silence and that a throw stops the remaining fan-out must equal stock. A difference is recorded, not excluded |
+| SR-20 | Deferred with STRM-01. Event order across chunks and the `{error}` call on timeout |

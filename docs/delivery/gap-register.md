@@ -1072,6 +1072,69 @@ E-19.1 differs from E-17.1: that discards queued sends on `out`, this releases t
 **First independent closure item.** Split SR-12 (`setConsent`: resolves, gates egress, folds `identityMap`, folds local `edgeConfigOverrides`) to assertion grain. It needs only the Consent
 and Identity sources already retained and depends on none of families 1 to 3.
 
+#### Grouped-parent sweep (static, 2026-12-08, from 7a35d6b9)
+
+Read only the Consent, Identity, LibraryInfo and `core/createEventManager.js` sources named below (retained pinned source, nothing executed). Rule: split only assertions that fail
+independently; a duplicate stays on its existing owner; defined stock public behavior counts whatever the Airlock mechanism.
+Parents SR-02, SR-05, SR-10, SR-11, SR-12, SR-14 and SR-27 are retired into the children below. SR-05 keeps its existing DOM-action children (SR-05.1 to SR-05.27) and gains the request-side children SR-41.1 to SR-41.3.
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| SR-02.1 | The `setDebug{enabled}` command switches debug logging on or off | `core/createLogController.js`; persistence stays S-06 | unexecuted |
+| SR-02.2 | `debugEnabled: true` in the config starts debug logging at `configure`, and queued logs are flushed | `core/buildAndValidateConfig.js` | unexecuted |
+| SR-41.1 | `renderDecisions` true renders the returned propositions; false (default) delivers them unrendered. One option, two branches, one unit; the per-action DOM effect stays S-15 to S-17 | `core/createEventManager.js` (`sendEvent`, `applyResponse` option defaults) | unexecuted; effect read in Personalization pending |
+| SR-41.2 | `decisionScopes` are carried in the request | same | unexecuted; Personalization source not read |
+| SR-41.3 | The `personalization` option (surfaces and related fields) is carried in the request and honored on `applyResponse` | same | unexecuted; Personalization source not read |
+| SR-10.1 | `getIdentity` resolves `{identity}` keyed by each requested namespace, with `null` for one that is not available | `Identity/createComponent.js` (`getIdentity.run`) | unexecuted |
+| SR-10.2 | With only ECID requested and an identity cookie present, `getIdentity` resolves without a network request | same | unexecuted |
+| SR-10.3 | `namespaces` defaults to the ECID namespace when omitted | `Identity/getIdentity/createGetIdentityOptionsValidator.js` | unexecuted |
+| SR-11.1 | `appendIdentityToUrl` appends `adobe_mc` carrying `TS`, `MCMID` and the org ID, URL-encoded | `Identity/appendIdentityToUrl/injectAppendIdentityToUrl.js` | unexecuted |
+| SR-11.2 | The separator is `?`, `&` or none (bare `?`), and the URL fragment is preserved after the parameter | same | unexecuted |
+| SR-11.3 | An existing identity cookie supplies the ECID without a network request | `Identity/createComponent.js:103-133` | unexecuted |
+| SR-12.1 | `setConsent` resolves with no value; the response data is not exposed | `Consent/injectSendSetConsentRequest.js`; `Consent/createComponent.js` | unexecuted |
+| SR-12.2 | The consent object is carried in the consent request | `Consent/injectSendSetConsentRequest.js` | unexecuted |
+| SR-12.3 | Each `identityMap` entry is added to the consent request as an identity | same | unexecuted |
+| SR-12.4 | A local `edgeConfigOverrides` is applied to the consent request, with the same precedence as SR-35.2; the global merge stays SR-35.1 | same | unexecuted |
+| SR-12.5 | Other egress is held (consent state goes pending) while `setConsent` is in flight | `Consent/createComponent.js` (`consent.suspend`) | unexecuted |
+| SR-12.6 | When the task queue is empty, consent state is re-read from the stored consent cookie, which opens or closes the gate | `Consent/createComponent.js` (`readCookieIfQueueEmpty`) | unexecuted |
+| SR-14.1 | `getLibraryInfo` returns the library `version` | `LibraryInfo/index.js` | unexecuted |
+| SR-14.2 | `configs` is the effective config, with function-valued entries serialized as source text | same | unexecuted; the function-to-text step touches the function-value family |
+| SR-14.3 | `commands` lists the registered command names plus `configure` and `setDebug`, sorted | same | unexecuted |
+| SR-14.4 | `components` lists the registered component names | same | unexecuted |
+| SR-27.1 | With no stored consent and `defaultConsent: "in"`, events are released; `out` stays E-18 and `pending` stays E-19.1 | `core/consent/createConsent.js:50-56` | unexecuted |
+| SR-27.2 | A stored consent cookie takes precedence over `defaultConsent` | same | unexecuted |
+
+**Duplicates folded to existing owners, not added.** `setConsent` repeat with matching hashes sends no request: S-04.5. Hash write and clear: S-04.3, S-04.4. Consent request failure: E-11, E-12. Declined state and `{}` result: E-17.1/.2, E-18. Core namespace retrieved when third-party cookies are on: SR-28.3. `edge` in `getIdentity`: SR-36. Header-region value: SR-36 only.
+
+**Parents kept as one unit after the sweep, with reasons.**
+
+| Parent | Disposition |
+|---|---|
+| SR-01 | One assertion (valid config applied); failures are E-01, E-02, E-06.x |
+| SR-03 | One assertion; **missing evidence**: the fields of the normalized `sendEvent` result are assembled by component response callbacks (Personalization, Activity, Audiences) not traced in this sweep. If they are independent public fields, SR-03 splits once that trace exists |
+| SR-06 | One assertion; handle effects stay S-01 and downstream owners |
+| SR-07 | One assertion; per-action effect stays S-15 to S-17 |
+| SR-08 | One assertion; **missing evidence**: whether stock exposes `evaluateRulesets` publicly (the register marks it rig-only) |
+| SR-13 | One assertion |
+| SR-15, SR-17 | Function-value family; not split (family 1) |
+| SR-18 | Push capability family (family 3); not split |
+| SR-20 | Chunked-bridge family (family 2); not split |
+
+**E-19 catch triggers against proof-grain precedent.** E-19.2 to E-19.4 share one catch and one public result (warn, options unchanged) but start from different internal conditions
+(consent pending, consent declined or default `out`, identity fetch failure), each separately falsifiable. This follows the E-17.1/.2/E-18 ruling in this register (distinct conditions kept, one outcome text).
+E-20's two paths are folded because both are one function returning one rejection from a single origin. None double counts: E-17.2 and E-18 describe the `sendEvent` boundary (resolves `{}`), E-19.3 the
+`appendIdentityToUrl` boundary (returns options), and E-19.4 differs from E-20 (the `getIdentity` rejection) by command and result. All four stay.
+
+**Tally after the sweep.** Previous 284 defined, 37 retired or folded, 247 active. Added 23 IDs (20 under SR-02/10/11/12/14/27, 3 as SR-41.x), retired 7 parents including SR-05: **307 defined, 44 retired or folded, 263 active counted** (SR 170, E 61, S 32). Candidate only; accepted 0; no denominator or percentage.
+
+**Still count-affecting (finite).**
+
+1. Function-value shapes: SR-15, SR-17, SR-20, SR-14.2's function serialization, CB-01 to CB-03.
+2. Chunked bridge and its governance: SR-20, S-21, CONV-01.
+3. Push page capability: SR-18, SR-33.x, E-27, E-29.
+4. SR-03 result fields (component callbacks not traced); SR-41.1 to SR-41.3 effects (Personalization source not read); SR-08 public status.
+5. Inventory, live-hold and retained-acceptance linkage by ID (separate worker).
+
 ### Linked work (not outcomes)
 
 | Work | Placement | Depends on |
@@ -1392,3 +1455,4 @@ are ordering only, not a schedule.
 - 2026-12-08: missing-ID sets 3 and 4 closed for key families (27 IDs added, SR-30/SR-34/E-06 retired; 232 active candidate, no denominator); remaining source gaps named.
 - 2026-12-08: final contract-residual pass: E-40 folded into E-17.1/.2 and E-18 (public outcome resolves {}); SR-28/32/33 split (11 IDs); SR-35.2 merge precedence resolved; 239 active candidate, no denominator; two ambiguities left (onBeforeEventSend vs overrides, E-19 caller).
 - 2026-12-08: count review from 64fcf50c: SR-36 to SR-40 owner links confirmed with added inventory links; E-19 split into E-19.1 to E-19.4 (caller resolved); 247 active candidate (284 defined, 37 retired), no denominator; unresolved families and first closure item (SR-12) named.
+- 2026-12-08: grouped-parent sweep: SR-02/05/10/11/12/14/27 retired; 20 new children plus 3 new SR-41 IDs; E-19 triggers retained against precedent; 263 active candidate (307 defined, 44 retired), no denominator; four evidence gaps named.
