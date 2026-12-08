@@ -1,9 +1,8 @@
 ---
-status: RECONCILED
+status: DONE
 frame_review: true
 dependencies: []
 last_verified: 2026-12-08
-claimed_by: airlock-delivery-continuation
 ---
 
 ## Slice 070-03 — Offline preflight runner (authoring only)
