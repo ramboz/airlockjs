@@ -1306,3 +1306,89 @@ describe("bootAlloy handle — sdkConfig and controls observation (spec 064-16 r
     handle.dispose();
   });
 });
+
+// 071-03 T-CFG characterization (NOT a proof; T-CFG stays UNPROVEN). It follows the public boot's
+// real init message into the real chamber worker file and records where the three Alloy config
+// blocks first go missing. Entry presence (hop 1) is by construction. Nothing here loads stock
+// Alloy: the importScripts stub only hands the worker a command recorder. The fake self needs only
+// postMessage, fetch and importScripts.
+describe("T-CFG config forwarding characterization (071-03)", () => {
+  const BLOCKS = {
+    streamingMedia: { channel: "tcfg-media", playerName: "tcfg-player", appVersion: "1.2.3" },
+    pushNotifications: { vapidPublicKey: "tcfg-vapid", appId: "tcfg-app" },
+    conversation: { streaming: true, nested: { list: ["a", "b"] } },
+  };
+  const CONTROLS = { thirdPartyCookiesEnabled: false, clickCollectionEnabled: true, context: ["web", "device"] };
+  let hostFetch;
+  let priorSelf;
+
+  beforeEach(() => {
+    RecordingWorker.instances = [];
+    hostFetch = vi.fn(() => { throw new Error("T-CFG characterization: unexpected host fetch"); });
+    vi.stubGlobal("Worker", RecordingWorker);
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("fetch", hostFetch);
+    priorSelf = Object.getOwnPropertyDescriptor(globalThis, "self");
+  });
+  afterEach(() => {
+    if (priorSelf) Object.defineProperty(globalThis, "self", priorSelf); else delete globalThis.self;
+    vi.unstubAllGlobals();
+  });
+
+  // Boot through the public path, capture the posted init message first, then (only after) install the
+  // fake self and feed that same message to the real worker file.
+  async function runJoined() {
+    const entry = alloyEntry({ ...CONTROLS, ...BLOCKS });
+    const handle = await boot({ connectors: [entry] });
+    try {
+      // structuredClone simulates the Worker postMessage boundary; the payload is not rebuilt.
+      const init = structuredClone(initOf(alloyWorker()));
+      expect(init).toBeTruthy();
+
+      const recorder = vi.fn(() => Promise.resolve({}));
+      const workerFetch = vi.fn(() => { throw new Error("T-CFG characterization: unexpected worker fetch"); });
+      const fakeSelf = { postMessage: vi.fn(), fetch: workerFetch };
+      fakeSelf.importScripts = vi.fn(() => { fakeSelf.alloy = recorder; });
+      const importScripts = fakeSelf.importScripts; // the worker revokes the property after load
+      globalThis.self = fakeSelf;
+      vi.resetModules();
+      await import("../connectors/alloy/alloy-chamber.worker.js");
+      fakeSelf.onmessage({ data: init });
+      await waitFor(() => recorder.mock.calls.some((c) => c[0] === "configure"));
+
+      // Zero-I/O boundary, enforced for every caller.
+      expect(importScripts).toHaveBeenCalledTimes(1);
+      expect(workerFetch).not.toHaveBeenCalled();
+      expect(hostFetch).not.toHaveBeenCalled();
+      expect(fakeSelf.postMessage.mock.calls.some((c) => c[0] && c[0].type === "intercepted-fetch")).toBe(false);
+
+      return { entry, init, configure: recorder.mock.calls.find((c) => c[0] === "configure")[1] };
+    } finally {
+      handle.dispose();
+    }
+  }
+
+  it("records per-block presence at entry / init config / configure and the first divergence", async () => {
+    const { entry, init, configure } = await runJoined();
+
+    const outcomes = {};
+    for (const key of Object.keys(BLOCKS)) {
+      const at = { entry: key in entry, init: key in init.config, configure: key in configure };
+      outcomes[key] = { ...at, firstDivergence: ["entry", "init", "configure"].find((hop) => !at[hop]) ?? null };
+    }
+    // Observed at the base: the host builds init.config from a fixed key list, so the first
+    // divergence is the init message. A later change that forwards a block turns this red.
+    expect(outcomes).toEqual({
+      streamingMedia: { entry: true, init: false, configure: false, firstDivergence: "init" },
+      pushNotifications: { entry: true, init: false, configure: false, firstDivergence: "init" },
+      conversation: { entry: true, init: false, configure: false, firstDivergence: "init" },
+    });
+  });
+
+  it("control keys the host already forwards reach configure unchanged through the joined path", async () => {
+    const { configure } = await runJoined();
+    expect(configure.thirdPartyCookiesEnabled).toBe(CONTROLS.thirdPartyCookiesEnabled);
+    expect(configure.clickCollectionEnabled).toBe(CONTROLS.clickCollectionEnabled);
+    expect(configure.context).toEqual(CONTROLS.context);
+  });
+});

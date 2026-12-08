@@ -242,7 +242,7 @@ do not grant live authority.
 | [070-adobe-adopter-demo-value-experiment](070-adobe-adopter-demo-value-experiment/spec.md) | 070-02 — Independent reproduction and recommendation | DRAFT |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-01 — Gap register | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-02 — First shared-gap closure | DRAFT |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 🔬 071-03 — T-CFG config forwarding characterization | IN_PROGRESS (airlock-delivery-coordinator) |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 🔬 071-03 — T-CFG config forwarding characterization | REVIEWED (airlock-delivery-coordinator) |  |
 
 ## Deferred slices
 
@@ -281,7 +281,7 @@ Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/sli
 
 - **18** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
 - **111** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
-- **53** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
+- **54** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
   - `011-mvp2-coherency-probe/slice-03-craft.md` — applied `pr-review`; declined: scout-pr-review
   - `012-mvp2-alloy-chamber/slice-01-arch.md` — applied `none`; declined: arch-review
   - `012-mvp2-alloy-chamber/slice-01-craft.md` — applied `pr-review`; declined: scout-pr-review
@@ -335,3 +335,4 @@ Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/sli
   - `051-adobe-integration-proving-ground/slice-05-craft.md` — applied `pr-review`; declined: scout-pr-review
   - `051-adobe-integration-proving-ground/slice-09-craft.md` — applied `pr-review`; declined: scout-pr-review
   - `071-alloy-full-parity-completion/slice-01-craft.md` — applied `none`; declined: independent-review
+  - `071-alloy-full-parity-completion/slice-03-craft.md` — applied `none`; declined: independent-review

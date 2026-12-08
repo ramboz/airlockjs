@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 frame_review: true
 kind: spike
 dependencies: [071-01]
@@ -17,9 +17,15 @@ claimed_by: airlock-delivery-coordinator
 
 **Time-box:** One hour to implement and run the characterization once the local runner is available.
 
-**Findings:** Static inspection points to the host's fixed init configuration list. Runtime verification is not yet run.
+**Findings:** All three blocks appear at the entry but not in the host's init configuration
+or the worker's `configure` argument. All three controls reach `configure`. The temporary
+routing mutation removed `clickCollectionEnabled` from the worker-bound init message:
+one test failed (`undefined` instead of `true`) and one passed. After restoration, both
+targeted tests passed. The coordinator reran the full affected file on the integrated
+revision `209624ad`: 66 passed. No stock code, browser or real fetch ran.
 
-**Outcome:** Pending. Record the observed first drop or the specific prerequisite that prevented measurement.
+**Outcome:** The first drop is the host's init configuration list. The runtime is unchanged
+and T-CFG remains unproven; no parity outcome is accepted by this characterization.
 
 **DoR:**
 - [x] 071-01 is done and T-CFG has one primary placement.
@@ -85,6 +91,31 @@ AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot-alloy.test.js -t 'T-CFG config 
 
 ## DoD
 
-- [ ] Criteria 1–5 hold with the command above.
-- [ ] The routing negative control was shown red, then reverted.
-- [ ] The result is recorded as a characterization with T-CFG still UNPROVEN.
+- [x] Criteria 1–5 hold with the command above.
+- [x] The routing negative control was shown red, then reverted.
+- [x] The result is recorded as a characterization with T-CFG still UNPROVEN.
+
+### Deviation log (after reconciliation)
+
+The fake bundle handover assigns a command recorder; it does not load code. The fake worker
+needed only `postMessage`, `fetch` and `importScripts` before handover. The harness clones
+the recorded init message after host boot to simulate the worker boundary. Entry presence is
+test setup, not an independent observation. Init construction and posting appear as one
+checkpoint, and the characterization measures presence, not payload fidelity.
+
+On the integrated test, the coordinator temporarily inserted
+`delete init.config.clickCollectionEnabled;` immediately after cloning init and ran the
+targeted selector above (Vitest 4.1.11, 2026-12-08 11:46 PT). The control failed with
+`expected undefined to be true`: 1 failed, 1 passed, 64 skipped. After removing that line,
+the affected file was byte-identical to the integrated commit and all 66 tests passed.
+This confirms the harness can detect a dropped control, not that any target block is forwarded.
+
+### Reconciliation sweep
+
+| Surface | Disposition | Result |
+|---|---|---|
+| Spec and status board | updated | Record the diagnostic result and regenerate lifecycle state. |
+| Delivery status | updated | Characterization is separate from parity proof and acceptance. |
+| Register and crosswalk | no-op | T-CFG remains unproven; no membership, placement or evidence class changes. |
+| Product docs, architecture, decisions and project memory | no-op | No source behavior, public contract or standing guidance changed. |
+| Remaining implementation and stock proof | deferred | Full T-CFG needs approved contracts and readiness; E-05/E-07 still need stock evidence. |
