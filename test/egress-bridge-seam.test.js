@@ -1,6 +1,6 @@
 // Spec 064-18 (B2): the egress bridge seam. Browser-free: a fake chamber and fake caps drive the
 // real seam, the real ceiling matcher and the real Alloy connector allowlist.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { createWrappedSdkHost } from "../core/wrapped-sdk-host.js";
 import { sanitizeFetchInit } from "../core/egress.js";
 import { checkEndpointCeiling } from "../core/endpoint-ceiling.js";
@@ -174,5 +174,40 @@ describe("a seal hold is not a network failure", () => {
     send("f1", {});
     await tick(); await tick();
     expect(replies[0]).toMatchObject({ status: 0, networkError: true });
+  });
+});
+
+describe("a throwing unknown-handle diagnostic does not turn a response into a network failure", () => {
+  const SECRET = "SECRET-DIAGNOSTIC-FAILURE";
+  const response = { status: 200, statusText: "OK", headers: { "content-type": "application/json", "x-adobe-edge": "OR2;9" }, body: JSON.stringify({ handle: [{ type: "brand:new", payload: [] }] }) };
+  const host = (onDiagnostic) => {
+    const chamber = fakeChamber();
+    const replies = [];
+    const orig = chamber.postMessage;
+    chamber.postMessage = (m) => { replies.push(m); orig(m); };
+    const seen = [];
+    createWrappedSdkHost({
+      chamber, caps: { egress: { dispatch: async (req) => { seen.push(req); return response; } } }, onDiagnostic,
+      endpointCeiling: [...ALLOY_STOCK_ENDPOINTS],
+      knownHandleTypes: ALLOY_KNOWN_HANDLE_TYPES,
+      configIntegrity: { pinnedHost: "adobedc.demdex.net", extraHosts: ["edge.adobedc.net"], tenantKey: "configId", pinnedTenant: DS },
+    });
+    chamber.emit({ type: "intercepted-fetch", id: "u1", url: `https://edge.adobedc.net/ee/or2/v1/interact?configId=${DS}`, method: "POST", headers: {}, body: "{}" });
+    return { replies, seen };
+  };
+
+  it("delivers the original response once and records only a fixed redacted fallback", async () => {
+    const calls = [];
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { replies, seen } = host((d) => { calls.push(d.kind); if (d.kind === "unknown-handle") throw new Error(SECRET); });
+    await tick(); await tick();
+    expect(seen).toHaveLength(1);
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({ status: 200, statusText: "OK", headers: response.headers, body: response.body });
+    expect(replies[0].networkError).toBeUndefined();
+    expect(calls.filter((k) => k === "unknown-handle")).toHaveLength(1);
+    expect(err.mock.calls).toEqual([[ "airlock:", { level: "error", kind: "diagnostic-sink", disposition: "ignored", reason: "unknown-handle diagnostic callback threw" } ]]);
+    expect(JSON.stringify(err.mock.calls)).not.toContain(SECRET);
+    err.mockRestore();
   });
 });

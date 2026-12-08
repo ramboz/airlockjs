@@ -1469,6 +1469,11 @@ credit. The old window fallback for missing root measurements stays in place.
 is implemented and independently reviewed, but unverified against recorded stock.
 Parent row dispositions and the 304-outcome denominator are unchanged; no parity credit.
 
+**2026-12-08, NET-01/C7:** The [egress diagnostic correction](../specs/071-alloy-full-parity-completion/slice-05-egress-diagnostic-isolation.md)
+preserves the successful response when the injected unknown-handle logger throws.
+Implemented and independently reviewed with fake egress only. Stock behavior
+is unverified; the parent disposition and 304-outcome denominator are unchanged.
+
 ## 123-row map
 
 Every inventory row appears once. Format: item: rows.

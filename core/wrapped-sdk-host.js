@@ -293,15 +293,20 @@ export function createWrappedSdkHost({
     const handles = parsed && Array.isArray(parsed.handle) ? parsed.handle : [];
     const unknown = [...new Set(handles.map((h) => (h && typeof h.type === "string" ? h.type : "<untyped>")).filter((t) => !knownHandles.has(t)))];
     if (!unknown.length) return;
-    diagnose({
-      level: "error",
-      kind: "unknown-handle",
-      disposition: "ignored",
-      handleTypes: unknown,
-      reason: `response carried handle type(s) outside the known list: ${unknown.join(", ")} — the connector does not act on them`,
-      beaconId: `${inspectorTag}#${m.id}`,
-      destination: hostOf(m.url),
-    });
+    try {
+      diagnose({
+        level: "error",
+        kind: "unknown-handle",
+        disposition: "ignored",
+        handleTypes: unknown,
+        reason: `response carried handle type(s) outside the known list: ${unknown.join(", ")} — the connector does not act on them`,
+        beaconId: `${inspectorTag}#${m.id}`,
+        destination: hostOf(m.url),
+      });
+    } catch {
+      // A throwing diagnostic sink must not turn a completed response into a network failure.
+      consoleDiagnostic({ level: "error", kind: "diagnostic-sink", disposition: "ignored", reason: "unknown-handle diagnostic callback threw" });
+    }
   }
   // 067-09: the built-in credentials denylist is ON by default here too; only an explicit
   // `payloadDenylistOverride` turns it off or replaces it (a host list still extends).
