@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08 10:48 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 10:54 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | Parity overlap pass folded 15 duplicate assertions; offline Chromium isolation still blocked | Demo needs a workable isolated browser and separate live authority; parity needs independently countable outcomes and resolved product contracts |
+| baseline pending | yellow | Parity source and inventory reconciliation advanced; demo preflight remains held by owner | Parity needs count review, retained-evidence links and resolution of open product contracts; live proof still requires separate authority |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -34,11 +34,11 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| baseline pending | yellow | 123 inventory rows mapped and the success-result overlap pass recorded; no parity outcomes accepted | Split independently failing behaviors and settle the contract shapes that change what is required |
+| baseline pending | yellow | 123 inventory rows mapped; 244 candidate IDs after historical and pinned-contract reconciliation; no new parity outcomes accepted | 244 is not the denominator. Reconcile retained evidence, review the count and resolve contracts that affect scope |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | The candidate tally is now reproducible by outcome IDs, but lacks full inventory and pinned contract coverage. Streaming remains held pending limits evidence and a reviewed contract | [Gap register](gap-register.md), [callbacks](../specs/071-alloy-full-parity-completion/function-value-contract-options.md), [Push](../specs/071-alloy-full-parity-completion/push-subscription-contract-options.md), [streaming](../specs/071-alloy-full-parity-completion/streaming-transport-feasibility.md) |
+| Gap register reconciled, denominator frozen | n/a | in-progress | The inventory and pinned-source follow-ups are recorded. Retained acceptance mapping is in progress; function values, Push routing and streaming still have open contract or feasibility gates | [Gap register](gap-register.md), [inventory crosswalk](../specs/071-alloy-full-parity-completion/inventory-outcome-crosswalk.md), [callbacks](../specs/071-alloy-full-parity-completion/function-value-contract-options.md), [Push](../specs/071-alloy-full-parity-completion/push-subscription-contract-options.md), [streaming](../specs/071-alloy-full-parity-completion/streaming-transport-feasibility.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 

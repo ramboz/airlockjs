@@ -254,7 +254,7 @@ static reading and needs controlled runtime proof.
 | E-16 | `onBeforeEventSend` returns `false`: logged, `onRequestFailure` runs, command **resolves `undefined`** (not an error) | `core/createEventManager.js:84-95` | CB-01 | assert |
 | E-17 | Consent declined after `setConsent out` rejects "The user declined consent." | `core/consent/createConsentStateMachine.js:74,86` | CMD-08 | **resolved**: line 74 (`discardAll`) rejects events already queued while consent was pending when it becomes `out`; line 86 (`awaitOut`) rejects new events after `out`. Two states, two assertions, counted once as E-17 (multi-assertion unit) |
 | E-18 | Consent never set and `defaultConsent out`: "No consent preferences have been set." | `core/consent/createConsentStateMachine.js:82` | CMD-08 | assert |
-| E-19 | Consent pending: event waits or rejects "Consent is pending." per state | `core/consent/createConsentStateMachine.js:89` | CMD-08 | RT (wait vs reject by state) |
+| E-19 | Pending consent defers sends; `appendIdentityToUrl` instead resolves without appending identity | `core/createEventManager.js:70`; `components/Identity/createComponent.js:103-133` | CMD-08, CMD-06 | RT; split or fold these distinct public behaviors during count review |
 | E-20 | Identity cookie absent after wait: "Identity cookie not found." (two paths: lines 36, 45) | `components/Identity/injectAwaitIdentityCookie.js:36,45` | CMD-05 | **resolved**: both paths (response without cookie, request failure without cookie) reject only the internal identity wait so the queued events go out one at a time without identity (`components/Identity/injectAwaitIdentityCookie.js:20-47`). One observable assertion with two triggers; the rejection text is trace-only; the warning is logged on the response path only |
 | E-21 | Legacy opt-in declined rejects | `components/Identity/visitorService/awaitVisitorOptIn.js:29` | CMD-05 | assert |
 | E-22 | `sendMediaEvent` without streaming config rejects "Streaming media is not configured." | `components/StreamingMedia/createStreamingMediaComponent.js:49` | MED-01 | assert |
@@ -820,7 +820,7 @@ count of required behaviors, not a frozen denominator, not accepted and not a pe
 (see the pairing table), so a duplicate is counted once, on the E/S side. Required behavior stays counted whatever its design route
 or proof state. Reproduce: list the first-column IDs matching `(SR|E|S)-N` or `(SR|E|S)-N.M` in this file, subtract the sets below.
 
-**Defined 237 IDs, retired or folded 29, active counted 208** (SR 129, E 47, S 32).
+**Defined 237 IDs, retired or folded 29, active counted 208** (SR 129, E 47, S 32), as of c853e7e9. The section "Missing-ID sets 3 and 4" below adds 27 IDs and retires SR-30, SR-34 and E-06: **defined 264, retired or folded 32, active counted 232** (SR 141, E 59, S 32). 232 is a candidate, not a denominator. The section "Final contract-residual disposition" supersedes it: defined 275, retired or folded 36, active counted 239 (SR 149, E 58, S 32).
 
 | Set | Active counted IDs |
 |---|---|
@@ -861,8 +861,8 @@ E-08, E-09, E-38, S-11; they stay as coverage for their callers.
 1. The 123 inventory rows have no row-to-outcome-ID crosswalk. The 123-row map assigns each to one of the 54 items, not to an E, S or SR ID, so
    inventory coverage by ID cannot be shown.
 2. The live-only holds (A-11/LAUNCH-01, A-13/DBG-01, DS-12/DSM-02) are items, with no outcome IDs. They stay required and open but are absent from the 208.
-3. Facets 3 (configuration) and 4 (errors) are marked partial; a config key or error path not yet in the source traversal has no ID.
-4. Facet 6 nested payloads are classified as dynamic payload, not enumerated; no IDs.
+3. Facets 3 (configuration) and 4 (errors): closed for key families in "Missing-ID sets 3 and 4"; SR-28, SR-32, SR-33 splits and message text remain named gaps.
+4. Facet 6 nested payloads: SDK-validated shape mapped to existing IDs; arbitrary payload content is pass-through (SR-35.3), not enumerated, by design.
 5. The 10 SR rows that keep a residual after a moved duplicate (SR-20, SR-21, SR-26 to SR-29, SR-31 to SR-34) name their removed duplicates in prose, not as IDs, so
    the dedup is checkable only through the pairing table.
 6. Retained acceptance records are mapped to items, not to IDs.
@@ -871,7 +871,158 @@ Closure check: link inventory and live holds to existing outcome IDs first, addi
 missing behavior; reconcile remaining contract coverage and duplicate links; map retained evidence to
 the same IDs separately. This tally does not by itself establish completeness or acceptance.
 
+### Missing-ID sets 3 and 4: configuration, errors and nested contracts (static, 2026-12-08, from c853e7e9)
+
+Source: retained pinned Alloy 2.31.1 source, read statically, unindexed third-party input (anchors below are relative to `core/` unless marked). Nothing executed.
+Grain: one assertion per ID; a constraint kind that fails independently is its own ID; a throw site or validator call is trace coverage only.
+Parents SR-30, SR-34 and E-06 are retired into the children below; no required behavior is dropped.
+
+**Config validation outcomes (E-06 children).** All share one observable path: `configure` rejects with a message listing the problems.
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| E-06.1 | A missing required key (`datastreamId`/`edgeConfigId`, `orgId`) rejects `configure` | `config/createCoreConfigs.js` required | unexecuted |
+| E-06.2 | A `datastreamId` or `orgId` already used by another instance rejects ("unique value across instances") | `config/createCoreConfigs.js` unique | unexecuted |
+| E-06.3 | A wrong-typed value (string, boolean, callback, regexp, array, integer, number) rejects | `utils/validation/` type validators | unexecuted |
+| E-06.4 | An `edgeDomain` failing `/^[a-z0-9.-]{1,}$/i` rejects | `config/createCoreConfigs.js` | unexecuted |
+| E-06.5 | An empty `edgeBasePath`, `prehidingStyle`, `streamingMedia.channel` or `playerName` rejects (nonEmpty) | `config/createCoreConfigs.js`; component `configValidators.js` | unexecuted |
+| E-06.6 | A value outside an enum (`defaultConsent`, `autoCollectPropositionInteractions.*`) rejects | Consent and Personalization `configValidators.js` | unexecuted; the `anyOf` message text is unread |
+| E-06.7 | A number outside its range rejects (`mainPingInterval` 10 to 50, `adPingInterval` 1 to 10, `streamTimeout` minimum) | StreamingMedia and BrandConcierge `configValidators.js` | unexecuted |
+| E-06.8 | An unknown key rejects, at top level and inside the validated sub-objects (`clickCollection`, `advertising`, `streamingMedia`, `pushNotifications`, `autoCollectPropositionInteractions`) | `buildAndValidateConfig.js` `.noUnknownFields()` | unexecuted |
+| E-06.9 | All problems are listed in one message that ends with the configuration documentation URL | `buildAndValidateConfig.js:20` | unexecuted; the URL is a text assertion |
+| E-06.10 | A missing required nested key rejects (`streamingMedia.channel`/`playerName`, `pushNotifications.vapidPublicKey`/`appId`/`trackingDatasetId`, `advertiserSettings[].advertiserId`/`enabled`) | component `configValidators.js` | unexecuted |
+
+**Context, conversation and overrides (children that did not exist).**
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| SR-30.1 | Default context collects `web` | `components/Context/createComponent.js`; `index.js` | unexecuted |
+| SR-30.2 | Default context collects `device` | same | unexecuted |
+| SR-30.3 | Default context collects `environment` | same | unexecuted |
+| SR-30.4 | Default context collects `placeContext` | same | unexecuted |
+| SR-30.5 | Opt-in `highEntropyUserAgentHints` is collected only when listed | same | unexecuted |
+| SR-30.6 | Opt-in `oneTimeAnalyticsReferrer` is collected only when listed | same | unexecuted |
+| SR-30.7 | `timestamp` and `implementationDetails` are always collected, whatever is listed | same (required contexts) | unexecuted |
+| SR-30.8 | A default context left out of an explicit `context` list is not collected | same | unexecuted |
+| SR-34.1 | `stickyConversationSession` false (default) removes the session cookie at init | `components/BrandConcierge/index.js:36` | unexecuted |
+| SR-34.2 | `stickyConversationSession` true leaves the session cookie | same | unexecuted |
+| SR-34.3 | `streamTimeout` defaults to the stream-start timeout when omitted | `components/BrandConcierge/configValidators.js` | unexecuted; reset behavior stays S-21 |
+| SR-35.1 | Global `edgeConfigOverrides` are merged into the request meta for events, `getIdentity` and `setConsent` | `utils/request/createRequestParams.js`; callers `createEventManager.js:52`, `Identity/getIdentity/createGetIdentity.js:22`, `Consent/injectSendSetConsentRequest.js:27` | unexecuted; SR-04.5 and SR-25.7 cover only the local option |
+| SR-35.2 | A local override takes precedence over the global one, per top-level key (shallow replace, no deep merge) | `utils/request/createRequestParams.js`; `createRequestPayload.js:58-66` | unexecuted; resolved in the final disposition |
+| SR-35.3 | `edgeConfigOverrides` content is accepted unvalidated (`objectOf({})` without `noUnknownFields`) | `config/createCoreConfigs.js` | unexecuted; pass-through, not enumerated |
+
+**Command error delivery (E children that did not exist).**
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| E-40 | A command that hits the declined-consent code resolves `{}` instead of rejecting, and warns | `core/injectHandleError.js:23` | unexecuted; reconcile with E-17.1/.2, which describe the state machine rejection |
+| E-41 | Any other command error is rethrown with its message prefixed `[instanceName]` | `core/injectHandleError.js:28`; `core/index.js:202` | unexecuted |
+| E-42 | An error from a component's own handler is rethrown prefixed `[instanceName] [componentName]` | `core/index.js:188` | unexecuted |
+
+**SDK-validated shape versus intentionally arbitrary payload.**
+
+- SDK-validated, covered by IDs: config keys, types, defaults, required, enums, ranges and unknown fields (E-06.x, SR-25 to SR-34); command option keys (E-04.x); 16 DOM actions; 18 media event types; handle types; `identityMap` entry fields.
+- Intentionally arbitrary, pass-through only, never enumerated key by key: `xdm`, `data`, `payload`, `sessionDetails`, `mediaCollection` content, `edgeConfigOverrides` content (SR-35.3), server response schemas. Their observable assertions are the existing request-carries (SR-04.x) and response-handling IDs, not new units.
+- Logs-only, evidence only, not counted: the `onBeforeLinkClickSend` deprecation warning; the warnings for click-collection options set while `clickCollectionEnabled` is false; the `Invalid context[i]` warning for an unknown context name (the observable result, not collected, is SR-30.8's complement and needs no extra ID); `setDebugEnabled`/`logOnInstanceConfigured` traces.
+- Trace-only, not counted: `Personalization/createViewCacheManager.js` `cancel()` deferred rejection, `utils/deepAssign.js` null-target TypeError (internal), `utils/indexedDb.js` request-error rejections (no command route read).
+
+**Result.** Sets 3 and 4 are closed for the key families above. Mapping to existing IDs is unchanged for SR-02, SR-25.x, SR-26.x, SR-27, SR-29.x, SR-31.x, SR-32 and SR-33.
+
+**Remaining source gaps, named.**
+
+1. SR-28 (`thirdPartyCookiesEnabled`, `idMigrationEnabled` defaults and effects), SR-32 (`mainPingInterval`/`adPingInterval` default effects, `appVersion`) and SR-33 stay grouped parents; splitting needs the component traversal for each effect.
+2. The exact `enumOf`/`anyOf`/range message text per constraint (E-06.6, E-06.7).
+3. Local-versus-global override merge order (SR-35.2).
+4. Per-command option validation text beyond E-04.x categories.
+5. Whether `onBeforeEventSend` receives the global override state (not read).
+
+Proof status is separate from membership: all rows above are counted as required whatever their proof state.
+
+### Final contract-residual disposition (static, 2026-12-08, from c3b85f50)
+
+Source: retained pinned Alloy 2.31.1 source, read statically, only the paths named; nothing executed. Anchors relative to `core/` or `components/`.
+
+**E-40 versus E-17 at the public command boundary.** The public boundary is `core/injectExecuteCommand.js:109` into `core/injectHandleError.js:23`.
+A rejection carrying the declined-consent code never reaches the caller: the command resolves `{}` and logs a warning. So the state-machine rejections
+in `core/consent/createConsentStateMachine.js` (lines 74, 82, 86) are internal; their public outcome is the empty resolved result.
+Disposition:
+
+- E-17.1 (queued events discarded when consent becomes `out`), E-17.2 (new events after `out`) and E-18 (default consent `out`, "No consent preferences have been set.") **stay counted as three trigger conditions**, because each fails independently. Their asserted outcome is corrected from "rejects with the message" to "the command resolves `{}` and warns". The message text is trace-only (logs-only).
+- **E-40 is folded into those three** (retired, not counted): it was the same observable outcome, so keeping it would count it twice. Any other component error carrying the declined code takes the same path; that is a route, not a new unit.
+- E-19 "Consent is pending.": the wait branch is internal. The immediate-reject branch (`withConsent`, line 146) has no other code, so it rejects through E-41's prefix path. Its caller was not traced: **remaining ambiguity**, E-19 stays one RT row.
+
+**SR-28 (identity config).** Retired into four children. Dedup: the legacy `AMCV` cookie write stays S-03, the blocked core namespace rejection stays E-10, the third-party domain routing stays SR-25.5; none is re-counted.
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| SR-28.1 | `idMigrationEnabled` false: no legacy cookie is read for the ECID and none is written | `Identity/createLegacyIdentity.js:48,58` | unexecuted |
+| SR-28.2 | `idMigrationEnabled` true: an existing legacy ECID cookie is used as the identity | `Identity/createLegacyIdentity.js:48` | unexecuted |
+| SR-28.3 | `thirdPartyCookiesEnabled` true and supported by the browser: the identity query also fetches the core namespace | `Identity/injectAddEcidQueryToPayload.js:25` | unexecuted |
+| SR-28.4 | `thirdPartyCookiesEnabled` false: the identity query fetches the ECID namespace only | `Identity/injectAddEcidQueryToPayload.js:25` | unexecuted |
+
+**SR-32 (streaming media config).** Retired into four children. Ping interval effects stay S-20 (duplicate, not re-counted); range rejection stays E-06.7.
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| SR-32.1 | Configured `channel` fills the session start details when the call gives none | `StreamingMedia/createMediaEventManager.js:47,57` | unexecuted |
+| SR-32.2 | Configured `playerName` fills the session start details when the call gives none | same | unexecuted |
+| SR-32.3 | Configured `appVersion` fills the session start details when the call gives none | same | unexecuted |
+| SR-32.4 | A value in the call's `sessionDetails` wins over the configured value (`||` precedence) | same | unexecuted; the three keys fail independently but share this one precedence rule, counted once |
+
+**SR-33 (push config).** Retired into three children; the missing-key and unconfigured rejections stay E-27 and E-29.
+The module is active only when `orgId`, `vapidPublicKey`, `appId` and `trackingDatasetId` are all present (`PushNotifications/index.js:31`); that gate is E-27's trigger, not a new unit.
+
+| ID | Assertion | Anchor | Proof |
+|---|---|---|---|
+| SR-33.1 | `vapidPublicKey` is the subscription's application server key | `PushNotifications/helpers/getPushSubscriptionDetails.js:72` | shape (page capability), unexecuted |
+| SR-33.2 | `appId` is carried in the subscription request | `PushNotifications/request/makeSendPushSubscriptionRequest.js:86` | shape, unexecuted |
+| SR-33.3 | `trackingDatasetId` is the dataset of the push interaction event | `PushNotifications/index.js:72` | shape, unexecuted |
+
+**Merge precedence (SR-35.2), resolved.** `utils/request/createRequestParams.js` merges the global overrides first, then the local ones, each with a shallow
+`Object.assign` per top-level key (`utils/request/createRequestPayload.js:58-66`). So a local override wins per top-level key, and a local nested object **replaces**
+the global one for that key rather than deep-merging. The local `datastreamId` is split out first (SR-25.7). SR-35.2 is corrected to that rule, counted once.
+
+**Final disposition of the residuals named in c3b85f50.**
+
+| Residual | Disposition |
+|---|---|
+| SR-28, SR-32, SR-33 splits | **ID**: SR-28.1 to .4, SR-32.1 to .4, SR-33.1 to .3 |
+| Override merge order | **ID** SR-35.2, corrected (top-level shallow, local wins) |
+| E-40 versus E-17 | **ID** folded into E-17.1/.2 and E-18; boundary outcome stated |
+| Enum, range and `anyOf` message wording | **Not counted**: wording is logs-or-message text, no separate contract evidence; assertion is the rejection (E-06.6, E-06.7) |
+| Per-command option error text | **Not counted** for the same reason; categories stay E-04.x |
+| `onBeforeEventSend` versus global overrides | **Exact remaining ambiguity**: not read; the callback receives the event, and whether it sees request-level overrides needs `core/createEventManager.js` callback site traced |
+| E-19 immediate-reject caller | **Exact remaining ambiguity**: `withConsent` caller not traced |
+| Dynamic keys (`xdm`, `data`, `payload`, `sessionDetails`, `mediaCollection`, override content) | **Pass-through**, not enumerated (SR-35.3) |
+
+Tally effect: defined 275, retired or folded 36, **active counted 239** (SR 149, E 58, S 32). A candidate, not a denominator; accepted 0, no percentage.
+
 ### What blocks freezing versus ordinary proof
+
+#### Historical outcome reconciliation
+
+The [inventory crosswalk](../specs/071-alloy-full-parity-completion/inventory-outcome-crosswalk.md)
+identifies these independently checkable behaviors not represented by the preceding 239-ID
+candidate. They are open; none is accepted.
+
+| ID | Required outcome | Owner item | Evidence gate |
+|---|---|---|---|
+| SR-36 | `getIdentity().edge` exposes the region extracted from `x-adobe-edge` | CMD-05, inventory R-27 | Pinned source; compare returned region with supplied header |
+| SR-37 | The Assurance validation query field is derived from the page's session identifier and stored client ID | DBG-01, R-22/A-13 | Pinned source; verify serialized request with synthetic inputs, separate from S-07 persistence |
+| SR-38 | An approved Assurance session observes the expected Airlock-backed validation traffic | DBG-01, A-13 | Live-only, blocked on authority |
+| SR-39 | The Launch extension bridges the relevant commands into the Airlock-backed journey | LAUNCH-01, A-11 | Live-only, blocked on authority |
+| SR-40 | A URL destination causes a governed image request distinct from a cookie destination | DSM-02, DS-12 | Source confirms the image path; synthetic bridge proof and required live confirmation remain open |
+
+R-17 maps to existing SR-30.5; it adds no ID. The five additions bring the mechanical tally to
+244 candidate IDs, not a frozen denominator or accepted count.
+
+The two residual source checks also have specific dispositions. In
+`core/createEventManager.js:49-75`, `sendEvent` constructs request-level overrides separately
+before it calls the event finalizer; `core/createEvent.js:137-149` passes only event `xdm` and
+`data` to the hook. This is separate from the override merge proof. In
+`components/Identity/createComponent.js:103-133`, `appendIdentityToUrl` catches the immediate
+pending-consent rejection, warns and returns its options unchanged (E-19); the internal rejection
+is not the public result.
 
 | Kind | Items |
 |---|---|
@@ -1195,3 +1346,5 @@ are ordering only, not a schedule.
 - 2026-12-08: resolved the 16 DOM actions (SR-05.1 to SR-05.22) and 18 media event types (SR-16.1 to SR-16.24, SR-15.1/.2) at outcome grain; index 179 provisional; 8 ambiguous items plus 6 new exceptions open; no denominator.
 - 2026-12-08: closed the exception list at outcome grain (28 added children, index 207 provisional); two scope choices listed; SR-17 result details open; no denominator.
 - 2026-12-08: canonical tally by ID (208 active counted IDs, running totals withdrawn); S-12.1/S-12.3, SR-21.4 and S-04.2 corrected; click homed with SR-29; six sets without IDs named; no denominator.
+- 2026-12-08: missing-ID sets 3 and 4 closed for key families (27 IDs added, SR-30/SR-34/E-06 retired; 232 active candidate, no denominator); remaining source gaps named.
+- 2026-12-08: final contract-residual pass: E-40 folded into E-17.1/.2 and E-18 (public outcome resolves {}); SR-28/32/33 split (11 IDs); SR-35.2 merge precedence resolved; 239 active candidate, no denominator; two ambiguities left (onBeforeEventSend vs overrides, E-19 caller).

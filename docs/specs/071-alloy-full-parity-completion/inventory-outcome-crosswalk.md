@@ -1,0 +1,193 @@
+# 071-01 inventory-to-outcome crosswalk (proposed)
+
+> Status: **Proposed working note. Not accepted; denominator still pending.** Read from public
+> `vendor-adobe` `7b1978f3420cc2a4ca7c15241e69e9a43108053e`. Docs only. Adds no outcome ID, no
+> acceptance and no count. Slice [071-01](slice-01-gap-register.md) lifecycle is untouched.
+
+## Purpose and rules
+
+Links each of the 123 frozen inventory rows, through the gap register's 54 items, to the outcome IDs
+the register already defines. Source for every mapping is the
+[gap register](../../delivery/gap-register.md): the Items table (row membership), the
+observable-outcome index (E-01..E-39 and S-01..S-22, each with an owning item) and the
+success-result table (SR-01..SR-34, each with an owner item). Inventory evidence itself is in the
+[compatibility report](../../releases/adobe-compatibility-report.md) and
+[spec 064](../064-adobe-parity-inventory/spec.md); it is linked, not re-audited.
+
+- **Prefixes.** Inventory row IDs and outcome IDs share spellings. `S-12` alone is the inventory row
+  (egress pair); `o/S-12` is the outcome unit (transport choice). `E-` and `SR-` are always outcome IDs.
+- **Link is not a count.** One row may reach several IDs through its item; the 123 rows and 54
+  items stay the only legacy counts. The link follows the item's owner column; where an outcome is
+  owned by a different item than the row's, the item link is shown, not a direct row-to-outcome claim.
+- **`none evidenced`** means the register assigns no E/S/SR outcome to that item. No ID is invented;
+  the link stays unresolved until the coordinator decides whether the item needs one.
+- Totals reconcile to the register: 54 items (16 IP, 27 IU, 4 MI, 7 IN), 123 rows.
+
+## Priority 1: open or non-clean items (38 items, classes IU/MI/IN)
+
+| Item | Class | Inventory rows | Outcome E/S (o/ = outcome S) | Success SR |
+|---|---|---|---|---|
+| CMD-02 | IU | C-02 | o/S-06 | SR-02 |
+| CMD-04 | IU | C-04 | none evidenced | SR-06 |
+| CMD-10 | IU | C-10 | none evidenced | SR-07 |
+| CMD-11 | MI | C-11 | none evidenced | SR-08 |
+| CMD-12 | IU | C-12, F-04 | none evidenced | SR-09 |
+| MED-01 | IN | C-13, C-14, C-15, F-05, H-07, DS-24 | E-22, E-23, E-24, E-25, o/S-20 | SR-15, SR-16, SR-17, SR-24, SR-32 |
+| PUSH-01 | IN | C-16 | E-26, E-27, E-28, E-29, o/S-10 | SR-18, SR-33 |
+| CONV-01 | IN | C-17, H-08 | E-30, E-31, E-32, o/S-21 | SR-19, SR-34 |
+| STRM-01 | IN | F-06 | none evidenced | SR-20 |
+| CB-01 | IN | F-01 | E-15, E-16 | SR-21 |
+| CB-02 | IN | F-02 | none evidenced | SR-22 |
+| CB-03 | IN | F-03 | none evidenced | SR-23 |
+| WIRE-02 | IU | R-02 | none evidenced | none evidenced |
+| WIRE-03 | MI | R-17 | none evidenced | none evidenced |
+| WIRE-04 | IU | R-19 | none evidenced | none evidenced |
+| WIRE-05 | IU | R-27 | none evidenced | none evidenced |
+| ID-03 | IU | R-22 | none evidenced | none evidenced |
+| PERS-01 | IU | A-08, H-04, S-04 | E-37, E-38, o/S-08, o/S-15, o/S-16, o/S-17 | SR-05, SR-29 |
+| LAUNCH-01 | IU | A-11, S-10 | none evidenced | none evidenced |
+| DBG-01 | IU | A-13 | o/S-07 | none evidenced |
+| ADV-01 | MI | A-12, DS-22 | E-33, E-34, o/S-18, o/S-19, o/S-22 | SR-31 |
+| AUD-01 | IU | H-05, H-06 | o/S-02 | none evidenced |
+| HND-01 | IU | H-09, H-10 | none evidenced | none evidenced |
+| EVID-01 | IU | S-11, S-12, S-13 | none evidenced | none evidenced |
+| DSA-01 | IU | DS-01, DS-02, DS-03, DS-04 | none evidenced | none evidenced |
+| DST-01 | IU | DS-05, DS-06, DS-07, DS-08, DS-09 | none evidenced | none evidenced |
+| DSM-01 | IU | DS-10, DS-11 | none evidenced | none evidenced |
+| DSM-02 | IU | DS-12 | none evidenced | none evidenced |
+| DSP-01 | IU | DS-13, DS-14, DS-15, DS-16, DS-21, DS-23 | none evidenced | none evidenced |
+| DSG-17 | IU | DS-17 | none evidenced | none evidenced |
+| DSG-18 | IU | DS-18 | none evidenced | none evidenced |
+| DSG-19 | IU | DS-19 | none evidenced | none evidenced |
+| DSG-20 | IU | DS-20 | none evidenced | none evidenced |
+| DSG-34 | MI | DS-34 | none evidenced | none evidenced |
+| DSL-01 | IU | DS-25, DS-26, DS-27, DS-28, DS-31, DS-33 | none evidenced | none evidenced |
+| DSE-01 | IU | DS-29 | none evidenced | none evidenced |
+| DSE-04 | IU | DS-32, S-09 | none evidenced | none evidenced |
+| DSE-05 | IU | DS-35 | none evidenced | none evidenced |
+
+"none evidenced" in these columns is a column fact, not a gap: 29 of 38 items have no E/S owner and
+24 have no SR owner, but an absent column does not mean missing behavior. The next section
+classifies each such entry against its inventory criterion. Fold links the register itself records
+(its SR-to-E/S pairing table) add: CMD-04 to o/S-01, CMD-10 to o/S-15..17, CMD-12 to o/S-08,
+CMD-02 to o/S-06 (already shown), SR-22/SR-23 to E-35, SR-21 to E-15/E-16.
+
+## Priority 1b: entries without a direct ID, classified
+
+Classes: **covered** (an active ID elsewhere already holds the behavior), **evidence/placement**
+(the row records proof state, a setting or an accepted difference; no distinct outcome is implied),
+**candidate** (an observable stock behavior with no active ID found; a descriptive ID is proposed
+in this note only, with no tally change and no decision on membership). Criterion text is the
+compatibility report's, quoted in short.
+
+| Entry | Inventory criterion (report) | Existing active ID elsewhere | Class |
+|---|---|---|---|
+| C-04 `applyResponse` | differential vs stock; view cache and first push match (064-28/29) | SR-06, o/S-01 | covered |
+| C-10 `applyPropositions` | rendering, prehiding, click collection proven vs stock; notification-shaped push, default surface query and three smaller gaps carried | SR-07, o/S-15..17, SR-05.x, SR-29.4..6; the carried gaps are residuals of those rows | covered |
+| C-11 `evaluateRulesets` | rig-only, not site-callable | SR-08; site-callability is open decision 4 | covered (decision separate) |
+| R-02 interact vs collect | S10 collect bodies are SYNTHETIC vs stock | o/S-12.1 and o/S-12.3 hold the beacon/collect and interact endpoint choice; SR-04 holds body fields | covered; the gap is proof state (synthetic), tied to A-11 |
+| R-17 client hints | "not collected, carried gap, no claim" | SR-30 covers opt-in context fields as one unsplit row; whether high-entropy hints are in it is UNKNOWN from the register | evidence/placement; split SR-30 only if hints are a stock opt-in field (coordinator check) |
+| R-19 Accept-Language | browser-set; owner accepted S12 header differences | none needed | evidence/placement |
+| R-27 `x-adobe-edge` | delivered to chamber, "not acted on (F2, carried)" | none; what stock does with it is not stated in the register | UNKNOWN: needs a stock-source read before any class |
+| R-22 `adobeAepValidationToken` | request side synthetic (064-22) | o/S-07 covers only the persisted validation client ID | **candidate** `ASSURANCE-VALIDATION-TOKEN-PARAM`: the token appears in the request when the page supplies it |
+| H-05 / H-06 activation | consumed; cookie destinations dropped unless `kndctr_`; URL destinations tag pixel-not-bridged | o/S-02 (destination cookies), E-36.1 (failure) | cookie path covered; URL path see DS-12 |
+| H-09 / H-10 | observed in corpus; Alloy ignores them | none | evidence/placement (no observable stock effect) |
+| S-11, S-12, S-13 (inventory) | recordings and reference captures | n/a | evidence/placement |
+| DS-01..04, 07..09, 11, 25..28, 31, 33, 35 | datastream settings recorded, mostly "no effect (C)", several not-claimed | DS-35 page-sent overrides: SR-04.5, SR-25.7 | evidence/placement (server-side settings; DS-35 covered) |
+| DS-05, DS-06 Target on/off, token | decisions handle vanishes or returns after ~61 s | SR-05, o/S-08 hold decision delivery | covered; proof state recorded |
+| DS-10, 13..16, 21, 23, 29, 32 | not-claimed or skipped windows; DS-29 FPID needs a first-party CNAME; DS-32 unauthenticated sendEvent fails as expected | DS-32: E-12 (non-success status) | evidence/placement; DS-32 covered by E-12 |
+| DS-17, DS-18, DS-19, DS-20, DS-34 | gap, live-only, "outside v1.0 (D11)"; client side is `decisionScopes` / `personalization.surfaces` | SR-05 holds the client side | covered on the client side; server effect is placement only. The D11 label is not an acceptance. |
+| DS-22, DS-24 | gap, incompatible client side | ADV-01 (SR-31, o/S-18/19/22), MED-01 | covered by those item IDs |
+
+### Live-only rows: criterion and class
+
+| Row | Exact criterion (report) | Active ID elsewhere | Class |
+|---|---|---|---|
+| A-11 / S-10 (inventory) | S10 set-consent and interact replay; the two collects SYNTHETIC; "Launch extension bridge is live-only" | set-consent: SR-12, o/S-04; interact: SR-03/SR-04; collects: o/S-12.1 | replay parts covered; Launch bridge behavior is a **candidate** `LAUNCH-EXTENSION-BRIDGE-LIVE` (live-only, after 069-03 wrapper work) |
+| A-13 | request side with SYNTHETIC inputs; "Assurance session itself is live-only" | o/S-07 (client ID persisted) only | request param: **candidate** `ASSURANCE-VALIDATION-TOKEN-PARAM` (shared with R-22); session: **candidate** `ASSURANCE-SESSION-LIVE` (live-only) |
+| DS-12 | Audience Manager URL destinations: no response change; "URL destinations do not leave the chamber (IMG tagged pixel-not-bridged)" | o/S-02 holds cookie destinations only | **candidate** `AUDIENCE-URL-DESTINATION-PIXEL`: stock loads URL destinations as image requests; the airlock does not bridge them. Whether stock does this and its observable form is from report H-05 text only; confirm in stock source |
+
+These working names reflect the initial pass. The pinned-source follow-up below records their
+register dispositions; none is accepted.
+
+### DBG-01 and o/S-07
+
+Verified against the register: o/S-07 is "Assurance validation client ID persisted"
+(`utils/request/createGetAssuranceValidationTokenParams.js:23`), owner DBG-01, proof RT. The
+link is sound for DBG-01, and R-22 shares that source file. It covers persistence of the client ID
+only, so it does not close A-13's request-parameter or live-session parts. Closure and authority
+stay separate: this note links, it does not accept.
+
+## Priority 2: the three live-only required rows
+
+| Inventory row | Item | Outcome links | Evidence source and state | Unresolved |
+|---|---|---|---|---|
+| A-11 (Launch and aem-martech) | LAUNCH-01 (with S-10) | none evidenced | Compatibility report row A-11: differential; two collect bodies are SYNTHETIC; Launch bridge live-only. Register: "Live-only, required, open"; test `test/adobe-069-03-martech.test.js` | Live grant (register open decision 6); no outcome ID assigned |
+| A-13 (Debug) | DBG-01 | o/S-07 (debug-related outcome per register owner column) | Report row A-13: synthetic for the Assurance request side; Assurance session live-only | Live grant; o/S-07 verified for DBG-01 (see below) |
+| DS-12 (Audience Manager URL destinations) | DSM-02 | none evidenced | Report row DS-12: recorded, no response change in 10 min; effect live-only | Live grant; no outcome ID assigned |
+
+DS-02 (DSA-01) is live-only but nonblocking per the register. Open decision 6 (a live grant for
+LAUNCH-01, DBG-01 and DSM-02) is the single unresolved dependency shared by all three.
+
+## Priority 3: retained acceptance, as the register states it
+
+Only statements already in the register are repeated; no acceptance is added or claimed.
+
+| Item(s) | Retained work named by the register | Residual or open link |
+|---|---|---|
+| CMD-04 | 064-26 (site-callable via `handle.command`); test `test/adobe-apply-response-queue.test.js` | shared-gap-2 |
+| CMD-08 | 064-34 retry and generation residuals; 067-03 stale "in" cookie while consent pending | open residuals |
+| PERS-01 | 064-32 (notification-shaped push does not deliver decisions) | open residual; browser-oracle failure on the 064-32 docs commit undiagnosed |
+| STORE-01 | "064-35" consent-retry and storage slice | **Unfiled**: named only in bug 006 and the report; no slice file |
+| HND-01 | 069-01 (`test/adobe-069-01-handle-results.test.js`) | shared-gap-1 |
+| LAUNCH-01, DSE-05 | 069-03 (`test/adobe-069-03-martech.test.js`) | LAUNCH-01 live-only; DSE-05 shared-gap-5 |
+| CB-01..CB-03 | none; 069-04 (Proxy trap-free rejection) is ready, unscheduled | shared-gap-3, design decision |
+| Global | DONE and reused: 064-02..04, 064-15..34, 068-01..04, 045-01..03, 049-01..02, 069-01/02/03/05, bugs 001 and 004..008 | 064-01 and 064-05..14 abandoned |
+
+The register does not map the global DONE list to individual rows beyond the lines above; further
+row-level retained-acceptance links are not asserted here.
+
+## Priority 4: remaining 16 clean items (class IP), mapped without a closure claim
+
+| Item | Inventory rows | Outcome E/S | Success SR |
+|---|---|---|---|
+| CMD-01 | C-01 | E-01, E-02, E-03, E-05, E-06, E-07, E-08 | SR-01 |
+| CMD-03 | C-03, S-01, S-02, S-03 | E-05 | SR-03 |
+| CMD-05 | C-05, H-02, H-03, R-24, S-05, A-05 | E-10, E-20, E-21, E-39, o/S-03, o/S-13 | SR-10 |
+| CMD-06 | C-06, R-21 | none evidenced | SR-11 |
+| CMD-07 | C-07 | none evidenced | SR-14 |
+| CMD-08 | C-08, R-23, S-06, A-06 | E-17, E-18, E-19, o/S-04 | SR-12, SR-27 |
+| CMD-09 | C-09, R-20 | none evidenced | SR-13 |
+| WIRE-01 | R-01, R-03 to R-16, R-18, R-26 | none evidenced | SR-04, SR-25 |
+| NET-01 | A-01, A-02, S-00 | E-14, o/S-12, o/S-14 | none evidenced |
+| RESP-01 | A-03 | none evidenced | none evidenced |
+| ERR-01 | A-10, S-08 | E-04, E-11, E-12, E-13, E-36 | none evidenced |
+| STORE-01 | A-04, H-01, R-25 | o/S-01, o/S-05, o/S-11 | SR-28 |
+| CTX-01 | A-07 | none evidenced | SR-30 |
+| LIFE-01 | A-09, S-07 | E-35, o/S-09 | SR-26 |
+| DSE-02 | DS-36 | none evidenced | none evidenced |
+| DSE-03 | DS-30 | none evidenced | none evidenced |
+
+## Reconciliation and residuals
+
+### Pinned source follow-up
+
+- R-17 maps to SR-30.5. `components/Context/index.js` registers the opt-in context and
+  `injectHighEntropyUserAgentHints.js:25-39` reads it where available.
+- R-27 maps to SR-36. `core/injectCreateResponse.js:58-62` extracts edge information from
+  `x-adobe-edge`; `components/Identity/createComponent.js:52-59,92-99` retains it and returns
+  it in `getIdentity().edge`. This is separate from the identity namespaces in SR-10.
+- R-22 and the synthetic part of A-13 map to SR-37. `utils/request/createGetAssuranceValidationTokenParams.js:28-41`
+  constructs the outgoing query parameter from a page session identifier and a stored client ID.
+  S-07 covers persistence only. The live Assurance session is separately SR-38.
+- A-11's live Launch bridge is SR-39, separate from the existing replay checks.
+- DS-12 maps to SR-40. `components/Audiences/injectProcessDestinations.js:40-58` dispatches URL
+  destinations as images; S-02 covers cookies. No pixel or live vendor call was made for this check.
+
+- Rows covered: every row of every item above appears once under its item (123 rows, 54 items).
+- Where the register folds outcomes (for example SR-20 duplicates E-31/E-32 deliveries, SR-21
+  duplicates E-15/E-16), this note links both IDs and does not apply or change the fold.
+- Trace-only outcomes (E-08, E-09, E-38, S-11) are linked where an owner item lists them but are
+  not observable candidates in the register's count.
+- Remaining: link retained acceptance by outcome, distinguish it from current-build proof, and
+  settle unfiled 064-35, the live grant, and shared-gap-1..5 ownership.
