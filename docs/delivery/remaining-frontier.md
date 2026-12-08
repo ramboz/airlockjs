@@ -185,3 +185,22 @@ empty-state `s1-base` fixture, with synthetic responses on Chromium 157.0.8103.3
 Script SHA-256: `c31eeab2cab8ed88cb4209873938f7e541718941e0e7625461e6f541f776187d`.
 This corrects the register's route attribution. It adds no required outcome,
 does not reopen E-07 and earns no release credit.
+
+### Contained stock click-filter check
+
+Pinned stock accepted `clickCollection.filterClickProperties` without invoking
+it in this fixture. A trusted click sent the original link name. The deprecated
+`onBeforeLinkClickSend` ran when it was the only active filter, and its mutation
+reached the wire. With both active filters configured, only `filterClickDetails`
+ran: its in-place mutation reached the wire and the returned replacement object
+did not. Returning `false` from the modern filter suppressed the click request.
+An independent control event dispatched in each case.
+
+The coordinator ran `timeout 100 node /click.mjs` after the SDK-free boundary
+probe passed in the same container configuration. Inputs: `a9b6cf5445ddd96b7e2ecb592b87e1f797e42862`
+(tree `794db570a31553188a3b6657d4aa33dc5b5aaf6a`), the same pinned Alloy bundle and
+empty-state `s1-base` fixture, with synthetic responses on Chromium 157.0.8103.38.
+Script SHA-256: `0d0d9df1334b44f9cbf417b24a11ebdd89f34c4fbd04201712d7036d270fab54`.
+This is a stock-only SR-22/SR-23 characterization with grouping disabled.
+It does not prove that `filterClickProperties` is unused on every path or
+approve an Airlock implementation or exclusion.

@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08, offline readiness and event-alias work resumed. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08, stock dataset and click-filter checks; offline runner frame drafted. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% | yellow (in progress) | The adopter smoke and the stock dataset check finished; no required product outcomes accepted | Offline runner preparation is active. Formal measurement and release evidence are still blocked |
+| 0% | yellow (in progress) | The adopter smoke and targeted stock checks finished; no required product outcomes accepted | Offline runner frame review is next. Formal measurement and release evidence are still blocked |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -56,6 +56,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Prepare tracker-helper contract decision | SR-17 (partial) | done (static preparation only) | Reviewed reuse/hold note; no implementation contract or acceptance | [Function-value options](../specs/071-alloy-full-parity-completion/function-value-contract-options.md) |
 | Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG needs a separately admitted forwarding change. The E-07 configure-promise branch remains untested and its attempt cap is spent | [Proof group (a)](remaining-frontier.md#proof-groups-a-to-e) |
 | Characterize stock `sendEvent.datasetId` | SR-04 override route | done (stock-only check) | Stock maps the ID to the override. 069-03 keeps dropping it under the config pin; no acceptance credit | [Contained stock check](remaining-frontier.md#contained-stock-datasetid-check) |
+| Characterize stock click-filter dispatch | SR-22/SR-23 | done (stock-only check) | Confirmed one validator-only case plus legacy fallback, modern precedence and cancellation. The Airlock callback contract remains open | [Contained stock click check](remaining-frontier.md#contained-stock-click-filter-check) |
 | Accept Assurance client ID persistence | S-07 | blocked | Both arms reused their ID in the contained synthetic check; release-applicable recorded evidence is still missing | [Proof group (c)](remaining-frontier.md#proof-groups-a-to-e) |
 | Close remaining behavior and evidence gaps | pending | blocked | Later work stays queued until its evidence, contract or authority gates clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |

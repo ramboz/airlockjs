@@ -228,7 +228,8 @@ Preserving the stock public contract means a page function called synchronously 
 
 ### Smallest rejecting proof per unresolved contract
 
-Pass/fail checks a candidate must meet. None was run, and none presupposes a mechanism.
+Pass/fail checks a candidate must meet. The stock-only observations below do
+not presuppose a mechanism or verify an Airlock candidate.
 
 | Contract | Smallest rejecting proof |
 |---|---|
@@ -237,8 +238,8 @@ Pass/fail checks a candidate must meet. None was run, and none presupposes a mec
 | E-15 | `() => { throw new Error("boom") }` must reject with that error and run `onRequestFailure` |
 | Library hook is not CB-01 parity | The same callback on the library path receives the page-authored event; reject it as CB-01 evidence if its argument differs from the SDK-finalized content |
 | SR-22 | Mutate a field on the `filterClickDetails` argument, return a different object, and check that the mutation, not the returned object, is reflected in the click data. A separate literal `false` case must reject the click properties |
-| `filterClickProperties` | A click with only this key set: record whether the sent properties change. The expected result is unverified |
-| SR-23 | Same click proof with only `onBeforeLinkClickSend`, then with both keys set to show `filterClickDetails` wins |
+| `filterClickProperties` | In the [contained stock click check](../../delivery/remaining-frontier.md#contained-stock-click-filter-check), stock configured the key and sent the original link name without invoking it. One fixture, grouping disabled. |
+| SR-23 | The same contained check observed the legacy fallback, modern precedence, copy-through of the modern mutation and cancellation on literal `false`. No Airlock implementation was compared. |
 | SR-24 | A callback returning `{playhead: 5}` then `{playhead: 6}` must produce 5 then 6 on successive events; a Promise-returning stand-in yields undefined fields and is rejected |
 | SR-17 | Call each helper with a return-dependent argument; reject a candidate that returns data where stock returns a callable |
 | SR-09 | Two emissions, one outside the `schemas`/`surfaces` filter, an empty `schemas: []`, then `unsubscribe` and a throwing callback: callback count, per-call array grouping, replay on registration, post-unsubscribe silence and that a throw stops the remaining fan-out must equal stock. A difference is recorded, not excluded |
