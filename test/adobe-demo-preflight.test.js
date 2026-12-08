@@ -1,0 +1,560 @@
+// Spec 070-03: SDK-free tests for the offline preflight runner. Stub inputs only: no pinned files,
+// no network, no Chromium, no SDK. Product behaviour is never exercised here; this checks the
+// harness contract of preflight-run-card.md sections 4-8 and 12.
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  ALLOWED_REQUEST_HEADERS,
+  DEFAULT_ORIGIN,
+  EXPECTED_OFFER_TEXT,
+  LIBRARY_ENTRY,
+  OWNED_SCOPE,
+  PINS,
+  assembleArm,
+  buildEvidence,
+  classifyDisplay,
+  commonHeaders,
+  createMatrix,
+  createStrictRouter,
+  guardArmConfig,
+  launchBrowser,
+  loadPins,
+  main,
+  runArm,
+  runPreChromeChecks,
+  runSeries,
+  sanitizeEvidence,
+  validateAnswer,
+  verifyContainment,
+} from "../rig/adobe-demo-preflight.mjs";
+
+const ORIGIN = "http://127.0.0.1:4173";
+const SCOPE = "airlock.readiness.2e2319c8";
+const EDGE = "https://edge.adobedc.net";
+const sha = (s) => createHash("sha256").update(s).digest("hex");
+
+const newMatrix = () => createMatrix({ approvedOrigin: ORIGIN, ownedScope: SCOPE, requestId: "req-1" });
+const post = (path, body, over = {}) => ({
+  method: "POST",
+  url: `${EDGE}${path}`,
+  headers: { origin: ORIGIN, "content-type": "text/plain" },
+  postData: typeof body === "string" ? body : JSON.stringify(body),
+  ...over,
+});
+const offerBody = (scopes) => ({ events: [{ xdm: { eventType: "web.webpagedetails.pageViews" }, query: { personalization: { decisionScopes: scopes } } }] });
+const plainBody = { events: [{ xdm: { eventType: "web.webinteraction.linkClicks" } }] };
+const INTERACT = "/ee/v1/interact?configId=x";
+
+describe("070-03 response matrix (run card 12.4c)", () => {
+  it("row 1: consent answers 200 JSON with one state:store handle and the exact common headers", () => {
+    const r = newMatrix().classify(post("/ee/v1/privacy/set-consent?configId=x", { consent: [] }));
+    expect(r.ok).toBe(true);
+    expect(r.row).toBe(1);
+    expect(r.response.status).toBe(200);
+    expect(r.response.headers).toEqual({ ...commonHeaders(ORIGIN), "content-type": "application/json" });
+    const body = JSON.parse(r.response.body);
+    expect(body.handle).toHaveLength(1);
+    expect(body.handle[0].type).toBe("state:store");
+  });
+
+  it.each([[[SCOPE]], [[SCOPE, "__view__"]], [["__view__", SCOPE]]])("row 2: offer scopes %j are admitted once", (scopes) => {
+    const m = newMatrix();
+    const r = m.classify(post(INTERACT, offerBody(scopes)));
+    expect(r.ok).toBe(true);
+    expect(r.row).toBe(2);
+    expect(JSON.parse(r.response.body).handle[0].type).toBe("personalization:decisions");
+    expect(m.observation()).toEqual({ offerQueries: 1, viewScopePresent: scopes.includes("__view__") });
+  });
+
+  it.each([
+    ["missing scope", []],
+    ["wrong scope", ["other.scope"]],
+    ["view only", ["__view__"]],
+    ["duplicate owned", [SCOPE, SCOPE]],
+    ["duplicate view", [SCOPE, "__view__", "__view__"]],
+    ["extra unknown", [SCOPE, "extra"]],
+    ["non-string", [SCOPE, 1]],
+    ["not an array", SCOPE],
+  ])("row 2 negatives abort and never fall through to row 3: %s", (_n, scopes) => {
+    const r = newMatrix().classify(post(INTERACT, offerBody(scopes)));
+    expect(r.ok).toBe(false);
+    expect(r.response).toBeUndefined();
+  });
+
+  it("aborts a second offer query in the same sample", () => {
+    const m = newMatrix();
+    expect(m.classify(post(INTERACT, offerBody([SCOPE]))).ok).toBe(true);
+    expect(m.classify(post(INTERACT, offerBody([SCOPE]))).ok).toBe(false);
+  });
+
+  it("row 3: a parsed interact without any personalization query answers an empty handle", () => {
+    const r = newMatrix().classify(post(INTERACT, plainBody));
+    expect(r.row).toBe(3);
+    expect(JSON.parse(r.response.body).handle).toEqual([]);
+    expect(r.response.headers["content-type"]).toBe("application/json");
+  });
+
+  it("aborts an unparseable interact body", () => {
+    expect(newMatrix().classify(post(INTERACT, "not json")).ok).toBe(false);
+  });
+
+  it("row 4: collect is an explicit matched 204 with the common headers and no content type", () => {
+    const r = newMatrix().classify(post("/ee/v1/collect?configId=x", plainBody));
+    expect(r.row).toBe(4);
+    expect(r.response.status).toBe(204);
+    expect(r.response.headers).toEqual(commonHeaders(ORIGIN));
+    expect(r.response.body).toBe("");
+  });
+
+  it("row 5: OPTIONS is admitted only for listed POST paths with admissible method and headers", () => {
+    const opt = (path, h) => ({ method: "OPTIONS", url: `${EDGE}${path}`, headers: { origin: ORIGIN, "access-control-request-method": "POST", ...h }, postData: null });
+    const m = newMatrix();
+    const ok = m.classify(opt(INTERACT, { "access-control-request-headers": "content-type" }));
+    expect(ok.row).toBe(5);
+    expect(ok.response.status).toBe(204);
+    expect(ok.response.headers).toEqual(commonHeaders(ORIGIN));
+    expect(m.classify(opt("/ee/v1/collect", {})).row).toBe(5);
+    expect(m.classify(opt("/ee/v1/identity/acquire", {})).ok).toBe(false);
+    expect(m.classify(opt("/anything", {})).ok).toBe(false);
+    expect(m.classify(opt(INTERACT, { "access-control-request-headers": "x-custom" })).ok).toBe(false);
+    expect(m.classify(opt(INTERACT, { "access-control-request-method": "GET" })).ok).toBe(false);
+  });
+
+  it("exact header policy: only the approved origin, credentials true, no wildcard, explicit lists", () => {
+    const h = commonHeaders(ORIGIN);
+    expect(h["access-control-allow-origin"]).toBe(ORIGIN);
+    expect(h["access-control-allow-credentials"]).toBe("true");
+    expect(h["access-control-allow-methods"]).toBe("POST, OPTIONS");
+    expect(h["access-control-allow-headers"]).toBe(ALLOWED_REQUEST_HEADERS.join(", "));
+    expect(Object.values(h).join(" ")).not.toContain("*");
+    expect(h.vary).toBe("origin");
+  });
+
+  it("rejects a foreign, missing or wildcard origin on every row", () => {
+    const m = newMatrix();
+    for (const origin of ["http://evil.example", "*", undefined]) {
+      const headers = { "content-type": "text/plain", ...(origin ? { origin } : {}) };
+      expect(m.classify(post("/ee/v1/privacy/set-consent", {}, { headers })).ok).toBe(false);
+      expect(m.classify(post(INTERACT, plainBody, { headers })).ok).toBe(false);
+      expect(m.classify(post("/ee/v1/collect", {}, { headers })).ok).toBe(false);
+    }
+  });
+
+  it("aborts GET, identity, unknown paths and any other host", () => {
+    const m = newMatrix();
+    expect(m.classify({ method: "GET", url: `${EDGE}/ee/v1/interact`, headers: { origin: ORIGIN }, postData: null }).ok).toBe(false);
+    expect(m.classify(post("/ee/v1/identity/acquire", {})).ok).toBe(false);
+    expect(m.classify(post("/ee/other", {})).ok).toBe(false);
+    expect(m.classify(post(INTERACT, plainBody, { url: "https://other.example/ee/v1/interact" })).ok).toBe(false);
+  });
+
+  it("every 204 comes from an explicit row (4 or 5), never a default", () => {
+    const m = newMatrix();
+    const rows = [
+      post("/ee/v1/privacy/set-consent", {}),
+      post(INTERACT, plainBody),
+      post("/ee/v1/collect", {}),
+      { method: "OPTIONS", url: `${EDGE}/ee/v1/collect`, headers: { origin: ORIGIN, "access-control-request-method": "POST" }, postData: null },
+    ];
+    const got = rows.map((r) => m.classify(r)).filter((r) => r.response && r.response.status === 204);
+    expect(got.map((r) => r.row).sort()).toEqual([4, 5]);
+  });
+});
+
+describe("070-03 harness answer validation", () => {
+  const good = () => newMatrix().classify(post(INTERACT, plainBody)).response;
+  it("accepts a well-formed answer", () => expect(validateAnswer(good(), ORIGIN).ok).toBe(true));
+  it("flags a missing header set, wrong origin, bad JSON or wrong type as harness-invalid", () => {
+    expect(validateAnswer({ status: 200, headers: {}, body: "{}" }, ORIGIN).ok).toBe(false);
+    expect(validateAnswer({ ...good(), headers: { ...good().headers, "access-control-allow-origin": "*" } }, ORIGIN).ok).toBe(false);
+    expect(validateAnswer({ ...good(), body: "{oops" }, ORIGIN).ok).toBe(false);
+    expect(validateAnswer({ ...good(), headers: { ...good().headers, "content-type": "text/plain" } }, ORIGIN).ok).toBe(false);
+    expect(validateAnswer(undefined, ORIGIN).ok).toBe(false);
+  });
+});
+
+describe("070-03 strict router", () => {
+  const served = { "/": { status: 200, headers: { "content-type": "text/html" }, body: "<html></html>" }, "/martech/index.js": { status: 200, headers: { "content-type": "text/javascript" }, body: "//" } };
+  const mk = () => createStrictRouter({ approvedOrigin: ORIGIN, matrix: newMatrix(), serve: served });
+  const page = (path, method = "GET") => ({ method, url: `${ORIGIN}${path}`, headers: {}, postData: null });
+
+  it("fulfills served page assets and matrix rows, recording every request before answering", () => {
+    const r = mk();
+    expect(r.route(page("/")).action).toBe("fulfill");
+    expect(r.route(post(INTERACT, plainBody)).action).toBe("fulfill");
+    expect(r.records.map((x) => x.order)).toEqual([1, 2]);
+    expect(r.records[1]).toMatchObject({ host: "edge.adobedc.net", disposition: "fulfill", row: 3 });
+    expect(r.invalid).toBeUndefined();
+  });
+
+  it("aborts unserved paths, off-allowlist hosts, numeric IPs and websockets with no fallback answer", () => {
+    for (const u of [`${ORIGIN}/nope`, "https://example.com/x", "http://93.184.216.34/x", "wss://edge.adobedc.net/x"]) {
+      const r = mk();
+      const d = r.route({ method: "GET", url: u, headers: {}, postData: null });
+      expect(d).toEqual({ action: "abort", reason: expect.any(String) });
+      expect(r.records).toHaveLength(1);
+      expect(r.records[0].disposition).toBe("abort");
+      expect(r.invalid.kind).toBe("egress");
+    }
+  });
+
+  it("an unclassified vendor request aborts and records no answer or capture", () => {
+    const r = mk();
+    expect(r.route(post("/ee/v1/identity/acquire", {})).action).toBe("abort");
+    expect(r.records[0]).not.toHaveProperty("response");
+    expect(r.invalid.kind).toBe("egress");
+  });
+
+  it("a malformed harness response is harness-invalid, aborts, and is not a product negative", () => {
+    const bad = { classify: () => ({ ok: true, row: 3, response: { status: 200, headers: {}, body: "{}" } }), observation: () => ({}) };
+    const r = createStrictRouter({ approvedOrigin: ORIGIN, matrix: bad, serve: served });
+    expect(r.route(post(INTERACT, plainBody)).action).toBe("abort");
+    expect(r.invalid.kind).toBe("harness");
+  });
+
+  it("records only event types and a body digest, never the raw body", () => {
+    const r = mk();
+    r.route(post(INTERACT, plainBody));
+    expect(r.records[0].eventTypes).toEqual(["web.webinteraction.linkClicks"]);
+    expect(r.records[0].bodySha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(r.records)).not.toContain("linkClicks\"}");
+  });
+});
+
+describe("070-03 pins and pre-Chrome checks", () => {
+  const files = { "/p/index.js": "A", "/p/acdl.js": "B", "/p/alloy.js": "C" };
+  const expected = { index: sha("A"), acdl: sha("B"), alloy: sha("C") };
+  const paths = { index: "/p/index.js", acdl: "/p/acdl.js", alloy: "/p/alloy.js" };
+  const readFile = (p) => {
+    if (!(p in files)) throw new Error("ENOENT");
+    return Buffer.from(files[p]);
+  };
+
+  it("accepts three explicit paths whose hashes match", () => expect(loadPins({ paths, readFile, expected }).ok).toBe(true));
+  it("stops on unset, missing or mismatching inputs", () => {
+    expect(loadPins({ paths: { ...paths, acdl: undefined }, readFile, expected }).ok).toBe(false);
+    expect(loadPins({ paths: { ...paths, alloy: "/p/none" }, readFile, expected }).ok).toBe(false);
+    expect(loadPins({ paths, readFile: () => Buffer.from("tampered"), expected }).ok).toBe(false);
+  });
+  it("the frozen pins equal the existing rig pins", async () => {
+    const b5 = await import("../rig/adobe-b5-martech.mjs");
+    const b1 = await import("../rig/adobe-b1-replay.mjs");
+    expect(PINS.index).toBe(b5.MARTECH_ASSETS["index.js"].sha256);
+    expect(PINS.acdl).toBe(b5.MARTECH_ASSETS["acdl.min.js"].sha256);
+    expect(PINS.alloy).toBe(b1.ALLOY_SHA256);
+  });
+
+  const names = ["egress", "git", "pins", "fixture", "bundle", "env", "labels", "hosts"];
+  const probes = (fail) => {
+    const calls = [];
+    const p = {};
+    for (const n of names) p[n] = () => (calls.push(n), n === fail ? { ok: false, detail: "x" } : { ok: true });
+    return { p, calls };
+  };
+  it("runs all eight checks in order when they pass", () => {
+    const { p, calls } = probes();
+    expect(runPreChromeChecks(p).ok).toBe(true);
+    expect(calls).toEqual(names);
+  });
+  it.each(names)("stops at first failure %s without calling later probes", (n) => {
+    const { p, calls } = probes(n);
+    const r = runPreChromeChecks(p);
+    expect(r.ok).toBe(false);
+    expect(r.failed).toBe(n);
+    expect(calls).toEqual(names.slice(0, names.indexOf(n) + 1));
+  });
+  it("a missing probe fails closed", () => {
+    const { p } = probes();
+    delete p.egress;
+    expect(runPreChromeChecks(p)).toMatchObject({ ok: false, failed: "egress" });
+  });
+});
+
+describe("070-03 arm config guard", () => {
+  const lib = { airlock: { bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" } };
+  it("allows the approved product entry and a stock config without it", () => {
+    expect(guardArmConfig("library", lib).ok).toBe(true);
+    expect(guardArmConfig("stock", {}).ok).toBe(true);
+  });
+  it("rejects handles, preboot, extra keys, placements, or a stock arm with airlock", () => {
+    expect(guardArmConfig("library", { airlock: { ...lib.airlock, handle: {} } }).ok).toBe(false);
+    expect(guardArmConfig("library", { airlock: { ...lib.airlock, AIRLOCK_BOOT: 1 } }).ok).toBe(false);
+    expect(guardArmConfig("library", { ...lib, AIRLOCK_BOOT: {} }).ok).toBe(false);
+    expect(guardArmConfig("library", { ...lib, placements: [] }).ok).toBe(false);
+    expect(guardArmConfig("library", {}).ok).toBe(false);
+    expect(guardArmConfig("stock", lib).ok).toBe(false);
+  });
+});
+
+describe("070-03 strict series", () => {
+  const ok = (arm, placement = arm === "stock" ? "separate" : "bundled") => ({ valid: true, placement });
+  it("runs exactly 5 stock then 5 library loads, each once", async () => {
+    const calls = [];
+    const r = await runSeries({ runLoad: async (arm, i) => (calls.push(`${arm}${i}`), ok(arm)) });
+    expect(calls).toEqual([0, 1, 2, 3, 4].map((i) => `stock${i}`).concat([0, 1, 2, 3, 4].map((i) => `library${i}`)));
+    expect(r.completed).toBe(true);
+    expect(r.packaging).toBe("separate-vs-bundled");
+  });
+  it("stops immediately at the first harness-invalid sample with no retry", async () => {
+    const calls = [];
+    const r = await runSeries({ runLoad: async (arm, i) => (calls.push(`${arm}${i}`), i === 2 ? { valid: false, reason: "harness" } : ok(arm)) });
+    expect(calls).toEqual(["stock0", "stock1", "stock2"]);
+    expect(r.completed).toBe(false);
+    expect(r.stopReason).toMatch(/invalid/);
+  });
+  it("keeps product failures in the denominator and does not replace them", async () => {
+    const calls = [];
+    const r = await runSeries({ runLoad: async (arm, i) => (calls.push(1), i === 1 ? { valid: true, productFailure: true, placement: "separate" } : ok(arm)) });
+    expect(calls).toHaveLength(10);
+    expect(r.productFailures).toBe(2);
+    expect(r.samples).toHaveLength(10);
+  });
+  it("stops when placements disagree inside an arm", async () => {
+    const r = await runSeries({ runLoad: async (arm, i) => ok(arm, i === 3 ? "bundled" : "separate") });
+    expect(r.completed).toBe(false);
+    expect(r.stopReason).toMatch(/in-arm/);
+  });
+  it("allows equal placements, and holds on any other cross-arm pairing", async () => {
+    expect((await runSeries({ runLoad: async (arm) => ok(arm, "separate") })).completed).toBe(true);
+    const held = await runSeries({ runLoad: async (arm) => ok(arm, arm === "stock" ? "bundled" : "separate") });
+    expect(held.completed).toBe(false);
+    expect(held.stopReason).toMatch(/hold/);
+  });
+  it("classifies display placement from the recorded event types", () => {
+    expect(classifyDisplay([{ eventTypes: ["web.webpagedetails.pageViews"], bundledDecisioning: true }])).toBe("bundled");
+    expect(classifyDisplay([{ eventTypes: ["web.webpagedetails.pageViews"] }, { eventTypes: ["decisioning.propositionDisplay"] }])).toBe("separate");
+    expect(classifyDisplay([{ eventTypes: ["web.webpagedetails.pageViews"] }])).toBe("none");
+  });
+});
+
+describe("070-03 sanitized evidence", () => {
+  it("drops timing keys and redacts private paths and secrets, also on failure", () => {
+    const e = sanitizeEvidence({ durationMs: 5, lcp: 1, ok: false, path: "/Users/someone/private/x", note: "see /home/bob/y", token: "abc", nested: { startTime: 1, keep: "v" } });
+    const s = JSON.stringify(e);
+    expect(s).not.toMatch(/someone|bob|abc|durationMs|startTime|lcp/);
+    expect(e.nested.keep).toBe("v");
+    expect(e.ok).toBe(false);
+  });
+  it("builds a record on failure with pins by role and hash and geometry not modelled", () => {
+    const rec = buildEvidence({ revision: "abc", stopReason: "x", samples: [], pins: { index: "h" }, toolchain: { node: "v" } });
+    expect(rec.geometry).toBe("not modelled");
+    expect(rec.stopReason).toBe("x");
+    expect(rec.pins).toEqual({ index: "h" });
+    expect(JSON.stringify(rec)).not.toMatch(/\/Users\//);
+  });
+});
+
+describe("070-03 browser gate", () => {
+  const probe = { name: "ctl", version: "1", provisioner: "owner", scope: "process-tree", defaultDenyExternal: true, ipv4Denied: true, ipv6Denied: true, udpDenied: true, blankPageExit: 0, active: true };
+  const admission = { control: "ctl", runnerRevision: "r1", toolchain: "locked", loads: "5+5", retries: 0 };
+  it("never launches without a token, with a fake token or a boolean flag", async () => {
+    const launcher = { launch: () => { throw new Error("launched"); } };
+    await expect(launchBrowser(undefined, { launcher })).rejects.toThrow(/containment/);
+    await expect(launchBrowser({ verified: true }, { launcher })).rejects.toThrow(/containment/);
+    await expect(launchBrowser(true, { launcher })).rejects.toThrow(/containment/);
+  });
+  it("rejects a probe or admission that is partial, not independent, or mismatched", () => {
+    expect(verifyContainment({ probe: { ...probe, ipv6Denied: false }, admission, runnerRevision: "r1" }).ok).toBe(false);
+    expect(verifyContainment({ probe: { ...probe, scope: "process" }, admission, runnerRevision: "r1" }).ok).toBe(false);
+    expect(verifyContainment({ probe: { ...probe, blankPageExit: 21 }, admission, runnerRevision: "r1" }).ok).toBe(false);
+    expect(verifyContainment({ probe, admission: { ...admission, control: "other" }, runnerRevision: "r1" }).ok).toBe(false);
+    expect(verifyContainment({ probe, admission: { ...admission, retries: 1 }, runnerRevision: "r1" }).ok).toBe(false);
+    expect(verifyContainment({ probe, admission, runnerRevision: "r2" }).ok).toBe(false);
+    expect(verifyContainment({ probe: undefined, admission, runnerRevision: "r1" }).ok).toBe(false);
+  });
+  it("launches only through the injected launcher after a valid probe and admission", async () => {
+    const v = verifyContainment({ probe, admission, runnerRevision: "r1" });
+    expect(v.ok).toBe(true);
+    const browser = {};
+    expect(await launchBrowser(v.token, { launcher: { launch: async () => browser } })).toBe(browser);
+  });
+  it("the default invocation is blocked, exits non-zero data, and launches nothing", async () => {
+    const r = await main({ env: {}, launcher: { launch: () => { throw new Error("launched"); } } });
+    expect(r.status).toBe("blocked");
+    expect(r.evidence.stopReason).toMatch(/containment/);
+    expect(r.exitCode).not.toBe(0);
+    const viaEnv = await main({ env: { AIRLOCK_REAL_CHROMIUM: "1", AIRLOCK_PREFLIGHT_ADMIT: "1" }, launcher: { launch: () => { throw new Error("launched"); } } });
+    expect(viaEnv.status).toBe("blocked");
+  });
+});
+
+describe("070-03 runArm against a stub browser", () => {
+  it("routes every request through the strict router and aborts the unexpected", async () => {
+    const handlers = [];
+    const page = { goto: async () => {}, click: async () => {}, evaluate: async () => ({ offerText: "airlock-offer" }), waitForFunction: async () => {} };
+    const context = { route: async (_p, h) => handlers.push(h), newPage: async () => page, close: async () => {} };
+    const browser = { newContext: async (o) => ((browser.opts = o), context) };
+    const router = createStrictRouter({ approvedOrigin: ORIGIN, matrix: newMatrix(), serve: { "/": { status: 200, headers: { "content-type": "text/html" }, body: "<html></html>" } } });
+    const sample = await runArm({ browser, arm: "stock", router, pageUrl: `${ORIGIN}/` });
+    expect(browser.opts.serviceWorkers).toBe("block");
+    expect(handlers).toHaveLength(1);
+    expect(sample.valid).toBe(true);
+    const out = [];
+    const fake = (u) => ({ request: () => ({ method: () => "GET", url: () => u, headers: () => ({}), postData: () => null }), fulfill: (x) => out.push(["fulfill", x]), abort: () => out.push(["abort"]) });
+    await handlers[0](fake("https://example.com/x"));
+    await handlers[0](fake(`${ORIGIN}/`));
+    expect(out.map((o) => o[0])).toEqual(["abort", "fulfill"]);
+  });
+});
+
+describe("070-03 runner source", () => {
+  const src = readFileSync(new URL("../rig/adobe-demo-preflight.mjs", import.meta.url), "utf8");
+  it("has no top-level SDK or browser import and no network or acquisition call", () => {
+    const forbidden = [["fet", "ch\\("], ["ensure", "MartechAsset"], ["ensure", "AlloyBundle"], ["^import .*", "playwright"], ["^import .*", "adobe-b"], ["XMLHttp", "Request"], ["node:", "https?"], ["node:", "net\\b"], ["child_", "process"]];
+    for (const [a, b] of forbidden) expect(src).not.toMatch(new RegExp(a + b, "m"));
+  });
+  it("carries no private absolute path", () => expect(src).not.toMatch(/\/Users\/|\.copilot/));
+  it("has no raw browser-library reference or default launcher at all", () => expect(src).not.toMatch(/playwright|puppeteer|chromium\.launch/i));
+});
+
+describe("070-03 arm assembly and main-level stub integration", () => {
+  const O = DEFAULT_ORIGIN;
+  const bytes = { index: Buffer.from("// stock index"), acdl: Buffer.from("// acdl"), alloy: Buffer.from("// alloy") };
+  const expectedPins = { index: sha(bytes.index), acdl: sha(bytes.acdl), alloy: sha(bytes.alloy) };
+  const build = { library: "// built library", worker: "// built worker" };
+  const buildLock = { library: sha(build.library), worker: sha(build.worker) };
+  const paths = { index: "/i", acdl: "/a", alloy: "/l" };
+  const readFile = (p) => ({ "/i": bytes.index, "/a": bytes.acdl, "/l": bytes.alloy })[p];
+  const probe = { name: "ctl", version: "1", provisioner: "owner", scope: "process-tree", defaultDenyExternal: true, ipv4Denied: true, ipv6Denied: true, udpDenied: true, blankPageExit: 0, active: true };
+  const admission = { control: "ctl", runnerRevision: "r1", toolchain: "locked", loads: "5+5", retries: 0 };
+  const okProbes = Object.fromEntries(["egress", "git", "pins", "fixture", "bundle", "env", "labels", "hosts"].map((n) => [n, () => ({ ok: true })]));
+
+  // A fake confined launcher. Each context plays the reviewed journey's requests through the route handler.
+  const fakeLauncher = ({ fault } = {}) => {
+    const log = { launches: 0, contexts: 0, closed: 0, browserClosed: 0, pages: [], assets: [] };
+    const browser = {
+      newContext: async (opts) => {
+        log.contexts += 1;
+        const n = log.contexts;
+        const library = n > 5;
+        const handlers = [];
+        const send = async (method, url, { headers = {}, body = null } = {}) => {
+          const out = {};
+          const route = { request: () => ({ method: () => method, url: () => url, headers: () => headers, postData: () => body }), fulfill: async (r) => (out.res = r), abort: async () => (out.aborted = true) };
+          await handlers[0](route);
+          return out;
+        };
+        const edge = (path, json) => send("POST", `https://edge.adobedc.net${path}`, { headers: { origin: O, "content-type": "text/plain" }, body: JSON.stringify(json) });
+        const page = {
+          goto: async (url) => {
+            if (fault && fault.load === n && fault.kind === "goto") throw new Error("net::ERR_FAILED at /Users/someone/x");
+            const r = await send("GET", url);
+            log.pages.push(r.res && r.res.body);
+          },
+          evaluate: async (_fn, params) => {
+            log.params = params;
+            const paths2 = library ? ["/martech/index.js", "/martech/acdl.min.js", LIBRARY_ENTRY.bundleUrl, LIBRARY_ENTRY.workerUrl] : ["/martech/index.js", "/martech/acdl.min.js", "/martech/alloy.min.js"];
+            for (const p of paths2) log.assets.push([n, p, (await send("GET", `${O}${p}`)).res.body]);
+            if (fault && fault.load === n && fault.kind === "egress") await send("GET", "https://example.com/beacon");
+            await edge("/ee/v1/privacy/set-consent", { consent: [] });
+            const offer = await edge("/ee/v1/interact", { events: [{ xdm: { eventType: "decisioning.propositionFetch" }, query: { personalization: { decisionScopes: [OWNED_SCOPE] } } }] });
+            const pv = { xdm: { eventType: "web.webpagedetails.pageViews", ...(library ? { _experience: { decisioning: { propositions: [] } } } : {}) } };
+            await edge("/ee/v1/interact", { events: [pv] });
+            if (!library) await edge("/ee/v1/interact", { events: [{ xdm: { eventType: "decisioning.propositionDisplay" } }] });
+            return { offerText: offer.res && !(fault && fault.load === n && fault.kind === "default") ? EXPECTED_OFFER_TEXT : "default content" };
+          },
+          click: async () => {},
+        };
+        return { route: async (_p, h) => handlers.push(h), newPage: async () => page, close: async () => (log.closed += 1), opts };
+      },
+      close: async () => (log.browserClosed += 1),
+    };
+    return { log, launch: async () => ((log.launches += 1), browser) };
+  };
+  const run = (launcher, extra = {}) => main({ probe, admission, runnerRevision: "r1", probes: okProbes, paths, launcher, deps: { readFile, expectedPins, build, buildLock, toolchain: { node: "v-test" }, ...extra } });
+
+  it("assembles stock from pin bytes and library from the exact product entry, with no handle or preboot", () => {
+    const s = assembleArm({ arm: "stock", pinBytes: bytes, build });
+    const l = assembleArm({ arm: "library", pinBytes: bytes, build });
+    expect(s.ok && l.ok).toBe(true);
+    expect(s.serve["/martech/index.js"].body).toBe("// stock index");
+    expect(s.serve["/martech/alloy.min.js"].body).toBe("// alloy");
+    expect(s.html).toContain("window.__armConfig={}");
+    expect(l.armConfig).toEqual({ airlock: LIBRARY_ENTRY });
+    expect(l.serve["/martech/index.js"].body).toBe("// built library");
+    expect(l.serve[LIBRARY_ENTRY.workerUrl].body).toBe("// built worker");
+    expect(l.serve[LIBRARY_ENTRY.bundleUrl].body).toBe("// alloy");
+    expect(l.html).toContain(JSON.stringify({ airlock: LIBRARY_ENTRY }));
+    expect(l.html).not.toMatch(/AIRLOCK_BOOT|handle|placements/);
+    expect(Object.keys(l.serve).sort()).toEqual(["/", "/martech/acdl.min.js", "/martech/index.js", LIBRARY_ENTRY.bundleUrl, LIBRARY_ENTRY.workerUrl].sort());
+  });
+  it("refuses to assemble with missing pin bytes or missing build outputs", () => {
+    expect(assembleArm({ arm: "stock", pinBytes: { ...bytes, acdl: undefined }, build }).ok).toBe(false);
+    expect(assembleArm({ arm: "library", pinBytes: bytes, build: { library: "x" } }).ok).toBe(false);
+    expect(assembleArm({ arm: "other", pinBytes: bytes, build }).ok).toBe(false);
+  });
+
+  it("main completes the stubbed 5+5 end to end with generated assembly, strict requests and a sanitized record", async () => {
+    const l = fakeLauncher();
+    const r = await run(l);
+    expect(r.status).toBe("completed");
+    expect(r.exitCode).toBe(0);
+    expect(l.log.launches).toBe(1);
+    expect(l.log.contexts).toBe(10);
+    expect(l.log.closed).toBe(10);
+    expect(l.log.browserClosed).toBe(1);
+    // generated assembly reached the route: stock bytes for stock loads, built library for library loads
+    expect(l.log.assets.filter(([n, p]) => n <= 5 && p === "/martech/index.js").every(([, , b]) => b === "// stock index")).toBe(true);
+    expect(l.log.assets.filter(([n, p]) => n > 5 && p === "/martech/index.js").every(([, , b]) => b === "// built library")).toBe(true);
+    expect(l.log.pages.slice(5).every((h) => h.includes(JSON.stringify({ airlock: LIBRARY_ENTRY })))).toBe(true);
+    const ev = r.evidence;
+    expect(ev.revision).toBe("r1");
+    expect(ev.toolchain).toEqual({ node: "v-test" });
+    expect(ev.pins).toEqual(expectedPins);
+    expect(ev.packaging).toBe("separate-vs-bundled");
+    expect(ev.samples.map((s) => `${s.arm}${s.index}`)).toEqual([0, 1, 2, 3, 4].map((i) => `stock${i}`).concat([0, 1, 2, 3, 4].map((i) => `library${i}`)));
+    for (const s of ev.samples) {
+      expect(s.valid).toBe(true);
+      expect(s.offer).toBe("expected");
+      expect(s.productFailure).toBe(false);
+      expect(s.observation).toEqual({ offerQueries: 1, viewScopePresent: false });
+      expect(s.requests.every((q) => q.disposition === "fulfill")).toBe(true);
+      expect(s.requests.every((q) => q.host === "127.0.0.1:4173" || q.host === "edge.adobedc.net")).toBe(true);
+      expect(s.requests.filter((q) => q.host === "edge.adobedc.net").map((q) => q.row)).toEqual(s.arm === "stock" ? [1, 2, 3, 3] : [1, 2, 3]);
+      expect(s.requests.map((q) => q.order)).toEqual(s.requests.map((_q, i) => i + 1));
+    }
+    expect(JSON.stringify(ev)).not.toMatch(/\/Users\/|"postData"|"body"/);
+  });
+
+  it("an off-allowlist request mid-series stops at the first invalid sample with one sanitized failure record", async () => {
+    const l = fakeLauncher({ fault: { load: 3, kind: "egress" } });
+    const r = await run(l);
+    expect(r.status).toBe("stopped");
+    expect(r.exitCode).toBe(1);
+    expect(l.log.contexts).toBe(3);
+    expect(l.log.closed).toBe(3);
+    expect(r.evidence.stopReason).toMatch(/invalid sample at stock2: egress/);
+    expect(r.evidence.samples).toHaveLength(3);
+    expect(r.evidence.samples[2].requests.some((q) => q.host === "example.com" && q.disposition === "abort")).toBe(true);
+  });
+  it("a navigation fault is harness-invalid, stops, and redacts private paths", async () => {
+    const l = fakeLauncher({ fault: { load: 1, kind: "goto" } });
+    const r = await run(l);
+    expect(r.status).toBe("stopped");
+    expect(l.log.contexts).toBe(1);
+    expect(r.evidence.stopReason).toMatch(/harness/);
+    expect(JSON.stringify(r.evidence)).not.toMatch(/someone/);
+  });
+  it("a product failure (default offer text) stays valid and in the denominator; nothing is replaced", async () => {
+    const l = fakeLauncher({ fault: { load: 2, kind: "default" } });
+    const r = await run(l);
+    expect(r.status).toBe("completed");
+    expect(l.log.contexts).toBe(10);
+    expect(r.evidence.samples[1]).toMatchObject({ valid: true, offer: "default", productFailure: true });
+  });
+
+  it("blocks before any launch on missing deps, a bad pin, a bad build lock, or a missing launcher", async () => {
+    const l = fakeLauncher();
+    expect((await run(l, { build: undefined })).evidence.stopReason).toMatch(/build outputs/);
+    expect((await run(l, { buildLock: { ...buildLock, worker: "0" } })).evidence.stopReason).toMatch(/worker.*lock/);
+    expect((await run(l, { expectedPins: { ...expectedPins, acdl: "0" } })).evidence.stopReason).toMatch(/pins acdl/);
+    const noLauncher = await run(undefined);
+    expect(noLauncher.status).toBe("blocked");
+    expect(l.log.launches).toBe(0);
+  });
+  it("has no default launcher: launchBrowser with a valid token but no launcher throws", async () => {
+    const v = verifyContainment({ probe, admission, runnerRevision: "r1" });
+    await expect(launchBrowser(v.token, {})).rejects.toThrow(/launcher/);
+  });
+});
