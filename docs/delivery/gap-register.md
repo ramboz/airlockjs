@@ -1465,6 +1465,10 @@ is implemented and independently reviewed, but unverified against recorded stock
 Parent row dispositions and the 304-outcome denominator are unchanged; no parity
 credit. The old window fallback for missing root measurements stays in place.
 
+**2026-12-08, WIRE-01 / SR-30.2:** The [device orientation fallback](../specs/071-alloy-full-parity-completion/slice-04-device-orientation-fallback.md)
+is implemented and independently reviewed, but unverified against recorded stock.
+Parent row dispositions and the 304-outcome denominator are unchanged; no parity credit.
+
 ## 123-row map
 
 Every inventory row appears once. Format: item: rows.

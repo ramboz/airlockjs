@@ -232,3 +232,98 @@ describe("measured zero viewport dimensions (WIRE-01 / SR-30.3)", () => {
     expect(collectStockContext({ win: fakeWin(), now }).environment).toMatchObject({ viewportWidth: 1000, viewportHeight: 700 });
   });
 });
+
+describe("device orientation fallback (071-04 / SR-30.2)", () => {
+  const scr = (orientation) => ({ width: 1920, height: 1080, colorDepth: 24, orientation });
+  const media = (answers) => vi.fn(function (q) { return { matches: answers[q] === true }; });
+  const PORTRAIT = "(orientation: portrait)";
+  const LANDSCAPE = "(orientation: landscape)";
+  const collect = (win, groups, denylist) => collectStockContext({ win, now, groups, denylist });
+  const projected = (ctx) => {
+    const t = { location: {}, document: {}, documentElement: {}, screen: {}, window: {}, navigator: {} };
+    applyStockContextToShims(t, ctx, ["device"]);
+    return { shim: t.screen.orientation, xdm: stockContextXdm(ctx, ["device"]).device };
+  };
+
+  it("uses the portrait then landscape query when the property is missing, bound to the page", () => {
+    const matchMedia = media({ [PORTRAIT]: true });
+    const win = fakeWin({ screen: scr(undefined), matchMedia });
+    const ctx = collect(win);
+    expect(ctx.device).toMatchObject({ screenOrientation: "portrait", screenWidth: 1920, screenHeight: 1080, colorDepth: 24 });
+    expect(matchMedia.mock.calls).toEqual([[PORTRAIT]]);
+    expect(matchMedia.mock.contexts[0]).toBe(win);
+    const { shim, xdm } = projected(ctx);
+    expect(shim).toEqual({ type: "portrait" });
+    expect(xdm.screenOrientation).toBe("portrait");
+
+    const land = media({ [LANDSCAPE]: true });
+    expect(collect(fakeWin({ screen: scr(null), matchMedia: land })).device.screenOrientation).toBe("landscape");
+    expect(land.mock.calls).toEqual([[PORTRAIT], [LANDSCAPE]]);
+  });
+
+  it("falls back for an unrecognized property: bad prefix, non-string, empty", () => {
+    for (const type of ["portraitX", "natural-primary", "", 5, undefined]) {
+      const win = fakeWin({ screen: scr({ type }), matchMedia: media({ [PORTRAIT]: true }) });
+      expect(collect(win).device.screenOrientation).toBe("portrait");
+    }
+    const win = fakeWin({ screen: scr({ type: "portraitX" }), matchMedia: media({}) });
+    expect(collect(win).device).not.toHaveProperty("screenOrientation");
+  });
+
+  it("keeps a recognized property byte-for-byte and never consults the fallback", () => {
+    for (const type of ["landscape-primary", "portrait-secondary", "portrait", "landscape-foo-bar"]) {
+      const matchMedia = media({ [PORTRAIT]: true });
+      expect(collect(fakeWin({ screen: scr({ type }), matchMedia })).device.screenOrientation).toBe(type);
+      expect(matchMedia).not.toHaveBeenCalled();
+    }
+  });
+
+  it("omits only orientation when the fallback is absent, non-callable or has no match", () => {
+    for (const matchMedia of [undefined, "nope", { matches: true }, media({})]) {
+      const dev = collect(fakeWin({ screen: scr(undefined), matchMedia })).device;
+      expect(dev).not.toHaveProperty("screenOrientation");
+      expect(dev).toMatchObject({ screenWidth: 1920, screenHeight: 1080, colorDepth: 24, pixelRatio: 2 });
+    }
+    const noScreen = fakeWin({ screen: undefined, matchMedia: media({ [PORTRAIT]: true }) });
+    expect(collect(noScreen).device).toEqual({ pixelRatio: 2 });
+  });
+
+  it("a throwing or malformed fallback drops only orientation with a redacted warning", () => {
+    const secret = "SECRET-FIXTURE";
+    const bad = [
+      vi.fn(() => { throw new Error(secret); }),
+      vi.fn(() => null),
+      vi.fn(() => ({ matches: secret })),
+      vi.fn(() => secret),
+      "getter",
+    ];
+    for (const matchMedia of bad) {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const win = fakeWin({ screen: scr({ type: "x" }), matchMedia });
+      if (matchMedia === "getter") Object.defineProperty(win, "matchMedia", { get() { throw new Error(secret); } });
+      const dev = collect(win).device;
+      expect(dev).not.toHaveProperty("screenOrientation");
+      expect(dev).toMatchObject({ screenWidth: 1920, colorDepth: 24, pixelRatio: 2 });
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(secret);
+      warn.mockRestore();
+    }
+  });
+
+  it("reads `matches` once per query", () => {
+    let reads = 0;
+    const matchMedia = () => ({ get matches() { reads += 1; return reads === 1; } });
+    expect(collect(fakeWin({ screen: scr(undefined), matchMedia })).device.screenOrientation).toBe("portrait");
+    expect(reads).toBe(1);
+  });
+
+  it("respects group exclusion and the denylist", () => {
+    const matchMedia = media({ [PORTRAIT]: true });
+    const win = fakeWin({ screen: scr(undefined), matchMedia });
+    expect(collect(win, ["web"])).not.toHaveProperty("device");
+    expect(matchMedia).not.toHaveBeenCalled();
+    const denied = collect(win, ["device"], ["screenOrientation"]);
+    expect(denied.device).not.toHaveProperty("screenOrientation");
+    expect(denied.device).toMatchObject({ screenWidth: 1920 });
+  });
+});

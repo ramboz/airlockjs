@@ -64,13 +64,35 @@ function webGroup(win) {
   return out;
 }
 
+const ORIENTATIONS = ["portrait", "landscape"];
+
+// A recognized `screen.orientation.type` passes through as given; otherwise the page's
+// orientation media queries answer, portrait first. Any trouble drops only this field.
+function screenOrientation(win, screen) {
+  const type = screen.orientation && screen.orientation.type;
+  if (typeof type === "string" && ORIENTATIONS.includes(type.split("-")[0])) return type;
+  try {
+    const matchMedia = win.matchMedia;
+    if (typeof matchMedia !== "function") return undefined;
+    for (const name of ORIENTATIONS) {
+      const result = matchMedia.call(win, `(orientation: ${name})`);
+      const matches = result && typeof result === "object" ? result.matches : undefined;
+      if (typeof matches !== "boolean") throw new TypeError("malformed");
+      if (matches) return name;
+    }
+  } catch {
+    console.warn("airlock: stock-context orientation fallback unavailable; screenOrientation omitted");
+  }
+  return undefined;
+}
+
 function deviceGroup(win) {
   const out = {};
   const s = win.screen;
   if (s) {
     pick(out, "screenWidth", s.width);
     pick(out, "screenHeight", s.height);
-    pick(out, "screenOrientation", s.orientation && s.orientation.type);
+    pick(out, "screenOrientation", screenOrientation(win, s));
     pick(out, "colorDepth", s.colorDepth);
   }
   pick(out, "pixelRatio", win.devicePixelRatio);

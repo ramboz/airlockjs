@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08 12:57 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 13:05 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% | red (blocked) | Both baselines are frozen; no required product outcomes accepted | Demo is owner-held; the reviewed viewport fix still lacks recorded stock proof |
+| 0% | red (blocked) | Both baselines are frozen; no required product outcomes accepted | Demo is owner-held; the two reviewed fixes still lack recorded stock proof |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -34,7 +34,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 304) | red (acceptance blocked) | Register and configuration characterization complete; one shared fix implemented but unverified against stock | The viewport correction needs a scoped recorded stock comparison for parity credit |
+| 0% (0 of 304) | red (acceptance blocked) | Register and configuration characterization complete; two shared fixes implemented but unverified against stock | Each correction needs a scoped recorded stock comparison for parity credit |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
@@ -44,7 +44,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Prepare viewport stock comparison | n/a | done (preparation only) | No retained zero-dimension recording; no SDK, browser, or capture authority | [Run card](viewport-stock-comparison-plan.md) |
 | Run qualifying viewport comparison | WIRE-01 / SR-30.3 (partial) | blocked | Recording and selector missing; isolated execution and evidence eligibility unresolved | [Run card](viewport-stock-comparison-plan.md) |
 | Select next bounded shared-core fix | n/a | done | Device orientation selected; frame review cleared | [071-04](../specs/071-alloy-full-parity-completion/slice-04-device-orientation-fallback.md) |
-| Correct missing device orientation | WIRE-01 / SR-30.2 (partial) | in-progress | Isolated implementation only; recorded comparison pending | [071-04](../specs/071-alloy-full-parity-completion/slice-04-device-orientation-fallback.md) |
+| Correct missing device orientation | WIRE-01 / SR-30.2 (partial) | done (implementation only) | Implemented but unverified against stock; no parity credit | [071-04](../specs/071-alloy-full-parity-completion/slice-04-device-orientation-fallback.md) |
 | Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG proof needs a separately admitted forwarding change; E-05 and E-07 still need stock runtime proof | [FT-4 and proof map](gap-register.md) |
 | Verify Assurance client ID persistence | S-07 | blocked | Needs the locked test runner, verified browser network isolation and a fresh narrow grant. No stock or browser execution authorized | [Proof map, batch (c)](gap-register.md) |
 | Close remaining behavior and evidence gaps | pending | blocked | Later work stays queued until its evidence, contract or authority gates clear | [Closure order](campaign-manifest.md#what-can-start-now) |

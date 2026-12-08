@@ -1,8 +1,8 @@
 ---
-status: IN_PROGRESS
+status: RECONCILED
 frame_review: true
 dependencies: [071-01]
-last_verified:
+last_verified: 2026-12-08
 claimed_by: airlock-delivery-coordinator
 ---
 
@@ -49,7 +49,38 @@ before implementation dispatch. This is the WIRE-01 / SR-30.2 orientation subcas
   query results, media-query APIs, or another data class to the chamber. Real-page
   applicability and stock equivalence remain unverified; no browser is authorized.
 
+### Verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Regression against the pre-fix collector | Expected fail: 3 failed, 21 passed | Writer's test-first run at `ebeb57d4` |
+| Correction guard with a temporary second `matches` read | Expected fail: 1 failed, 24 skipped | Coordinator's `once per query` selector returned `undefined` instead of `portrait`; mutation restored |
+| Corrected collector, shim and EDS event-hook projection | Pass: 76 tests across three files | Manifest command run on integrated `854e4041` |
+| Recorded stock comparison | Not run | Reviewed implementation only; no parity credit |
+
 **DoD:**
-- [ ] Focused regression fails before the fix and passes on integrated code.
-- [ ] Compliance, craft and reconciliation verdicts pass, and the board is regenerated.
-- [ ] Any missing stock comparison is explicit in the register and rollup with zero parity credit.
+- [x] Focused regression fails before the fix and passes on integrated code.
+- [x] Compliance, craft and reconciliation verdicts pass, and the board is regenerated.
+- [x] Any missing stock comparison is explicit in the register and rollup with zero parity credit.
+
+### Deviation log
+
+- The governed field now has a page-local fallback; recognized property values
+  retain their suffix, with normalization remaining downstream. Unrecognized
+  property values no longer project as a made-up landscape when neither query matches.
+- A failing optional fallback warns locally and omits only orientation. The existing
+  behavior for throwing getters on the original orientation property is unchanged.
+  The integration correction reads the method and query result only once per access.
+  The red regression for the additional getter guard is recorded separately above.
+- The two projection consumers and their test suites remained unedited. The
+  [gap register](../../delivery/gap-register.md) records implementation only;
+  no new recorded stock evidence exists.
+
+### Reconciliation sweep
+
+| Artifact | Disposition | Rationale |
+|---|---|---|
+| Delivery manifest, gap register and scorecard | updated | Bounded scope, evidence and status are linked without changing parity membership or count. |
+| Spec board | updated | Regenerated from records; no manual rollup change. |
+| Architecture, ADRs, primers and public documentation | no-op | No UI, public contract, capability, message or domain vocabulary changed. |
+| Inbox and refinement list | no-op | The remaining stock proof stays with the register; no separate decision was made. |
