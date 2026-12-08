@@ -540,10 +540,10 @@ the provisional tally only.
 | E-36.1 | Audiences destination failure does not reject `sendEvent` | `components/Audiences/injectProcessDestinations.js:55` | unexecuted |
 | E-36.2 | Identity id-sync failure does not reject `sendEvent` | `components/Identity/injectProcessIdSyncs.js:32` | unexecuted |
 | S-04.1 | Consent cookie is removed | `components/Consent/createStoredConsent.js:25` | unexecuted |
-| S-04.2 | Consent-hash storage is written or cleared (write versus clear split: see ambiguous list) | `components/Consent/createConsentHashStore.js:21,48` | unexecuted |
+| S-04.2 | **Retired, not counted**: replaced by S-04.3 (clear) and S-04.4 (write) | `components/Consent/createConsentHashStore.js:21,48` | unexecuted |
 | S-08.1 | Rules-engine storage is written on decisions | `components/RulesEngine/utils/storage.js:27` | unexecuted |
 | S-08.2 | Rules-engine storage is cleared | `components/RulesEngine/utils/storage.js:45` | unexecuted |
-| S-12.1 | `sendBeacon` is used when available | `core/network/requestMethods/injectSendBeaconRequest.js:16` | RT |
+| S-12.1 | `sendBeacon` carries a data-collection request when the document may unload and an identity is established (exact condition, see S-12.3) | `core/network/requestMethods/injectSendBeaconRequest.js:16` | RT |
 | S-12.2 | `fetch` is used when `sendBeacon` returns false | `utils/request/createDataCollectionRequest.js:22-51` | RT |
 | S-15.1 | Redirect uses `location.href` | `components/Personalization/dom-actions/createRedirect.js:16` | unexecuted |
 | S-15.2 | Redirect uses `location.replace` | same file, `:18` | unexecuted |
@@ -604,7 +604,7 @@ current build's `unsupported-callback` diagnostic is a build state, not an accep
 | SR-21.1 | `onBeforeEventSend`: mutation or reassignment of `xdm` on the argument is read back | Not available; function rejected with `unsupported-callback` | shape |
 | SR-21.2 | An emptied `xdm` property is removed from the finalized content | Not available | shape; removing `xdm` alone does not establish that the whole event is dropped |
 | SR-21.3 | Mutation or reassignment of `data` on the argument is read back | Not available | shape |
-| SR-21.4 | Only the literal return `false` cancels by return value; other returns do not themselves cancel | Not available | shape; cancellation is covered by E-16 |
+| SR-21.4 | Any return other than the literal `false` (for example `true` or `undefined`) does not cancel the event | Not available | shape; the `false` cancel itself is E-16 (duplicate, not counted here); only the negative assertion is kept |
 | SR-22.1 | `filterClickDetails` is called synchronously; `false` suppresses the click | Not available; clicks are a main-thread concern here | shape |
 | SR-22.2 | `filterClickDetails` mutations to the click properties are kept | Not available | shape |
 | SR-22.3 | `filterClickProperties` is accepted by the config validator | Chamber disables click collection | known; observable effect unresolved (no invocation found) |
@@ -767,7 +767,7 @@ observable assertion. Proof-only rows are labeled and still counted; proof statu
 | S-04.3 | The consent-hash store is cleared at component start when the identity or the consent cookie is missing | replaces S-04.2 clear half |
 | S-04.4 | The consent-hash store is written for each `standard.version` key after a successful `setConsent` request | replaces S-04.2 write half |
 | S-04.5 | A `setConsent` call whose consent objects match the stored hashes sends no request | |
-| S-12.3 | A data-collection request is sent with `sendBeacon` only when the document may unload **and** an identity is established; otherwise it goes to the interact endpoint with `fetch` | refines S-12.1's condition; unload case |
+| S-12.3 | When the document may unload but no identity is established, the request goes to the interact endpoint with `fetch` instead of `sendBeacon` | distinct from S-12.1 (other branch of the same condition); S-12.1 holds the exact beacon condition |
 | S-12.4 | A beacon send resolves immediately with an empty 204 result, so no response is processed for it | |
 | E-04.6 | Option errors end with `For command documentation see: https://adobe.ly/3sHgQHb` by default | |
 | E-04.7 | `sendEvent` option errors link `https://adobe.ly/3GQ3Q7t` instead | |
@@ -808,6 +808,68 @@ SR-31, SR-26.4, SR-29.3, E-04 doc URI, S-12 unload and S-04.2 write versus clear
 **Still open, no membership change.** SR-17 result details are a function-value shape question, not a count. Read but not enumerated:
 `dom-actions/clicks/` internals, the third-party-domain request list, `normalizeAdvertiser` output, the label and token attribute conditions,
 the selector-wait timeout, and the default download qualifier. Each is a detail of an already counted row, not a new row.
+
+#### Canonical tally view by ID (static, 2026-12-08, from fd65b114)
+
+This view replaces every running arithmetic total above ("89 - 14 + 43", 118, 132, 179, 207). Those totals were
+additive and are **withdrawn**; the only count of record is the ID set below, reproducible by the stated rule. It is a candidate
+count of required behaviors, not a frozen denominator, not accepted and not a percentage.
+
+**Rule.** Count each distinct ID defined in the E, S and SR tables, except: (a) parents replaced by children, (b) S-04.2,
+(c) folded aliases, (d) trace-only units. SR rows keep only the residual left after a duplicate sub-assertion moved to its E/S owner
+(see the pairing table), so a duplicate is counted once, on the E/S side. Required behavior stays counted whatever its design route
+or proof state. Reproduce: list the first-column IDs matching `(SR|E|S)-N` or `(SR|E|S)-N.M` in this file, subtract the sets below.
+
+**Defined 237 IDs, retired or folded 29, active counted 208** (SR 129, E 47, S 32).
+
+| Set | Active counted IDs |
+|---|---|
+| SR (129) | SR-01 to SR-03; SR-04.1–.5; SR-05 (decision routing) and SR-05.1–.27; SR-06 to SR-08; SR-09.1–.6; SR-10 to SR-14; SR-15 and SR-15.1–.2; SR-16.1–.26; SR-17; SR-18; SR-19.1–.3; SR-20; SR-21.1–.4; SR-22.1–.3; SR-23.1–.4; SR-24.1–.2; SR-25.1–.7; SR-26.1–.8; SR-27; SR-28; SR-29.1–.7; SR-30; SR-31.1–.3; SR-32 to SR-34 |
+| E (47) | E-01 to E-03; E-04.1–.8; E-05 to E-07; E-10 to E-16; E-17.1–.2; E-18 to E-22; E-25, E-26; E-27.1–.5; E-28 to E-35; E-36.1–.2; E-37; E-39 |
+| S (32) | S-01 to S-03; S-04.1, .3, .4, .5; S-05 to S-07; S-08.1–.2; S-09, S-10; S-12.1–.4; S-13, S-14; S-15.1–.3; S-16.1–.2; S-17, S-18; S-19.1–.2; S-20 to S-22 |
+
+**Retired parents (22, replaced by their children, listed by the child range above):** SR-04, SR-09, SR-16, SR-19, SR-21, SR-22, SR-23,
+SR-24, SR-25, SR-26, SR-29, SR-31; E-04, E-17, E-27, E-36; S-04, S-08, S-12, S-15, S-16, S-19. SR-05 and SR-15 keep their
+parent row for the residual (decision routing; session success path). **Retired child:** S-04.2.
+**Folded aliases (2):** E-23 and E-24 fold into E-22 (streaming media not configured). **Trace-only, evidence only, not counted (4):**
+E-08, E-09, E-38, S-11; they stay as coverage for their callers.
+
+**Duplicate links (counted once, on the owner).** The 15 sub-assertions in the pairing table stay with their E/S owner. Cases checked here:
+
+| Pair | Result |
+|---|---|
+| S-12.1 versus S-12.3 | **Distinct**: S-12.1 holds the beacon branch (unload and identity), S-12.3 the other branch (unload, no identity, `fetch`). S-12.2 (beacon returned false) is a third condition. The earlier wording of S-12.3 overlapped S-12.1 and is corrected |
+| SR-21.4 versus E-16 | The `false` cancel is E-16 (duplicate, removed from SR-21.4). SR-21.4 keeps only the negative assertion that other returns do not cancel, which fails independently |
+| S-15.1, S-15.2 versus SR-05.1–.16 | **Distinct** (different routes; redirect is not one of the 16 actions). S-15.3 (never-resolving promise) is **counted, proof-only**: no observable DOM effect, so it needs a synthetic assertion and no stock comparison |
+| SR-16.19 and SR-16.20 versus S-20 | Selection of the interval is SR-16; the timer is S-20 (distinct) |
+| RAMP gate (SR-31.2) versus script load (S-19) | The script load is S-19; only the `dspEnabled` gate is SR-31.2 |
+| SR-05.25 (`click` item type) | Homed with interaction collection (SR-29 group), ID kept as one unit; no owner gate, not a second outcome |
+
+**Pending membership or evidence-only rows (all stay counted, none accepted).**
+
+| Rows | Pending item | Kind |
+|---|---|---|
+| SR-16.25, SR-16.26 | Second `sendMediaEvent` form: validator accepts it; the stock error outcome is unverified (static source shows no session handling for it). SR-16.26 is replaced, not removed, if stock differs | evidence needed, membership kept |
+| SR-09.4, SR-22.3, SR-23.4 | Registration replay, whether `filterClickProperties` has an observable effect, order of SR-23.1 and SR-23.4 | unresolved shape or evidence; counted |
+| SR-17, SR-24.x | Tracker result and per-helper timing | shape (function-value design) |
+| SR-05.17–.22, SR-05.25–.27 | Per-action render flag, prehiding, selector wait, click route detail | proof or detail of a counted row |
+| SR-21.2 versus SR-21.1 | One assertion or two | may merge two rows; counted as two until shown equal |
+| S-15.3, S-12.4 | Proof-only or synthetic-result rows | counted, label only |
+
+**Sets without authoritative IDs (why 208 is not a defensible denominator).**
+
+1. The 123 inventory rows have no row-to-outcome-ID crosswalk. The 123-row map assigns each to one of the 54 items, not to an E, S or SR ID, so
+   inventory coverage by ID cannot be shown.
+2. The live-only holds (A-11/LAUNCH-01, A-13/DBG-01, DS-12/DSM-02) are items, with no outcome IDs. They stay required and open but are absent from the 208.
+3. Facets 3 (configuration) and 4 (errors) are marked partial; a config key or error path not yet in the source traversal has no ID.
+4. Facet 6 nested payloads are classified as dynamic payload, not enumerated; no IDs.
+5. The 10 SR rows that keep a residual after a moved duplicate (SR-20, SR-21, SR-26 to SR-29, SR-31 to SR-34) name their removed duplicates in prose, not as IDs, so
+   the dedup is checkable only through the pairing table.
+6. Retained acceptance records are mapped to items, not to IDs.
+
+Closure check: link inventory and live holds to existing outcome IDs first, adding IDs only for distinct
+missing behavior; reconcile remaining contract coverage and duplicate links; map retained evidence to
+the same IDs separately. This tally does not by itself establish completeness or acceptance.
 
 ### What blocks freezing versus ordinary proof
 
@@ -1132,3 +1194,4 @@ are ordering only, not a schedule.
 - 2026-12-08: child-ID totals corrected to 43 children / 118 rows after SR-09 and SR-21 moved to the callback reconciliation; final index 132.
 - 2026-12-08: resolved the 16 DOM actions (SR-05.1 to SR-05.22) and 18 media event types (SR-16.1 to SR-16.24, SR-15.1/.2) at outcome grain; index 179 provisional; 8 ambiguous items plus 6 new exceptions open; no denominator.
 - 2026-12-08: closed the exception list at outcome grain (28 added children, index 207 provisional); two scope choices listed; SR-17 result details open; no denominator.
+- 2026-12-08: canonical tally by ID (208 active counted IDs, running totals withdrawn); S-12.1/S-12.3, SR-21.4 and S-04.2 corrected; click homed with SR-29; six sets without IDs named; no denominator.
