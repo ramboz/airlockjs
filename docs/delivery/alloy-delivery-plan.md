@@ -21,7 +21,7 @@ The parity bar does not change. No finish date is promised. Nothing here approve
 | Track | Release plan (candidate) | Spec | Other |
 |---|---|---|---|
 | Demo and value | [Alloy adopter value demo](../releases/alloy-adopter-value-demo.md) | [070](../specs/070-adobe-adopter-demo-value-experiment/spec.md) (DRAFT), reuses [057](../specs/057-adobe-adoption-release-qualification/spec.md), [069](../specs/069-airlock-martech-library/spec.md) | |
-| Full parity | [Alloy full parity completion](../releases/alloy-full-parity-completion.md) | [071](../specs/071-alloy-full-parity-completion/spec.md) (DRAFT), reuses [064](../specs/064-adobe-parity-inventory/spec.md), [069](../specs/069-airlock-martech-library/spec.md) | [Coordinator dispatch rules](#gap-register) |
+| Full parity | [Alloy full parity completion](../releases/alloy-full-parity-completion.md) | [071](../specs/071-alloy-full-parity-completion/spec.md), reuses [064](../specs/064-adobe-parity-inventory/spec.md), [069](../specs/069-airlock-martech-library/spec.md) | [Coordinator dispatch rules](#gap-register) |
 | Port trial | [Next-library port trial](../releases/library-port-trial.md) | none yet, drafted after the library is chosen | [Porting playbook](porting-playbook.md) |
 
 Evidence base: [closeout](../releases/adobe-compatibility-closeout.md), [report](../releases/adobe-compatibility-report.md), [slate](../releases/README.md). Specs 070 and 071 and ADR-0067 carry provisional local numbers reserved with `--no-push`. They are not on `origin/main`, and the owner or the integrating session decides when they are published.
@@ -41,7 +41,7 @@ flowchart LR
 
 - The demo and the gap register start together. They share no files, except that shared-contract changes go through the coordinator.
 - The port trial waits for the value decision. It is not started speculatively.
-- Closure lanes (071-02 onward) wait for the register and for placement review. 069-04 (READY, low priority) is not started unless the register puts it in scope.
+- Closure lanes (071-02 onward) wait for the register and for placement review. The [bounded 071-02 exception](campaign-manifest.md#what-can-start-now) separates implementation from recorded acceptance for one fix. 069-04 (READY, low priority) is not started unless the register puts it in scope.
 
 ## Gap register
 

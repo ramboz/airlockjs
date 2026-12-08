@@ -81,8 +81,11 @@ function environmentGroup(win) {
   const out = {};
   // Stock Alloy reads `documentElement.clientWidth/Height` (the viewport without a scrollbar).
   const root = win.document && win.document.documentElement;
-  pick(out, "viewportWidth", (root && root.clientWidth) || win.innerWidth);
-  pick(out, "viewportHeight", (root && root.clientHeight) || win.innerHeight);
+  // A measured zero is kept; any other falsy root value falls back to the window.
+  const rootWidth = root && root.clientWidth;
+  const rootHeight = root && root.clientHeight;
+  pick(out, "viewportWidth", rootWidth === 0 || rootWidth ? rootWidth : win.innerWidth);
+  pick(out, "viewportHeight", rootHeight === 0 || rootHeight ? rootHeight : win.innerHeight);
   pick(out, "visibilityState", win.document && win.document.visibilityState);
   const n = win.navigator;
   if (n) {

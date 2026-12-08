@@ -1,8 +1,8 @@
 ---
-status: IN_PROGRESS
+status: RECONCILED
 frame_review: true
 dependencies: [071-01]
-last_verified:
+last_verified: 2026-12-08
 # arch_review: true  # set to true when this slice changes module
 #                    # boundaries, public contracts, or architecture-
 #                    # shaped concerns (triggers arch-review pass).
@@ -65,66 +65,34 @@ claimed_by: airlock-delivery-coordinator
 
 - Pinned Alloy 2.31.1 source (`a175b806b3573d0c758ad6c8316c25f648500b56`),
   `packages/core/src/components/Context/injectEnvironment.js:15–34`, reads document-root
-  client dimensions and includes values `>= 0`. Airlock's collector currently uses a
+  client dimensions and includes values `>= 0`. Before the fix, Airlock used a
   truthy fallback; its existing shim maps the collected values back onto the document root.
 - The legacy missing-root fallback is out of scope; the cited stock collector does not
   read `window.innerWidth` or `innerHeight`. The isolated regression checks the shared
   path, not behavior in the shipped stock bundle.
   No qualifying zero-dimension capture is known; keep the stock comparison pending.
 
-### Behavioral rules (optional)
+### Verification
 
-For stateful or role-dependent behavior, make the implicit outcomes checkable.
-Omit this section when it adds no value, or link an existing contract instead of
-restating it. Rule IDs do not encode precedence: surface conflicting rules/ACs
-for explicit resolution. A demo does not override the owning ACs. When using an
-external reference, name its authority and revision.
-
-| Rule | Operation/control | Actor | State/precondition | Outcome | Rationale | AC |
-|------|-------------------|-------|--------------------|---------|-----------|----|
-| BR-1 | _TODO_ | _TODO_ | _TODO_ | _Allowed/blocked/hidden or concrete response_ | _Why_ | _Owning AC_ |
-
-### Verification scenario (optional)
-
-Use when a runtime journey helps verify the ACs; omit when existing tests already
-give adequate evidence. Reuse existing test/browser/service tools, not a new
-runner. CLI, service, and UI scenarios use the same evidence shape.
-
-**Preconditions:** _Environment, fixtures, access, and safe test accounts; no secrets._
-
-**Invocation:** _Reproducible command or tool steps._
-
-**Preserved behavior:** _Existing journeys or negative paths that must not regress._
-
-**Code revision / dirty-change identity:** _Revision tested; identify any uncommitted
-changes, for example with a saved diff and its digest. Evidence references are
-durable paths, not ephemeral chat claims._
-
-| Step | AC | Expected | Observed | Outcome | Evidence |
-|------|----|----------|----------|---------|----------|
-| 1 | _AC_ | _Observable result_ | _Actual observation after execution_ | _not-run_ | _Log/assertion/screenshot reference_ |
-
-Outcomes: `pass`, `fail`, `not-run`, or `environment-error`. Not-run or an
-environment-error is not a pass. If a required AC needs runtime verification,
-missing evidence leaves it unverified; do not declare completion from a build,
-a proposed script, or an unavailable environment.
+| Check | Result | Evidence |
+|---|---|---|
+| Zero dimensions on the pre-fix collector | Expected fail: 2 failed, 15 passed | Writer's test-first run on `c22d652e` with the initial regression: measured width was replaced by `1000` |
+| Corrected collector and both existing projections | Pass: 69 tests across 3 files | Coordinator ran the [manifest command](../../delivery/campaign-manifest.md) on integrated code `6552858b`; zero, nonzero, legacy fallback and lazy reads covered |
+| Scoped recorded stock comparison | Not run | No qualifying recorded comparison is known; zero parity credit |
 
 **DoD:**
-- [ ] Implementation criteria pass and the manifest's isolated collector and shim suites are green.
-- [ ] Recorded stock comparison disposition is explicit; it may remain pending at implementation closeout, with zero parity credit.
-- [ ] Implementer test coverage exercises each AC with at least one
-      fixture. Edge cases listed in the slice are covered explicitly.
-- [ ] Each new test has been shown to fail when its feature is removed —
-      the test is capable of failing, not vacuously green (mutate the
-      feature, watch the test go red, restore).
-- [ ] Reviewed by `reviewer` subagent. Reviewer prompt built by
+- [x] Implementation criteria pass and the manifest's isolated collector and shim suites are green.
+- [x] Recorded stock comparison disposition is explicit; it may remain pending at implementation closeout, with zero parity credit.
+- [x] Isolated tests cover the changed behavior and the preserved fallback. Show
+      that the zero-dimension regression fails without the fix and passes with it.
+      Preservation checks need not fail on the original code.
+- [x] Reviewed by `reviewer` subagent. Reviewer prompt built by
       `review.py`.
-- [ ] Implementation review passed.
-- [ ] Deviation log produced under this slice heading.
-- [ ] Reconciliation sweep produced under this slice heading.
-- [ ] Reconciliation review passed.
-- [ ] `docs/refinement-todo.md` updated if any decisions were
-      deferred during implementation.
+- [x] Implementation review passed.
+- [x] Deviation log produced under this slice heading.
+- [x] Reconciliation sweep produced under this slice heading.
+- [x] Reconciliation review passed.
+- [x] No deferred design decision requires a refinement entry; recorded evidence is tracked in the gap register.
 
 ### For `kind: spike` slices
 
@@ -183,24 +151,23 @@ This fix is tracked separately from acceptance of its parent register rows.
 
 The original spec is preserved above. Implementation notes:
 
-_TODO: numbered sections covering deviations from the planned shape,
-reviewer findings folded back in, doc updates, plan adherence._
+1. Production changes stayed in shared core. Both existing projections preserve zero
+   without edits to the shim or EDS adapter. An integration correction retained lazy
+   window fallback reads; the additional regression catches accidental eager reads.
+2. The writer witnessed red; the coordinator ran all 69 targeted tests green on the
+   integrated code. The both-zero assertion and getter control were kept as explicit
+   checks. Legacy fallback and out-of-contract negative/non-numeric values were not
+   changed to imitate stock.
+3. Recorded stock proof remains pending. The [gap register](../../delivery/gap-register.md)
+   and [scorecard](../../delivery/status.md) track this correction separately as
+   implemented but unverified with zero parity credit. The implementation is reconciled;
+   the slice stays `RECONCILED` so the spec board does not roll up full parity as `DONE`.
 
 ### Reconciliation sweep
 
-Record the drift-prone surfaces checked during reconciliation. The transition
-gate only requires this subsection to exist; the reconciliation reviewer judges
-whether coverage and rationales are honest.
-
 | Artifact | Disposition | Rationale |
 |----------|-------------|-----------|
-| `README.md` | `no-op` | _TODO: why this slice did not affect the project front door, or summarize the update._ |
-| `docs/specs/README.md` | `updated` | _TODO: regenerated by `workflow.py status-board`, or explain why deferred._ |
-| `docs/product-vision.md` | `no-op` | _TODO: checked for behavior / scope drift._ |
-| `docs/architecture.md` | `no-op` | _TODO: checked for module-boundary / public-contract drift._ |
-| Primer surfaces: `CLAUDE.md` / `AGENTS.md` / scaffold templates | `no-op` | _TODO: primer hygiene checked; note compression or template updates if any._ |
-| `docs/inbox.md` | `no-op` | _TODO: checked for items resolved by this slice._ |
-| `docs/refinement-todo.md` | `no-op` | _TODO: checked for resolved items or new deferred decisions._ |
-| `docs/memory/**` | `no-op` | _TODO: note memory-sync result or why nothing was worth capturing._ |
-| `docs/decisions/README.md` / ADR index | `no-op` | _TODO: use `updated` when the slice touched ADRs; otherwise mark checked._ |
-| Additional live prose / generated templates touched by this slice | `deferred` | _TODO: name owner or trigger when real cleanup remains; otherwise replace with `no-op`._ |
+| Project README, vision, architecture and primers | `no-op` | No new feature, boundary, public option, or parity claim. Spec 071 remains in progress. |
+| Spec board | `updated` | Lifecycle board regenerated by `workflow.py`. |
+| Delivery plan, manifest, gap register and delivery status | `updated` | Scoped implementation, evidence limits and frozen acceptance count remain aligned. The derived board owns slice state. |
+| Inbox, refinement list, memory and ADR index | `no-op` | No new decision or reusable concept; the remaining evidence gap is in the register. |

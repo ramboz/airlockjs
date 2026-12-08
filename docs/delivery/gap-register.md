@@ -1460,6 +1460,11 @@ placement code is cited in the reason. "State" is open for every item.
 | DSE-04 | Access type and datastream configuration states | IU | tools | DS-32 recorded; S-09 (13 recordings), recorded not replayed. | `test/adobe-compat-report.test.js` | shared-gap-5 |
 | DSE-05 | Page-sent `edgeConfigOverrides`, `datasetId`, `type` | IU | alloy | DS-35 recorded; per-event overrides moved to 069-03. | `test/adobe-069-03-martech.test.js` | shared-gap-5 |
 
+**2026-12-08, WIRE-01 / SR-30.3:** The [zero-dimension correction](../specs/071-alloy-full-parity-completion/slice-02-first-shared-gap-closure.md)
+is implemented and independently reviewed, but unverified against recorded stock.
+Parent row dispositions and the 304-outcome denominator are unchanged; no parity
+credit. The old window fallback for missing root measurements stays in place.
+
 ## 123-row map
 
 Every inventory row appears once. Format: item: rows.

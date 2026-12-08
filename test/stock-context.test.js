@@ -9,6 +9,8 @@ import {
   EMPTY_STOCK_CONTEXT,
   STOCK_CONTEXT_GROUPS,
 } from "../core/stock-context.js";
+import { stockContextXdm } from "../adapters/eds/before-event-send.js";
+import { applyStockContextToShims } from "../connectors/alloy/stock-shim.js";
 
 const fakeWin = (over = {}) => ({
   location: {
@@ -183,5 +185,50 @@ describe("createAirlock stockContext channel", () => {
     vi.stubGlobal("fetch", f);
     createAirlock({ ...base, stockContext: true });
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("measured zero viewport dimensions (WIRE-01 / SR-30.3)", () => {
+  const withRoot = (root) => fakeWin({ document: { documentElement: root } });
+  const project = (ctx) => {
+    const t = { location: {}, document: {}, documentElement: {}, screen: {}, window: {}, navigator: {} };
+    applyStockContextToShims(t, ctx, ["environment"]);
+    return { shim: t, xdm: stockContextXdm(ctx, ["environment"]) };
+  };
+
+  it("keeps a measured zero root dimension through both projections, each dimension independently", () => {
+    const ctx = collectStockContext({ win: withRoot({ clientWidth: 0, clientHeight: 500 }), now });
+    expect(ctx.environment).toMatchObject({ viewportWidth: 0, viewportHeight: 500 });
+    const { shim, xdm } = project(ctx);
+    expect(shim.documentElement).toMatchObject({ clientWidth: 0, clientHeight: 500 });
+    expect(shim.window).toMatchObject({ innerWidth: 0, innerHeight: 500 });
+    expect(xdm.environment.browserDetails).toEqual({ viewportWidth: 0, viewportHeight: 500 });
+
+    const h = collectStockContext({ win: withRoot({ clientWidth: 400, clientHeight: 0 }), now });
+    expect(h.environment).toMatchObject({ viewportWidth: 400, viewportHeight: 0 });
+    const hp = project(h);
+    expect(hp.shim.documentElement).toMatchObject({ clientWidth: 400, clientHeight: 0 });
+    expect(hp.shim.window).toMatchObject({ innerWidth: 400, innerHeight: 0 });
+    expect(hp.xdm.environment.browserDetails).toEqual({ viewportWidth: 400, viewportHeight: 0 });
+  });
+
+  it("does not read the window fallback when the root dimensions are usable", () => {
+    const win = fakeWin({ document: { documentElement: { clientWidth: 0, clientHeight: 500 } } });
+    for (const k of ["innerWidth", "innerHeight"]) Object.defineProperty(win, k, { get() { throw new Error(`read ${k}`); } });
+    expect(collectStockContext({ win, now }).environment).toMatchObject({ viewportWidth: 0, viewportHeight: 500 });
+  });
+
+  it("keeps a zero root even when the window dimensions are positive", () => {
+    const ctx = collectStockContext({ win: withRoot({ clientWidth: 0, clientHeight: 0 }), now });
+    expect(ctx.environment).toMatchObject({ viewportWidth: 0, viewportHeight: 0 });
+  });
+
+  it("nonzero root values and the window fallback for other falsy root values are unchanged", () => {
+    expect(collectStockContext({ win: withRoot({ clientWidth: 800, clientHeight: 600 }), now }).environment).toMatchObject({ viewportWidth: 800, viewportHeight: 600 });
+    for (const bad of [undefined, null, false, "", NaN]) {
+      const ctx = collectStockContext({ win: withRoot({ clientWidth: bad, clientHeight: bad }), now });
+      expect(ctx.environment).toMatchObject({ viewportWidth: 1000, viewportHeight: 700 });
+    }
+    expect(collectStockContext({ win: fakeWin(), now }).environment).toMatchObject({ viewportWidth: 1000, viewportHeight: 700 });
   });
 });
