@@ -13,12 +13,21 @@ string before it crosses back to the worker. A chunked bridge looks feasible as 
 type that leaves every request-side gate untouched. It is a shared bridge contract, so it needs an
 owner decision and an ADR before any code. This note proposes no design as accepted.
 
+**Decision frame (revision 2).** The owner chooses between two options, set out in
+[Decision-ready comparison](#decision-ready-comparison): **Option T** (bounded chunked transport,
+Candidate A with explicit limits) and **Option H** (honest hold: keep the whole-body bridge, keep
+`sendConversationEvent` held, and record streaming as a known difference). The stock stream lifetime
+is now evidenced (see below): stock never cancels, so T must carry its own host cleanup and
+deadline. T stays a candidate, not a recommendation to accept, until the owner picks the unchosen
+limits and the cookie and handle governance question is answered; H needs no such assumption.
+Nothing here is accepted.
+
 ## Evidence basis
 
 - **Verified (Airlock source at this commit):** read directly, cited below.
-- **Documented, not re-read here:** the pinned Alloy 2.31.1 stream contract is taken from the FT-2
-  addendum (static third-party parsing recorded there). This pass did not re-read stock source, so
-  any stock detail below is only as strong as that addendum.
+- **Coordinator-reported stock source:** the stream lifetime in "Stock lifetime" below was read
+  statically by the coordinator from the retained pinned source (not run) and is relayed here
+  without a re-read. The older stock-contract summary comes from the FT-2 addendum.
 - **Proposal / unresolved:** labelled as such.
 
 ## Stock contract (as documented, pinned 2.31.1)
@@ -107,6 +116,54 @@ What this preserves (to verify in the ADR and tests):
 There is no second candidate: a "poll the server" or whole-body-with-larger-timeout approach
 cannot deliver incremental events, so it does not meet the documented contract.
 
+## Decision-ready comparison
+
+**Option T (recommended if unblocked):** Candidate A plus the limits below. **Option H:** no
+transport change; the conversation request stays held at the seal (existing B6 test), the whole-body
+shim stays, and STRM-01 and CONV-01 stay required and open as a recorded known difference, not an
+exclusion. H costs nothing and loses nothing already working; it just never delivers incremental
+events.
+
+**Stock lifetime (read by the coordinator from the retained pinned source, pin a175b806, static,
+not run; this pass did not re-read it).** Paths are relative to `BrandConcierge/`:
+
+- `createSendConversationServiceRequest.js:32-73`: the `fetch` carries no `signal`. Retries (4
+  attempts max) cover only a failed fetch or a non-ok status **before the body**; nothing retries
+  once a stream has started.
+- `createSendConversationEvent.js:116-149`: after the status check it starts the timeout and calls
+  `streamParser(response.body, timeoutWrapper)` **without awaiting or returning it**, so the command
+  can settle before any event is delivered. Response events are JSON-parsed, pass through
+  `cookieTransfer.responseToCookies`, and deliver `getPayloadsByType('brand-concierge:conversation')`.
+- `createStreamParser.js:84-147`: a streaming UTF-8 reader; it reports an error and **releases the
+  lock only**. It never calls `cancel`.
+- `createTimeoutWrapper.js:24-75`: starts after the head, resets on events and pings, times out
+  once and then ignores later events. It does **not** cancel the reader.
+
+What this settles: stock never cancels or aborts the stream and has no abort signal to forward. So
+the host cannot rely on the SDK to end a stream, and must own cleanup and a deadline itself (see
+the rows below). A stock timeout only stops delivery to the callback; the main-thread reader would
+stay open. Still not established: the real endpoint's chunk timing, and whether stock's
+`cookieTransfer.responseToCookies` and `getPayloadsByType` handling are covered by Airlock's
+cookie and handle governance (below). Those stay open, not chosen.
+
+| Requirement | Source establishes (verified) | Option T proposes | Smallest proof that could reject it |
+|---|---|---|---|
+| Same request seal | Ceiling, config integrity, consent, strip all run on the request before `caps.egress.dispatch` (`core/wrapped-sdk-host.js:421-431,590-660`) | Streaming path reuses that gate unchanged; the stream opens only after it passes | Synthetic: a held, denied or parked request never opens a stream; non-stream bytes identical to today |
+| Explicit endpoint scope | Ceiling decides host and path only; no per-endpoint mode exists (`checkEndpointCeiling`) | A declared `stream` property on the ceiling entry, set by the host, never by the chamber or the response | Synthetic: a chamber request to a non-stream entry that returns `text/event-stream` is still whole-body; an undeclared path stays held |
+| Bounded buffering and backpressure | The adapter reads the whole body with `res.text()` (`adapters/eds/index.js:1856`); no response size cap or byte count exists in core; the worker shim has no stream | A per-stream byte cap and a bounded in-flight chunk window with a worker acknowledgement (pull) message; over cap errors the stream. Numeric values are **not chosen** | Synthetic: a fast fake source against a stalled reader holds main-thread memory at or below the cap and then errors |
+| Reader teardown on cancel | Worker shim carries only `cache`, `credentials`, `referrerPolicy`, `keepalive`; `signal` and abort are not forwarded (`connectors/alloy/alloy-chamber.worker.js:367-395`) | Stock never cancels (no signal, parser releases the lock only), so a worker `cancel` cannot be relied on. The host closes the reader itself on end, error, stall, `dispose`, revoke, or a worker-side stream release if one is observable; `intercepted-fetch-cancel` stays as an optional signal | Synthetic: a stream whose worker never cancels and whose stock timeout has fired still has its main reader closed by the host deadline or `dispose`. A design that needs a stock cancel is rejected by this |
+| Teardown on revoke and dispose | `dispose()` rejects parked requests only (`core/wrapped-sdk-host.js:901-907`); `setConsent` re-runs parked ones only (`:882-886`); neither touches an open request | Host keeps a per-id open-stream table; `dispose` and a purpose-denying consent change cancel the reader and send `error` | Synthetic: revoke and dispose mid-stream stop delivery and release the reader. Which consent change terminates is the owner's call |
+| First-head limit | The 5000 ms `timeoutMs` race answers status 0 and drops a late settle (`:637-650`) | The race applies to head arrival only; on head it is cleared | Synthetic: head at 4.9 s then data for 60 s is not cut off; no head by the bound still fails as today |
+| Stalled-reader limit | None; no read is ever stalled today | If the worker does not acknowledge within a host bound, cancel and error. Bound **not chosen** | Synthetic: an unacknowledged window past the bound closes the reader |
+| Idle limit between events | Stock's wrapper resets on events and pings, times out once, then ignores later events and does not cancel (`createTimeoutWrapper.js:24-75`) | Stock's idle bound only stops callback delivery. The host needs its own independent deadline (an overall and an idle bound) that closes the reader; values **not chosen**. Stock's bound cannot stand in for it | Synthetic: after stock's timeout fires, a source that keeps sending is cut off by the host deadline and no late event reaches the callback |
+| ADR-0066 versus completion | ADR-0066 orders request posts (`result` and `fatal` behind reserved requests) via `postInOrder` (`alloy-chamber.worker.js:291-298,617-620`). It says nothing of responses | State explicitly: request ordering is unchanged and applies to the request post only. Response chunks are per-id ordered and are **not** ordered against `result`; the command settles when stock's own promise settles | Now established: stock does not await the parser (`createSendConversationEvent.js:116-149`), so the command and `result` complete **before** late chunks by design. Synthetic: the `result` posts first, late chunks still arrive and are delivered, and no chunk reorders any request post. A design that holds `result` until the stream ends is rejected by this |
+| Response governance | `checkHandleTypes` parses one JSON body (`:289`); it cannot run on an SSE stream | No exemption: the byte cap above applies; handle-type checking is **undefined for SSE** and is stated as a gap in the ADR. **Retained open question:** stock applies `cookieTransfer.responseToCookies` to response events and delivers `getPayloadsByType('brand-concierge:conversation')`. Whether those cookie writes and payloads are covered by Airlock's cookie-scope and handle governance, or bypass it over a stream, is **not decided** and no exemption is implied | Review: show, from the pinned source and the chamber's cookie write-back path, whether a streamed event's cookie write passes the granted-name and consent checks. A streaming design that skips them is rejected |
+
+**Recommendation.** Take H now (no change, already the state), and treat T as the candidate to
+accept only after the owner picks the unchosen limits and the cookie and handle governance question
+is answered. The stock-lifetime read is done: because stock never cancels, T must carry its own
+host cleanup and deadline, which raises its cost but is not a blocker by itself.
+
 ## Open decisions and unresolved evidence
 
 **Product / owner decision (shared contract, ADR required, through the coordinator):**
@@ -139,7 +196,8 @@ C1 to C3 in the FT-2 addendum.
 - **S4** ping comments reset the idle timer without a callback.
 - **S5** `dispose` or consent revoke mid-stream stops delivery and releases the main-thread reader.
   Expected result is per decision 3.
-- **S6** worker-initiated cancel closes the main reader.
+- **S6** a worker that never cancels (stock never does) still has its main reader closed by the host
+  deadline; a worker cancel, if sent, also closes it.
 - **S7** split a multibyte character across chunks; a stalled reader does not cause unbounded buffering.
 - **Seal regressions:** undeclared endpoint still held (B6 reuse); a denied or parked request opens
   no stream; non-stream requests are byte-identical to today.

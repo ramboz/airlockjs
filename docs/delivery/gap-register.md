@@ -626,6 +626,112 @@ the index is 118 - 5 + 19 = **132** provisional rows, not a unique outcome count
 gaps: the unresolved items above, the 12 flagged shapes (SR-09, 15, 17 to 24, 33, 34), RT-ORDER and
 the RT units, and the live-only A-11, A-13 and DS-12.
 
+#### DOM actions and media event types: counting-grain resolution (static, 2026-12-08)
+
+Inputs: the retained pinned Alloy 2.31.1 source, read statically (`Personalization/dom-actions/initDomActionsModules.js`, `action.js`
+and the per-action modules; `StreamingMedia/constants/eventTypes.js`, `createTrackMediaEvent.js`, `createMediaEventManager.js`,
+`createMediaResponseHandler.js`, `validateMediaEventOptions.js`), unindexed third-party input. Nothing was run. This
+resolves the first two items of the earlier "ambiguous and uncounted" list (16 DOM actions, 18 media event types); the
+other eight stay open. Required inclusion and proof status stay separate: all rows are required, status `unexecuted`, accepted 0.
+Route, design and runtime proof are not decided here. SR-05 and SR-16 are rows of the success-result table above.
+
+**DOM actions (SR-05.1 to SR-05.16).** The 16 registered action keys each have a distinct container effect, so each is one
+independently falsifiable outcome. No two are aliases. `customCode` reuses the prepend routine but has its own key, its own
+re-render rule and its own selector remap (SR-05.2, SR-05.21), so it is not folded into `prependHtml`. The 17th declared
+constant, `click`, has no handler in this map (clicks live under `dom-actions/clicks/`); it is not one of the 16 and stays unresolved below.
+
+| Child ID | Outcome (stock, pinned source) | Reference | Status |
+|---|---|---|---|
+| SR-05.1 | `setHtml` empties the container (all nodes) and appends the new content | `setHtml.js` | unexecuted |
+| SR-05.2 | `customCode` inserts the content before the container's first child | `prependHtml.js` via the `customCode` key | unexecuted |
+| SR-05.3 | `setText` sets the container `textContent` | `setText.js` | unexecuted |
+| SR-05.4 | `setAttribute` sets each given attribute on the container | `setAttributes.js` | unexecuted |
+| SR-05.5 | `setImageSource` replaces `src` on an image container; a non-image container is left unchanged | `swapImage.js` | unexecuted |
+| SR-05.6 | `setStyle` sets each style property, honoring `priority` | `setStyles.js` | unexecuted |
+| SR-05.7 | `move` sets style properties, adding `px` to a bare `left` or `top` | `move.js` | unexecuted |
+| SR-05.8 | `resize` sets style properties, adding `px` to a bare `width` or `height` | `resize.js` | unexecuted |
+| SR-05.9 | `rearrange` moves the child at `from` to the position of the child at `to` (after when `from` is lower, else before); a missing child leaves the DOM unchanged | `rearrangeChildren.js` | unexecuted |
+| SR-05.10 | `remove` removes the container from its parent | `removeNode` | unexecuted |
+| SR-05.11 | `insertAfter` inserts the content after the container | `insertHtmlAfter.js` | unexecuted |
+| SR-05.12 | `insertBefore` inserts the content before the container | `insertHtmlBefore.js` | unexecuted |
+| SR-05.13 | `replaceHtml` inserts the content before the container, then removes the container | `replaceHtml.js` | unexecuted |
+| SR-05.14 | `prependHtml` inserts the content before the container's first child (appends when empty) | `prependHtml.js` | unexecuted |
+| SR-05.15 | `appendHtml` appends the content to the container | `appendHtml.js` | unexecuted |
+| SR-05.16 | `collectInteractions` changes no DOM content; it only marks the container for interaction tracking | `collectInteractions.js` | unexecuted |
+
+Shared behavior, counted once each rather than once per action. A row is a separate assertion only when it can fail without the 16 above failing.
+
+| Child ID | Shared outcome | Actions it spans | Status |
+|---|---|---|---|
+| SR-05.17 | Re-applying the same decision to an already rendered container renders again | the 11 with the always-render flag: `setHtml`, `customCode`, `setText`, `setAttribute`, `setImageSource`, `setStyle`, `move`, `resize`, `remove`, `replaceHtml`, `collectInteractions` | unexecuted |
+| SR-05.18 | Re-applying the same decision to an already rendered container is skipped | the 5 without it: `rearrange`, `insertAfter`, `insertBefore`, `prependHtml`, `appendHtml` | unexecuted |
+| SR-05.19 | Images in inserted or swapped content are preloaded before insertion | the HTML-inserting actions and `setImageSource` | unexecuted |
+| SR-05.20 | Inline `<style>` elements in inserted content receive the page nonce | the HTML-inserting actions | unexecuted |
+| SR-05.21 | A `customCode` item whose selector is `BODY > *:eq(0)` is retargeted to `BODY`; other types and selectors are unchanged | `remapCustomCodeOffers.js` | unexecuted |
+| SR-05.22 | Rendered nodes are decorated for proposition and interaction tracking | all 16 | unexecuted; exact attribute set not read here |
+
+Folded, not counted: inline and remote script execution inside inserted HTML is S-16 (head versus parent injection); whether
+S-16.1 and S-16.2 map to inline versus remote scripts is unconfirmed (see the exception list). Selector waiting and
+prehiding hide/show around each action are shared pre-steps with no separate unit yet (exception list).
+
+**Media event types (SR-16.1 to SR-16.24).** Every `sendMediaEvent` type is accepted by one enum validator and is sent to `/va`
+with the type suffix as the request action, so each type is its own falsifiable send assertion. No two types are aliases: the
+actions differ even where they share playback state. State handling after a send is a separate set of outcomes.
+`sessionStart` here is the `sendMediaEvent` route only; the `createMediaSession` route goes through the normal send path and
+stays with SR-15.
+
+| Child ID | Outcome (stock, pinned source) | Status |
+|---|---|---|
+| SR-16.1 | `media.pauseStart` is accepted and sent to `/va` with action `pauseStart` | unexecuted |
+| SR-16.2 | `media.play` is sent with action `play` | unexecuted |
+| SR-16.3 | `media.bufferStart` is sent with action `bufferStart` | unexecuted |
+| SR-16.4 | `media.adStart` is sent with action `adStart` | unexecuted |
+| SR-16.5 | `media.adBreakStart` is sent with action `adBreakStart` | unexecuted |
+| SR-16.6 | `media.sessionEnd` is sent with action `sessionEnd` | unexecuted |
+| SR-16.7 | `media.sessionStart` is sent with action `sessionStart` | unexecuted |
+| SR-16.8 | `media.sessionComplete` is sent with action `sessionComplete` | unexecuted |
+| SR-16.9 | `media.ping` is sent with action `ping` | unexecuted |
+| SR-16.10 | `media.adBreakComplete` is sent with action `adBreakComplete` | unexecuted |
+| SR-16.11 | `media.adComplete` is sent with action `adComplete` | unexecuted |
+| SR-16.12 | `media.adSkip` is sent with action `adSkip` | unexecuted |
+| SR-16.13 | `media.bitrateChange` is sent with action `bitrateChange` | unexecuted |
+| SR-16.14 | `media.chapterComplete` is sent with action `chapterComplete` | unexecuted |
+| SR-16.15 | `media.chapterSkip` is sent with action `chapterSkip` | unexecuted |
+| SR-16.16 | `media.chapterStart` is sent with action `chapterStart` | unexecuted |
+| SR-16.17 | `media.error` is sent with action `error` | unexecuted |
+| SR-16.18 | `media.statesUpdate` is sent with action `statesUpdate` | unexecuted |
+| SR-16.19 | After an ad-state event (`adStart`, `adBreakStart`, `adSkip`, `adComplete`) the next ping is scheduled at `adPingInterval` | unexecuted; selection only, the timer itself is S-20 |
+| SR-16.20 | After a main-state event (`adBreakComplete`, `chapterStart`, `chapterComplete`, `chapterSkip`, `sessionStart`) the next ping is scheduled at `mainPingInterval` | unexecuted; selection only |
+| SR-16.21 | `sessionEnd` or `sessionComplete` cancels the pending ping and schedules none | unexecuted |
+| SR-16.22 | The other types (`pauseStart`, `play`, `bufferStart`, `bitrateChange`, `ping`, `error`, `statesUpdate`) keep the session's current state, so the ping interval follows that state | unexecuted |
+| SR-16.23 | `adStart` fills `advertisingDetails.playerName` from config `playerName` when the event omits it | unexecuted |
+| SR-16.24 | Without `playerId` or `getPlayerDetails`, no playhead, QoE or session ID is merged into the event | unexecuted; the merge with them present is the SR-24.1 and SR-24.2 observable, not recounted |
+
+**Media session response (SR-15.1, SR-15.2; additive, SR-15 parent stays for the success path).**
+
+| Child ID | Outcome | Status |
+|---|---|---|
+| SR-15.1 | A blank `sessionId` in the `media-analytics:new-session` payload resolves `{}` | unexecuted |
+| SR-15.2 | Without `playerId` or `getPlayerDetails` the response resolves `{sessionId}` and starts no ping | unexecuted |
+
+The with-both case (main-interval ping started on session start) is the S-20 response-handler site, a duplicate route there, not counted again.
+
+**Counts (provisional, no denominator).** SR-05 gains 22 children (16 actions plus 6 shared) and keeps its parent for
+decision routing only. SR-16 becomes 24 children and the parent row is replaced (net +23). SR-15 gains 2 (parent stays). The
+index is 132 + 22 + 23 + 2 = **179** provisional rows, not a unique outcome count, and none are accepted. All 48 new children are `unexecuted`.
+
+**Finite exception list (still open; each stays required and uncounted until closed).**
+
+| Exception | Evidence or decision needed to close |
+|---|---|
+| `sendMediaEvent` second validator form (`playhead` and `sessionID`, no `playerId`) | The tracker looks the session up by `playerId` only; show what the stock code does for this form (one source read of the cache manager and the legacy path, or one synthetic run) |
+| Declared `click` action constant, no handler in the 16-action map | Source read of `dom-actions/clicks/` and its caller to say whether it is a command route or an extra unit |
+| Prehiding hide/show and selector waiting around each action | Confirm whether an existing PERS unit already holds them; else add as shared units |
+| SR-05.22 decoration attribute set | One read of `createDecorateProposition` to enumerate the attributes |
+| S-16.1/.2 versus inline and remote script execution | Read `scripts.js` to map the two sites to the two script kinds |
+| Order of the SR-05.17 and SR-05.18 flag per action as a per-action property | Owner-free: static read is done; a synthetic double-render run would show it |
+| SR-25 URL keys, SR-31 keys, SR-26.4 qualifier, SR-29.3 AJO/Target, E-04 doc-URI, S-12 unload, S-04.2 write/clear, SR-17 result details | Unchanged from the earlier list; each needs its own source-anchored read, none attempted here |
+
 ### What blocks freezing versus ordinary proof
 
 | Kind | Items |
@@ -947,3 +1053,4 @@ are ordering only, not a schedule.
 - 2026-12-08: added child-ID crosswalk for grouped units (47 children, 10 ambiguous uncounted); denominator still pending.
 - 2026-12-08: reconciled SR-09/21/22/23/24 with the published callback evidence (19 children, index 132 provisional); denominator still pending.
 - 2026-12-08: child-ID totals corrected to 43 children / 118 rows after SR-09 and SR-21 moved to the callback reconciliation; final index 132.
+- 2026-12-08: resolved the 16 DOM actions (SR-05.1 to SR-05.22) and 18 media event types (SR-16.1 to SR-16.24, SR-15.1/.2) at outcome grain; index 179 provisional; 8 ambiguous items plus 6 new exceptions open; no denominator.
