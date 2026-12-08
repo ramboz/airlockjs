@@ -1,63 +1,44 @@
 ---
 slice: 070-03 — Offline preflight runner (authoring only)
 pass: compliance
-verdict: needs-changes
+verdict: pass
 reviewer: Independent compliance reviewer (Opus 5.5)
-reviewed_at: 2026-12-08T23:38:15Z
-prompt_source: review.py implementation / candidate 8dd8894f
+reviewed_at: 2026-12-08T23:48:20Z
+prompt_source: review.py implementation / candidate 00a6fac2
 ---
 
-**VERDICT: needs-changes**
+**VERDICT:** pass
 
-**REASONING**
+**REASONING:** All six blocking gaps from the first pass are resolved in candidate 00a6fac2 (HEAD 904d99f4), and I found no new behaviour that violates an authoring AC. I reviewed through Scout only. I made no edits and ran nothing, so the 79-test result is the coordinator's and I did not re-run it.
 
-I used Scout on the exact worktree. The index was verified current at 592da11f, and the two staged files were read through Scout from the working tree. I did not separately confirm their bytes match 8dd8894f. I did not run anything.
+1. **Journey (AC1, §12.2): resolved.**
+   - The page has a hero image, three blocks, and an `#offer` with reserved height (mjs:529-531).
+   - Link `#act` pushes `LINK_EVENT` through `window.__martech.pushEventToDataLayer`, and `journeyStart` sets `window.__martech` (mjs:561, 579).
+   - The frozen configs match the B5 test configs (mjs:400-421). The consent → eager → lazy order is kept (mjs:571-578).
+   - The fixture's viewport, screen and locale reach `newContext` (mjs:606, 692). Test:607 asserts them.
+2. **Library build origin (AC1, §12.5 item 5): resolved.** `BUILD_PLAN` and its digest are frozen. `checkBundle` checks the plan digest, revision, artifact hashes and toolchain (mjs:391-396, 507-515). `main` records the artifacts and toolchain in the evidence (mjs:688). Test:690-700 names each failed check.
+3. **Pre-Chrome checks (AC3): resolved.** The git, fixture, env, labels and hosts checks are real code (mjs:432-501). They run in order through `makeProbes` → `runPreChromeChecks` before assembly or launch (mjs:671-680). The integration tests show each one blocking before launch (test:690-700).
+4. **Observables (AC5): resolved.** The evidence now records:
+   - the rendered `#offer` text, normalised and capped at 200 characters (mjs:625, 634);
+   - body visibility (mjs:635);
+   - the synthetic markers, offer scope, fixture digest and page contract (mjs:688).
 
-Five of the seven criteria hold, at least in part:
+   Request summaries carry no bodies; test:637 checks the evidence has no `/Users/`, `postData` or `body`.
+5. **Settle and pending requests (AC2, AC6): resolved.** After the click, `runArm` waits the delay, calls `martechDelayed`, then waits a quiet window (mjs:583-589). It then waits for every pending route handler to finish before judging validity or placement (mjs:600-623). Test:651-658 proves a late off-list request invalidates the sample and stops the run.
+6. **The `env` test: resolved in substance.** The env check now reads `inputs.env` (mjs:452-460), and test:695 proves it blocks. The `env: {}` passed in test:387 is still ignored by `main`, but that test only checks that the default call is blocked at containment, which is true.
+   - Also resolved: when both arms show no display, the run now holds instead of passing (mjs:304; test:681-688).
+   - Retries: product failures stay in the denominator (test:667-673). An invalid sample stops the run, with no replacement sample (test:640-650).
 
-- **AC2 (strict replay) mostly holds.** The ordered matrix, the exact header set, the origin check, scope handling, the one-offer limit per sample, abort-by-default and record-before-answer are all in place (mjs:75-134, 176-229). Tests cover each matrix row (test:49-222).
-- **AC4 (SDK-free) holds.** There's no browser, network or SDK import, and a source scan test enforces it (test:401-409). Both fake launchers throw if called.
-- **AC6 (zero retries) holds for sequencing.** Loads run 5 stock then 5 library, with no retry, a stop at the first invalid sample, and an agreement check within each arm (mjs:285-304).
-- **AC7 (claim limit) holds.** The slice states the limits (slice:11-13, 29-36) and the runner header disclaims acceptance (mjs:10).
-- **Launch gate holds.** No raw launch path exists. The token is explicitly described as "a scope check on plain receipts, NOT a security boundary" (mjs:352-353), and launches only go through an injected launcher. A plain assertion is never treated as actual containment.
+**SPECIFIC ISSUES:** None blocking.
 
-The gaps are in AC1, AC3 and AC5, plus one timing gap that affects AC2 and AC6.
-
-**SPECIFIC ISSUES**
-
-1. **AC1: the journey changes frozen values (run card §12.2).**
-   - The page has no hero image and no reserved height on `#offer` (mjs:369).
-   - The click targets a button with no handler (mjs:369, 438). §12.2 requires a page-owned link whose handler calls `pushEventToDataLayer('web.webinteraction.linkClicks', …)`, so no link event is ever emitted.
-   - The arm config is not "the test's webSDKConfig and martechConfig". For example, it uses `dataLayer: false` and `trackPageView: true`, and leaves out `autoCollectPropositionInteractions` and `personalizationTimeout` (mjs:409-410, compared with test/adobe-b5-martech.test.js:27-32).
-   - No viewport or locale comes from the s10-base fixture (mjs:428).
-
-2. **AC1 and §12.5 item 5: the library's origin is not proven.**
-   - `build.library` and `buildLock` both come from the caller and are only checked against each other (mjs:474-477, 390-392). Nothing ties the served `/martech/index.js` to `adapters/eds/martech.js` or to committed source.
-   - The bundle hash is never written to the evidence record (mjs:501).
-
-3. **AC3: most §12.5 checks are names, not code.**
-   - Checks 2, 4, 6, 7 and 8 (clean tree, fixture digest, proxy variables and download paths, synthetic labels, expected host set) exist only as caller-injected probe slots (mjs:255-269). No implementation ships with the runner.
-   - The §12.6 cases for "proxy set", "tree dirty", "fixture digest differs" and "lacks synthetic label" pass only because the test's stub returns `{ok:false}` (test:248-271). That proves the stop-on-first-miss order, not the checks themselves.
-   - The consent value and request id carry no synthetic label (mjs:117, 75).
-
-4. **AC5: the rendered `#offer` text is not recorded.** The runner stores a three-way bucket (`expected`, `default` or `other`) instead of the text (mjs:441, 447). Text in the `other` case is lost. §12.2 also requires synthetic labels on identity, consent and request ids in the record, and they are absent (mjs:319-329).
-
-5. **AC2 and AC6: the sample is judged before late requests arrive.**
-   - Validity and placement are read right after `page.click` returns, with no wait for in-flight requests to finish (mjs:437-449). The context is then closed (mjs:454).
-   - Requests fired after that moment (the click's event, a late display or collect send, or an off-allowlist host) can miss the verdict. A sample can then be marked valid, or its placement `none`, while traffic it should have checked never was.
-   - No test covers this.
-
-6. **Test quality (low): one assertion can't fail.** test:377-378 passes an `env` field that `main` never reads (mjs:465), so the "viaEnv blocked" assertion is always true.
-
-**RECONCILIATION NOTES**
-
-- If both arms show placement `none`, the run counts as `equal` and passes (mjs:300). That contradicts §12.3 predicate 1 (one display report). Record it as a deviation or make it a hold.
-- The header comment's "independently reported process-tree control" (mjs:6-8) is stronger than the plain-object check behind it. Align it with the disclaimer at mjs:352.
-- These are unverified until a granted run:
-  - the asset paths the real pinned `index.js` and the built library actually request;
-  - whether Playwright context routing catches requests from the chamber worker;
-  - whether `request.headers()` exposes `origin` on the edge POSTs and beacons;
-  - whether headless Chromium makes background requests such as `/favicon.ico`.
-
-  The stub integration test (test:424-464) replays its own hard-coded request list, so it cannot prove any of these.
-- Browser provisioning and authority, the real journey, the bands and vendor confirmation all remain separate gates. Nothing here is acceptance.
+**RECONCILIATION NOTES:**
+- **Build lock is the caller's word.** The builder and `buildLock` are injected (mjs:655-669), so a matching lock is the caller's claim, not independent proof of where the library came from. Independent provenance belongs to the execution and containment gate.
+- **Page geometry is a placeholder.** `PAGE_CONTRACT` is labelled "authored placeholder, not measured" (mjs:427). It isn't a measured layout and shouldn't be cited as one.
+- **The receipt is a scope check, not proof.** The header comment correctly says the receipt is "a scope check on plain assertions" (mjs:8-9). The wording around mjs:341-344 should not be read as independent verification. A raw launch receipt does not turn into actual containment.
+- **Requests after the drain aren't counted.** The pending-request wait covers handlers already started. Anything that starts between the final drain and `context.close()` (mjs:623-643) is not counted. That's acceptable at stub level, but it's a real-browser timing check for later.
+- **Real-browser behaviour is still unverified.** Specifically:
+  - which asset paths the pinned `index.js` and the built library actually request;
+  - whether Playwright intercepts the chamber worker's requests;
+  - whether the `origin` header shows up in `request.headers()`;
+  - whether headless Chrome requests a favicon.
+- **Out of scope:** real containment, browser provisioning and authority, the real 5+5 journey, and acceptance credit are separate gates. Nothing here claims them.

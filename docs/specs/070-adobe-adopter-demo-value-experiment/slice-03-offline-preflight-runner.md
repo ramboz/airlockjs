@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 frame_review: true
 dependencies: []
 last_verified:
@@ -41,3 +41,15 @@ claimed_by: airlock-delivery-continuation
 - Unverified: the finite response matrix of run card section 12.4c is adequate for the full journey (consent, query, offer, page view, display, link event, revocation, failure). A real request outside it stops the run and is recorded. It grants nothing and is not acceptance.
 - Unverified: the helper in `rig/adobe-b1-replay.mjs` can take an opt-in strict mode without changing existing tests. The alternative is a copy of the route logic inside the runner.
 - Unverified: the `#offer` slot choice of the run card keeps a reserved height and the hero image as the LCP element.
+
+### Deviation log
+
+- Strict replay lives in the [runner](../../../rig/adobe-demo-preflight.mjs); the existing replay helper and its defaults are unchanged. The runner assembles both arms and fails closed unless a caller supplies an already-confined launcher and the scoped inputs. Running the file directly remains blocked.
+- The [SDK-free suite](../../../test/adobe-demo-preflight.test.js) covers the synthetic response matrix, pre-launch checks, both arms, evidence, and stop conditions. The coordinator preserved the test-first missing-module failure and the later missing-response-status failure; the final 79 tests and changed-file lint passed. [Compliance](reviews/slice-03-compliance.md) and [craft](reviews/slice-03-craft.md) passed for authoring only.
+- The fixture digest, clean Git state and build lock come from the caller; checking them is not independent provenance. Stub inputs can use different pins. A completed series is not a product pass: per-sample product failures remain in the record. Before formal execution, bind the actual fixture bytes, frozen pins, committed tree and build outputs independently, and agree on safe evidence handling for the real launcher and run.
+
+### Reconciliation sweep
+
+- **Updated:** delivery status and campaign ownership reflect SDK-free authoring separately from execution; the generated spec board carries lifecycle state.
+- **No-op:** runtime, package dependencies, public contracts, decisions, and the nine demo and 304 parity outcomes are unchanged. The strict runner does not change recorded replay behavior.
+- **Deferred to formal execution:** real asset paths, origin and preflight headers, worker routing, background requests, the final observation boundary, and the `#offer` timing and geometry. The restart trigger is a verified process-tree control with isolated local IPC and the locked toolchain, followed by the separate run-card owner and browser gates. No Chromium, vendor SDK or network was used to close this slice.

@@ -4,8 +4,10 @@
 // never reads a pinned file unless a caller hands it an explicit path. Everything that matters is
 // injectable so the stub tests in test/adobe-demo-preflight.test.js need neither Chromium nor the
 // pinned inputs. A browser can only be reached through `launchBrowser`, which needs a capability token
-// that `verifyContainment` mints from an independently reported process-tree control AND a distinct
-// execution admission. The default invocation supplies neither, so it is always blocked.
+// that `verifyContainment` mints from a caller-reported control receipt AND a distinct execution
+// admission, plus a trusted launcher the caller has already confined. The receipt is a scope check on
+// plain assertions, not independent verification of containment. The default invocation supplies none
+// of these, so it is always blocked.
 //
 // It makes no measurement, records no timing, and takes no acceptance credit.
 import { createHash } from "node:crypto";
@@ -21,6 +23,7 @@ export const PINS = Object.freeze({
 // The only request header the product's POSTs need an explicit allowance for (content-type text/plain).
 export const ALLOWED_REQUEST_HEADERS = Object.freeze(["content-type"]);
 export const VIEW_SCOPE = "__view__";
+export const SYNTHETIC_REQUEST_ID = "airlock-070-synthetic-request";
 const CONSENT_COOKIE = "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent";
 const ARM_LOADS = 5;
 
@@ -45,7 +48,7 @@ const noContent = (approvedOrigin) => ({ status: 204, headers: commonHeaders(app
 const DEFAULT_OFFER = (scope) => ({
   id: "airlock-070-synthetic-offer",
   scope,
-  scopeDetails: { decisionProvider: "TGT", activity: { id: "airlock-070-activity" }, characteristics: { eventToken: "airlock-070-token" } },
+  scopeDetails: { decisionProvider: "TGT", activity: { id: "airlock-070-synthetic-activity" }, characteristics: { eventToken: "airlock-070-synthetic-token" } },
   items: [{ id: "airlock-070-item", schema: "https://ns.adobe.com/personalization/dom-action", data: { type: "setHtml", selector: "#offer", content: "<b>airlock-070-offer</b>" } }],
 });
 
@@ -72,7 +75,7 @@ const admissibleScopes = (scopes, owned) => {
  * The finite, ordered synthetic response matrix. First match wins; anything unmatched is `{ok:false}`
  * and the caller aborts. No row is a default or fallback.
  */
-export const createMatrix = ({ approvedOrigin, ownedScope, requestId = "airlock-070-request", offer } = {}) => {
+export const createMatrix = ({ approvedOrigin, ownedScope, requestId = SYNTHETIC_REQUEST_ID, offer } = {}) => {
   let offerQueries = 0;
   let viewScopePresent = false;
   const fail = (reason) => ({ ok: false, reason });
@@ -214,6 +217,7 @@ export const createStrictRouter = ({ approvedOrigin, matrix, serve }) => {
       const v = validateAnswer(c.response, approvedOrigin);
       if (!v.ok) return abort(v.reason, "harness");
       rec.row = c.row;
+      rec.answeredStatus = c.response.status;
       rec.disposition = "fulfill";
       return { action: "fulfill", response: c.response };
     }
@@ -297,6 +301,7 @@ export const runSeries = async ({ runLoad }) => {
     placements[arm] = [...set][0];
   }
   let packaging;
+  if (placements.stock === "none" && placements.library === "none") return out({ stopReason: "hold: no display report observed in either arm" });
   if (placements.stock === placements.library) packaging = "equal";
   else if (placements.stock === "separate" && placements.library === "bundled") packaging = "separate-vs-bundled";
   else return out({ stopReason: `hold: uncovered cross-arm placement ${placements.stock}-vs-${placements.library}` });
@@ -316,11 +321,15 @@ export const sanitizeEvidence = (value) => {
   return typeof value === "string" ? value.replace(PRIVATE_PATH, "[path]") : value;
 };
 
-export const buildEvidence = ({ revision, stopReason, samples = [], pins = {}, toolchain = {}, packaging, observation } = {}) =>
+export const buildEvidence = ({ revision, stopReason, samples = [], pins = {}, toolchain = {}, packaging, observation, artifacts, fixtureSha256, pageContract, synthetic } = {}) =>
   sanitizeEvidence({
     revision,
     pins,
     toolchain,
+    artifacts: artifacts || null,
+    fixtureSha256: fixtureSha256 || null,
+    pageContract: pageContract || null,
+    synthetic: synthetic || null,
     stopReason: stopReason || null,
     packaging: packaging || null,
     observation: observation || null,
@@ -365,8 +374,161 @@ export const ORG_ID = "908936ED5D35CC220A495CD4@AdobeOrg";
 export const DATASTREAM_ID = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
 export const EXPECTED_OFFER_TEXT = "airlock-070-offer";
 export const LIBRARY_ENTRY = Object.freeze({ bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" });
+export const FIXTURE_SHA256 = "344fb5517e3a5a371e15598c5821b76ff1f67c8b33f7c60bca2c75df9b15a12d";
+export const DELAYED_MS = 3000;
+export const QUIET_MS = 1000;
+export const SYNTHETIC_MARKERS = Object.freeze({
+  requestId: SYNTHETIC_REQUEST_ID,
+  identity: "none issued",
+  consent: "synthetic state:store general=in",
+  offer: "airlock-070-synthetic-offer",
+});
 
-const PAGE_BODY = '<main><h1>Airlock demo preflight page</h1><p>Equivalent content in every arm.</p><div id="offer">default content</div><button id="act" style="padding:12px">Interact</button></main>';
+// Fixed local build plan. The entries and options are frozen here; the external builder is handed this
+// plan and cannot choose its own. The worker entry is the rig-wrapped real chamber used by
+// test/adobe-b5-martech.test.js AC1 (boot path); the library entry is rig/adobe-b5-martech.mjs
+// buildMartechLibrary's input.
+export const BUILD_PLAN = Object.freeze({
+  builder: "esbuild",
+  library: Object.freeze({ entry: "adapters/eds/martech.js", bundle: true, format: "esm", platform: "browser", target: "es2022", servedAs: "/martech/index.js" }),
+  worker: Object.freeze({ entry: "rig/b1-chamber-entry.js", bundle: true, format: "iife", platform: "browser", target: "es2022", servedAs: LIBRARY_ENTRY.workerUrl }),
+});
+export const BUILD_PLAN_DIGEST = sha256(JSON.stringify(BUILD_PLAN));
+
+// Config the 069-05 journey passes (test/adobe-b5-martech.test.js:27-32), with the freeze section 4
+// step 4 page view (trackPageView true through martechEager). The library arm adds only the product entry.
+export const WEB_SDK_CONFIG = Object.freeze({
+  edgeDomain: VENDOR_HOST,
+  defaultConsent: "pending",
+  debugEnabled: false,
+  thirdPartyCookiesEnabled: false,
+  idMigrationEnabled: false,
+  targetMigrationEnabled: false,
+  clickCollectionEnabled: false,
+  autoCollectPropositionInteractions: Object.freeze({ AJO: "never", TGT: "never" }),
+});
+export const MARTECH_CONFIG = Object.freeze({
+  analytics: true,
+  personalization: true,
+  performanceOptimized: true,
+  personalizationTimeout: 1000,
+  trackPageView: true,
+  dataLayer: true,
+  includeDataLayerState: false,
+  launchUrls: Object.freeze([]),
+  alloyInstanceName: "alloy",
+  dataLayerInstanceName: "adobeDataLayer",
+});
+export const LINK_EVENT = "web.webinteraction.linkClicks";
+const LINK_XDM = { web: { webInteraction: { name: "airlock-stock-link", type: "other", linkClicks: { value: 1 } } } };
+const LINK_DATA = { __adobe: { analytics: { linkType: "o", linkName: "airlock-stock-link" } } };
+// Authored placeholders, identical in every arm and never measured here: the freeze fixes the structure
+// (hero image as LCP, one reserved-height offer slot) but no numbers.
+export const PAGE_CONTRACT = Object.freeze({ heroPx: Object.freeze({ width: 1200, height: 400 }), offerMinHeightPx: 96, status: "authored placeholder, not measured" });
+
+const fail = (detail) => ({ ok: false, detail });
+
+/** 12.5 check 2: a full clean revision that equals the runner revision the admission names. */
+export const checkGit = ({ revision, porcelain, runnerRevision } = {}) => {
+  if (typeof revision !== "string" || !/^[0-9a-f]{40}$/.test(revision)) return fail("revision is not a full commit id");
+  if (revision !== runnerRevision) return fail("revision differs from the admitted runner revision");
+  if (typeof porcelain !== "string") return fail("tree state not reported");
+  return porcelain.trim() === "" ? { ok: true } : fail("working tree dirty");
+};
+
+/** 12.5 check 4: the retained fixture digest, and the shape this runner reads viewport and locale from. */
+export const checkFixture = ({ sha256: digest, manifest } = {}) => {
+  if (digest !== FIXTURE_SHA256) return fail("fixture digest differs");
+  const s = manifest && manifest.input_state;
+  const v = s && s.viewport;
+  const dim = (n) => Number.isInteger(n) && n > 0;
+  if (!s || typeof s.url !== "string" || !v || !dim(v.width) || !dim(v.height) || typeof s.locale !== "string" || !s.locale) return fail("fixture shape: url, viewport or locale missing");
+  return { ok: true, contextOptions: { viewport: { width: v.width, height: v.height }, screen: { width: v.width, height: v.height }, locale: s.locale } };
+};
+
+const PROXY_VAR = /^(?:https?|all|ftp)_proxy$|^npm_config_(?:https?_)?proxy$/i;
+const DOWNLOAD_VAR = /download_(?:host|base_url|path)|_mirror/i;
+/** 12.5 check 6: no proxy variable and no download redirection in the runner's environment. */
+export const checkEnv = (env) => {
+  if (!env || typeof env !== "object" || Array.isArray(env)) return fail("environment not reported");
+  for (const [k, v] of Object.entries(env)) {
+    if (v === undefined || v === "") continue;
+    if (PROXY_VAR.test(k)) return fail(`proxy variable ${k} set`);
+    if (DOWNLOAD_VAR.test(k)) return fail(`download variable ${k} set`);
+  }
+  return { ok: true };
+};
+
+/** 12.5 check 7: the matrix's own answers carry the synthetic label and issue no identity. */
+export const checkLabels = ({ requestId = SYNTHETIC_REQUEST_ID, offer } = {}) => {
+  const matrix = createMatrix({ approvedOrigin: DEFAULT_ORIGIN, ownedScope: OWNED_SCOPE, requestId, offer });
+  const post = (path, body) => matrix.classify({ method: "POST", url: `https://${VENDOR_HOST}${path}`, headers: { origin: DEFAULT_ORIGIN }, postData: JSON.stringify(body) });
+  const rows = [
+    post("/ee/v1/privacy/set-consent", { consent: [] }),
+    post("/ee/v1/interact", { events: [{ query: { personalization: { decisionScopes: [OWNED_SCOPE] } } }] }),
+    post("/ee/v1/interact", { events: [{ xdm: { eventType: "web.webpagedetails.pageViews" } }] }),
+  ];
+  const synthetic = (v) => typeof v === "string" && /synthetic/.test(v);
+  for (const r of rows) {
+    if (!r.ok) return fail("matrix row unavailable");
+    const body = JSON.parse(r.response.body);
+    if (!synthetic(body.requestId)) return fail("answer request id lacks the synthetic label");
+    for (const h of body.handle) {
+      if (h.type !== "state:store" && h.type !== "personalization:decisions") return fail(`unexpected handle ${h.type}: identity is not issued`);
+      for (const p of h.type === "personalization:decisions" ? h.payload : []) {
+        if (!synthetic(p.id) || !synthetic(p.scopeDetails && p.scopeDetails.activity && p.scopeDetails.activity.id) || !synthetic(p.scopeDetails && p.scopeDetails.characteristics && p.scopeDetails.characteristics.eventToken)) return fail("offer lacks the synthetic label");
+      }
+    }
+  }
+  return { ok: true };
+};
+
+/** 12.5 check 8: the approved origin is the loopback server and the strict router aborts every other host shape. */
+export const checkHosts = ({ approvedOrigin = DEFAULT_ORIGIN } = {}) => {
+  let o;
+  try {
+    o = new URL(approvedOrigin);
+  } catch {
+    return fail("approved origin unparseable");
+  }
+  if (o.protocol !== "http:" || o.hostname !== "127.0.0.1" || !o.port) return fail("approved origin is not the loopback server");
+  const router = createStrictRouter({ approvedOrigin: o.origin, matrix: createMatrix({ approvedOrigin: o.origin, ownedScope: OWNED_SCOPE }), serve: {} });
+  const other = `http://127.0.0.1:${o.port === "1" ? "2" : "1"}/x`;
+  for (const url of ["https://example.com/x", other, `https://${VENDOR_HOST}.example.com/ee/v1/interact`, `http://${VENDOR_HOST}/ee/v1/interact`, `wss://${VENDOR_HOST}/`, `${o.origin}/unserved`]) {
+    if (router.route({ method: "GET", url, headers: {}, postData: null }).action !== "abort") return fail("strict router fulfilled an off-set host");
+  }
+  return { ok: true, hosts: [o.host, VENDOR_HOST] };
+};
+
+/**
+ * 12.5 check 5: the builder was handed exactly the frozen plan, built the admitted clean revision, and its
+ * outputs hash to the locked results for that plan and toolchain. Records the artifact digests.
+ */
+export const checkBundle = ({ built, lock, runnerRevision } = {}) => {
+  if (!built || !lock || typeof built.library !== "string" || typeof built.worker !== "string" || !built.library || !built.worker) return fail("build outputs missing");
+  if (built.planDigest !== BUILD_PLAN_DIGEST || lock.planDigest !== BUILD_PLAN_DIGEST) return fail("build plan differs from the frozen plan");
+  if (built.revision !== runnerRevision) return fail("built revision differs from the runner revision");
+  const artifacts = { planDigest: BUILD_PLAN_DIGEST, library: sha256(built.library), worker: sha256(built.worker) };
+  if (artifacts.library !== lock.library || artifacts.worker !== lock.worker) return fail("build output differs from its locked digest");
+  if (JSON.stringify(built.toolchain) !== JSON.stringify(lock.toolchain) || !built.toolchain || typeof built.toolchain !== "object") return fail("toolchain differs from the lock");
+  return { ok: true, artifacts, toolchain: built.toolchain };
+};
+
+/** The eight probes of 12.5 as code over raw inputs; pins, bundle and containment are computed by `main` first. */
+export const makeProbes = ({ containment, pinsResult, bundleResult, inputs = {}, approvedOrigin, runnerRevision }) => ({
+  egress: () => (containment && containment.ok ? { ok: true } : fail("containment not verified")),
+  git: () => checkGit({ ...inputs.git, runnerRevision }),
+  pins: () => (pinsResult && pinsResult.ok ? { ok: true } : fail(`${pinsResult && pinsResult.failed}: ${pinsResult && pinsResult.detail}`)),
+  fixture: () => checkFixture(inputs.fixture),
+  bundle: () => bundleResult,
+  env: () => checkEnv(inputs.env),
+  labels: () => checkLabels(),
+  hosts: () => checkHosts({ approvedOrigin }),
+});
+
+const PAGE_LINK_SCRIPT = `document.getElementById("act").addEventListener("click",function(e){e.preventDefault();window.__martech.pushEventToDataLayer(${JSON.stringify(LINK_EVENT)},${JSON.stringify(LINK_XDM)},${JSON.stringify(LINK_DATA)},{});});`;
+const PAGE_BODY = `<main><img id="hero" src="/hero.svg" width="${PAGE_CONTRACT.heroPx.width}" height="${PAGE_CONTRACT.heroPx.height}" alt="hero"><section class="block">Block one</section><section class="block">Block two</section><section class="block">Block three</section><div id="offer" style="min-height:${PAGE_CONTRACT.offerMinHeightPx}px">default content</div><a id="act" href="#act">Interact</a></main>`;
+const HERO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_CONTRACT.heroPx.width}" height="${PAGE_CONTRACT.heroPx.height}"><rect width="100%" height="100%" fill="#888"/></svg>`;
 const asset = (body, type) => ({ status: 200, headers: { "content-type": type }, body: String(body) });
 
 /**
@@ -396,58 +558,85 @@ export const assembleArm = ({ arm, pinBytes, build }) => {
     };
   }
   const cfg = JSON.stringify(armConfig).replace(/</g, "\\u003c");
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>preflight</title><script>window.__armConfig=${cfg};</script></head><body>${PAGE_BODY}<script>document.addEventListener("DOMContentLoaded",function(){document.getElementById("offer").setAttribute("data-block-status","loaded");});</script></body></html>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>preflight</title><script>window.__armConfig=${cfg};</script></head><body>${PAGE_BODY}<script>document.addEventListener("DOMContentLoaded",function(){document.getElementById("offer").setAttribute("data-block-status","loaded");${PAGE_LINK_SCRIPT}});</script></body></html>`;
   serve["/"] = asset(html, "text/html");
+  serve["/hero.svg"] = asset(HERO_SVG, "image/svg+xml");
   return { ok: true, serve, html, armConfig };
 };
 
-const summarize = (records) => records.map(({ order, method, host, path, disposition, row, eventTypes, bodySha256 }) => ({ order, method, host, path, disposition, row: row ?? null, eventTypes, bodySha256 }));
+const summarize = (records) => records.map(({ order, method, host, path, disposition, row, answeredStatus, eventTypes, bodySha256 }) => ({ order, method, host, path, disposition, row: row ?? null, answeredStatus, eventTypes, bodySha256 }));
 
-const journey = async ({ orgId, datastreamId, scope }) => {
+const journeyStart = async ({ orgId, datastreamId, scope, webSDKConfig, martechConfig, linkEvent }) => {
   const m = await (0, eval)('import("/martech/index.js")');
   m.initMartech(
-    { orgId, datastreamId, edgeDomain: "edge.adobedc.net", defaultConsent: "pending", debugEnabled: false, thirdPartyCookiesEnabled: false, idMigrationEnabled: false, targetMigrationEnabled: false, clickCollectionEnabled: false },
-    { analytics: true, personalization: true, performanceOptimized: true, trackPageView: true, dataLayer: false, launchUrls: [], decisionScopes: [scope], ...(window.__armConfig || {}) },
+    { orgId, datastreamId, ...webSDKConfig },
+    { ...martechConfig, decisionScopes: [scope], shouldProcessEvent: (e) => !!e && e.event === linkEvent, ...(window.__armConfig || {}) },
   );
   await m.updateUserConsent({ collect: true, personalize: true, marketing: false, share: false });
   await m.martechEager();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   await m.martechLazy();
-  return { offerText: (document.getElementById("offer") || { textContent: "" }).textContent };
+  window.__martech = m;
+  return { started: true };
+};
+
+const journeySettle = async ({ delayedMs, quietMs }) => {
+  await new Promise((r) => setTimeout(r, delayedMs));
+  await window.__martech.martechDelayed();
+  await new Promise((r) => setTimeout(r, quietMs));
+  const o = document.getElementById("offer");
+  return { offerText: o ? o.textContent : "", bodyVisibility: document.body.style.visibility || "" };
 };
 
 /**
  * One load in a fresh context: service workers blocked, every request through the strict router. A
  * navigation or journey fault is a harness-invalid sample, not a product negative. A product failure
- * (the expected offer text is absent) stays valid and stays in the denominator.
+ * (expected offer text absent, or no display report observed) stays valid and in the denominator. The sample
+ * is classified only after the settle window and every pending route handler have finished.
  */
-export const runArm = async ({ browser, arm, router, pageUrl, matrix, params, expectedOffer = EXPECTED_OFFER_TEXT }) => {
-  const p = params || { orgId: ORG_ID, datastreamId: DATASTREAM_ID, scope: OWNED_SCOPE };
+export const runArm = async ({ browser, arm, router, pageUrl, matrix, params, contextOptions = {}, expectedOffer = EXPECTED_OFFER_TEXT }) => {
+  const p = { orgId: ORG_ID, datastreamId: DATASTREAM_ID, scope: OWNED_SCOPE, webSDKConfig: WEB_SDK_CONFIG, martechConfig: MARTECH_CONFIG, linkEvent: LINK_EVENT, delayedMs: DELAYED_MS, quietMs: QUIET_MS, ...(params || {}) };
   const base = () => ({ arm, requests: summarize(router.records), observation: matrix ? matrix.observation() : null });
+  const pending = new Set();
+  const drain = async () => {
+    while (pending.size) await Promise.allSettled([...pending]);
+  };
   let context;
   try {
-    context = await browser.newContext({ serviceWorkers: "block", acceptDownloads: false });
-    await context.route("**/*", async (route) => {
-      const req = route.request();
-      const d = router.route({ method: req.method(), url: req.url(), headers: req.headers(), postData: req.postData() });
-      if (d.action === "fulfill") await route.fulfill(d.response);
-      else await route.abort();
+    context = await browser.newContext({ ...contextOptions, serviceWorkers: "block", acceptDownloads: false });
+    await context.route("**/*", (route) => {
+      const h = (async () => {
+        const req = route.request();
+        const d = router.route({ method: req.method(), url: req.url(), headers: req.headers(), postData: req.postData() });
+        if (d.action === "fulfill") await route.fulfill(d.response);
+        else await route.abort();
+      })();
+      pending.add(h);
+      h.then(() => pending.delete(h), () => pending.delete(h));
+      return h;
     });
     const page = await context.newPage();
     await page.goto(pageUrl, { waitUntil: "load" });
-    const result = await page.evaluate(journey, p);
+    await page.evaluate(journeyStart, p);
     await page.click("#act");
+    const result = await page.evaluate(journeySettle, p);
+    await drain();
     const invalid = router.invalid;
-    const text = result && typeof result.offerText === "string" ? result.offerText : "";
+    const text = result && typeof result.offerText === "string" ? result.offerText.replace(/\s+/g, " ").trim().slice(0, 200) : "";
     const offer = text.includes(expectedOffer) ? "expected" : text === "default content" ? "default" : "other";
+    const placement = classifyDisplay(router.records);
     return {
       ...base(),
       valid: !invalid,
       reason: invalid ? `${invalid.kind}: ${invalid.reason}` : undefined,
-      placement: classifyDisplay(router.records),
+      placement,
       offer,
-      productFailure: !invalid && offer !== "expected",
+      offerText: text,
+      bodyVisibility: result && typeof result.bodyVisibility === "string" ? result.bodyVisibility : "",
+      productFailure: !invalid && (offer !== "expected" || placement === "none"),
     };
   } catch (e) {
+    await drain();
     const invalid = router.invalid;
     return { ...base(), valid: false, reason: invalid ? `${invalid.kind}: ${invalid.reason}` : `harness: ${String((e && e.message) || e).split("\n")[0].slice(0, 160)}`, placement: "none", offer: "unobserved", productFailure: false };
   } finally {
@@ -455,29 +644,35 @@ export const runArm = async ({ browser, arm, router, pageUrl, matrix, params, ex
   }
 };
 
-const hashOf = (s) => sha256(String(s));
-
 /**
  * Orchestration. Blocked before any launch unless: a probe and distinct admission pass the scope checks,
  * the eight pre-Chrome checks pass, every pin hash matches, the locked build outputs match their locks, both
  * arms assemble, and a trusted already-confined launcher is supplied.
  */
-export const main = async ({ probe, admission, runnerRevision, probes, paths, launcher, deps = {} } = {}) => {
-  const { build, buildLock, toolchain = {}, readFile, approvedOrigin = DEFAULT_ORIGIN, expectedPins = PINS } = deps;
+export const main = async ({ probe, admission, runnerRevision, inputs = {}, paths, launcher, deps = {} } = {}) => {
+  const { builder, buildLock, readFile, approvedOrigin = DEFAULT_ORIGIN, expectedPins = PINS } = deps;
+  let toolchain = {};
   const blocked = (reason, extra = {}) => ({ status: "blocked", exitCode: 2, evidence: buildEvidence({ revision: runnerRevision, toolchain, stopReason: reason, ...extra }) });
   const v = verifyContainment({ probe, admission, runnerRevision });
   if (!v.ok) return blocked(`containment: ${v.reason}`);
-  const pre = runPreChromeChecks(probes);
-  if (!pre.ok) return blocked(`pre-chrome check ${pre.failed}: ${pre.detail}`);
   const pins = loadPins({ paths, expected: expectedPins, ...(readFile ? { readFile } : {}) });
-  if (!pins.ok) return blocked(`pins ${pins.failed}: ${pins.detail}`);
-  if (!build || !buildLock) return blocked("locked build outputs or locks missing");
-  for (const k of ["library", "worker"]) {
-    if (typeof build[k] !== "string" || !build[k] || hashOf(build[k]) !== buildLock[k]) return blocked(`build output ${k} missing or differs from its lock`);
+  let built = null;
+  if (typeof builder === "function" && buildLock) {
+    try {
+      built = await builder(BUILD_PLAN);
+    } catch {
+      return blocked("pre-chrome check bundle: builder failed");
+    }
   }
+  const bundleResult = checkBundle({ built, lock: buildLock, runnerRevision });
+  if (bundleResult.ok) toolchain = bundleResult.toolchain;
+  const pre = runPreChromeChecks(makeProbes({ containment: v, pinsResult: pins, bundleResult, inputs, approvedOrigin, runnerRevision }));
+  if (!pre.ok) return blocked(`pre-chrome check ${pre.failed}: ${pre.detail}`);
+  const fixture = checkFixture(inputs.fixture);
+  const artifacts = bundleResult.artifacts;
   const assembled = {};
   for (const arm of ["stock", "library"]) {
-    assembled[arm] = assembleArm({ arm, pinBytes: pins.bytes, build });
+    assembled[arm] = assembleArm({ arm, pinBytes: pins.bytes, build: built });
     if (!assembled[arm].ok) return blocked(`arm assembly ${arm}: ${assembled[arm].reason}`);
   }
   if (!launcher) return blocked("no trusted launcher supplied");
@@ -488,20 +683,21 @@ export const main = async ({ probe, admission, runnerRevision, probes, paths, la
     return blocked("trusted launcher failed to start");
   }
   const pinHashes = { ...expectedPins };
+  const common = { revision: runnerRevision, toolchain, pins: pinHashes, artifacts, fixtureSha256: FIXTURE_SHA256, pageContract: PAGE_CONTRACT, synthetic: { ...SYNTHETIC_MARKERS, offerScope: OWNED_SCOPE } };
   const runLoad = (arm) => {
     const matrix = createMatrix({ approvedOrigin, ownedScope: OWNED_SCOPE });
     const router = createStrictRouter({ approvedOrigin, matrix, serve: assembled[arm].serve });
-    return runArm({ browser, arm, router, matrix, pageUrl: `${approvedOrigin}/` });
+    return runArm({ browser, arm, router, matrix, pageUrl: `${approvedOrigin}/`, contextOptions: fixture.contextOptions });
   };
   try {
     const series = await runSeries({ runLoad });
     return {
       status: series.completed ? "completed" : "stopped",
       exitCode: series.completed ? 0 : 1,
-      evidence: buildEvidence({ revision: runnerRevision, toolchain, stopReason: series.stopReason, samples: series.samples, pins: pinHashes, packaging: series.packaging }),
+      evidence: buildEvidence({ ...common, stopReason: series.stopReason, samples: series.samples, packaging: series.packaging }),
     };
   } catch (e) {
-    return { status: "stopped", exitCode: 1, evidence: buildEvidence({ revision: runnerRevision, toolchain, stopReason: `harness fault: ${String((e && e.message) || e).split("\n")[0].slice(0, 160)}`, pins: pinHashes }) };
+    return { status: "stopped", exitCode: 1, evidence: buildEvidence({ ...common, stopReason: `harness fault: ${String((e && e.message) || e).split("\n")[0].slice(0, 160)}` }) };
   } finally {
     await browser.close().catch(() => {});
   }

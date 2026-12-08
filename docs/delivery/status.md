@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08, stock dataset and click-filter checks; offline runner frame drafted. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08, independent review passed for SDK-free offline runner authoring. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% | yellow (in progress) | The adopter smoke and targeted stock checks finished; no required product outcomes accepted | Offline runner frame review is next. Formal measurement and release evidence are still blocked |
+| 0% | yellow (in progress) | The adopter smoke and targeted stock checks finished; SDK-free runner authoring passed review. No required product outcomes accepted | Formal offline execution needs verified containment with the locked toolchain and separate admission. Measurement and release evidence stay gated |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -20,14 +20,14 @@ Started Dec 8 at 08:39 PT. Checkpoints at 17:00 PT: Dec 8 freeze, Dec 9 journey 
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 9) | yellow (in progress) | Contained adopter smoke passed; no experiment outcomes accepted | Close the freeze inputs and runner authoring requirements that do not need a browser. Formal execution and live confirmation stay gated |
+| 0% (0 of 9) | yellow (in progress) | Contained adopter smoke and runner authoring review passed; no experiment outcomes accepted | Prepare the formal preflight handoff. Its execution and live confirmation stay separately gated |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
 | Exercise current adopter display and page view with local fixtures | n/a | done (smoke only) | One synthetic load per arm on the cached toolchain; no acceptance credit | [Contained adopter smoke](remaining-frontier.md#contained-adopter-smoke) |
-| Prepare and implement the offline preflight runner | n/a | in-progress | 070-03 frame and authoring readiness passed; SDK-free implementation only | [Runner slice](../specs/070-adobe-adopter-demo-value-experiment/slice-03-offline-preflight-runner.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
+| Prepare and implement the offline preflight runner | n/a | reviewed (authoring only) | Independent reviews passed; no formal browser run or acceptance credit | [Runner slice](../specs/070-adobe-adopter-demo-value-experiment/slice-03-offline-preflight-runner.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
 | Working personalization and analytics journey, with real vendor confirmation | 2 | blocked | Real confirmation requires fresh scoped live authority | [Authority boundary](alloy-delivery-plan.md#pending-decisions) |
-| Preregistered equivalent three-arm measurement | 4 | blocked | Formal preflight needs the freeze, a reviewed runner and its own admission. Measurement also needs approved bands | [Day 1 freeze](../specs/070-adobe-adopter-demo-value-experiment/day-1-freeze.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
+| Preregistered equivalent three-arm measurement | 4 | blocked | Formal preflight needs the freeze, verified containment with locked tools and separate admission. Measurement also needs approved bands | [Day 1 freeze](../specs/070-adobe-adopter-demo-value-experiment/day-1-freeze.md), [preflight run card](../specs/070-adobe-adopter-demo-value-experiment/preflight-run-card.md) |
 | Clean adopter reproduction and value decision | 3 | queued | Owner value decision at the end | |
 
 ## Track 2: Full Alloy parity completion

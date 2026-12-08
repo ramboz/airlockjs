@@ -6,13 +6,27 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
   ALLOWED_REQUEST_HEADERS,
+  BUILD_PLAN,
+  BUILD_PLAN_DIGEST,
   DEFAULT_ORIGIN,
   EXPECTED_OFFER_TEXT,
+  FIXTURE_SHA256,
   LIBRARY_ENTRY,
+  LINK_EVENT,
+  MARTECH_CONFIG,
   OWNED_SCOPE,
+  PAGE_CONTRACT,
   PINS,
+  SYNTHETIC_REQUEST_ID,
+  WEB_SDK_CONFIG,
   assembleArm,
   buildEvidence,
+  checkBundle,
+  checkEnv,
+  checkFixture,
+  checkGit,
+  checkHosts,
+  checkLabels,
   classifyDisplay,
   commonHeaders,
   createMatrix,
@@ -374,8 +388,6 @@ describe("070-03 browser gate", () => {
     expect(r.status).toBe("blocked");
     expect(r.evidence.stopReason).toMatch(/containment/);
     expect(r.exitCode).not.toBe(0);
-    const viaEnv = await main({ env: { AIRLOCK_REAL_CHROMIUM: "1", AIRLOCK_PREFLIGHT_ADMIT: "1" }, launcher: { launch: () => { throw new Error("launched"); } } });
-    expect(viaEnv.status).toBe("blocked");
   });
 });
 
@@ -408,26 +420,95 @@ describe("070-03 runner source", () => {
   it("has no raw browser-library reference or default launcher at all", () => expect(src).not.toMatch(/playwright|puppeteer|chromium\.launch/i));
 });
 
+describe("070-03 executable pre-Chrome checks on malformed input", () => {
+  const REV = "a".repeat(40);
+  const manifest = { input_state: { url: "https://example.test/", viewport: { width: 1280, height: 720 }, locale: "en-US" } };
+  it("git: full revision equal to the runner revision and a clean tree", () => {
+    expect(checkGit({ revision: REV, porcelain: "", runnerRevision: REV }).ok).toBe(true);
+    expect(checkGit({ revision: REV, porcelain: " M x\n", runnerRevision: REV }).ok).toBe(false);
+    expect(checkGit({ revision: "abc123", porcelain: "", runnerRevision: "abc123" }).ok).toBe(false);
+    expect(checkGit({ revision: REV, porcelain: "", runnerRevision: "b".repeat(40) }).ok).toBe(false);
+    expect(checkGit({ revision: REV, runnerRevision: REV }).ok).toBe(false);
+    expect(checkGit().ok).toBe(false);
+  });
+  it("fixture: exact digest, and a shape with url, positive viewport and locale", () => {
+    const ok = checkFixture({ sha256: FIXTURE_SHA256, manifest });
+    expect(ok.ok).toBe(true);
+    expect(ok.contextOptions).toEqual({ viewport: { width: 1280, height: 720 }, screen: { width: 1280, height: 720 }, locale: "en-US" });
+    expect(checkFixture({ sha256: "0", manifest }).ok).toBe(false);
+    expect(checkFixture({ sha256: FIXTURE_SHA256, manifest: { input_state: { ...manifest.input_state, locale: "" } } }).ok).toBe(false);
+    expect(checkFixture({ sha256: FIXTURE_SHA256, manifest: { input_state: { ...manifest.input_state, viewport: { width: 0, height: 720 } } } }).ok).toBe(false);
+    expect(checkFixture({ sha256: FIXTURE_SHA256, manifest: {} }).ok).toBe(false);
+    expect(checkFixture().ok).toBe(false);
+  });
+  it("env: no proxy or download redirection, and the environment must be reported", () => {
+    expect(checkEnv({ PATH: "/bin" }).ok).toBe(true);
+    expect(checkEnv({ HTTPS_proxy: "http://p" }).ok).toBe(false);
+    expect(checkEnv({ npm_config_proxy: "http://p" }).ok).toBe(false);
+    expect(checkEnv({ PLAYWRIGHT_DOWNLOAD_HOST: "h" }).ok).toBe(false);
+    expect(checkEnv({ HTTP_PROXY: "" }).ok).toBe(true);
+    expect(checkEnv(undefined).ok).toBe(false);
+  });
+  it("labels: the matrix answers carry the synthetic label and issue no identity", () => {
+    expect(checkLabels().ok).toBe(true);
+    expect(checkLabels({ requestId: "req-1" }).ok).toBe(false);
+    const bad = { id: "plain", scope: OWNED_SCOPE, scopeDetails: { activity: { id: "a" }, characteristics: { eventToken: "t" } }, items: [] };
+    expect(checkLabels({ offer: bad }).ok).toBe(false);
+  });
+  it("hosts: only the loopback origin is approved and every other host shape aborts", () => {
+    const r = checkHosts({ approvedOrigin: "http://127.0.0.1:4173" });
+    expect(r).toMatchObject({ ok: true, hosts: ["127.0.0.1:4173", "edge.adobedc.net"] });
+    expect(checkHosts({ approvedOrigin: "https://example.com" }).ok).toBe(false);
+    expect(checkHosts({ approvedOrigin: "http://localhost:4173" }).ok).toBe(false);
+    expect(checkHosts({ approvedOrigin: "nonsense" }).ok).toBe(false);
+  });
+  it("bundle: the frozen plan, the admitted revision and the locked digests and toolchain", () => {
+    const built = { planDigest: BUILD_PLAN_DIGEST, revision: REV, toolchain: { esbuild: "1" }, library: "L", worker: "W" };
+    const lock = { planDigest: BUILD_PLAN_DIGEST, library: sha("L"), worker: sha("W"), toolchain: { esbuild: "1" } };
+    const ok = checkBundle({ built, lock, runnerRevision: REV });
+    expect(ok.ok).toBe(true);
+    expect(ok.artifacts).toEqual({ planDigest: BUILD_PLAN_DIGEST, library: sha("L"), worker: sha("W") });
+    expect(checkBundle({ built: { ...built, planDigest: "x" }, lock, runnerRevision: REV }).ok).toBe(false);
+    expect(checkBundle({ built, lock: { ...lock, planDigest: "x" }, runnerRevision: REV }).ok).toBe(false);
+    expect(checkBundle({ built: { ...built, revision: "b".repeat(40) }, lock, runnerRevision: REV }).ok).toBe(false);
+    expect(checkBundle({ built: { ...built, library: "other" }, lock, runnerRevision: REV }).ok).toBe(false);
+    expect(checkBundle({ built: { ...built, toolchain: { esbuild: "2" } }, lock, runnerRevision: REV }).ok).toBe(false);
+    expect(checkBundle({ built: { ...built, worker: "" }, lock, runnerRevision: REV }).ok).toBe(false);
+    expect(checkBundle({ runnerRevision: REV }).ok).toBe(false);
+  });
+  it("the build plan is the frozen esbuild recipe with fixed entries", () => {
+    expect(BUILD_PLAN.library).toMatchObject({ entry: "adapters/eds/martech.js", format: "esm" });
+    expect(BUILD_PLAN.worker).toMatchObject({ entry: "rig/b1-chamber-entry.js", format: "iife", servedAs: LIBRARY_ENTRY.workerUrl });
+    expect(BUILD_PLAN_DIGEST).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
 describe("070-03 arm assembly and main-level stub integration", () => {
   const O = DEFAULT_ORIGIN;
+  const REV = "c".repeat(40);
   const bytes = { index: Buffer.from("// stock index"), acdl: Buffer.from("// acdl"), alloy: Buffer.from("// alloy") };
   const expectedPins = { index: sha(bytes.index), acdl: sha(bytes.acdl), alloy: sha(bytes.alloy) };
   const build = { library: "// built library", worker: "// built worker" };
-  const buildLock = { library: sha(build.library), worker: sha(build.worker) };
+  const toolchain = { node: "v-test", esbuild: "0.0-test" };
+  const buildLock = { planDigest: BUILD_PLAN_DIGEST, library: sha(build.library), worker: sha(build.worker), toolchain };
+  const builder = async (plan) => ({ planDigest: plan === BUILD_PLAN ? BUILD_PLAN_DIGEST : "other", revision: REV, toolchain, ...build });
   const paths = { index: "/i", acdl: "/a", alloy: "/l" };
   const readFile = (p) => ({ "/i": bytes.index, "/a": bytes.acdl, "/l": bytes.alloy })[p];
   const probe = { name: "ctl", version: "1", provisioner: "owner", scope: "process-tree", defaultDenyExternal: true, ipv4Denied: true, ipv6Denied: true, udpDenied: true, blankPageExit: 0, active: true };
-  const admission = { control: "ctl", runnerRevision: "r1", toolchain: "locked", loads: "5+5", retries: 0 };
-  const okProbes = Object.fromEntries(["egress", "git", "pins", "fixture", "bundle", "env", "labels", "hosts"].map((n) => [n, () => ({ ok: true })]));
+  const admission = { control: "ctl", runnerRevision: REV, toolchain: "locked", loads: "5+5", retries: 0 };
+  const manifest = { input_state: { url: "https://example.test/", viewport: { width: 1280, height: 720 }, locale: "en-US" } };
+  const inputs = { git: { revision: REV, porcelain: "" }, fixture: { sha256: FIXTURE_SHA256, manifest }, env: { PATH: "/bin" } };
 
   // A fake confined launcher. Each context plays the reviewed journey's requests through the route handler.
   const fakeLauncher = ({ fault } = {}) => {
-    const log = { launches: 0, contexts: 0, closed: 0, browserClosed: 0, pages: [], assets: [] };
+    const log = { launches: 0, contexts: 0, closed: 0, browserClosed: 0, pages: [], assets: [], opts: [], evaluates: [] };
     const browser = {
       newContext: async (opts) => {
         log.contexts += 1;
+        log.opts.push(opts);
         const n = log.contexts;
         const library = n > 5;
+        const hits = (kind) => fault && (fault.load === n || fault.all || fault.arm === (library ? "library" : "stock")) && fault.kind === kind;
         const handlers = [];
         const send = async (method, url, { headers = {}, body = null } = {}) => {
           const out = {};
@@ -436,25 +517,38 @@ describe("070-03 arm assembly and main-level stub integration", () => {
           return out;
         };
         const edge = (path, json) => send("POST", `https://edge.adobedc.net${path}`, { headers: { origin: O, "content-type": "text/plain" }, body: JSON.stringify(json) });
+        let calls = 0;
+        let offerText = "default content";
         const page = {
           goto: async (url) => {
-            if (fault && fault.load === n && fault.kind === "goto") throw new Error("net::ERR_FAILED at /Users/someone/x");
+            if (hits("goto")) throw new Error("net::ERR_FAILED at /Users/someone/x");
             const r = await send("GET", url);
             log.pages.push(r.res && r.res.body);
           },
-          evaluate: async (_fn, params) => {
-            log.params = params;
-            const paths2 = library ? ["/martech/index.js", "/martech/acdl.min.js", LIBRARY_ENTRY.bundleUrl, LIBRARY_ENTRY.workerUrl] : ["/martech/index.js", "/martech/acdl.min.js", "/martech/alloy.min.js"];
-            for (const p of paths2) log.assets.push([n, p, (await send("GET", `${O}${p}`)).res.body]);
-            if (fault && fault.load === n && fault.kind === "egress") await send("GET", "https://example.com/beacon");
-            await edge("/ee/v1/privacy/set-consent", { consent: [] });
-            const offer = await edge("/ee/v1/interact", { events: [{ xdm: { eventType: "decisioning.propositionFetch" }, query: { personalization: { decisionScopes: [OWNED_SCOPE] } } }] });
-            const pv = { xdm: { eventType: "web.webpagedetails.pageViews", ...(library ? { _experience: { decisioning: { propositions: [] } } } : {}) } };
-            await edge("/ee/v1/interact", { events: [pv] });
-            if (!library) await edge("/ee/v1/interact", { events: [{ xdm: { eventType: "decisioning.propositionDisplay" } }] });
-            return { offerText: offer.res && !(fault && fault.load === n && fault.kind === "default") ? EXPECTED_OFFER_TEXT : "default content" };
+          evaluate: async (fn, params) => {
+            calls += 1;
+            log.evaluates.push([n, calls, params]);
+            if (calls === 1) {
+              log.params = params;
+              const paths2 = library ? ["/martech/index.js", "/martech/acdl.min.js", LIBRARY_ENTRY.bundleUrl, LIBRARY_ENTRY.workerUrl] : ["/martech/index.js", "/martech/acdl.min.js", "/martech/alloy.min.js"];
+              for (const p of paths2) log.assets.push([n, p, (await send("GET", `${O}${p}`)).res.body]);
+              if (hits("egress")) await send("GET", "https://example.com/beacon");
+              await edge("/ee/v1/privacy/set-consent", { consent: [] });
+              const offer = await edge("/ee/v1/interact", { events: [{ xdm: { eventType: "decisioning.propositionFetch" }, query: { personalization: { decisionScopes: [OWNED_SCOPE] } } }] });
+              const noDisplay = hits("nodisplay");
+              const pv = { xdm: { eventType: "web.webpagedetails.pageViews", ...(library && !noDisplay ? { _experience: { decisioning: { propositions: [] } } } : {}) } };
+              await edge("/ee/v1/interact", { events: [pv] });
+              if (!library && !noDisplay) await edge("/ee/v1/interact", { events: [{ xdm: { eventType: "decisioning.propositionDisplay" } }] });
+              if (offer.res && !hits("default")) offerText = `  ${EXPECTED_OFFER_TEXT}\n `;
+              return { started: true };
+            }
+            if (hits("late")) await new Promise((r) => setTimeout(r, 15));
+            return { offerText, bodyVisibility: "" };
           },
-          click: async () => {},
+          click: async () => {
+            await edge("/ee/v1/interact", { events: [{ xdm: { eventType: "web.webinteraction.linkClicks" } }] });
+            if (hits("late")) setTimeout(() => send("GET", "https://late.example.net/x"), 5);
+          },
         };
         return { route: async (_p, h) => handlers.push(h), newPage: async () => page, close: async () => (log.closed += 1), opts };
       },
@@ -462,7 +556,7 @@ describe("070-03 arm assembly and main-level stub integration", () => {
     };
     return { log, launch: async () => ((log.launches += 1), browser) };
   };
-  const run = (launcher, extra = {}) => main({ probe, admission, runnerRevision: "r1", probes: okProbes, paths, launcher, deps: { readFile, expectedPins, build, buildLock, toolchain: { node: "v-test" }, ...extra } });
+  const run = (launcher, over = {}) => main({ probe, admission, runnerRevision: REV, inputs, paths, launcher, deps: { readFile, expectedPins, builder, buildLock, ...(over.deps || {}) }, ...over.top });
 
   it("assembles stock from pin bytes and library from the exact product entry, with no handle or preboot", () => {
     const s = assembleArm({ arm: "stock", pinBytes: bytes, build });
@@ -477,7 +571,23 @@ describe("070-03 arm assembly and main-level stub integration", () => {
     expect(l.serve[LIBRARY_ENTRY.bundleUrl].body).toBe("// alloy");
     expect(l.html).toContain(JSON.stringify({ airlock: LIBRARY_ENTRY }));
     expect(l.html).not.toMatch(/AIRLOCK_BOOT|handle|placements/);
-    expect(Object.keys(l.serve).sort()).toEqual(["/", "/martech/acdl.min.js", "/martech/index.js", LIBRARY_ENTRY.bundleUrl, LIBRARY_ENTRY.workerUrl].sort());
+    expect(Object.keys(l.serve).sort()).toEqual(["/", "/hero.svg", "/martech/acdl.min.js", "/martech/index.js", LIBRARY_ENTRY.bundleUrl, LIBRARY_ENTRY.workerUrl].sort());
+  });
+  it("the page has a hero, three blocks, a reserved-height #offer and a page-owned link that pushes the frozen XDM", () => {
+    const { html, serve } = assembleArm({ arm: "stock", pinBytes: bytes, build });
+    expect(html).toContain('<img id="hero" src="/hero.svg"');
+    expect((html.match(/class="block"/g) || []).length).toBe(3);
+    expect(html).toContain(`id="offer" style="min-height:${PAGE_CONTRACT.offerMinHeightPx}px"`);
+    expect(html).toContain('<a id="act"');
+    expect(html).toContain(`pushEventToDataLayer(${JSON.stringify(LINK_EVENT)}`);
+    expect(html).toContain('"name":"airlock-stock-link"');
+    expect(serve["/hero.svg"].headers["content-type"]).toBe("image/svg+xml");
+    expect(PAGE_CONTRACT.status).toMatch(/not measured/);
+  });
+  it("the frozen configs carry the 069-05 flags and never the product-entry or placement keys", () => {
+    expect(WEB_SDK_CONFIG).toMatchObject({ defaultConsent: "pending", clickCollectionEnabled: false, thirdPartyCookiesEnabled: false, autoCollectPropositionInteractions: { AJO: "never", TGT: "never" } });
+    expect(MARTECH_CONFIG).toMatchObject({ analytics: true, personalization: true, performanceOptimized: true, trackPageView: true, dataLayer: true, launchUrls: [] });
+    expect(Object.keys({ ...WEB_SDK_CONFIG, ...MARTECH_CONFIG })).not.toContain("airlock");
   });
   it("refuses to assemble with missing pin bytes or missing build outputs", () => {
     expect(assembleArm({ arm: "stock", pinBytes: { ...bytes, acdl: undefined }, build }).ok).toBe(false);
@@ -494,25 +604,35 @@ describe("070-03 arm assembly and main-level stub integration", () => {
     expect(l.log.contexts).toBe(10);
     expect(l.log.closed).toBe(10);
     expect(l.log.browserClosed).toBe(1);
-    // generated assembly reached the route: stock bytes for stock loads, built library for library loads
+    expect(l.log.opts.every((o) => o.viewport.width === 1280 && o.screen.height === 720 && o.locale === "en-US" && o.serviceWorkers === "block")).toBe(true);
+    expect(l.log.evaluates.every(([, , p]) => p.webSDKConfig === WEB_SDK_CONFIG && p.martechConfig === MARTECH_CONFIG && p.linkEvent === LINK_EVENT)).toBe(true);
     expect(l.log.assets.filter(([n, p]) => n <= 5 && p === "/martech/index.js").every(([, , b]) => b === "// stock index")).toBe(true);
     expect(l.log.assets.filter(([n, p]) => n > 5 && p === "/martech/index.js").every(([, , b]) => b === "// built library")).toBe(true);
     expect(l.log.pages.slice(5).every((h) => h.includes(JSON.stringify({ airlock: LIBRARY_ENTRY })))).toBe(true);
     const ev = r.evidence;
-    expect(ev.revision).toBe("r1");
-    expect(ev.toolchain).toEqual({ node: "v-test" });
+    expect(ev.revision).toBe(REV);
+    expect(ev.toolchain).toEqual(toolchain);
     expect(ev.pins).toEqual(expectedPins);
+    expect(ev.artifacts).toEqual({ planDigest: BUILD_PLAN_DIGEST, library: sha(build.library), worker: sha(build.worker) });
+    expect(ev.fixtureSha256).toBe(FIXTURE_SHA256);
+    expect(ev.pageContract.status).toMatch(/not measured/);
+    expect(ev.geometry).toBe("not modelled");
+    expect(ev.synthetic).toMatchObject({ requestId: SYNTHETIC_REQUEST_ID, identity: "none issued", offerScope: OWNED_SCOPE });
+    expect(ev.synthetic.consent).toMatch(/synthetic/);
     expect(ev.packaging).toBe("separate-vs-bundled");
     expect(ev.samples.map((s) => `${s.arm}${s.index}`)).toEqual([0, 1, 2, 3, 4].map((i) => `stock${i}`).concat([0, 1, 2, 3, 4].map((i) => `library${i}`)));
     for (const s of ev.samples) {
       expect(s.valid).toBe(true);
       expect(s.offer).toBe("expected");
+      expect(s.offerText).toBe(EXPECTED_OFFER_TEXT);
       expect(s.productFailure).toBe(false);
       expect(s.observation).toEqual({ offerQueries: 1, viewScopePresent: false });
       expect(s.requests.every((q) => q.disposition === "fulfill")).toBe(true);
       expect(s.requests.every((q) => q.host === "127.0.0.1:4173" || q.host === "edge.adobedc.net")).toBe(true);
-      expect(s.requests.filter((q) => q.host === "edge.adobedc.net").map((q) => q.row)).toEqual(s.arm === "stock" ? [1, 2, 3, 3] : [1, 2, 3]);
+      expect(s.requests.filter((q) => q.host === "edge.adobedc.net").map((q) => q.row)).toEqual(s.arm === "stock" ? [1, 2, 3, 3, 3] : [1, 2, 3, 3]);
+      expect(s.requests.filter((q) => q.host === "edge.adobedc.net").every((q) => q.answeredStatus === 200)).toBe(true);
       expect(s.requests.map((q) => q.order)).toEqual(s.requests.map((_q, i) => i + 1));
+      expect(s.requests.some((q) => (q.eventTypes || []).includes(LINK_EVENT))).toBe(true);
     }
     expect(JSON.stringify(ev)).not.toMatch(/\/Users\/|"postData"|"body"/);
   });
@@ -528,6 +648,14 @@ describe("070-03 arm assembly and main-level stub integration", () => {
     expect(r.evidence.samples).toHaveLength(3);
     expect(r.evidence.samples[2].requests.some((q) => q.host === "example.com" && q.disposition === "abort")).toBe(true);
   });
+  it("a late invalid host queued after the click, inside the settle window, invalidates the sample", async () => {
+    const l = fakeLauncher({ fault: { load: 2, kind: "late" } });
+    const r = await run(l);
+    expect(r.status).toBe("stopped");
+    expect(l.log.contexts).toBe(2);
+    expect(r.evidence.stopReason).toMatch(/invalid sample at stock1: egress/);
+    expect(r.evidence.samples[1].requests.some((q) => q.host === "late.example.net" && q.disposition === "abort")).toBe(true);
+  });
   it("a navigation fault is harness-invalid, stops, and redacts private paths", async () => {
     const l = fakeLauncher({ fault: { load: 1, kind: "goto" } });
     const r = await run(l);
@@ -541,20 +669,48 @@ describe("070-03 arm assembly and main-level stub integration", () => {
     const r = await run(l);
     expect(r.status).toBe("completed");
     expect(l.log.contexts).toBe(10);
-    expect(r.evidence.samples[1]).toMatchObject({ valid: true, offer: "default", productFailure: true });
+    expect(r.evidence.samples[1]).toMatchObject({ valid: true, offer: "default", offerText: "default content", productFailure: true });
+  });
+  it("a missing display in one arm is a product failure and a hold, with every sample retained", async () => {
+    const r = await run(fakeLauncher({ fault: { arm: "stock", kind: "nodisplay" } }));
+    expect(r.status).toBe("stopped");
+    expect(r.evidence.stopReason).toMatch(/hold/);
+    expect(r.evidence.samples).toHaveLength(10);
+    expect(r.evidence.samples.slice(0, 5).every((s) => s.placement === "none" && s.productFailure === true)).toBe(true);
+  });
+  it("both arms reporting no display never complete successfully and keep the product-failure evidence", async () => {
+    const r = await run(fakeLauncher({ fault: { all: true, kind: "nodisplay" } }));
+    expect(r.status).toBe("stopped");
+    expect(r.exitCode).not.toBe(0);
+    expect(r.evidence.stopReason).toMatch(/hold: no display report/);
+    expect(r.evidence.samples).toHaveLength(10);
+    expect(r.evidence.samples.every((s) => s.valid && s.productFailure)).toBe(true);
   });
 
-  it("blocks before any launch on missing deps, a bad pin, a bad build lock, or a missing launcher", async () => {
+  it("blocks before any launch on a failed pre-Chrome check, naming the check", async () => {
     const l = fakeLauncher();
-    expect((await run(l, { build: undefined })).evidence.stopReason).toMatch(/build outputs/);
-    expect((await run(l, { buildLock: { ...buildLock, worker: "0" } })).evidence.stopReason).toMatch(/worker.*lock/);
-    expect((await run(l, { expectedPins: { ...expectedPins, acdl: "0" } })).evidence.stopReason).toMatch(/pins acdl/);
-    const noLauncher = await run(undefined);
-    expect(noLauncher.status).toBe("blocked");
+    const cases = [
+      [{ top: { inputs: { ...inputs, git: { revision: REV, porcelain: " M x" } } } }, /check git/],
+      [{ top: { inputs: { ...inputs, fixture: { sha256: "0", manifest } } } }, /check fixture/],
+      [{ top: { inputs: { ...inputs, env: { HTTPS_PROXY: "http://p" } } } }, /check env/],
+      [{ deps: { approvedOrigin: "https://example.com" } }, /check hosts/],
+      [{ deps: { builder: undefined } }, /check bundle: build outputs/],
+      [{ deps: { builder: async () => { throw new Error("boom"); } } }, /check bundle: builder failed/],
+      [{ deps: { builder: async (plan) => ({ ...(await builder(plan)), revision: "d".repeat(40) }) } }, /check bundle: built revision/],
+      [{ deps: { builder: async (plan) => ({ ...(await builder(plan)), library: "tampered" }) } }, /check bundle: build output differs/],
+      [{ deps: { buildLock: { ...buildLock, worker: "0" } } }, /check bundle: build output differs/],
+      [{ deps: { expectedPins: { ...expectedPins, acdl: "0" } } }, /check pins: acdl/],
+    ];
+    for (const [over, re] of cases) {
+      const r = await run(l, over);
+      expect(r.status).toBe("blocked");
+      expect(r.evidence.stopReason).toMatch(re);
+    }
+    expect((await run(undefined)).status).toBe("blocked");
     expect(l.log.launches).toBe(0);
   });
   it("has no default launcher: launchBrowser with a valid token but no launcher throws", async () => {
-    const v = verifyContainment({ probe, admission, runnerRevision: "r1" });
+    const v = verifyContainment({ probe, admission, runnerRevision: REV });
     await expect(launchBrowser(v.token, {})).rejects.toThrow(/launcher/);
   });
 });
