@@ -2,7 +2,7 @@
 
 # Delivery status
 
-Last update: 2026-12-08 11:11 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 11:19 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
@@ -38,7 +38,7 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | Corrections are in place; independent re-review and reconciliation are still required before implementation | [Gap register](gap-register.md), [inventory crosswalk](../specs/071-alloy-full-parity-completion/inventory-outcome-crosswalk.md), [compliance review](../specs/071-alloy-full-parity-completion/reviews/slice-01-compliance.md) |
+| Gap register reconciled, denominator frozen | n/a | in-progress | Independent compliance passed. Craft review and reconciliation still gate implementation and adoption of the reviewed count | [Gap register](gap-register.md), [inventory crosswalk](../specs/071-alloy-full-parity-completion/inventory-outcome-crosswalk.md), [compliance review](../specs/071-alloy-full-parity-completion/reviews/slice-01-compliance.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 

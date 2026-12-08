@@ -444,12 +444,11 @@ side-effect units (S-01..S-22). Within them: 4 trace-only (E-08, E-09, E-38, S-1
 internal throw sites folded into resolved units (E-20 text, E-33 messages, E-34, E-39 throws,
 E-37 re-throw); **0 unresolved on static reading** (E-13, E-17, E-20, E-33, E-34, E-37, E-39
 resolved by caller paths); 14 `RT` (E-05, E-07,
-E-14, E-19, E-28, E-30, E-32, S-05, S-07, S-14, S-17, S-20, S-21, S-22); RT-ORDER remains the one
+E-14, E-19.x, E-28.x, E-30, E-32, S-05, S-07, S-14, S-17, S-20, S-21, S-22); RT-ORDER remains the one
 open runtime-proof unit. E-34 is not command-reachable (internal, observable only as a log and
 network call).
-that need several assertions (E-04, E-27, E-36, S-04, S-08, S-12, S-15, S-16, S-19) are counted once
-and carry their assertion count in "Proof". Owners are existing register item IDs; a unit's home may
-be re-split in reconciliation.
+Groups that needed several assertions were later split or folded as shown in the current canonical
+tally. Outcome owners are their mapped register items.
 
 ### Candidate census and bundled-item decomposition
 
@@ -1300,9 +1299,8 @@ and push-destination effects. Streaming errors must distinguish command settleme
 | E-31.2 | A parser-reported error after response head invokes `onStreamResponse` with `{error}` without rejecting the already settled command | `components/BrandConcierge/createSendConversationEvent.js:115-149` | CONV-01, depends on STRM-01 for proof; distinct from E-32 idle timeout |
 
 **Historical tally (coordinator edit at f2ec50f5, superseded by the current tally header):** 320 defined, 47 retired or folded, **273 active candidates**
-(SR 179, E 62, S 32). No new acceptance proved and no denominator frozen. Review remaining
-tracker and subscriber public effects and whether E-28 needs separate independently failing
-outcomes. Keep known Push and stream obligations in scope irrespective of the approved delivery mechanism.
+(SR 179, E 62, S 32). FT-3 superseded this pass for tracker effects and E-28 recovery. Push and
+stream obligations stay in scope irrespective of the approved delivery mechanism.
 
 Mechanism, live authority and stock proof on the current build do not change whether these obligations count.
 
@@ -1587,7 +1585,7 @@ The batches and critical path give order, not a schedule.
 |---|---|
 | Owner | coordinator, with the proof-stage worker |
 | Inputs | Placed proof batches, comparable work from landed 064 to 069 slices, and the current contract and live-access gates |
-| Output | A range with confidence per batch (1 to 5, proof batches a to e), summed along the critical path, or the named blocker below |
+| Output | A range with confidence for each closure batch (1 to 6) and proof batch (a to e), combined along the critical path; list any batch whose blocker prevents an estimate |
 | Expected range and confidence | **None yet.** A range would be invented without the baseline and placements |
 | Specific blocker | No approved implementation contract for STRM-01, PUSH-01 or function values; no live grant for A-11, A-13 and DS-12 |
 
