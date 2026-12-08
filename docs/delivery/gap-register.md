@@ -451,11 +451,68 @@ Counts: 34 success candidates; **12** carry a flagged shape (SR-09, SR-15, SR-17
 SR-34) and the other 22 are ordinary unexecuted proof. Together with the 55 error and side-effect
 candidates the index has **89 provisional entries**, not 89 distinct observable outcomes.
 
-Residual before a denominator: (a) one pairing pass between SR rows and the S-units for the same
-behavior (for example SR-28 and S-03 both cover the legacy identity-cookie write) so no behavior
-counts twice; (b) the flagged shapes; (c) split groups where individual behaviors can fail
-independently, before counting them.
+The SR and E/S pairing is below. Before freezing, resolve the contract-shape questions and split
+groups wherever individual behaviors can fail independently.
 No denominator, percentage or accepted count is stated; accepted stays 0.
+
+#### SR and E/S pairing (static, 2026-12-08)
+
+Rule: a pair is a **duplicate** only if it drives the same condition and has the same observable
+assertion; the duplicate sub-assertion is owned by the E/S unit and removed from the SR row.
+Different conditions or independently failing outcomes are **distinct** (for example consent state
+versus cookie storage, routing URL versus transport choice, success result versus its error).
+"Grouped" means one row keeps several independently falsifiable assertions. A row that keeps a
+residual stays a candidate; no row is removed whole.
+
+| SR | Paired E/S | Relation | Result |
+|---|---|---|---|
+| SR-01 | E-01, E-02, E-06, E-07 | distinct (success versus each failure) | none removed |
+| SR-02 | S-06 | distinct (debug state versus session-storage persistence) | none removed |
+| SR-03 | E-16 | distinct (result shape versus the `false` cancel) | none removed |
+| SR-04 | S-12 | distinct (body fields versus transport) | none removed |
+| SR-05 | S-08, S-15, S-16, S-17 | distinct (decisions delivered versus storage and per-action DOM effects) | none removed |
+| SR-06 | S-01 | distinct (handle processing versus cookie write) | none removed |
+| SR-07 | S-15, S-16, S-17 | distinct (command result versus per-action effect; the action effect is owned by S-15..S-17 when driven through any route) | none removed |
+| SR-08, SR-11, SR-13, SR-14 | none | standalone | none removed |
+| SR-09 | S-08 | distinct; shape | none removed |
+| SR-10 | E-10, E-20, E-21, S-03, S-13 | distinct (resolve versus the rejections and effects) | none removed |
+| SR-12 | E-17, E-18, E-19, S-04 | distinct (consent state versus cookie and hash storage; each fails independently) | none removed |
+| SR-15, SR-16, SR-17 | E-22..E-25, S-20 | distinct (success versus not-configured and unknown-session errors; ping timers separate) | none removed |
+| SR-18 | E-26..E-29, S-10 | distinct (submit versus preconditions, retry and cache) | none removed |
+| SR-19 | E-30, E-31 | distinct (success forms versus failure) | none removed |
+| SR-20 | E-31, E-32 | **duplicate** for the `{error}` and timeout deliveries | keeps stream events only |
+| SR-21 | E-15, E-16 | **duplicate** for throw-cancels and `false`-cancels | keeps payload replace and emptied-`xdm` drop (2) |
+| SR-22, SR-23 | E-35 | distinct (filter and precedence versus logged failure) | none removed |
+| SR-24 | none | standalone; shape | none removed |
+| SR-25 | E-11, E-12, S-12 | distinct (routing URL versus failures and transport choice) | none removed |
+| SR-26 | S-09 | **duplicate** for `sessionStorageEnabled` on (stored then removed) | keeps the off path and 5 other keys |
+| SR-27 | E-18, E-19 | **duplicate** for `defaultConsent` out and pending | keeps `in` |
+| SR-28 | S-03, E-10, E-14 | **duplicate** for `idMigrationEnabled` (same `AMCV` write); distinct for `thirdPartyCookiesEnabled` cookie behavior (E-10 is its own rejection, E-14 the blocked retry) | keeps the third-party cookie effect |
+| SR-29 | S-08, E-37 | **duplicate** for `personalizationStorageEnabled` on; distinct for prehiding and migration | keeps 3 of 4 |
+| SR-30 | none | standalone | none removed |
+| SR-31 | E-33, S-18, S-19, S-22 | **duplicate** for `rampIdJSPath` script load (S-19); `id5PartnerId` missing is E-33 (distinct error) | keeps the remaining keys |
+| SR-32 | S-20 | **duplicate** for ping intervals driving timers | keeps `channel`, `playerName`, `appVersion` in the payload |
+| SR-33 | E-27, E-29 | **duplicate** for missing VAPID key and missing tracking field | keeps successful config use |
+| SR-34 | E-32, S-21 | **duplicate** for `streamTimeout` error delivery and reset | keeps `stickyConversationSession` |
+
+Totals: 10 rows carry a removed duplicate, **15 duplicate sub-assertions** now owned by E/S units
+(SR-20 2, SR-21 2, SR-26 1, SR-27 2, SR-28 1, SR-29 1, SR-31 1, SR-32 1, SR-33 2, SR-34 2); 24 rows
+are wholly distinct or standalone. Because grouped rows keep their residuals, the candidate count
+stays **89 rows**, with 15 duplicate sub-assertions excluded from the SR side.
+
+Classification of E/S units against this pairing:
+
+| Class | Units |
+|---|---|
+| Internal or trace only | E-08, E-09, E-38, S-11 |
+| Logs-only or non-fatal (the non-rejection is the assertion) | E-13, E-16, E-35, E-36, E-39 |
+| Grouped independently falsifiable assertions | E-04, E-17, E-27, E-36, S-04, S-08, S-12, S-15, S-16, S-19; SR-04, SR-09, SR-16, SR-19, SR-21, SR-26, SR-29 |
+| Unresolved contract shape (SR side) | SR-09, SR-15, SR-17 to SR-24, SR-33, SR-34 (12) |
+| Open proof across E/S | 14 RT units and RT-ORDER |
+
+The function-value design covers only part of the 12 flagged shapes; push and streaming have
+separate dependencies. The 16 DOM actions and 18 media event types are grouped here, not frozen
+counts. Unexecuted runtime proof affects acceptance, not inclusion of known required behavior.
 
 ### What blocks freezing versus ordinary proof
 
@@ -477,8 +534,8 @@ No denominator, percentage or accepted count is stated; accepted stays 0.
 
 The denominator stays **pending**. The index covers error and side-effect candidates (facets 4 and 5)
 and has attached success-result groups for the 17 commands, 6 callbacks and config keys
-(SR-01..SR-34). Before freezing, reconcile overlaps between SR and E/S assertions, split groups
-that can fail independently, and resolve contract shapes that affect which outcomes are required.
+(SR-01..SR-34). The table above folds overlapping assertions. Before freezing, split groups that
+can fail independently and resolve contract shapes that affect which outcomes are required.
 T-CFG and the runtime proof set are acceptance work, not a reason to exclude known required
 outcomes. The coordinator records deduplication and coverage; no new approval of counting grain
 is needed.
@@ -774,3 +831,4 @@ are ordering only, not a schedule.
 - 2026-12-08: FT-2 feasibility addendum (Media, Push, streaming, conversation): placement, dependency constraints, synthetic regressions and ADR/owner/live-proof needs recorded; all four stay in scope; 54 still provisional, no denominator, accepted 0.
 - 2026-12-08: added canonical observable-outcome index and crosswalk (aliases folded, contract-shape vs proof split); denominator still pending.
 - 2026-12-08: added success-result assertions SR-01..SR-34 to the crosswalk (12 flagged shapes); denominator still pending on the SR/S pairing pass.
+- 2026-12-08: added SR and E/S pairing table (15 duplicate sub-assertions, no whole row removed); denominator still pending on 12 shapes and RT proof.
