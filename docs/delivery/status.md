@@ -2,7 +2,7 @@
 
 # Delivery status
 
-Last update: 2026-12-08 09:46 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08 09:49 PT. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
@@ -38,7 +38,7 @@ Denominator: **baseline pending.** It is the set of accepted required outcomes t
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|
-| Gap register reconciled, denominator frozen | n/a | in-progress | Ambiguous behaviors and product contracts still prevent a baseline. No verified route for synchronous callbacks or Push; the existing ruleset callback path differs from stock | [Gap register](gap-register.md), [callback evidence](../specs/071-alloy-full-parity-completion/function-value-contract-options.md), [Push feasibility](../specs/071-alloy-full-parity-completion/push-subscription-contract-options.md) |
+| Gap register reconciled, denominator frozen | n/a | in-progress | Callback rows reconciled. Push and streaming options are feasibility only; unresolved behavior and contracts still prevent a baseline | [Gap register](gap-register.md), [callbacks](../specs/071-alloy-full-parity-completion/function-value-contract-options.md), [Push](../specs/071-alloy-full-parity-completion/push-subscription-contract-options.md), [streaming](../specs/071-alloy-full-parity-completion/streaming-transport-feasibility.md) |
 | Close remaining behavior and evidence gaps | pending | queued | Coordinator dispatches from the reviewed register once slice readiness and actual dependencies clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
