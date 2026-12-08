@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-08, isolated S-05 and S13 checks and remaining proof gates. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-08, contained fixture comparisons and remaining proof gates. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% | red (blocked) | Both baselines are frozen; no required product outcomes accepted | Demo is owner-held; the four reviewed fixes still lack recorded stock proof |
+| 0% | red (blocked) | The authorized local-fixture lane finished; no required product outcomes accepted | Demo is owner-held; parity needs release-applicable evidence and decisions on remaining contracts |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -48,11 +48,12 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Isolate a failing egress diagnostic callback | NET-01/C7 (partial) | done (implementation only) | Implemented but unverified against stock; no parity credit | [071-05](../specs/071-alloy-full-parity-completion/slice-05-egress-diagnostic-isolation.md) |
 | Identify ready work across existing proof batches | n/a | done (readiness map) | Implementation and proof candidates advance separately | [Remaining frontier](remaining-frontier.md) |
 | Restore the browser label in the existing hook projection | WIRE-01 / SR-30.3 (partial) | done (implementation only) | Reviewed, no recorded stock comparison | [071-06](../specs/071-alloy-full-parity-completion/slice-06-hook-environment-projection.md) |
-| Verify adapter apex-probe control | S-05 (Airlock side only) | done (isolated proof only) | Fake jar verifies suffix order, cleanup and worker init; real stock comparison and mirror visibility still unproven | [Frontier group (c)](remaining-frontier.md#proof-groups-a-to-e) |
+| Verify adapter apex-probe control | S-05 (Airlock side only) | done (isolated proof only) | Fake jar verifies suffix order, cleanup and worker init. The separate browser check did not establish mirror visibility | [Frontier group (c)](remaining-frontier.md#proof-groups-a-to-e) |
 | Check recorded egress-pair field paths | EVID-01 / capture state S13 | done (reference check only) | One body-bearing response pair; no value comparison or stock credit | [Remaining frontier](remaining-frontier.md#closure-batches-1-to-6) |
+| Verify containment and exercise local fixture comparisons | Proof groups (a)–(c), capture state S11 | done (local evidence only) | Recorded replay and synthetic observations used a cached toolchain, not the release oracle. E-07 did not reach the pending-promise branch | [Contained receipt](remaining-frontier.md#contained-local-fixture-verification-2026-12-08) |
 | Prepare tracker-helper contract decision | SR-17 (partial) | done (static preparation only) | Reviewed reuse/hold note; no implementation contract or acceptance | [Function-value options](../specs/071-alloy-full-parity-completion/function-value-contract-options.md) |
-| Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG proof needs a separately admitted forwarding change; E-05 and E-07 still need stock runtime proof | [FT-4 and proof map](gap-register.md) |
-| Verify Assurance client ID persistence | S-07 | blocked | Needs the locked test runner, verified browser network isolation and a fresh narrow grant. No stock or browser execution authorized | [Proof map, batch (c)](gap-register.md) |
+| Prove configuration forwarding and lifecycle | n/a | blocked | Positive T-CFG needs a separately admitted forwarding change; stock-only probes covered `edgeConfigId` but not `datasetId` or the rejected configure-promise branch | [Proof group (a)](remaining-frontier.md#proof-groups-a-to-e) |
+| Accept Assurance client ID persistence | S-07 | blocked | Both arms reused their ID in the contained synthetic check; release-applicable recorded evidence is still missing | [Proof group (c)](remaining-frontier.md#proof-groups-a-to-e) |
 | Close remaining behavior and evidence gaps | pending | blocked | Later work stays queued until its evidence, contract or authority gates clear | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 

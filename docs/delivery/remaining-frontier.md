@@ -39,24 +39,24 @@ Implementation and independent review are complete; the stock comparison is not.
 | 2 `shared-gap-2` | None as acceptance. CMD-04, CMD-10, CMD-12, PERS-01 and AUD-01 are differential or source-derived. | Nothing isolated to one layer. | [ADR-0063](../decisions/adr-0063-host-command-entry.md) explicitly keeps CMD-11 rig-only. PERS-01 needs an isolated failing case within the approved renderer contract. AUD-01 pixels do not leave the chamber. | Explicit reconsideration of ADR-0063, an approved pixel capability, or an isolated PERS-01 case. |
 | 3 `shared-gap-3` | 071-03 located the configuration drop; the three settings are not forwarded. | Nothing. | A function-value contract decision (CB-01 to CB-03, 069-04); a data-expression design or an owner disposition. | The decision lands; the SR-17 lane is its own thread. |
 | 4 `shared-gap-4` | [SR-17 tracker characterization](../specs/071-alloy-full-parity-completion/function-value-contract-options.md#sr-17-tracker-helpers-characterization-against-the-option-split) and its follow-on manager/cache read independently reviewed; no product acceptance. | No implementation admitted. | MED-01, PUSH-01, CONV-01, STRM-01, ADV-01: approved contracts and, where noted, the ADR-0066 streaming question. SR-17 needs a choice about synchronous tracker state and late reads. | Implementation contract approved; recorded comparisons still separate. |
-| 5 `shared-gap-5` | Capture state S11 has browser-gated day-2 replay cases, not a day-1/day-2 drift comparison or a located applicable receipt. S12 is a partial reference. S13's fixture test checks equal field paths on the one body-bearing response pair. | No further fixture-only claim established. | S11 replay needs browser authority; S12 has no full input. Live-only A-11, A-13 and DS-12 stay required and open. | Qualifying input or a separate grant for the remaining proof. |
+| 5 `shared-gap-5` | Contained S11 day-2 replay passed on the local toolchain; it is not a day-1/day-2 drift comparison. S12 is a partial reference. S13's fixture test checks equal field paths on the one body-bearing response pair. | No further fixture-only claim established. | S11 has no release-applicable replay receipt; S12 has no full input. Live-only A-11, A-13 and DS-12 stay required and open. | Qualifying input or a separate grant for the remaining proof. |
 | 6 `coordinator` | The upstream source and bundle digests were verified at intake. No applicable release build or live result was compared. | No final release re-verification can start on a candidate that is not yet cut. | A-11, A-13 and DS-12 need fresh live authority. The 16 applicability candidates need the final source/build identity and qualifying evidence on that build. | A release candidate with the required evidence or a separate live grant. |
 
 ## Proof groups (a) to (e)
 
 | Group | Already done | Ready now | Gate for the rest | Revisit trigger |
 |---|---|---|---|---|
-| (a) T-CFG, E-05, E-07 | Configuration drop characterized (071-03). | Nothing without a forwarding change. | Positive T-CFG proof needs a separately admitted forwarding change; E-05 and E-07 need pinned stock runtime proof. | That change is admitted. |
-| (b) RT-ORDER, E-14, E-19.x, S-14 | Historical S6 replay and Airlock pending-consent flush coverage, not current stock proof. | No separate Airlock implementation target identified. | Hook order, retry classification/delay and `appendIdentityToUrl` results run in stock. They require the (a) setup and approved stock execution. | Applicable stock evidence or fresh narrow grant. |
-| (c) S-05, S-07 | S-05: existing grant-negative case and a new [positive fake-jar control](../../test/eds-boot-alloy.test.js). S-07: historical two-load test and synthetic Assurance request checks. | No further hermetic case selected. | S-07 and S-05 stock proof need real Chromium, verified isolation and a fresh narrow grant. The fake jar does not establish real browser policy or chamber mirror visibility. | Applicable evidence or fresh narrow grant. |
+| (a) T-CFG, E-05, E-07 | 071-03 located the configuration drop. Contained stock runs characterized `edgeConfigId` aliases and synchronous validation rejection. | No paired config-forwarding case is admitted. | Positive T-CFG needs a separately admitted forwarding change. E-05's `datasetId` alias was not exercised; E-07 needs a fixture that rejects the stored configure promise, not synchronous validation. | Admit forwarding, or identify the exact missing stock triggers. |
+| (b) RT-ORDER, E-14, E-19.x, S-14 | Contained synthetic comparison covered fallback, one `Retry-After` delay, pending send release and the three unchanged URL results. | No separate Airlock implementation target identified. | Cross-component hook order still lacks comparable instrumentation; not all retry cases or warning surfaces were checked. | Comparable hook fixture or release-applicable recorded evidence. |
+| (c) S-05, S-07 | S-05: [fake-jar control](../../test/eds-boot-alloy.test.js) and contained stock/Airlock real-browser cleanup. S-07: contained two-load synthetic persistence passed on both arms. | No further applicable fixture case selected. | S-05 still lacks chamber mirror timing and release applicability; S-07 still lacks applicable recorded evidence. | A targeted mirror observation or release-applicable input. |
 | (d) S-17 | None. | No known adapter path for stock in-app iframe insertion. | The existing personalization seam does not establish an approved in-app iframe action. Do not equate generic DOM rendering with the stock action. | Identify an existing approved action or decide the renderer capability boundary; then scope its DOM proof. |
-| (e) E-28.x, E-30, E-32, S-20, S-21, S-22 | SR-17 tracker behavior has static evidence, not timer proof. | S-22 has fake-clock assertions on paper, not a reachable Airlock path. | E-28.x needs the Push contract; E-30 and E-32 need the conversation transport; S-20 needs a tracker contract; S-21 needs STRM-01. S-22 belongs to ADV-01, which is not exposed by `bootAlloy`; the pinned stock side cannot run under the current authority. | Applicable contract or a scoped stock execution grant. |
+| (e) E-28.x, E-30, E-32, S-20, S-21, S-22 | SR-17 tracker behavior has static evidence, not timer proof. | S-22 has fake-clock assertions on paper, not a reachable Airlock path. | E-28.x needs the Push contract; E-30 and E-32 need the conversation transport; S-20 needs a tracker contract; S-21 needs STRM-01. S-22 belongs to ADV-01, which is not exposed by `bootAlloy`. The local-fixture grant did not admit activation or any of these missing Airlock paths. | Applicable contract and a comparable fixture. |
 
 ## What this changes and does not change
 
 - This receipt changes no count, denominator, evidence class or acceptance gate. The numerator stays zero; slice lifecycle is tracked in the spec board.
 - Recorded real-tag evidence is still the acceptance route for each batch row; the viewport hold is unchanged.
-- No production runtime, browser, SDK, new capture or live work was run for these receipts.
+- The contained checks below ran the browser, SDK and Airlock with local inputs only. No new capture, live work or demo measurement was run.
 
 **S-05 control receipt:** independent source review passed and
 `AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot-alloy.test.js` passed all 67 tests
@@ -67,3 +67,58 @@ passed both checks. The matching interact response has 26 field paths per captur
 has no recorded body. The check does not compare field values or array cardinality. The unfiltered
 suite still rejects the historical Adobe-path measurement because its measured source files differ
 from the current tree. The same two tests failed before the S13 change. No evidence gate was changed.
+
+## Contained local-fixture verification (2026-12-08)
+
+The new offline grant authorized this lane only. The previous macOS profile-socket
+failure remains a separate failed attempt; the demo and real-page viewport holds
+did not change.
+
+**Boundary:** Docker Engine 28.5.1, Linux amd64 image
+`sha256:fc91d4eb11e53b9534e67bcfacf446c641f54de99e55fce2dcc65cdf84e288ae`.
+Each actual run used `--pull=never --network none --cap-drop ALL
+--security-opt no-new-privileges --read-only` with read-only inputs and temporary
+profile storage. No host socket or proxy was mounted. Before Node loaded Alloy,
+the same container had no active non-loopback interface or IP routes; a child
+process got `ENETUNREACH` on IPv4 and IPv6 TCP and UDP. Chromium loaded a served
+loopback fixture and failed numeric non-loopback navigations on both families.
+Page routing served the comparison fixtures, not the containment boundary.
+
+**Identities:** Airlock `e5797842c55c98ed42fc7ca1fbf91590559cbbe3`
+(tree `f368f6cf2cb163dc811d45975a1e72505bb1914d`); Alloy 2.31.1 bundle SHA-256
+`7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`.
+Node 22.23.5 and Playwright 1.62.1; cached Chromium 157.0.8103.38 and esbuild 0.27.7
+substituted for the locked Chromium 151.0.7922.34 and esbuild 0.28.1. Adapter and
+rig worker SHA-256 values were respectively
+`a6d432f3197e46dfe82f9ab4ad0450a7657c37dad3edfbc86d832992cc1133c0` and
+`ca06e2734d5714e6f2b9fb26fac250e4f0cc381f950e5b2331d897e18e3c1687`.
+These are local observations, not the release oracle.
+
+The coordinator ran isolated `node /check.mjs` with modes `storage`, `transport`,
+`transport pending-release`, `config`, and `config failed-config` (and without a
+mode for the initial cases) over the existing [`replayFixture`](../../rig/adobe-b1-replay.mjs) harness after
+the boundary probe. The links below identify corresponding prior cases, not
+Vitest commands run in the container. Two-arm probes used synthetic or empty
+initial state; raw response contents and token values were not logged.
+
+| Case | Input (fixture SHA-256) | Result and limit |
+|---|---|---|
+| S11 day-2 recorded replay ([B2](../../test/adobe-b2-egress.test.js)) | `s11-s1` `820ffb1e9374025f467a6172a3f29fa7fa7197893b7da1907ce1df83fd15e2cf`; `s11-s3` `1c0441104514a417c8beec741829604fd374ee47bbba4404afae4a7a9c5fee4a` | Both matched endpoint, request body under the existing generated-field rules, fetch init, selected browser headers and the `x-adobe-edge` response header. Replay only, not day-one drift. |
+| Consent refusal ([064-34](../../test/adobe-064-34-consent-refusal-chromium.test.js)) | `s4-base` `6e7a48fac2fa7c1a6504162e6f65be39f0a79051abefc5e27e03b595f75db4ce`; synthetic response | Both arms fulfilled the single refusal and the two same-tick refusals, emitting the expected bodies in order. Does not resolve broader consent-retry behavior. |
+| S-07 Assurance persistence ([064-27](../../test/adobe-storage-grant.test.js)); S-05 apex cleanup | `s1-base` `e4da26251b69efe5fb72da4ba3ac5d8856701f8ab414c3a677c6a8c1a5515019`; synthetic session, cookies, responses and apex hostname | Both arms stored and reused their own generated client ID over two loads. On `a.b.example.com`, both wrote and expired the `example.com` probe and left no probe cookie; Airlock first tried `com`, stock did not. No chamber mirror timing or broad browser-policy conclusion. |
+| E-14 and S-14 transport | Same `s1-base`; intercepted abort or synthetic 503 with `Retry-After: 1` | Both switched from demdex to the edge host after an aborted interact. Both retried the 503 once on the same host and received a 200; observed request gaps were 983 ms stock and 1,080 ms Airlock. One case per rule, not timer equivalence. |
+| E-19 consent and identity | Same `s1-base`; synthetic successful consent state and 400 identity response | After pending consent, each arm sent one queued interact after the grant. `appendIdentityToUrl` returned the input URL while pending, after decline and after a failed identity fetch; only the last case dispatched identity. Warnings were not asserted. |
+| E-05 and E-07 stock configuration | Same `s1-base`; synthetic typed config and response | Legacy-only `edgeConfigId` and equal old/new fields warned and chose the expected `configId`; conflicting fields rejected without an interact. `datasetId` was not exercised. E-07 did not pass: the invalid config and subsequent `getLibraryInfo` both rejected. This exercises synchronous validation; the registered pending-promise branch needs a rejection after stock stores the configure promise. The successful control resolved normally. |
+
+Preserved failures: the first replay container could not mount a script inside
+the read-only source tree; the second could not resolve Playwright's ESM
+dependency; the third lacked the staged consent driver and `web-vitals`.
+The succeeding run mounted the script separately and used local packages and
+committed source. Storage preparation hit an archive pipe exit and shell syntax
+error before the fixture hash check and successful run. Pending-consent release
+initially timed out with an empty synthetic consent response. The targeted
+retry passed using the [existing grounding rig](../../rig/alloy-consent-pending.mjs)
+pattern: a synthetic `state:store` consent handle. No download or weakened
+control was used to recover. E-07 stopped after three attempts; the last
+distinguished the rejected command from an unsettled command. No result was
+reclassified as a pass.

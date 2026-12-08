@@ -11,7 +11,7 @@ Plan: [delivery plan](alloy-delivery-plan.md). Reporting: [status](status.md).
 - Code changes go only through an isolated owned lane. A child edits only its owned paths.
 - Retry: diagnose, make a justified correction, retry. Stop at 3 consecutive non-improving failures. Harness work: 4 hour cap, one coherent correction and one targeted retry per named tooling issue. No weakened checks, no counter resets.
 - The coordinator binds the owner-facing conversation privately at launch and sends consolidated updates per the plan's reporting section.
-- Live, browser or network effects need a fresh narrow owner grant, requested by the coordinator. None exists today.
+- Live, browser or network effects need a fresh narrow owner grant. The 2026-12-08 local-fixture verification below is the only current browser grant; no live authority exists.
 - Review gates stay as in [workflow](../workflow.md). Nobody fakes a review or status.
 
 ## Items
@@ -47,6 +47,20 @@ SR-17 tracker-helper choice in the existing options note. Neither lane changes
 the outcome count or authorizes execution outside the existing scope.
 
 Formal runtime checks (full suites, spec lint, board and index checks) belong to the coordinator and run once after a settled batch. A lane runs its own TDD or targeted commands only when its kickoff explicitly delegates them. Repo-relative check commands come from `package.json` (`npm test`, `npm run lint`, `npm run rig:*`). The spec helpers are `workflow.py` and `adr.py` from the jig spec-workflow and adr-workflow skills.
+
+## Local-fixture verification
+
+Admitted 2026-12-08 on `e5797842`. This is a serial, coordinator-owned lane. The grant does not lift the real-page viewport hold or authorize demo measurement.
+
+| Step | Check | Depends on |
+|---|---|---|
+| Verify containment with no SDK | Use installed controls only; prove a clean Chromium process can read a loopback fixture while browser and descendant traffic to external IPv4, IPv6 and UDP destinations is denied at the process boundary. Page interception is not the boundary. Preserve failures and stop before SDK load on any unverified path. | Local browser, runner and default-deny control available |
+| Run applicable fixture comparisons | Reuse existing fixtures and the replay harness after inspecting their request rules and SDK paths. Run in the same verified containment; record source tree, SDK digest, fixture identities, environment, exact commands and observed outcomes. | Verified containment; applicable local inputs |
+| Review and publish | Preserve prior receipts and source-identity failures. Distinguish replay evidence from matched stock outcomes; no acceptance credit without applicable proof. Use a guarded fast-forward to `vendor-adobe`. | Recorded check results |
+
+No downloads, live calls, credentials, deployment, activation, host-wide security changes, or new public contracts. Keep attempts and stop after three consecutive non-improving failures on one issue or a genuine blocker.
+
+The [verification receipt](remaining-frontier.md#contained-local-fixture-verification-2026-12-08) records what ran and what remains blocked.
 
 ## What can start now
 
