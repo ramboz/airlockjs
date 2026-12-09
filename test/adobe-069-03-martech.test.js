@@ -989,8 +989,19 @@ describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy
     expect(cap2.mock.calls[0][0].clickCollection).toEqual({ eventGroupingEnabled: true });
     const bare = await boot({ clickCollection: { eventGroupingEnabled: true } });
     expect(bare.diags.filter((d) => d.kind === "unsupported-option")).toEqual([]);
-    const mixed = await boot({ clickCollection: { eventGroupingEnabled: true, sessionStorageEnabled: true } });
-    expect(mixed.diags.filter((d) => d.kind === "unsupported-option").map((d) => d.reason).join()).toContain("sessionStorageEnabled");
+    const storageOnly = await boot({ clickCollection: { sessionStorageEnabled: true } });
+    expect(storageOnly.diags.filter((d) => d.kind === "unsupported-option").map((d) => d.reason).join()).toContain("sessionStorageEnabled");
+    const loose = await boot({ clickCollection: { eventGroupingEnabled: true, sessionStorageEnabled: "yes" } });
+    expect(loose.diags.filter((d) => d.kind === "unsupported-option").map((d) => d.reason).join()).toContain("sessionStorageEnabled");
+  });
+
+  it("071-10: both literal opt-ins reach the owned handle without a filter and are not reported unsupported; a supplied handle never receives them", async () => {
+    const both = await boot({ clickCollection: { eventGroupingEnabled: true, sessionStorageEnabled: true } });
+    expect(both.diags.filter((d) => d.kind === "unsupported-option")).toEqual([]);
+    const cap = vi.fn(async () => mockHandle());
+    await createMartech(undefined, { boot: cap, onDiagnostic() {} }).initMartech({ ...CFG, clickCollection: { eventGroupingEnabled: true, sessionStorageEnabled: true } }, { airlock: AIRLOCK });
+    expect(cap.mock.calls[0][0].clickCollection).toEqual({ eventGroupingEnabled: true, sessionStorageEnabled: true });
+
   });
 
   it("a supplied handle (argument or martechConfig.handle) ignores both filters with a diagnostic and never configures them", async () => {

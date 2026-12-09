@@ -93,3 +93,23 @@ describe("bootAlloy storage grant with a test vendor stock set", () => {
     expect(initOf(worker()).storage).toEqual({ localStorage: {}, sessionStorage: {} });
   });
 });
+
+describe("071-10 click-data key under the stock-set vendor fixture", () => {
+  const KEY = "com.adobe.alloy.ORG@AdobeOrgclickData";
+  const CC = { eventGroupingEnabled: true, sessionStorageEnabled: true };
+
+  it("the chamber seed and write-back never include the click key, even when it is in page storage", async () => {
+    session.setItem(KEY, "{}");
+    await bootAlloy(entry({ clickCollection: CC }));
+    expect(initOf(worker()).storage).toEqual({ localStorage: { vendor_id: "1", vtld: "t" }, sessionStorage: { vsid: "s" } });
+    worker().emit({ type: "storage-writeback", area: "sessionStorage", key: KEY, value: "x" });
+    expect(session.dump()[KEY]).toBe("{}");
+  });
+
+  it("a narrowing may name the click key only with both opt-ins; an unrelated out-of-stock key still throws", async () => {
+    await bootAlloy(entry({ clickCollection: CC, storageGrantNarrowing: { sessionStorage: [KEY, "vsid"] } }));
+    expect(initOf(worker()).storage.sessionStorage).toEqual({ vsid: "s" });
+    await expect(bootAlloy(entry({ storageGrantNarrowing: { sessionStorage: [KEY] } }))).rejects.toThrow(TypeError);
+    await expect(bootAlloy(entry({ clickCollection: CC, storageGrantNarrowing: { sessionStorage: ["secret"] } }))).rejects.toThrow(TypeError);
+  });
+});

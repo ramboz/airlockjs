@@ -1848,3 +1848,199 @@ describe("071-08 transient same-page click grouping (real configured adapter, fa
     handle.dispose();
   });
 });
+
+describe("071-10 click session persistence (real configured adapter, fake worker, no SDK)", () => {
+  const KEY = "com.adobe.alloy.ORG@AdobeOrgclickData";
+  const LINK = { linkName: "Go", linkRegion: "box", linkType: "other", linkUrl: "https://site.example/next", pageName: "https://site.example/p", pageIDType: 0 };
+  const BOTH = { eventGroupingEnabled: true, sessionStorageEnabled: true };
+  let listeners; let clickable; let touched; let store; let mode;
+  const makeStore = (seed = {}) => {
+    const m = new Map(Object.entries(seed));
+    return {
+      m, log: [],
+      getItem(k) { this.log.push(["get", k]); if (mode.getItem) throw new Error("get"); return m.has(k) ? m.get(k) : null; },
+      setItem(k, v) { this.log.push(["set", k]); if (mode.setItem) throw new Error("set"); m.set(k, String(v)); },
+      removeItem(k) { this.log.push(["remove", k]); if (mode.removeItem) throw new Error("remove"); m.delete(k); },
+      key: (i) => [...m.keys()][i] ?? null,
+      get length() { return m.size; },
+    };
+  };
+  const setup = (seed) => {
+    mode = {};
+    store = makeStore(seed);
+    const win = { location: globalThis.location };
+    Object.defineProperty(win, "sessionStorage", { get() { touched++; if (mode.getter) throw new Error("no storage"); return store; } });
+    vi.stubGlobal("window", win);
+  };
+  beforeEach(() => {
+    RecordingWorker.instances = [];
+    listeners = []; clickable = null; touched = 0;
+    vi.stubGlobal("Worker", RecordingWorker);
+    vi.stubGlobal("location", { href: "https://site.example/p", hostname: "site.example", pathname: "/p", search: "" });
+    vi.stubGlobal("document", { cookie: "", documentElement: {}, createElement: () => ({}), querySelectorAll: (sel) => (sel === "#cta" ? [clickable] : []), addEventListener: (t, fn) => { if (t === "click") listeners.push(fn); }, removeEventListener(t, fn) { listeners = listeners.filter((l) => l !== fn); } });
+    setup();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const el = (href = "https://site.example/next") => ({ tagName: "A", nodeName: "A", nodeType: 1, href, innerText: "Go", textContent: "Go", childNodes: [], parentNode: { id: "box", nodeName: "DIV", parentNode: null }, getAttribute: () => null });
+  const CLICK_ITEM = { id: "p", scope: "s", scopeDetails: { decisionProvider: "TGT" }, items: [{ id: "i", schema: "https://ns.adobe.com/personalization/dom-action", data: { type: "click", selector: "#cta" }, characteristics: { trackingLabel: "tl" } }] };
+  const start = async (clickCollection = BOTH, opts = {}) => {
+    const handle = await bootAlloy(alloyEntry({ ...opts, clickCollection }));
+    const w = alloyWorker();
+    w.emit({ type: "phase", name: "configured" });
+    const settle = async () => { await new Promise((r) => setTimeout(r, 40)); w.emit({ type: "result", summary: {}, ready: [] }); await new Promise((r) => setTimeout(r, 20)); };
+    const clickOn = async (e, { target = false } = {}) => {
+      clickable = e;
+      if (target) await handle.applyPropositions({ propositions: [CLICK_ITEM] });
+      listeners[listeners.length - 1]({ target: e });
+      await settle();
+    };
+    const events = () => eventsOf(w).map((m) => JSON.stringify(m));
+    return { handle, w, clickOn, settle, events };
+  };
+  const named = async (s, title = "N") => { s.handle.push({ event: "page_view", page_title: title, page_location: "https://site.example/next" }); await s.settle(); };
+
+  it("default off: neither opt-in alone, nor neither, touches sessionStorage", async () => {
+    for (const cc of [{ eventGroupingEnabled: true }, { sessionStorageEnabled: true }, { eventGroupingEnabled: true, sessionStorageEnabled: "yes" }, { eventGroupingEnabled: "yes", sessionStorageEnabled: true }]) {
+      setup({ [KEY]: JSON.stringify(LINK) });
+      RecordingWorker.instances = []; listeners = [];
+      const s = await start(cc);
+      await s.clickOn(el());
+      await named(s);
+      s.handle.dispose();
+      expect(touched).toBe(0);
+      expect(store.log).toEqual([]);
+    }
+  });
+
+  it("both opt-ins: a saved link is written as JSON of the snapshot fields only, under the org-prefixed key", async () => {
+    const s = await start();
+    await s.clickOn(el());
+    expect(s.events()).toHaveLength(0);
+    expect(JSON.parse(store.m.get(KEY))).toEqual(LINK);
+    s.handle.dispose();
+  });
+
+  it("cross-load: a seeded snapshot is recalled once into the next named event, then storage holds only {pageName,pageIDType}", async () => {
+    setup({ [KEY]: JSON.stringify(LINK) });
+    const s = await start();
+    await named(s, "Next");
+    expect(s.events()).toHaveLength(1);
+    expect(s.events()[0]).toContain('"webInteraction":{"name":"Go","region":"box","type":"other","URL":"https://site.example/next"');
+    expect(s.events()[0]).toContain('"page":"https://site.example/p","link":"Go","region":"box","pageIDType":0');
+    expect(JSON.parse(store.m.get(KEY))).toEqual({ pageName: "https://site.example/p", pageIDType: 0 });
+    await named(s, "Third");
+    expect(s.events()[1]).not.toContain("webInteraction");
+    s.handle.dispose();
+  });
+
+  it("a saved link recalled in the same load also overwrites storage with the page fields", async () => {
+    const s = await start();
+    await s.clickOn(el());
+    await named(s);
+    expect(s.events()[0]).toContain('"webInteraction"');
+    expect(JSON.parse(store.m.get(KEY))).toEqual({ pageName: "https://site.example/p", pageIDType: 0 });
+    s.handle.dispose();
+  });
+
+  it("malformed JSON and invalid shapes are ignored and removed", async () => {
+    for (const bad of ["{not json", "[1,2]", JSON.stringify({ linkUrl: { a: 1 }, linkName: "x" }), JSON.stringify("str")]) {
+      setup({ [KEY]: bad });
+      RecordingWorker.instances = []; listeners = [];
+      const s = await start();
+      await named(s);
+      expect(s.events()[0]).not.toContain("webInteraction");
+      expect(store.m.has(KEY)).toBe(false);
+      s.handle.dispose();
+    }
+  });
+
+  it("consent pending: no read or write; after grant the stored snapshot is recalled", async () => {
+    setup({ [KEY]: JSON.stringify(LINK) });
+    const s = await start(BOTH, { consent: { analytics_storage: "pending" } });
+    await s.clickOn(el());
+    expect(touched).toBe(0);
+    expect(store.log).toEqual([]);
+    s.handle.setConsent({ analytics_storage: "granted" });
+    await named(s);
+    expect(store.log.some(([op, k]) => op === "get" && k === KEY)).toBe(true);
+    s.handle.dispose();
+  });
+
+  it("consent denied and purpose analytics_storage denied: no read, no write (purpose denial drops writes)", async () => {
+    setup({ [KEY]: JSON.stringify(LINK) });
+    const s = await start(BOTH, { consent: { analytics_storage: "denied" } });
+    await s.clickOn(el());
+    await named(s);
+    expect(touched).toBe(0);
+    expect(store.log).toEqual([]);
+    s.handle.dispose();
+  });
+
+  it("revoking consent removes the key", async () => {
+    const s = await start();
+    await s.clickOn(el());
+    expect(store.m.has(KEY)).toBe(true);
+    s.handle.setConsent({ analytics_storage: "denied" });
+    expect(store.m.has(KEY)).toBe(false);
+    s.handle.dispose();
+  });
+
+  it("storageGrantNarrowing that excludes the key disables persistence; memory-only grouping still works", async () => {
+    const s = await start(BOTH, { storageGrantNarrowing: { sessionStorage: ["com.adobe.alloy.instance.alloy.debug"] } });
+    await s.clickOn(el());
+    expect(touched).toBe(0);
+    await named(s);
+    expect(s.events()[0]).toContain('"webInteraction"');
+    s.handle.dispose();
+  });
+
+  it("a narrowing that names the click key keeps persistence and does not throw", async () => {
+    const s = await start(BOTH, { storageGrantNarrowing: { sessionStorage: [KEY] } });
+    await s.clickOn(el());
+    expect(store.m.has(KEY)).toBe(true);
+    s.handle.dispose();
+  });
+
+  it("throwing storage (getter, getItem, setItem, removeItem) falls back to memory only and never breaks the click", async () => {
+    for (const m of [{ getter: true }, { getItem: true }, { setItem: true }, { removeItem: true }]) {
+      setup({ [KEY]: "{bad" });
+      mode = m;
+      RecordingWorker.instances = []; listeners = [];
+      const s = await start();
+      await s.clickOn(el());
+      await named(s);
+      expect(s.events()).toHaveLength(1);
+      expect(s.events()[0]).toContain('"webInteraction"');
+      s.handle.setConsent({ analytics_storage: "denied" });
+      s.handle.dispose();
+    }
+  });
+
+  it("dispose stops reads and writes and leaves the key", async () => {
+    const s = await start();
+    await s.clickOn(el());
+    const before = store.log.length;
+    s.handle.dispose();
+    expect(store.m.has(KEY)).toBe(true);
+    expect(store.log.length).toBe(before);
+  });
+
+  it("a Target interaction stays immediate with persistence on", async () => {
+    const s = await start();
+    await s.clickOn(el(), { target: true });
+    expect(s.events()).toHaveLength(1);
+    expect(s.events()[0]).toContain("propositionInteract");
+    s.handle.dispose();
+  });
+
+  it("the chamber is never seeded with the click key, and the default grant does not carry it", async () => {
+    vi.stubGlobal("sessionStorage", makeStore({ [KEY]: JSON.stringify(LINK), "com.adobe.alloy.instance.alloy.debug": "true" }));
+    const s = await start();
+    const init = initOf(s.w);
+    expect(JSON.stringify(init.storage || {})).not.toContain("clickData");
+    s.w.emit({ type: "storage-writeback", area: "sessionStorage", key: KEY, value: "{\"x\":1}" });
+    expect(store.m.get(KEY)).toBeUndefined();
+    s.handle.dispose();
+  });
+});

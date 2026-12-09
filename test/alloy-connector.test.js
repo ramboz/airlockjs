@@ -14,7 +14,7 @@
 // main-thread dispatch + ECID mint/write-back is AC4 — the NEXT stage — and is
 // deliberately NOT built here.
 import { describe, it, expect, vi } from "vitest";
-import { createAlloyConnector, ALLOY_COOKIE_NAMES, ALLOY_DEFAULT_CONTEXT, ALLOY_STORAGE_NAMES, ALLOY_STORAGE_PURPOSES, alloyStorageGrant } from "../connectors/alloy/connector.js";
+import { createAlloyConnector, ALLOY_COOKIE_NAMES, ALLOY_DEFAULT_CONTEXT, ALLOY_STORAGE_NAMES, ALLOY_STORAGE_PURPOSES, alloyStorageGrant, alloyClickDataKey, ALLOY_CLICKDATA_PURPOSES } from "../connectors/alloy/connector.js";
 import { createConnectorHost } from "../core/connector-host.js";
 
 /** A fake alloy command fn (R-004 shape: `alloy(command, options) -> Promise`). */
@@ -429,6 +429,13 @@ describe("alloy connector (064-27): the stock storage grant", () => {
   it("grants nothing stock does not write: no click data, decisioning events or push keys", () => {
     const all = Object.values(alloyStorageGrant(ORG).names).flat().join("\n");
     expect(all).not.toMatch(/clickData|decisioning|pushNotifications/);
+  });
+
+  it("071-10: the click-data key is a separate opt-in helper: org prefix with no separator, analytics_storage, never in the default grant", () => {
+    expect(alloyClickDataKey(ORG)).toBe(`${NS}${ORG}clickData`);
+    expect(alloyClickDataKey(undefined)).toBe(`${NS}clickData`);
+    expect(ALLOY_CLICKDATA_PURPOSES).toEqual(["analytics_storage"]);
+    expect(Object.values(alloyStorageGrant(ORG).names).flat()).not.toContain(alloyClickDataKey(ORG));
   });
 
   it("a missing org still grants the org-independent base", () => {
