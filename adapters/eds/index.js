@@ -2017,7 +2017,7 @@ export async function bootAlloy(opts = {}) {
     },
     // ADR-0006 / spec 016 — the host-owned endpoint CEILING. Since 064-18 it is the stock Edge and
     // demdex endpoints (incl. the location-hint path) plus the first-party edge domain, when set; any
-    // other destination is HELD and surfaced. ID-sync pixels are element loads, tagged by the chamber.
+    // other destination is HELD and surfaced. ID-sync image loads (cm/dd covered; dpm /ibs: held) go through the seam.
     endpointCeiling: [...ALLOY_STOCK_ENDPOINTS, ...(edgeDomainHost ? allowlistForEdgeDomain(edgeDomainHost) : [])],
     knownHandleTypes: ALLOY_KNOWN_HANDLE_TYPES,
     consent: consentRef,

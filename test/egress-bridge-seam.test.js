@@ -5,7 +5,7 @@ import { createWrappedSdkHost } from "../core/wrapped-sdk-host.js";
 import { sanitizeFetchInit } from "../core/egress.js";
 import { checkEndpointCeiling } from "../core/endpoint-ceiling.js";
 import { createElementLoads } from "../connectors/alloy/chamber-element-loads.js";
-import { ALLOY_STOCK_ENDPOINTS, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain } from "../connectors/alloy/connector.js";
+import { ALLOY_STOCK_ENDPOINTS, ALLOY_EGRESS_PURPOSES, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain } from "../connectors/alloy/connector.js";
 
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
 
@@ -221,9 +221,10 @@ describe("a throwing unknown-handle diagnostic does not turn a response into a n
 // recorded DS-30 ID-sync shape (s9-05); it is not a DS-12 URL destination (none is recorded).
 describe("DS-12: IMG loads cross the governed seam", () => {
   const IN_CEILING = `https://edge.adobedc.net/ee/or2/v1/collect?configId=${DS}&synthetic=pixel`; // SYNTHETIC
-  const ID_SYNC = "https://cm.everesttech.net/cm/dd?d_uuid=synthetic"; // recorded host, synthetic query
+  const SYNC_CM = "https://cm.everesttech.net/cm/dd?d_uuid=synthetic-id"; // recorded s9-05 shape, SYNTHETIC id
+  const SYNC_DPM = "https://dpm.demdex.net/ibs:dpid=411&dpuuid=synthetic-id"; // recorded s9-05 shape, SYNTHETIC id
 
-  function rig({ consent, egressPurposes, flushOnGrant, dispatch }) {
+  function rig({ consent, egressPurposes, flushOnGrant, dispatch, hostOpts = {} }) {
     const chamber = fakeChamber();
     const diag = [];
     const seen = [];
@@ -246,6 +247,7 @@ describe("DS-12: IMG loads cross the governed seam", () => {
       knownHandleTypes: ALLOY_KNOWN_HANDLE_TYPES,
       configIntegrity: { pinnedHost: "adobedc.demdex.net", extraHosts: ["edge.adobedc.net"], tenantKey: "configId", pinnedTenant: DS },
       ...(consent ? { consent, egressPurposes, flushOnGrant } : {}),
+      ...hostOpts,
     });
     const fetchShim = (url, init) => new Promise((resolve, reject) => {
       const id = `img-${++seq}`;
@@ -272,13 +274,13 @@ describe("DS-12: IMG loads cross the governed seam", () => {
     expect(posts).toEqual([]);
   });
 
-  it("holds an off-ceiling ID-sync image with the endpoint-ceiling diagnostic: no dispatch, onerror", async () => {
+  it("holds an off-ceiling image with the endpoint-ceiling diagnostic: no dispatch, onerror", async () => {
     const { load, seen, diag } = rig({});
-    const { events } = load("IMG", ID_SYNC);
+    const { events } = load("IMG", "https://pixel.example.invalid/sync?x=1"); // SYNTHETIC, off the ceiling
     await tick(); await tick();
     expect(seen).toEqual([]);
     expect(events).toEqual(["error"]);
-    expect(diag.filter((d) => d.kind === "endpoint-ceiling" && d.disposition === "held" && d.destination === "https://cm.everesttech.net/cm/dd")).toHaveLength(1);
+    expect(diag.filter((d) => d.kind === "endpoint-ceiling" && d.disposition === "held" && d.destination === "https://pixel.example.invalid/sync")).toHaveLength(1);
   });
 
   it("parks the image while consent is pending (flushOnGrant): no dispatch, neither callback fires", async () => {
@@ -324,5 +326,66 @@ describe("DS-12: IMG loads cross the governed seam", () => {
     expect(posts.map((p) => [p.type, p.tag, p.reason.split(":")[0]])).toEqual([["unbridged-load", "SCRIPT", "script-not-bridged"], ["unbridged-load", "IFRAME", "iframe-not-bridged"]]);
     expect(s.events).toEqual(["error"]);
     expect(f.events).toEqual(["error"]);
+  });
+
+  // DS-30 (recorded S9-05 ID-sync; ADR-0062 point 7), distinct from DS-12 activation:push. Mirrors the
+  // configured path of adapters/eds/index.js: the stock ceiling + ALLOY_EGRESS_PURPOSES.
+  describe("DS-30: the recorded cm/dd ID-sync through the configured stock ceiling", () => {
+    const granted = { analytics_storage: "granted", personalization: "granted" };
+    const cfg = (extra = {}) => ({ consent: granted, egressPurposes: ALLOY_EGRESS_PURPOSES, flushOnGrant: true, ...extra });
+
+    it("dispatches exactly one GET to the recorded URL and fires onload", async () => {
+      const { load, seen, diag } = rig(cfg());
+      const { events } = load("IMG", SYNC_CM);
+      await tick(); await tick();
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toMatchObject({ url: SYNC_CM, method: "GET" });
+      expect(events).toEqual(["load"]);
+      expect(diag.filter((d) => d.kind === "endpoint-ceiling")).toEqual([]);
+    });
+
+    it("is gated by the same purposes as every egress: pending holds, denied sends nothing", async () => {
+      const pending = rig(cfg({ consent: { analytics_storage: "pending", personalization: "pending" }, flushOnGrant: false }));
+      const p = pending.load("IMG", SYNC_CM);
+      const denied = rig(cfg({ consent: { analytics_storage: "denied", personalization: "denied" } }));
+      const d = denied.load("IMG", SYNC_CM);
+      await tick(); await tick();
+      expect(pending.seen).toEqual([]);
+      expect(p.events).toEqual(["error"]);
+      expect(denied.seen).toEqual([]);
+      expect(d.events).toEqual(["error"]);
+    });
+
+    it("is held when a site narrowing excludes it", async () => {
+      const { load, seen, diag } = rig(cfg({ hostOpts: { endpointCeiling: undefined, stockEndpoints: ALLOY_STOCK_ENDPOINTS, endpointNarrowing: ["https://edge.adobedc.net/ee/v1/interact"] } }));
+      const { events } = load("IMG", SYNC_CM);
+      await tick(); await tick();
+      expect(seen).toEqual([]);
+      expect(events).toEqual(["error"]);
+      expect(diag.filter((d) => d.kind === "endpoint-ceiling" && d.disposition === "held" && d.destination === "https://cm.everesttech.net/cm/dd")).toHaveLength(1);
+    });
+
+    it.each([
+      ["a longer path", "https://cm.everesttech.net/cm/ddx?d_uuid=x"],
+      ["a shorter path", "https://cm.everesttech.net/cm?d_uuid=x"],
+      ["a lookalike host", "https://cm.everesttech.net.evil.test/cm/dd?d_uuid=x"],
+      ["a different scheme", "http://cm.everesttech.net/cm/dd?d_uuid=x"],
+    ])("holds %s", async (_label, url) => {
+      const { load, seen, diag } = rig(cfg());
+      const { events } = load("IMG", url);
+      await tick(); await tick();
+      expect(seen).toEqual([]);
+      expect(events).toEqual(["error"]);
+      expect(diag.filter((d) => d.kind === "endpoint-ceiling" && d.disposition === "held")).toHaveLength(1);
+    });
+
+    it("still holds the dpm /ibs: ID-sync (pending ADR adjudication)", async () => {
+      const { load, seen, diag } = rig(cfg());
+      const { events } = load("IMG", SYNC_DPM);
+      await tick(); await tick();
+      expect(seen).toEqual([]);
+      expect(events).toEqual(["error"]);
+      expect(diag.filter((d) => d.kind === "endpoint-ceiling" && d.disposition === "held")).toHaveLength(1);
+    });
   });
 });

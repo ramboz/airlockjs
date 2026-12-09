@@ -22,13 +22,14 @@ export const ALLOY_DEFAULT_CONTEXT = Object.freeze(["web", "device", "environmen
 export const ALLOY_INTERACT_ENDPOINT = "https://adobedc.demdex.net/ee/v1/interact";
 
 /**
- * 064-18 (spec 064 s2.2 Network, ADR-0062): every destination stock Alloy 2.31.1 posts to
+ * 064-18 (spec 064 s2.2 Network, ADR-0062): every destination stock Alloy 2.31.1 contacts
  * in the frozen capture (plus the hint-less `collect`, derived from the source: 064-24), as a seam endpoint ceiling. The Adobe domain serves the first page
  * view and `identity/acquire`; the edge domain serves everything after the location hint is
  * known, as `/ee/<hint>/v1/...` (`{hint}` is one path segment, see core/endpoint-ceiling.js),
  * plus the hint-less `privacy/set-consent` and, for a documentUnloading event sent before any hint is
  * known (064-24), the hint-less `collect`. A first-party edge domain adds the same paths on the
- * site's own host (`allowlistForEdgeDomain`), host-owned, never chamber-supplied.
+ * site's own host (`allowlistForEdgeDomain`), host-owned, never chamber-supplied. The recorded
+ * `cm.everesttech.net/cm/dd` ID-sync GET (s9-05) is also covered; the dpm `/ibs:` one is not yet.
  */
 export const ALLOY_STOCK_ENDPOINTS = Object.freeze([
   ALLOY_INTERACT_ENDPOINT,
@@ -41,6 +42,8 @@ export const ALLOY_STOCK_ENDPOINTS = Object.freeze([
   "https://edge.adobedc.net/ee/{hint}/v1/collect",
   "https://edge.adobedc.net/ee/{hint}/v1/identity/acquire",
   "https://edge.adobedc.net/ee/{hint}/v1/privacy/set-consent",
+  // The recorded ID-sync GET (s9-05, ADR-0062 point 7): exact origin+path, the query is dropped by the matcher.
+  "https://cm.everesttech.net/cm/dd",
 ]);
 
 /**

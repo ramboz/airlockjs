@@ -144,11 +144,12 @@ describe.runIf(real)("064-18 egress bridge (real Chromium)", () => {
     }, T);
 
     // DS-12: an IMG is a governed GET through the seam (held off the ceiling); SCRIPT and IFRAME stay tagged.
+    // The address is SYNTHETIC and off the ceiling: the recorded cm/dd ID-sync (DS-30) is now on it.
     it("an IMG load in the chamber is held at the endpoint ceiling, not tagged and not sent", async () => {
-      const r = await replayFixture(browser, "s1-base", { commands: [{ command: "rig:loadElement", options: { tag: "IMG", url: "https://cm.everesttech.net/cm/dd?d_uuid=x" } }] });
-      expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("cm.everesttech.net"))).toBe(true);
+      const r = await replayFixture(browser, "s1-base", { commands: [{ command: "rig:loadElement", options: { tag: "IMG", url: "https://pixel.example.invalid/sync?d_uuid=x" } }] });
+      expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("pixel.example.invalid"))).toBe(true);
       expect(kinds(r, "unbridged-load").some((d) => d.tag === "IMG")).toBe(false);
-      expect(r.network.some((n) => n.url.includes("cm.everesttech.net"))).toBe(false);
+      expect(r.network.some((n) => n.url.includes("pixel.example.invalid"))).toBe(false);
     }, T);
 
     for (const [tag, url] of [["IFRAME", "https://pixel.everesttech.net/1/gr?x=1"], ["SCRIPT", "https://cdn.example/x.js"]]) {
@@ -223,8 +224,10 @@ describe.runIf(real)("064-18 egress bridge (real Chromium)", () => {
     it("the recorded corpus raises none: every observed type is on the known list", async () => {
       const r = await replayFixture(browser, "s9-05");
       expect(kinds(r, "unknown-handle")).toEqual([]);
-      // The recorded identity:exchange asks for ID-sync pixels (DS-30, recorded s9-05 ID-sync, not a URL destination): the IMG load goes through the seam and is held, off the ceiling.
-      expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("cm.everesttech.net"))).toBe(true);
+      // The recorded identity:exchange asks for two ID-sync pixels (DS-30, s9-05): cm/dd is now on the stock ceiling and
+      // goes through the seam; the dpm /ibs: one stays held off the ceiling until its ADR is adjudicated.
+      expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("cm.everesttech.net"))).toBe(false);
+      expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("dpm.demdex.net"))).toBe(true);
       expect(kinds(r, "unbridged-load").some((d) => d.tag === "IMG")).toBe(false);
     }, T);
   });
