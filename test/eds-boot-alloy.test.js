@@ -2340,7 +2340,7 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
   // Synchronous: the fake worker emit reaches the adapter's rulesetItems before it returns (no await in between).
   const sendRaw = (decisions, worker = () => w) => worker().emit({ type: "decisions", decisions });
   const emitSync = (...props) => sendRaw(props.map(entry));
-  // One microtask hop per await: the registration activation is a single Promise.resolve().then.
+  // `await tick()` advances more than one microtask turn (the async wrapper schedules its own completion), so it is a coarse wait, not a per-turn step.
   const tick = async (n = 1) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
   // Timer drain, used only where the assertion is a negative that no microtask count could prove.
   const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -2520,15 +2520,11 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     emitSync(prop("p1", "s1"));
     // Read before any await: the C1 live Set revisits each re-added subscriber in this pass (LIMIT calls); a snapshot gives 1.
     expect(n).toBe(1);
-    for (let step = 2; step <= LIMIT; step++) {
-      await tick();
-      expect(n).toBe(step);
-    }
-    await tick(3);
+    await settle();
     expect(n).toBe(LIMIT);
     emitSync(prop("p2", "s1"));
     expect(n).toBe(LIMIT + 1);
-    await tick(3);
+    await settle();
     expect(n).toBe(LIMIT + 1);
   });
 
@@ -2645,5 +2641,32 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     await settle();
     expect(w.messages.length).toBe(messages);
     expect(globalThis.fetch.mock.calls.length).toBe(fetches);
+  });
+
+  it("A21: an emission queued right after subscribing is delivered after the replay, so the subscriber sees the cached p1 and then p2", async () => {
+    emitSync(prop("p1", "s1"));
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    Promise.resolve().then(() => emitSync(prop("p2", "s1")));
+    await settle();
+    expect(cb.mock.calls.map(ids)).toEqual([["p1"], ["p2"]]);
+  });
+
+  it("A22: content undefined on a ruleset-channel entry is diagnosed and rejected before the cache is replaced", async () => {
+    emitSync(prop("p1", "s1"));
+    const live = vi.fn();
+    handle.subscribeRulesetItems({ callback: live });
+    await tick();
+    live.mockClear();
+    const before = diag.filter((d) => d.kind === "decisions").length;
+    sendRaw([{ scope: "s1", content: undefined, channel: "ruleset-items" }]);
+    await settle();
+    expect(live.mock.calls.filter((c) => c[0].propositions.length === 0)).toHaveLength(0);
+    expect(onDecisions).not.toHaveBeenCalled();
+    expect(diag.filter((d) => d.kind === "decisions").length).toBeGreaterThan(before);
+    const late = vi.fn();
+    handle.subscribeRulesetItems({ callback: late });
+    await settle();
+    expect(late.mock.calls.map(ids)).toEqual([["p1"]]);
   });
 });
