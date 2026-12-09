@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-08, 071-09, 064-25]
 last_verified: 2026-12-08
@@ -93,4 +93,8 @@ No parity credit.
 
 ### Verification
 
-_Pending._
+- Red commit `96f79f17`: tests alone, 11 then 12 failures across `eds-boot-alloy`, `adobe-069-03-martech`, `alloy-connector`, `eds-boot-alloy-storage` (missing key helper, no persistence, opt-in not carried by `initMartech`).
+- Implementation commit `03ba0ae2`: the 8-suite check command passes (256 passed, 120 skipped; baseline 238/120); `npx eslint` clean on touched files.
+- Deviations: two red-test expectations were corrected in the implementation commit (stock overwrites storage with the snapshot's own `{pageName,pageIDType}`; the storage-only `initMartech` diagnostic is the existing generic clickCollection message; revoke test needs a consent seam).
+- Purpose denial is subsumed: the collector's consent gate is `analytics_storage` granted, the same purpose the key carries.
+- Implementation check only; no parity credit, no SDK/browser/live run.

@@ -1427,7 +1427,7 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 - **Interact notification parity (RESOLVED in slice 064-25, 2026-11-20).** Merged interact-in-click event, `viewName`, `trackingLabel` from item characteristics, AJO auto-collect built.
 - **Trusted Types for rendered HTML (open).** Template write is not behind a Trusted Types policy.
 - **Low:** prehide selector injection and nonce, dedup attribute, one observer per item, remote fetches from rendered content sit outside the seal.
-- **Activity-map persistence (open, 064-20).** Stock `eventGroupingEnabled`/`sessionStorageEnabled` click persistence across pages is not ported; only the last page name is kept in memory. Disposition (064-27): not a storage-grant item. The collector is main-thread and never reads the chamber grant, so porting means a collector change that rewrites page-view events, not a grant. Trigger: a site relies on click-to-next-page activity-map continuity.
+- **Activity-map persistence (064-20; sessionStorage half addressed by 071-10, no parity credit).** Stock `eventGroupingEnabled`/`sessionStorageEnabled` click persistence across pages is not ported; only the last page name is kept in memory. Disposition (064-27): not a storage-grant item. The collector is main-thread and never reads the chamber grant, so porting means a collector change that rewrites page-view events, not a grant. Trigger: a site relies on click-to-next-page activity-map continuity.
 
 ## handle.sendEvent settle robustness (069-01 round 2, 2026-11-22)
 

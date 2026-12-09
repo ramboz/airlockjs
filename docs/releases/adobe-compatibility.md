@@ -141,9 +141,14 @@ named event, as stock's non-persistent mode does. Filters run first and the
 filtered values are kept. Exit and download links, links on other hosts and
 legacy-only filters still send immediately, and the Target interaction is
 always sent immediately on its own. The link is held only while consent is
-granted, and revoking consent or disposing the handle drops it. Nothing is
-stored (no `sessionStorage`; `sessionStorageEnabled` is not supported), and
-the held link is plain data kept per handle. This is an implementation check
+granted, and revoking consent or disposing the handle drops it. By default
+nothing is stored. With literal `eventGroupingEnabled: true` and
+`sessionStorageEnabled: true`, the held data-only snapshot is also kept in page
+`sessionStorage` under `com.adobe.alloy.<orgId>clickData` (read and written only
+while consent is granted, removed on revocation, left in place on dispose; a
+`storageGrantNarrowing` that excludes the key keeps it in memory only), so it
+survives to the next page load in the same tab. No cookies or `localStorage`
+are used and the chamber never sees the key (slice 071-10). This is an implementation check
 only and carries no parity credit.
 
 A click that a filter reduces to activity-map data only (page, link name and
