@@ -36,3 +36,4 @@ Rules and Paths: 071-01 makes the register, 071-02 closes the first shared gap. 
 - [071-08 — Transient same-page click grouping](slice-08-transient-click-grouping.md)
 - [071-09 — Activity-map-only click grouping](slice-09-activity-map-grouping.md)
 - [071-10 — Click session persistence](slice-10-click-session-persistence.md)
+- [071-11 — SR-09 grouped ruleset emission](slice-11-sr09-grouped-ruleset-emission.md)
