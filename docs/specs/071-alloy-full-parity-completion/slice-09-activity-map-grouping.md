@@ -91,3 +91,8 @@ guidance updated. No parity credit.
 |---|---|
 | uncommitted tests (red) | 3 failed, 3 guard cases passed in the 071-09 block, witnessed before any code. A parallel tool call committed the first implementation with the tests in 76c48184, so no red-only commit exists |
 | green (this slice's code commit) | 8 SDK-free suites: 238 passed, 120 browser-gated skips; scoped eslint clean |
+| coordinator red reproduction: `e05ed202` code + `7f6f6f69` tests | `test/eds-boot-alloy.test.js`: 3 failed (modern-filter map-only save/recall, legacy data-only save, Target immediate on a map-only click), 93 passed |
+| coordinator green rerun at `ae679f35` | 8 SDK-free suites: 238 passed, 120 browser-gated skips; scoped eslint clean on `link-click.js` and the test file |
+| independent code review of `e05ed202..7f6f6f69` | PASS; no high-confidence bugs; no undocumented stock divergence (source read only) |
+
+**Process deviation (preserved, not repaired):** the writer coded before the coordinator approved the frame at `9fcf07d1`, and `76c48184`, labelled red tests, also contains the first implementation. Therefore no red-only commit exists. The coordinator then reviewed the frame against pinned stock (`createInjectClickedElementProperties.js:76-77`, `createRecallAndInjectClickedElementProperties.js:23-34`) and found it consistent. The red result above was reproduced independently, against the pre-change code.
