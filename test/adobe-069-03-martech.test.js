@@ -963,6 +963,17 @@ describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy
     expect(posted.join()).toContain("Go");
   });
 
+  it("a carried filter next to unrelated nested keys names only those keys; a non-function filterClickDetails keeps the generic diagnostic", async () => {
+    const mixed = await boot({ clickCollection: { filterClickDetails: (p) => { p.linkName = "Renamed"; }, internalLinkEnabled: false } });
+    expect(mixed.posted.join()).toContain("Renamed");
+    const d = mixed.diags.filter((x) => x.kind === "unsupported-option");
+    expect(d.map((x) => x.option)).toEqual(["clickCollection"]);
+    expect(d[0].reason).toContain("clickCollection.internalLinkEnabled");
+    expect(d[0].reason).not.toContain("filterClickDetails");
+    const bad = await boot({ clickCollection: { filterClickDetails: "nope" } });
+    expect(bad.diags.filter((x) => x.kind === "unsupported-option").map((x) => x.option)).toEqual(["clickCollection"]);
+  });
+
   it("explicit event grouping keeps the guard: the filters are diagnosed by the adapter and not run", async () => {
     const f = vi.fn();
     const { diags } = await boot({ clickCollection: { eventGroupingEnabled: true, filterClickDetails: f }, onBeforeLinkClickSend: f });
