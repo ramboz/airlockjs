@@ -56,6 +56,7 @@
 - [ADR-0065: Airlock martech library](adr-0065-airlock-martech-library.md) — - Today's product path is the 064-21 wrapper (`adapters/eds/alloy-bridge.js`, `createAlloyCommandBridge`): an `alloy(command, options)` function that maps stock commands onto the handle. (Accepted)
 - [ADR-0066: Chamber result follows bridge requests](adr-0066-chamber-result-bridge-order.md) — The navigation gate of slice 064-32 must not let a redirect leave while a push the page already made is still on its way to the wire, and eight attribution-based attempts failed review. (Accepted)
 - [ADR-0067: Shared gap placement and delivery boundary](adr-0067-shared-gap-placement-and-delivery-boundary.md) — The [Alloy delivery plan](../delivery/alloy-delivery-plan.md) runs several lanes in parallel: an adopter demo, full pinned Alloy parity completion and a later library port. (2026-12-08, Proposed)
+- [ADR-0068: Endpoint-ceiling typed tail token](adr-0068-endpoint-ceiling-typed-tail-token.md) — Proposal to let the ceiling admit the recorded dpm `/ibs:` ID-sync, whose per-user value sits in the path, via a typed, anchored tail token. (2026-12-08, Proposed)
 
 ## Format
 
