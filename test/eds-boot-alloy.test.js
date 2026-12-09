@@ -2199,10 +2199,11 @@ describe("SR-09 zero-survivor callback (real configured adapter, fake worker, no
   beforeEach(async () => {
     RecordingWorker.instances = [];
     diag = [];
+    const onDecisions = vi.fn();
     vi.stubGlobal("Worker", RecordingWorker);
     vi.stubGlobal("window", {});
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => "{}" })));
-    handle = await bootAlloy(alloyEntry({ onDiagnostic: (d) => diag.push(d) }));
+    handle = await bootAlloy(alloyEntry({ onDecisions, onDiagnostic: (d) => diag.push(d) }));
     w = alloyWorker();
   });
   afterEach(() => { handle.dispose(); vi.unstubAllGlobals(); });
