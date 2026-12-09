@@ -1975,7 +1975,6 @@ export async function bootAlloy(opts = {}) {
           if (!items.length || (sub.surfaces.length && !sub.surfaces.includes(proposition.scope))) continue;
           matched.push({ ...proposition, items });
         }
-        if (!matched.length) continue;
         try { sub.callback({ propositions: matched }); } catch (e) { diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) }); }
       }
     },
