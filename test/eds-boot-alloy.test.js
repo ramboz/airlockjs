@@ -1498,6 +1498,14 @@ describe("071-07 ungrouped Activity Collector link filters (real configured adap
     expect(custom.events[0]).toContain('"custom":1');
   });
 
+  it("a modern filter accessor that throws on read drops the link segment, keeps Target, and is diagnosed as invalid", async () => {
+    const r = await click({ clickCollection: { filterClickDetails: (p) => { Object.defineProperty(p, "linkName", { get() { throw new Error("boom"); } }); } } }, { ...link(), id: "cta" }, { target: true });
+    expect(r.events).toHaveLength(1);
+    expect(r.events[0]).toContain("propositionInteract");
+    expect(r.events[0]).not.toContain("linkClicks");
+    expect(r.diag.map((d) => d.kind)).toEqual(["click-filter-invalid-result"]);
+  });
+
   it("a malformed replacement is diagnosed and the link segment is not sent", async () => {
     const r = await click({ onBeforeLinkClickSend: (o) => { const c = {}; c.self = c; o.data = c; } });
     expect(r.events).toHaveLength(0);
