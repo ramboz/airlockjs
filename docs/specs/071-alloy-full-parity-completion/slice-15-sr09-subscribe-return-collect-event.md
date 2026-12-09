@@ -72,6 +72,10 @@ A18a (dispose cancels a pending activation) stays as the guard. The expected red
 
 **Review amendments folded in (independent Opus review, NEEDS-CHANGES):** C-A (the two regexes and the two new tests), A4 inverted, A13 option (a), d6, the extra K1 tests, and the dispose-before-activation key assertion.
 
+**Deviation log:**
+
+- D1 (RED test error found at the green witness, d7d79ad4): the RED test at `adobe-071-15-collect-event.test.js` expected `collect("display", [{}])` to resolve `undefined`. Stock destructures `{ id, scope, scopeDetails }` from every element and keys with `[type, id].join("-")`, so `{}` sends one event with undefined metadata fields. Corrected test-only: `[{}]` sends; `[null]`/`[undefined]` throw a TypeError synchronously and send nothing; a primitive sends with undefined fields; ids `undefined`, `null` and `""` share one dedupe key while the string `"undefined"` does not. The product fix follows (drop the non-object skip, use the join key). This refines AC7 and the product delta's "`${type}-${id}`" wording.
+
 **Stop conditions:** a fix needing a new capability, bridge message, consent or ordering boundary; any need to run the b4 control or a real SDK.
 
 **Reconciliation (later):** review records, deviation log, and live-doc corrections (`gap-register.md` SR-09 rows, `remaining-frontier.md`, `status.md`, `function-value-contract-options.md`).

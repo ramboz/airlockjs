@@ -96,9 +96,45 @@ describe("071-15 K1: collectEvent is the callback's second argument and rides ha
     expect(await collect("display", "nope")).toBeUndefined();
     expect(await collect("bogus", [prop("p1")])).toBeUndefined();
     expect(await collect("display", [])).toBeUndefined();
-    expect(await collect("display", [{}])).toBeUndefined();
     await tick(20);
     expect(sent(worker)).toHaveLength(0);
+    handle.dispose();
+  });
+
+  // Stock destructures {id, scope, scopeDetails} from every element (createSubscribeRulesetItems.js:33-36, 80-90).
+  it("an empty object element sends one event whose metadata has undefined fields", async () => {
+    const { handle, worker } = await boot();
+    const { collect } = await collectOf(handle, worker, prop("p1"));
+    await collect("display", [{}]);
+    const [e] = sent(worker);
+    expect(sent(worker)).toHaveLength(1);
+    expect(e.params.xdm._experience.decisioning.propositions).toStrictEqual([{ id: undefined, scope: undefined, scopeDetails: undefined }]);
+    handle.dispose();
+  });
+
+  it("a null or undefined element throws a TypeError synchronously and sends nothing; a primitive sends with undefined fields", async () => {
+    const { handle, worker } = await boot();
+    const { collect } = await collectOf(handle, worker, prop("p1"));
+    expect(() => collect("display", [null])).toThrow(TypeError);
+    expect(() => collect("display", [undefined])).toThrow(TypeError);
+    await tick(20);
+    expect(sent(worker)).toHaveLength(0);
+    await collect("interact", ["abc"]);
+    expect(sent(worker)).toHaveLength(1);
+    expect(sent(worker)[0].params.xdm._experience.decisioning.propositions).toStrictEqual([{ id: undefined, scope: undefined, scopeDetails: undefined }]);
+    handle.dispose();
+  });
+
+  it("dedupes by the join key: undefined, null and the empty string share one key; the string \"undefined\" does not", async () => {
+    const { handle, worker } = await boot();
+    const { collect } = await collectOf(handle, worker, prop("p1"));
+    await collect("display", [{}]);
+    expect(sent(worker)).toHaveLength(1);
+    await collect("display", [{ id: null }]);
+    await collect("display", [{ id: "" }]);
+    expect(sent(worker)).toHaveLength(1);
+    await collect("display", [{ id: "undefined" }]);
+    expect(sent(worker)).toHaveLength(2);
     handle.dispose();
   });
 
