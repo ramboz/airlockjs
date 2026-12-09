@@ -2,94 +2,86 @@
 slice: 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out
 pass: frame-critique
 verdict: needs-changes
-reviewer: independent fresh reviewer (coordinator-run)
-reviewed_at: 2026-12-09T17:49:57Z
-prompt_source: review.py frame-critique; 071-13-frame-review-prompt.md
+reviewer: independent fresh reviewer (coordinator-run), attempt 2
+reviewed_at: 2026-12-09T18:01:00Z
+prompt_source: review.py frame-critique; 071-13-frame-review-prompt-2.md
 ---
 
-# 071-13 formal frame critique (C2+C3): SR-09 empty emission, same-handle replay, snapshot fan-out
+# 071-13 formal frame critique, attempt 2 (C2+C3): SR-09 empty emission, same-handle replay, snapshot fan-out
 
-Pass: frame-critique (pre-implementation, adversarial). Reviewer: fresh, independent; no prior discussion used.
-Target: `/Users/ramboz/Projects/misc/airlock/.worktrees/vigilant-invention` @ `3007fe4a` (docs-only over C1 head `c695c3d8`). Intended published base `0d398cc703b0dd54740325f60af0e6a91c29b4af` (not `main`).
-Read: DRAFT `docs/specs/071-alloy-full-parity-completion/slice-13-sr09-empty-emission-replay.md:1-77`, manifest `docs/delivery/campaign-manifest.md:18-105`, frame `071-13-empty-emission-replay-frame.md`, source edges via Scout (`connectors/alloy/connector.js:363-384`, `adapters/eds/index.js:1542-1558,1944,1962-1981,2416,2503-2508,2568-2580`, `core/wrapped-sdk-host.js:734-746`, `connectors/alloy/alloy-chamber.worker.js:172-173`, `test/eds-boot-alloy.test.js:2130-2164`, `docs/releases/adobe-compatibility.md:138-149`).
-Stock: exact retained custody `ft1-intake/alloy-src` at `a175b806b3573d0c758ad6c8316c25f648500b56` (verified by `git rev-parse HEAD`), narrow native reads only: `packages/core/src/utils/createSubscription.js`, `packages/core/src/components/RulesEngine/createSubscribeRulesetItems.js`, `RulesEngine/index.js:66-140`, `RulesEngine/createApplyResponse.js`, `RulesEngine/createOnResponseHandler.js:20-49`, `core/injectExecuteCommand.js:24-115` (grep lines only). No other version used.
+Pass: frame critique (before implementation, adversarial), scoped as a correction review of failed attempt 1. Reviewer: fresh and independent; no prior discussion used.
+Target: `/Users/ramboz/Projects/misc/airlock/.worktrees/vigilant-invention` @ `0a5753dc163f95b17800956ff5a7c8a5c2bafa2e` (clean tree; merge-base with intended published base `0d398cc703b0dd54740325f60af0e6a91c29b4af`, not `main`).
+Read order: I read the revised slice `docs/specs/071-alloy-full-parity-completion/slice-13-sr09-empty-emission-replay.md:1-111` first. After that I read the prior verdict `c2-c3-formal-frame.md`, the coordinator adjudication `c2-c3-replay-scheduling-adjudication.md`, the frame `071-13-empty-emission-replay-frame.md` (§0 CORRECTION v2 and §0-§2) and the formal prompt `071-13-frame-review-prompt-2.md`.
+Indexed source (Scout, `ensure_fresh` verified_current via tracked manifest, `indexed_through` = `0a5753dc`, `since_satisfied`): `adapters/eds/index.js:1540-1562,1612-1617,1944,1955-1985,2416,2495-2515,2560-2585`; `adapters/eds/personalization-render.js:89-107` (`createDeliveryTracker`); `connectors/alloy/connector.js:365-386`; `core/wrapped-sdk-host.js:725-750`; `test/eds-boot-alloy.test.js:45-62,2063-2300` (R1-R4, the 071-11 characterization at :2151-2164, Z1-Z8 at :2215-2288).
+Stock: exact retained custody `ft1-intake/alloy-src` at `a175b806b3573d0c758ad6c8316c25f648500b56` (checked with `git rev-parse HEAD`). Narrow native reads only: `packages/core/src/core/injectExecuteCommand.js:55-120`, `components/RulesEngine/createSubscribeRulesetItems.js:125-155`, `utils/createSubscription.js:15-20,50-76`, plus a grep for `emissionCondition` (RulesEngine never overrides the default always-true condition). No other version was used.
 
-Evidence limits: Scout index verified current at `3007fe4a` (tracked manifest), but graph catch-up was pending (`graph_repair_pending`, 770 paths); Scout impact, call-graph and affected-test analyses are **unknown**, not negative. Peer review unavailable: **unknown**. No source/test/repo edits, no test/build/browser/SDK/live/download/push.
+Evidence limits: Scout graph catch-up is pending (`graph_repair_pending`, 771 paths, waiting for memory), so Scout impact, call-graph and affected-test analyses are **unknown**, not negative. Peer review was unavailable, so it is also **unknown**. I did no native repo searches and no whole-file source reads; the slice, frame, prompt and verdict docs were read as the artifacts under review. I made no repo edits and ran no tests, build, SDK, browser, live call, download or push.
 
 ```
 VERDICT: needs-changes
 
 REASONING:
-The single most exposed load-bearing assumption is that snapshot fan-out plus synchronous
-registration replay "clears the 071-12 craft blocker" so C1 can ship with C2/C3 (slice Goal,
-AC6: "the 071-12 craft case ... terminates with bounded, asserted call counts"). For the
-literal craft pattern (a zero-survivor callback that does `off(); subscribe(missing filter, cb)`)
-that is false: synchronous replay inside registration turns the old live-Set spin into unbounded
-synchronous recursion with leaked live subscribers, and the frame's justification ("recurses in
-stock too, `run` replays synchronously") misreads stock, whose page-facing subscribe goes through
-an asynchronous command executor. The placement itself (null-content marker on the existing
-`ruleset-items` channel, per-handle cache, snapshot fan-out) survives under existing law; the
-frame needs its craft-resolution claim, stock claim and A8/A10 discriminators corrected before red.
+The corrected design survives my strongest attack. The load-bearing assumption is that deferring activation
+and replay together by one microtask, with the unsubscribe closure still returned synchronously and fan-out
+running over an active snapshot, removes C1's in-pass traversal without stack recursion or a stale-off leak.
+That assumption is now grounded in the stock public path: `injectExecuteCommand.js:61-77` runs `command.run`
+inside `configurePromise.then`, and `:100-115` wraps it in `new Promise`. The residual endless chain is the
+same as stock's and is settled by coordinator adjudication. The exposed assumption is in the red-witness
+frame instead: the per-title table claims discrimination that, for the craft witness A13 and for A8/A9, is
+either unpinned or false at the C1 head. That is a cheap, docs-only correction to make before red. It needs
+no design change and no new policy.
 
 SPECIFIC ISSUES:
-- Assumption: "snapshot fan-out (with sync replay) makes the 071-12 craft case terminate with
-  bounded call counts, as stock does" — wrong for the literal pattern. Trace under the proposed
-  design: fan-out calls cb (its `off` is the sub1 closure) -> `off()` removes sub1 ->
-  `subscribe(missing)` adds sub2 and, because the cache was replaced before delivery, synchronously
-  replays `{propositions: []}` to cb BEFORE returning -> cb's `off` is still the stale sub1
-  closure (the `off = subscribe(...)` assignment has not completed), so nothing is removed ->
-  `subscribe` adds sub3 and replays -> ... until RangeError. Unwinding then assigns closures, but
-  sub2..subD (~stack depth, thousands) stay registered. On the next emission the snapshot calls
-  each of them (removed-mid-pass entries are still called, by design), and each recurses again,
-  so registrations grow multiplicatively per emission and `sink-threw` diagnostics flood. Stock
-  does not do this: `createSubscribeRulesetItems.js:131-137` replays synchronously only relative to
-  its own `run`, but the page's `alloy("subscribeRulesetItems")` is dispatched through
-  `injectExecuteCommand.js:61-77` (`configurePromise.then(... command.run(...))`, wrapped in
-  `new Promise` at :100-115), so a re-subscribe from inside a callback is deferred, never stack-
-  recursive; stock's literal pattern is an unbounded async chain with one live subscriber at a time
-  (it does not terminate either). Airlock's synchronous closure return (contract held as C5) is
-  what makes the recursion synchronous. Downstream: the final combined craft review will meet the
-  same pattern it blocked, now as overflow + subscriber leak, after red/fix are spent; C1 stays
-  unpublishable. Required before red: (a) correct frame §4.4 / D2 and slice AC6 to state the
-  literal-pattern outcome honestly (non-terminating in stock via async chain; in Airlock, bounded
-  only by stack overflow, with leaked subscribers) and restrict "terminates with bounded counts"
-  to a self-limiting re-arm; (b) put that bar in front of the craft concern explicitly as a
-  coordinator adjudication (is "no in-pass spin; pathological unconditional re-arm is caller
-  error, as in stock" acceptable?) rather than claiming the blocker is cleared. If the craft bar
-  requires the literal pattern to terminate without leak, the only routes are an invented guard
-  (depth or reentrancy suppression) or deferred replay (which reproduces stock's hang) — i.e. a
-  policy choice the slice currently says it does not make; record it, do not slip it into the fix.
-- Secondary (test frame, load-bearing for the red witness): call counts cannot distinguish old
-  live-Set iteration from snapshot+replay. For a finite self-re-arm of k, C1's live Set visits the
-  added subscriber in the same pass with the same payload (k+1 calls); the new design produces the
-  same k+1 calls by nested replay. Likewise A8 "reentrant subscribe gets exactly one call": the
-  existing pin (`test/eds-boot-alloy.test.js:2155,2160`, `added` called) already passes at C1.
-  Only the removed-mid-pass inversion (`:2159`) and pre-emission replay cases are count-
-  discriminating. A10/A8 must assert the structural difference: the callback is invoked
-  synchronously inside the `subscribeRulesetItems` call (e.g. a flag set around the call, or the
-  call recorded before the closure is returned) and not by a later iteration of the pass. The
-  re-arm callback must self-limit (stop re-subscribing at a small k) AND carry a hard ceiling that
-  stops re-subscribing (not merely throws, since throws are swallowed and diagnosed) at e.g. 20
-  total calls, then assert exact counts; a synchronous infinite loop cannot be interrupted by a
-  test timeout, so without this the red run at the C1 head can hang instead of failing. Record the
-  expected per-title red table with A8/A10 as discriminating by the in-registration assertion.
+- Assumption: "the per-title red table discriminates C1 from the fix, including the craft witness
+  (A13: 'FAIL (base counts k+1 in one pass)')". This fails in three concrete places:
+  (1) A13 total counts are identical in both designs. With self-limit k, C1's live Set
+  (`adapters/eds/index.js:1971`) visits each re-added subscriber in the same pass, giving k+1 calls and
+  one survivor. The fix gives 1 in-pass call plus k deferred replays, which is also k+1 calls and one
+  survivor. Every existing emission helper drains all microtasks through `setTimeout(r, 0)`
+  (`test/eds-boot-alloy.test.js:2082,2211`). So an A13 that uses those helpers and asserts "exact counts"
+  plus "one active subscriber" PASSES at the C1 head. The only discriminator is timing: the count must be
+  read synchronously right after `w.emit(...)` returns, before any await. There it is 1 versus k+1. After
+  that, the test can drain step by step with resolved-promise awaits, checking per-step counts and then the
+  total. The slice must pin that checkpoint. Without it, the one test that witnesses the craft blocker is
+  not discriminating, and C1's publication route is unproven.
+  (2) A8 ("marker-only batch never reaches onDecisions or the renderer", listed FAIL) passes at the C1 head.
+  With a subscriber present, `null.items` throws inside the async `deliver` (`index.js:1554` ->
+  `:1974`) before the decision loop. The rejection is swallowed by `createDeliveryTracker`
+  (`personalization-render.js:89-107`, `.catch(() => {})`), so onDecisions and the renderer stay
+  untouched. Without a subscriber, the marker is skipped by `:1557`, and onDecisions is gated on
+  `propositions.length` (`:1965`). Either relabel A8 as a guard, or give it a positive
+  `{ propositions: [] }` subscriber assertion so it fails for the right reason.
+  (3) A9 ("`[]` and view-only batches neither clear the cache nor call", listed pass/guard) cannot observe
+  cache retention without a late-subscriber replay, and that replay FAILS at the C1 head. Split A9 into a
+  guard (no call) and a FAIL sub-case (an earlier emission still replays after a `[]` or view-only
+  batch). Otherwise AC3's "cache untouched" goes unwitnessed.
+  Downstream: the slice says the coordinator witnesses red against a pre-recorded exact table. As written,
+  the red receipt either diverges from the table (A8) or shows a craft witness that is green-capable at
+  base (A13). Fix all three in the table before red.
+- Secondary (evidence invariant consistency, docs-only): "Evidence invariants" says R1-R4 and Z bytes are
+  identical "except the one named inversion", while Tests names a three-part change to the live-set test:
+  (a) the inversion, (b) an awaited-activation setup, and (c) a split added-check. Restate the invariant
+  as that named three-part change to `test/eds-boot-alloy.test.js:2151-2164` only. Also drop the
+  conditional "Z7 and Z8 are labeled guard pins ... if the labels are not already present": both titles
+  already carry "adapter guard:" (`:2276,:2283`), and any relabel would break Z byte-identity.
 ```
 
-## Architecture placement adjudication (under existing law)
+## Required edges checked (all survive)
 
-No concrete accepted-law conflict found for the coordinator-selected shape.
-
-- Marker on the existing channel: the chamber `deliver` posts `{type:"decisions", decisions}` unchanged (`alloy-chamber.worker.js:173`); the host passes `m.decisions` to `caps.decisions.deliver` without shape validation (`wrapped-sdk-host.js:744-745`); the adapter partitions on `channel === "ruleset-items"` and `continue`s those entries before any `content` use (`index.js:1553-1557`); `redirectDecision` guards `d.content` (`:1551`). A `content: null` ruleset entry therefore needs no new message type, capability, bridge or contract. One chamber callback produces one `deliver` call, so "a ruleset batch = one stock emission" holds by construction.
-- Empty emissions are real and faithfully observable in the chamber: stock refreshes on every query-bearing response (`createOnResponseHandler.js:34-46` -> `createApplyResponse.js:31` -> `RulesEngine/index.js:71-72`) and on `evaluateRulesets`, and `emit` calls every subscriber with the preprocessed result even when empty (`createSubscription.js:18,55-62`). Non-query responses never refresh, matching AC3 (no ruleset entry leaves cache untouched). Stock's chamber-side preprocessor already drops zero-item propositions, so the marker also covers "all propositions had no items"; that matches what a filter-free page subscriber sees in stock.
-- Per-handle same-page cache: internal closure state, no storage, no public shape; precedent exists for per-handle same-page memory (071-08). Manifest `:96,:102` admits this as adapter-local; the connector edit is limited to `connector.js:378-379`.
-- C4/C5 remain held; no parity acceptance (304 required, 0 accepted). Nothing here needs a new capability/API/ADR, so no retirement is triggered.
+- Null-content marker on the existing channel: `redirectDecision` guards `d.content` (`index.js:1551`), ruleset entries `continue` before any `content` use (`:1557`), and the host passes `m.decisions` through unvalidated (`wrapped-sdk-host.js:744-745`). The connector change is confined to `connector.js:378-379`. Nothing new crosses the airlock.
+- Per-handle latest cache: no initial replay (stock `createSubscribeRulesetItems` emit-before-refresh no-op); refresh replaces the closure with the last array (`:142-153`); emission condition is always true (`createSubscription.js:18`), so stock delivers `{propositions: []}` too. Wholesale replacement before fan-out matches stock.
+- Activation and replay are deferred together, and the sync unsubscribe API is unchanged. Stock `run` does `subscriptions.add` then `emitPropositions(id)` synchronously, but only inside the deferred `command.run` (`:131-137`; `injectExecuteCommand.js:61-77,100-115`). Deferring replay alone would double-deliver an intervening live emission, and the slice rules that out explicitly. Pending unsubscribe cancellation is an Airlock extension (stock callers cannot unsubscribe before `run` resolves). It is fine and tested by guard A4.
+- Snapshot over active subscribers: stock `emit` iterates `Object.values(subscriptions)` and calls entries without re-checking (`createSubscription.js:55-62`). A removed subscriber is still called in that pass, and an added one is never in the same pass (stock adds asynchronously). The slice matches.
+- Reentrant subscribe: called only after return, once (A11, with an explicit "no same-pass call" checkpoint). The closure is assigned before replay (A3).
+- Finite re-arm: no in-pass loop (snapshot), no stack recursion (each replay starts on a fresh microtask stack), no stale-off leak (the closure is returned before activation). One subscriber is retained. The hard re-subscribe ceiling makes the test independent of timeouts. That matters because a microtask-starved loop also blocks vitest's timer-based timeout.
+- Stock termination bar: the stock chain is pure promise continuations (`configurePromise.then`, `new Promise`, `.then`). An unconditional re-arm is therefore an endless microtask chain in stock as well. Airlock's chain is equivalent, not worse. This is settled by `c2-c3-replay-scheduling-adjudication.md` (known residual, not a finding).
+- Historical pin scope: (b) is genuinely forced. In the current test at `:2155-2158`, three subscribers are registered and `w.emit` delivers synchronously (`RecordingWorker.emit`, `:60`). Under the fix, all three would still be pending, and "first"'s replay would cancel "later"'s activation, keeping `not.toContain("later")` true for the wrong reason. Awaiting activation first is the correct, scoped change.
+- R1-R4, Z1-Z8 and the page-contract tests stay byte-identical and should stay green. Each one registers and then calls `w.emit` synchronously with no await in between, so each emission lands while the subscriber is pending, and each subscriber gets exactly one activation replay of that emission (see the note below).
 
 ## Notes (non-blocking)
 
-1. Consent (D5): the project's own same-page memory precedent drops held click data on revocation (`docs/releases/adobe-compatibility.md:143-144`). That data is egress-bound; the ruleset cache is already-delivered page data that replay never sends, and stock has no purge (`createSubscribeRulesetItems.js:142-153`). Not a conflict, but A15 should cite this distinction so the asymmetry reads as reasoned, not overlooked.
-2. Snapshot vs stock: stock `emit` has no try/catch (a throwing callback aborts the stock pass); Airlock keeps per-callback isolation. Existing deviation, fine; state it in the deviation log so "as stock" claims in AC6/AC7 are not over-read.
-3. Dispose inside a callback "stops the rest of the pass" is an Airlock addition (stock has no dispose); fine as terminal-disposal semantics, but test it as Airlock behavior, not stock parity.
-4. Replay to a subscriber added mid-pass uses the already-replaced cache; confirm in the fix that the cache is replaced before the snapshot loop (the slice says so) so a mid-pass registrant sees the current emission, not the prior one.
-5. DRAFT frontmatter says `frame_review: false` (`slice-13...md:3`) while the slice gates on a formal frame PASS (`:69`). Set it to `true` for consistency.
-6. Inversion scope is coherent: at `test/eds-boot-alloy.test.js:2159` only `not.toContain("later")` flips; `:2160` (`added` called) and `:2161-2163` hold under both designs. C1 Z and R1-R4 byte-identity is plausible but not verified here (no tests read beyond `:2130-2164`).
-7. Unknowns: Scout graph/impact/affected-tests (graph catch-up pending), peer review (unavailable).
+1. Coverage drift: after the fix, R1-R4, Z1-Z8 and the page-contract tests exercise the activation-replay path, not live fan-out, because subscription precedes a synchronous `w.emit` without an await. They pass byte-identical, and the shared notify path keeps filtering and grouping covered. Live fan-out of grouped, filtered payloads is witnessed only by A7, A11-A13 and the revised characterization test. State this in the slice so "unchanged" is not read as "still witnessing live fan-out". Optionally, have one A-case await activation and then assert R1-style grouping in a live pass.
+2. A5's discrimination depends on `w.emit` -> host `caps.decisions.deliver` -> `rulesetItems` running synchronously. The chain is synchronous at `wrapped-sdk-host.js:744-745`, `index.js:1613-1614`, and `deliver`'s body before its first await (`:1554`). The worker-listener -> host `onMessage` hop was not traced (the graph is pending). Confirm it at the red witness: A5 must assert zero calls synchronously after `w.emit` returns.
+3. Disclosure precision (Craft bar): say plainly that an endless microtask chain starves the event loop (no rendering or input) exactly as stock's does. Then the combined craft review reads the literal unconditional pattern as stock parity, not as "removed". The slice's own claim is scoped correctly to the in-pass traversal. This only makes the user-visible consequence explicit.
+4. Activation-time replay sits outside `personalization.track`, so the redirect navigation gate (`index.js:2392-2396`) does not wait for replays. That is harmless (replays are page callbacks, not egress), but worth one line in the reconciliation.
+5. C1 (`c695c3d8`) must not publish alone. The slice's publication hold, combined reconciliation and guarded fast-forward gates stay correct.
