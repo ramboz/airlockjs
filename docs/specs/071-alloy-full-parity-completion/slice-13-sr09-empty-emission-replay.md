@@ -4,7 +4,8 @@ frame_review: true
 dependencies: [071-12, 071-11, 064-20]
 last_verified: 2026-12-09
 claimed_by: alloy-zero-survivor-correction
-blocked_by: final compliance at 106c86a4 returned NEEDS-CHANGES (A19 vacuous consent case, producer [null] aliases the empty marker, weak renderer assertions); three related unsatisfactory gate results reached the stop rule, so any further correction needs owner or coordinator authorization; owner-review is unanswered
+owner_review: false  # owner skipped the personal trial of 071-13 (artifact sr09-owner-trial-disposition.json, sha256 b12a1c68729f20378ad84e8da06b67d32cf97b95b35535db7d7dc4c5edc51889, a faithful ask_user summary, not a native event export); not an acceptance or review waiver
+blocked_by: final compliance at 106c86a4 returned NEEDS-CHANGES (A19 vacuous consent case, producer [null] aliases the empty marker, weak renderer assertions); three related unsatisfactory gate results reached the stop rule, so any further correction needs owner or coordinator authorization; one owner-approved bounded repair is prepared (see Bounded repair epoch)
 ---
 
 ## Slice 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out
@@ -13,7 +14,7 @@ blocked_by: final compliance at 106c86a4 returned NEEDS-CHANGES (A19 vacuous con
 
 **Admission:** campaign manifest `:94` (existing-route correction under the bounded shared-core rule). The admission row `shared-gap-sr09-empty-replay` is part of this slice's pre-red docs commit. This is an ordinary correction within existing law, not an owner-policy decision. Stop on any need for a new bridge, public shape or architecture decision.
 
-**Blocked:** stopped at the three-result rule. Needed guidance: owner or coordinator authorization of a bounded correction for the three compliance findings (see Status at the stop frontier). Until then the slice stays blocked; missing evidence is not a PASS. The owner-review question is unanswered (not answered yes, not inferred) and stays a downstream reconciliation and publication hold. No source, test or review cycle runs until that guidance arrives.
+**Blocked:** stopped at the three-result rule. Needed guidance: owner or coordinator authorization of a bounded correction for the three compliance findings (see Status at the stop frontier). Until then the slice stays blocked; missing evidence is not a PASS. The owner has since approved one bounded exception (see Bounded repair epoch). No source or test edit runs until the coordinator gives a red-only authorization.
 
 **Publication hold:** 071-12's fix `c695c3d8` is correct but its craft review returned NEEDS-CHANGES (`reviews/slice-12-craft.md`). It must not be published alone. 071-13 is the route that resolves the blocker; 071-12 and 071-13 are reviewed on the final source against the published base `0d398cc7` and reconciled together.
 
@@ -145,3 +146,44 @@ Attempt accounting (coordinator, no docs reset): three related unsatisfactory ga
 ## Frame attempt 4 disposition (docs-only)
 
 Corrective frame at `ff7380e4` returned NEEDS-CHANGES: A13 and A21 sound, A22's premise wrong (C1 preprocessing uses `(proposition.items || [])`, so only `undefined` throws; `false`/`0`/`""` give zero survivors; C1 has no cache replay). A22 is narrowed accordingly; no new validation policy. Attempt accounting, no reset for docs: source failures 1 (`f0ab1095`); consecutive unsatisfactory timing/marker gate results 2 (compliance, frame 4). The next formal frame is the last gate try before the three-consecutive stop. Full disposition: coordinator `c2-c3-frame4-disposition.md`.
+
+## Bounded repair epoch (docs and preparation only, 2026-12-10)
+
+**Provenance.** The owner approved one bounded exception through a native ask_user. Artifact `sr09-additional-bounded-repair-approval.json`, sha256 `f99812cf207fe8a1df7558eb0a26f2637986fecab1c9735a7c08a716565ed4a9`, a faithful summary record and not a native event export. It allows one repair and one independent review pass. It does not reset the three-result count. If the pass fails, the lane stops again and nothing is published. The `7b9b4310` stopped state and every earlier attempt stay on record.
+
+**Owner trial.** The owner separately chose to skip the personal trial of 071-13 (artifact `sr09-owner-trial-disposition.json`, sha256 `b12a1c68729f20378ad84e8da06b67d32cf97b95b35535db7d7dc4c5edc51889`, also a faithful summary). Recorded as `owner_review: false`. The skip covers only the trial. Automated checks, independent review, parity acceptance, live acceptance and every other hold stay in force.
+
+**Self-authored gaps.** A19 never changed consent because its boot sets `consentHold: false` with no vector, so `consentRef` is null and `applyVector` returns early. The connector turns a null array entry into `{ scope: null, content: null }`, which is the empty marker. Both are gaps in my own test and design work, not changes to an independent control.
+
+### Facts read from the source at `106c86a4`
+
+- Consent: `consentRef` is `{}` for a default boot, a copy of the vector for `consent: {...}`, and null only for `consentHold: false` without a vector (`adapters/eds/index.js:1807`). Existing tests boot with `consent: { analytics_storage: "granted" }` and call `handle.setConsent({ analytics_storage: "denied" })` (`test/eds-boot-alloy.test.js:1733-1735`).
+- Renderer: `wireAlloyDecisions` hits `continue` for ruleset-channel entries before any `renderer.render` call (`index.js:1562`). The renderer is created inside boot, so the test seam is its observable effect. A non-ruleset decision with no reserved placement reaches `renderer.render` and then the existing `no reserved placement` diagnostic (`index.js:1572-1580`). Ruleset and marker entries produce no such diagnostic.
+- Connector: the callback at `connectors/alloy/connector.js:371-385` maps each array entry to `{ scope: (p && p.scope) || null, content: p }`. The connector has no per-entry diagnose route (its only diagnostics are `unknown-handle`). The adapter already diagnoses and rejects a batch containing `content === undefined` before the cache write (`index.js:1553-1558`).
+- Scout was not queried for these reads. They come from direct file reads of the worktree, and Scout graph analyses stay unknown.
+
+### Proposed owned changes
+
+1. `connectors/alloy/connector.js`, callback only: for a non-empty array, map a `null` element to `content: undefined` (for example `content: p === null ? undefined : p`). An empty array still sends the single marker. Valid and empty behavior is unchanged. A null entry now takes the adapter's existing `undefined` route: one diagnostic through the existing diagnose route, the whole batch rejected, and the cache and subscribers untouched. That matches base, where `[null]` and `[null, p]` also failed the whole batch (the `null.items` throw). No new validation, contract or public shape.
+2. `test/eds-boot-alloy.test.js`: A19 gets consent wiring only (boot with `consent: { analytics_storage: "granted" }` and `consentHold: undefined`, then a real granted-to-denied `setConsent`). Its assertions stay. Add renderer controls and null-producer cases below. No other existing assertion changes, and A13, A21, A22, R1-R4 and the C1 Z block stay byte-identical.
+3. `test/alloy-connector.test.js`: add K5 and K6 without touching K1-K4.
+4. No renderer behavior change. No production edit outside the connector callback.
+
+### Red and guard table against `106c86a4`
+
+| Case | Check | Expected at `106c86a4` |
+|---|---|---|
+| A19 (rewired) | configured consent, p1 delivered, `setConsent` to denied, late subscribe gets p1 once, and a precondition that the consent change reached the chamber (a `setConsent` message was posted) | PASS (guard now meaningful; it would fail only if a purge-on-denial existed) |
+| A23 renderer positive control | a non-ruleset decision with no reserved placement yields the `no reserved placement` diagnostic | PASS (control) |
+| A23 renderer negative | marker-only and ruleset entries yield no such diagnostic and no `onDecisions` call | PASS (guard) |
+| K5 `fire({ propositions: [null] })` | no entry with `content: null` is delivered; the entry carries `content: undefined` | FAIL (delivers `content: null`) |
+| K6 `fire({ propositions: [null, p] })` | same, and `p` is not a marker | FAIL |
+| A24 adapter path, producer `[null]` after a delivered p1 | one new diagnostic through the existing route, live subscriber gets no `{ propositions: [] }`, a late subscriber still gets `[p1]` | FAIL (empty emission replaces the cache) |
+| A25 adapter path, `[null, p2]` after p1 | same outcome, p2 not delivered | FAIL |
+| True empty `[]` (K2, A8b) | unchanged | PASS |
+
+If the renderer positive control cannot observe the diagnostic in the real adapter, I will say so before the red commit and use the narrowest equivalent seam, not drop the control.
+
+### Expected after the repair
+
+All rows pass, plus the 49 existing SR-09 cases, with test bytes frozen after red. Coordinator owns the meaningful red and green, and one fresh independent review. Product edit stays unauthorized until a red-only authorization and a witnessed red.
