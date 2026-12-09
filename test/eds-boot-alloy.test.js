@@ -2059,3 +2059,150 @@ describe("071-10 click session persistence (real configured adapter, fake worker
     s.handle.dispose();
   });
 });
+
+describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter, fake worker, no SDK)", () => {
+  const SCHEMA_A = "https://ns.adobe.com/personalization/json-content-item";
+  const SCHEMA_B = "https://ns.adobe.com/personalization/html-content-item";
+  const prop = (id, scope, schemas = [SCHEMA_A]) => ({ id, scope, items: schemas.map((schema, n) => ({ id: `${id}-i${n}`, schema, data: {} })) });
+  const entry = (p) => ({ scope: p.scope, content: p, channel: "ruleset-items" });
+  let diag; let w; let handle; let onDecisions;
+
+  beforeEach(async () => {
+    RecordingWorker.instances = [];
+    diag = [];
+    onDecisions = vi.fn();
+    vi.stubGlobal("Worker", RecordingWorker);
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => "{}" })));
+    handle = await bootAlloy(alloyEntry({ onDecisions, onDiagnostic: (d) => diag.push(d) }));
+    w = alloyWorker();
+  });
+  afterEach(() => { handle.dispose(); vi.unstubAllGlobals(); });
+
+  const emit = async (...props) => { w.emit({ type: "decisions", decisions: props.map(entry) }); await new Promise((r) => setTimeout(r, 0)); };
+  const ids = (call) => call[0].propositions.map((p) => p.id);
+
+  // Red at base: one chamber emission arrives as one array, but the adapter calls once per proposition.
+  it("R1: one emission of two propositions reaches a subscriber as one call with both, in order", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    await emit(prop("p1", "s1"), prop("p2", "s2"));
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(ids(cb.mock.calls[0])).toEqual(["p1", "p2"]);
+  });
+
+  it("R2: a surfaces filter keeps the two matching propositions of three in one call", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ surfaces: ["s1"], callback: cb });
+    await emit(prop("p1", "s1"), prop("p2", "s2"), prop("p3", "s1"));
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(ids(cb.mock.calls[0])).toEqual(["p1", "p3"]);
+  });
+
+  it("R3: a throwing subscriber is diagnosed once per emission and does not stop the next subscriber", async () => {
+    const later = vi.fn();
+    handle.subscribeRulesetItems({ callback: () => { throw new Error("boom"); } });
+    handle.subscribeRulesetItems({ callback: later });
+    await emit(prop("p1", "s1"), prop("p2", "s1"));
+    expect(diag.filter((d) => d.kind === "decisions" && d.disposition === "sink-threw")).toHaveLength(1);
+    expect(later).toHaveBeenCalledTimes(1);
+    expect(ids(later.mock.calls[0])).toEqual(["p1", "p2"]);
+  });
+
+  it("R4: schemas trims items per proposition and drops a proposition left empty, in one call", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ schemas: [SCHEMA_A], callback: cb });
+    await emit(prop("p1", "s1", [SCHEMA_A, SCHEMA_B]), prop("p2", "s1", [SCHEMA_B]), prop("p3", "s1", [SCHEMA_A]));
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0][0].propositions.map((p) => [p.id, p.items.map((i) => i.id)])).toEqual([["p1", ["p1-i0"]], ["p3", ["p3-i0"]]]);
+  });
+
+  // Green at base: the current page contract (not a stock-parity claim).
+  it("current page contract: empty filter arrays mean no filter and the callback receives one argument", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ surfaces: [], schemas: [], callback: cb });
+    await emit(prop("p1", "s1"));
+    expect(cb).toHaveBeenCalled();
+    expect(cb.mock.calls[0]).toHaveLength(1);
+    expect(ids(cb.mock.calls[0])).toContain("p1");
+  });
+
+  it("current page contract: no surviving proposition means no callback", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ surfaces: ["nope"], callback: cb });
+    handle.subscribeRulesetItems({ schemas: [SCHEMA_B], callback: cb });
+    await emit(prop("p1", "s1"));
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it("current page contract: unsubscribe stops later delivery and the sync closure is returned", async () => {
+    const cb = vi.fn();
+    const off = handle.subscribeRulesetItems({ callback: cb });
+    expect(typeof off).toBe("function");
+    await emit(prop("p1", "s1"));
+    const seen = cb.mock.calls.length;
+    expect(seen).toBeGreaterThan(0);
+    off();
+    await emit(prop("p2", "s1"));
+    expect(cb).toHaveBeenCalledTimes(seen);
+  });
+
+  it("current page contract: live-set reentrancy (later removal, self-unsubscribe, add during fan-out)", async () => {
+    const calls = [];
+    let offLater; let offSelf;
+    const added = vi.fn();
+    handle.subscribeRulesetItems({ callback: () => { calls.push("first"); offLater(); handle.subscribeRulesetItems({ callback: added }); } });
+    offLater = handle.subscribeRulesetItems({ callback: () => calls.push("later") });
+    offSelf = handle.subscribeRulesetItems({ callback: () => { calls.push("self"); offSelf(); } });
+    await emit(prop("p1", "s1"));
+    expect(calls).not.toContain("later");
+    expect(added).toHaveBeenCalled();
+    const selfCount = calls.filter((c) => c === "self").length;
+    await emit(prop("p2", "s1"));
+    expect(calls.filter((c) => c === "self")).toHaveLength(selfCount);
+  });
+
+  it("current page contract: subscribers get distinct envelopes, arrays and proposition copies; items stay shared", async () => {
+    const got = [];
+    handle.subscribeRulesetItems({ callback: (r) => { got.push(r); r.propositions.push({ id: "x" }); r.propositions[0].marker = true; } });
+    handle.subscribeRulesetItems({ callback: (r) => got.push(r) });
+    await emit(prop("p1", "s1"));
+    const [a, b] = [got[0], got[got.length - 1]];
+    expect(a).not.toBe(b);
+    expect(a.propositions).not.toBe(b.propositions);
+    expect(b.propositions.some((p) => p.id === "x")).toBe(false);
+    expect(b.propositions[0].marker).toBeUndefined();
+    expect(a.propositions[0].items[0]).toBe(b.propositions[0].items[0]);
+  });
+
+  it("current page contract: ruleset entries never reach onDecisions and view decisions in a mixed batch still do", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    const view = { id: "v1", scope: "__view__", items: [] };
+    w.emit({ type: "decisions", decisions: [entry(prop("p1", "s1")), { scope: "__view__", content: view }] });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(cb).toHaveBeenCalled();
+    const sunk = onDecisions.mock.calls.flatMap((c) => c[0]);
+    expect(sunk.some((p) => p.id === "p1")).toBe(false);
+    expect(sunk.some((p) => p.id === "v1")).toBe(true);
+  });
+});
+
+describe("SR-09 without personalization wiring (real configured adapter, fake worker, no SDK)", () => {
+  it("current page contract: ruleset decisions are a silent no-op", async () => {
+    RecordingWorker.instances = [];
+    vi.stubGlobal("Worker", RecordingWorker);
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => "{}" })));
+    const diag = [];
+    const handle = await bootAlloy(alloyEntry({ onDiagnostic: (d) => diag.push(d) }));
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    alloyWorker().emit({ type: "decisions", decisions: [{ scope: "s1", channel: "ruleset-items", content: { id: "p1", scope: "s1", items: [{ id: "i", schema: "x" }] } }] });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(cb).not.toHaveBeenCalled();
+    expect(diag.filter((d) => d.kind === "decisions")).toHaveLength(0);
+    handle.dispose();
+    vi.unstubAllGlobals();
+  });
+});
