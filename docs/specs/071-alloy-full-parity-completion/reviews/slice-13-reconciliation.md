@@ -3,9 +3,32 @@ slice: 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out
 pass: reconciliation
 verdict: needs-changes
 reviewer: independent fresh combined reviewer (071-12 and 071-13)
-reviewed_at: 2026-12-09T19:13:39Z
-prompt_source: review.py reconciliation ...; combined recon at 4f0bd608
+reviewed_at: 2026-12-09T19:20:35Z
+prompt_source: review.py reconciliation ...; docs recheck at bfa708f6 (prior at 4f0bd608 kept below)
 ---
+
+## Current: recheck at bfa708f6 (needs-changes, 2026-12-09)
+
+VERDICT: needs-changes  (one envelope, covering both 071-12 and 071-13)
+
+REASONING:
+The High finding from the 4f0bd608 reconciliation is fixed. Both sweeps now name `docs/delivery/gap-register.md`, record the earlier `slice-01-gap-register.md` reference as wrong, and add dated, unpublished, no-acceptance source-fact notes to SR-09.1 (:717) and SR-09.4 (:720). The other earlier findings are also fixed or properly annotated: the frontier open list (:487), the status header (:5) and the 071-11 pointer, "(test wiring)", and a prospective note on 071-12 AC8 (:37) that leaves the original text unchanged. The holds are intact: 304 required and 0 accepted, C4 explicit `[]` against the b4 control, C5 public shape, and the closure batches. No parity, demo or stock-comparison claim is made, failed attempts are kept as history, and no owner answer for 071-12 is invented. However, the correction commit adds one false statement about the C4 hold and still leaves one place calling nested-item sharing a held difference. Two smaller wording and editing defects remain.
+
+SPECIFIC ISSUES:
+- docs/delivery/status.md:70 — (High) The new text says "Replay, explicit-empty semantics, zero-survivor callback … the first three are now implemented in 071-12/13". In these docs, explicit-empty semantics means C4, the explicit `[]` filter rule (manifest :102: "Explicit `[]` conflicts with the gated b4 test and needs a contract decision first"). C4 is still held and was not implemented. 071-13 implemented empty producer emissions, which is a different thing. The sentence contradicts the C4 hold. Fix: say replay and zero-survivor (plus empty producer emissions) are implemented, and keep explicit-empty `[]` and C5 open.
+- docs/delivery/campaign-manifest.md:102 — (Medium) The same line that says nested sharing is stock-retained ends with "Other SR-09 differences (`Promise<{unsubscribe}>`, `collectEvent`, shared item objects) stay held on contract decisions." This keeps nested-item sharing as a held difference, against the required correction and against remaining-frontier.md:487. Remove "shared item objects" from that list.
+- docs/specs/071-alloy-full-parity-completion/function-value-contract-options.md:47 — (Medium) The text says "Remaining stock differences: the item objects … are shared by reference … This sharing is intentional and stock-retained, not an open difference." It still labels the sharing a remaining stock difference and then says it isn't one. Rephrase, for example: "Retained, intentional: item objects are shared by reference, as in stock."
+- docs/delivery/gap-register.md:717 — (Medium) The SR-09.1 Status cell repeats its text: "…the helper argument remains a difference; shape, unverified against stock; the helper argument remains a difference; shape". This is an editing error in the canonical register row. Restore the single original status text.
+
+RECONCILIATION NOTES:
+- Earlier findings, current status: (1) wrong gap-register file in both sweeps: RESOLVED (slice-12 sweep, slice-13 sweep, gap-register.md:717/:720), though :717 has the duplicated status cell noted above. (2) "snapshot-vs-live iteration" left in the frontier open list: RESOLVED (remaining-frontier.md:487). (3) nested sharing described as an open difference: PARTIALLY RESOLVED. The frontier :487, the slice-13 sweep and the slice-12 AC8 annotation are fixed. options:47 still uses the "Remaining stock differences" label, and manifest:102 still lists it as held. (4) status header: RESOLVED. (5) 071-11 row pointer: RESOLVED, but it introduces the C4 misstatement at status.md:70. (6) first-person wording: RESOLVED.
+- 071-13's "Bounded repair epoch" and "Wiring answers" heading dates were changed from 2026-12-10 to 2026-12-09. This is a plausible fix for a date in the future, but the change is not recorded. Note it in the deviation log so it does not read as a silent rewrite of history.
+- The closed 071-11 record (:48, :58 still say "retained aliasing gap") was correctly left alone. The prospective supersession is recorded in the 071-12 and 071-13 sweeps.
+- I did not re-check the acceptance criteria or source quality. Product and test bytes were not examined beyond doc claims. As instructed, I ignored the helper prompts' main...HEAD file list (it includes the unrelated vendor branch).
+- No Scout index was available, so this review is direct reads only (UNINDEXED). Graph, impact and affected-test analyses are UNKNOWN, not clean.
+
+
+## History: reconciliation at 4f0bd608 (needs-changes), preserved verbatim
 
 VERDICT (combined, covers 071-12 and 071-13): needs-changes
 
