@@ -112,6 +112,19 @@ The [reporting follow-up](adobe-reporting-follow-up.md) retains that work and it
 - Retain Launch/GTM for unmigrated vendors; survey and move actual offenders later using the
   [vendor assurance](vendor-parity-assurance.md) gate, never a generic green fixture count.
 
+**Event filtering on Airlock.** With the Airlock martech library, set
+`webSDKConfig.onBeforeEventSend` when calling `initMartech`. The library runs
+the callback on the page before it queues the event. Use it to edit the event's
+`xdm` or `data`, or return `false` to drop the event. The callback can read
+page state because it never crosses into the chamber.
+
+Stock Alloy calls its hook later, after it has added its own data. A filter
+that depends on the final merged propositions or removes a field that Alloy
+can add later needs a separate check. Keep the existing page hook for now.
+Consider an Alloy-specific input only when an adopter needs it and Airlock
+already has it at that point. This guidance does not close
+[finalization-time callback parity](../specs/071-alloy-full-parity-completion/function-value-contract-options.md).
+
 ## Risks / Rabbit Holes
 
 - Entitlement, approval and non-production setup cannot be conjured by Developer Console.
