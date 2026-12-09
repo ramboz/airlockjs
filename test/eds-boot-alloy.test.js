@@ -1758,6 +1758,84 @@ describe("071-08 transient same-page click grouping (real configured adapter, fa
     expect(storageTouched).toBe(0);
   });
 
+  describe("071-09 activity-map-only click grouping", () => {
+    const strip = (p) => { p.linkUrl = ""; };
+    const AM = '"page":"https://site.example/p","link":"Go","region":"box","pageIDType":0';
+
+    it("a modern filter that strips linkUrl saves the map data; the next named event gets data only, once", async () => {
+      const s = await start({ clickCollection: { filterClickDetails: strip } });
+      await s.clickOn(el());
+      expect(s.events()).toHaveLength(0);
+      s.handle.push({ event: "page_view", page_title: "N", page_location: "https://site.example/next" });
+      await s.settle();
+      expect(s.events()).toHaveLength(1);
+      expect(s.events()[0]).toContain(AM);
+      expect(s.events()[0]).not.toContain("webInteraction");
+      expect(s.events()[0]).toContain("web.webpagedetails.pageViews");
+      s.handle.push({ event: "page_view", page_title: "N2" });
+      await s.settle();
+      expect(s.events()[1]).not.toContain("activitymap");
+      s.handle.dispose();
+    });
+
+    it("a legacy filter that leaves only data saves it, even though the legacy bypass applies to links", async () => {
+      const s = await start({ onBeforeLinkClickSend: (o) => { delete o.xdm; } });
+      await s.clickOn(el());
+      expect(s.events()).toHaveLength(0);
+      s.handle.push({ event: "page_view", page_title: "N" });
+      await s.settle();
+      expect(s.events()).toHaveLength(1);
+      expect(s.events()[0]).toContain(AM);
+      expect(s.events()[0]).not.toContain("webInteraction");
+      s.handle.dispose();
+    });
+
+    it("grouping off keeps today's output: nothing sent, nothing saved", async () => {
+      const s = await start({ clickCollection: { eventGroupingEnabled: false, filterClickDetails: strip } });
+      await s.clickOn(el());
+      expect(s.events()).toHaveLength(0);
+      s.handle.push({ event: "page_view", page_title: "N" });
+      await s.settle();
+      expect(s.events()[0]).not.toContain("activitymap");
+      s.handle.dispose();
+    });
+
+    it("consent closed at click time saves nothing", async () => {
+      const s = await start({ consent: { analytics_storage: "pending" }, clickCollection: { filterClickDetails: strip } });
+      await s.clickOn(el());
+      s.handle.setConsent({ analytics_storage: "granted" });
+      s.handle.push({ event: "page_view", page_title: "N" });
+      await s.settle();
+      expect(s.events().join()).not.toContain("activitymap");
+      s.handle.dispose();
+    });
+
+    it("a later valid link sent now clears the saved map data", async () => {
+      const s = await start({ clickCollection: { filterClickDetails: (p) => { if (p.linkUrl.endsWith("/a")) p.linkUrl = ""; } } });
+      await s.clickOn(el("https://site.example/a"));
+      await s.clickOn(el("https://other.example/x"));
+      expect(s.events()).toHaveLength(1);
+      expect(s.events()[0]).toContain('"type":"exit"');
+      s.handle.push({ event: "page_view", page_title: "N" });
+      await s.settle();
+      expect(s.events()[1]).not.toContain("activitymap");
+      s.handle.dispose();
+    });
+
+    it("a Target interaction on a map-only click is still sent immediately", async () => {
+      const s = await start({ clickCollection: { filterClickDetails: strip } });
+      await s.clickOn({ ...el(), id: "cta" }, { target: true });
+      expect(s.events()).toHaveLength(1);
+      expect(s.events()[0]).toContain("propositionInteract");
+      expect(s.events()[0]).not.toContain("activitymap");
+      s.handle.push({ event: "page_view", page_title: "N" });
+      await s.settle();
+      expect(s.events()).toHaveLength(2);
+      expect(s.events()[1]).toContain(AM);
+      s.handle.dispose();
+    });
+  });
+
   it("without the opt-in nothing is grouped (default off)", async () => {
     const diag = [];
     const handle = await bootAlloy(alloyEntry({ onDiagnostic: (d) => diag.push(d), clickCollection: { eventGroupingEnabled: "yes" } }));

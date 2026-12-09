@@ -227,7 +227,16 @@ export function installLinkClickCollection({ document: doc, window: win = global
         }
       }
     }
-    if (!valid(effective) || !enabled(effective.linkType)) return null;
+    if (!valid(effective)) {
+      // Stock saves valid activity-map data that is not a link (createInjectClickedElementProperties.js:76-77); nothing is sent.
+      if (grouped && mapValid(effective) && consentOpen()) {
+        const { pageName, pageIDType, linkName, linkRegion } = effective;
+        pending = { pageName, pageIDType, linkName, linkRegion };
+        return SAVED;
+      }
+      return null;
+    }
+    if (!enabled(effective.linkType)) return null;
     if (grouped) {
       // Stock saves a same-domain internal link unless only the legacy filter is set (its bypass); anything else valid is sent now and overwrites the saved link.
       if (!legacyFilter && effective.linkType === "other" && sameHost(effective.linkUrl) && consentOpen()) {
@@ -246,9 +255,21 @@ export function installLinkClickCollection({ document: doc, window: win = global
     const p = pending;
     pending = null;
     if (!p || !event || !event.params || !consentOpen()) return event;
-    const wi = buildXdm(p).web.webInteraction;
-    const am = buildData(p).__adobe.analytics.contextData.a.activitymap;
     const prm = event.params;
+    const withXdm = valid(p);
+    const withMap = mapValid(p);
+    if (!withXdm && !withMap) return event;
+    const am = withMap ? buildData(p).__adobe.analytics.contextData.a.activitymap : null;
+    const mapOnly = !withXdm;
+    const merged = (d) => {
+      const an = (d.__adobe && d.__adobe.analytics) || {};
+      const cd = an.contextData || {};
+      const a = cd.a || {};
+      return { ...d, __adobe: { ...d.__adobe, analytics: { ...an, contextData: { ...cd, a: { ...a, activitymap: { ...am, ...(a.activitymap || {}) } } } } } };
+    };
+    // A data-only recall leaves params.xdm alone so the connector builds its default.
+    if (mapOnly) return { ...event, params: { ...prm, data: merged(prm.data || {}) } };
+    const wi = buildXdm(p).web.webInteraction;
     // Without a site xdm the connector builds the default pageViews xdm itself (connectors/alloy toXdm);
     // an object xdm would replace it, so seed the same base here.
     const own = prm.xdm && typeof prm.xdm === "object" && !Array.isArray(prm.xdm);
