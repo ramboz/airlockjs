@@ -11,11 +11,16 @@ export const LOAD_REASONS = {
 // refusal, timeout or network failure fires onerror.
 export function createElementLoads({ post, fetch, schedule = setTimeout }) {
   function loadImage(el, u) {
-    const settle = (name, arg) => { if (typeof el[name] === "function") el[name](arg); };
+    // Settle the outcome first, then call exactly one callback outside the rejection chain; a throw
+    // from the callback is rethrown asynchronously and never routed into onerror.
+    const fire = (name, arg) => {
+      if (typeof el[name] !== "function") return;
+      try { el[name](arg); } catch (e) { queueMicrotask(() => { throw e; }); }
+    };
     Promise.resolve()
       .then(() => fetch(u, { method: "GET" }))
-      .then((res) => (res && res.ok ? settle("onload") : settle("onerror", new Error("image load failed"))))
-      .catch((err) => settle("onerror", err));
+      .then((res) => !!(res && res.ok), () => false)
+      .then((ok) => (ok ? fire("onload") : fire("onerror", new Error("image load failed"))));
   }
   function reportLoad(el, url) {
     const u = String(url);

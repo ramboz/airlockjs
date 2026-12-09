@@ -31,6 +31,19 @@ describe("IMG load", () => {
     expect(a.events).toEqual(["error"]);
     expect(b.events).toEqual(["error"]);
   });
+  it("a throwing onload fires only onload; a throwing onerror fires once (thrown asynchronously)", async () => {
+    const uncaught = [];
+    const onUncaught = (e) => uncaught.push(e.message);
+    process.on("uncaughtException", onUncaught);
+    const events = [];
+    const mk = (fetchImpl) => createElementLoads({ post: vi.fn(), fetch: fetchImpl }).reportLoad;
+    mk(async () => ({ ok: true }))({ tagName: "IMG", onload: () => { events.push("load"); throw new Error("x"); }, onerror: () => events.push("error") }, "https://a.example.invalid/");
+    mk(async () => { throw new Error("held"); })({ tagName: "IMG", onerror: () => { events.push("error2"); throw new Error("y"); } }, "https://b.example.invalid/");
+    await flush(); await flush();
+    process.off("uncaughtException", onUncaught);
+    expect(events).toEqual(["load", "error2"]);
+    expect(uncaught.sort()).toEqual(["x", "y"]);
+  });
   it("ignores about: and javascript: sources", async () => {
     const { fetch, reportLoad, events, el } = setup();
     reportLoad(el("IMG"), "about:blank");
