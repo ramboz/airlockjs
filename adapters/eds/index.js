@@ -1552,7 +1552,10 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     // 064-20 M3 / 071-11: ruleset items arrive as data; one emission fans out once, grouped, to the site's main-thread subscribers.
     // A null-content entry is the connector's empty-emission marker (071-13): marker-only is the emission [], and a marker beside real entries is ignored.
     const rulesetBatch = (decisions || []).filter((d) => d && d.channel === "ruleset-items");
-    if (rulesetBatch.length) personalization.rulesetItems(rulesetBatch.filter((d) => d.content).map((d) => d.content));
+    if (rulesetBatch.some((d) => d.content === undefined)) {
+      // An undefined proposition can never be a valid emission: reject the batch before the replay cache or any subscriber sees it.
+      diagnose({ level: "warn", kind: "decisions", disposition: "dropped", reason: "a ruleset-items entry carried no content; the batch was not delivered to subscribers" });
+    } else if (rulesetBatch.length) personalization.rulesetItems(rulesetBatch.filter((d) => d.content !== null).map((d) => d.content));
     for (const decision of decisions || []) {
       const scope = decision && decision.scope;
       if (decision && decision.channel === "ruleset-items") continue;
@@ -1987,7 +1990,6 @@ export async function bootAlloy(opts = {}) {
       // A snapshot of the ACTIVE subscribers: one removed mid-pass is still called once, one added mid-pass waits for its own deferred replay.
       for (const sub of [...rulesetSubscribers]) {
         if (rulesetDisposed) return;
-        sub.served = true;
         callRulesetSubscriber(sub, propositions);
       }
     },
@@ -2516,16 +2518,13 @@ export async function bootAlloy(opts = {}) {
     subscribeRulesetItems: ({ surfaces, schemas, callback } = {}) => {
       if (typeof callback !== "function") throw new Error("airlock bootAlloy: subscribeRulesetItems needs a callback function");
       const sub = { surfaces: Array.isArray(surfaces) ? surfaces : [], schemas: Array.isArray(schemas) ? schemas : [], callback, cancelled: false };
-      // Stock registers inside a promise chain (configure, then the command), so activation is deferred a microtask and the one replay
-      // of the latest emission a further one; an unsubscribe before either cancels it. A live emission in between already served the subscriber.
+      // Stock registers inside a promise chain (configure, then the command), so activation is deferred a microtask. Activation and the one
+      // replay of the latest emission happen together in that job; an unsubscribe or dispose before it cancels both.
       if (!rulesetDisposed) {
         Promise.resolve().then(() => {
           if (sub.cancelled || rulesetDisposed) return;
           rulesetSubscribers.add(sub);
-          Promise.resolve().then(() => {
-            if (sub.cancelled || rulesetDisposed || sub.served || !rulesetLatest) return;
-            callRulesetSubscriber(sub, rulesetLatest);
-          });
+          if (rulesetLatest) callRulesetSubscriber(sub, rulesetLatest);
         });
       }
       return () => { sub.cancelled = true; rulesetSubscribers.delete(sub); };
