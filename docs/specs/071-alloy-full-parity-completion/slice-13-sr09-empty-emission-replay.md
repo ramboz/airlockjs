@@ -1,11 +1,10 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 frame_review: true
 dependencies: [071-12, 071-11, 064-20]
 last_verified: 2026-12-09
 claimed_by: alloy-zero-survivor-correction
 owner_review: false  # owner skipped the personal trial of 071-13 (artifact sr09-owner-trial-disposition.json, sha256 b12a1c68729f20378ad84e8da06b67d32cf97b95b35535db7d7dc4c5edc51889, a faithful ask_user summary, not a native event export); not an acceptance or review waiver
-blocked_by: final compliance at 106c86a4 returned NEEDS-CHANGES (A19 vacuous consent case, producer [null] aliases the empty marker, weak renderer assertions); three related unsatisfactory gate results reached the stop rule, so any further correction needs owner or coordinator authorization; one owner-approved bounded repair is prepared (see Bounded repair epoch)
 ---
 
 ## Slice 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out
@@ -14,7 +13,7 @@ blocked_by: final compliance at 106c86a4 returned NEEDS-CHANGES (A19 vacuous con
 
 **Admission:** campaign manifest `:94` (existing-route correction under the bounded shared-core rule). The admission row `shared-gap-sr09-empty-replay` is part of this slice's pre-red docs commit. This is an ordinary correction within existing law, not an owner-policy decision. Stop on any need for a new bridge, public shape or architecture decision.
 
-**Blocked:** stopped at the three-result rule. Needed guidance: owner or coordinator authorization of a bounded correction for the three compliance findings (see Status at the stop frontier). Until then the slice stays blocked; missing evidence is not a PASS. The owner has since approved one bounded exception (see Bounded repair epoch). No source or test edit runs until the coordinator gives a red-only authorization.
+**Blocked:** no longer. The earlier stop at the three-result rule (history in Status at the stop frontier) was resolved by the owner's one bounded exception; the repair and its independent reviews passed (see Repair outcome and review). Remaining holds are listed in that section.
 
 **Publication hold:** 071-12's fix `c695c3d8` is correct but its craft review returned NEEDS-CHANGES (`reviews/slice-12-craft.md`). It must not be published alone. 071-13 is the route that resolves the blocker; 071-12 and 071-13 are reviewed on the final source against the published base `0d398cc7` and reconciled together.
 
@@ -137,7 +136,7 @@ Fresh final compliance (`reviews/slice-13-compliance.md`, replaces the earlier r
 - A8a and A22 (Medium): they check `onDecisions` but not the renderer, although AC2 and the A22 row mention it. Low risk because ruleset entries `continue` before any render call.
 - Notes: activation replays run outside `personalization.track`; the test title at about `:2151` still says "live-set"; an endless re-subscribe chain has no guard, as in stock (disclosed, not fixed); the b4 control was neither changed nor run, so any replay it sees is reasoned.
 
-Attempt accounting (coordinator, no docs reset): three related unsatisfactory gate results (source `f0ab1095`, frame 4, final `106c86a4` marker finding), counted conservatively even though the timing deviation is fixed. No further cycles or budget are implied. This slice is not reviewed, not reconciled and not done. Craft review has not run on `106c86a4`. 304 required, 0 accepted.
+Attempt accounting (coordinator, no docs reset): the original rule is three consecutive non-improving attempts on the same issue. The earlier stop here counted three related review gates (source `f0ab1095`, frame 4, final `106c86a4` marker finding), which was a stricter coordinator judgment than that rule, and it is kept as history (see the dated addendum in Repair outcome and review). No further cycles or budget are implied beyond the one owner exception. This slice is not reviewed, not reconciled and not done. Craft review has not run on `106c86a4`. 304 required, 0 accepted.
 
 ### Reconciliation sweep
 
@@ -195,3 +194,27 @@ If the renderer positive control cannot be observed through the delegating mock,
 ### Expected after the repair
 
 All rows pass, plus the 49 existing SR-09 cases, with test bytes frozen after red. Coordinator owns the meaningful red and green, and one fresh independent review. Product edit stays unauthorized until a red-only authorization and a witnessed red.
+
+## Repair outcome and review (2026-12-10)
+
+**Outcome.** The one owner-approved bounded repair ran to its end. Red `c769c43f` (tests only; hashes `test/eds-boot-alloy.test.js` `63053061b4bf4b0ed6cb2356808dc31ee90e0aacdb813e5f2466f9d2f75592e8`, `test/alloy-connector.test.js` `8a21b589086249367b1881621a7d98c5a996d28146b2708d310b703b59a35825`) was witnessed by the coordinator at exactly 4 intended failures (K5, K6, A24, A25), 50 pass, 150 skipped, with no fixture error. Production bytes `106c86a4..c769c43f` are empty. Source fix `6541248c` changes only `connectors/alloy/connector.js` (a `null` element of a non-empty array crosses as `content: undefined`; an empty array still sends the marker). Tests are byte-identical `c769c43f..6541248c`. Coordinator validation at `6541248c`: 54 SR-09 and 214 combined tests pass, plus scoped lint, build, spec lint, board and diff checks (log sha256 `c449408de5403fd2aed815ff7173222bf93da60e8141a73007dc0ce70348c858`).
+
+**Independent reviews at `6541248c`** (scoped to the published base `0d398cc7`; full envelopes in `reviews/slice-13-compliance.md` and `reviews/slice-13-craft.md`, which carry the earlier records verbatim): compliance PASS for 071-13 (and 071-12), combined craft PASS for both, with the C1 runaway explicitly resolved. The three repair targets are real tests now: A19 makes a granted-to-denied transition and asserts the posted `setConsent`; A23 proves the real renderer through a delegating spy; A24/A25 and K5/K6 run the real connector callback. The reviewer had no Scout index (UNINDEXED), so graph and affected-test analyses are unknown, not negative.
+
+**Non-blocking nits carried forward** (not fixed here; no source or test edit is authorized):
+- A24/A25 and A22 check "a `decisions` diagnostic count went up" rather than the rejection reason and `dropped` disposition; the live-not-called and late-replay checks discriminate on their own.
+- A25 does not assert `renderSpy` is untouched (A23 and A24 do).
+- `rulesetDisposed` duplicates the handle's `disposed` flag.
+- Replay copies each proposition and its items list, but item objects (including `data`) are shared with the cache. This is intentional: it retains stock's nested-item sharing and is not a bug to fix.
+- The A13 test comment names the earlier "C1 live Set" review finding (review history in a code comment).
+- `redirectDecision` also inspects ruleset-channel content in a mixed batch; the connector never mixes channels, and the code predates this change (unverified without git by the reviewer).
+- Activation replays run outside `personalization.track`, and an endless caller re-subscribe chain has no guard (stock creates endless async chains too); finite chains are tested in A13.
+- Z1-Z6 now exercise the deferred replay, not live fan-out; live zero-survivor fan-out is witnessed through A7, A8b and A13.
+
+**Custody.** The reviewers had no git. The coordinator separately extracted the four R1-R4 test bodies and the whole C1 zero-survivor describe from `c695c3d8` and `6541248c`: body bytes are identical (terminal inter-block whitespace excluded), and the whole-file test hashes equal `c769c43f`. Artifact `c2-c3-final-custody-6541248c.md` (sha256 see the coordinator files) carries the actual hashes and command identities. Net source and test patch `0d398cc7..6541248c` sha256 `73edb9042aa91734dd185f78f1e1d387317082991a8d23e7190919be5e534a7e`.
+
+**Honest limits.** A19's earlier failure to change consent was a self-authored test gap, not a runtime consent bug. A19 does not read consent back because `getState` exposes no consent vector. The file-wide delegating mock of `personalization-render.js` is a new test seam, and the spec's named fallback (a separate small file) was not needed. Local red smoke runs and the earlier red/green attempts stay on record.
+
+**Dated addendum (2026-12-10) on attempt accounting.** The recorded rule from the original mission is three consecutive non-improving attempts on the same issue. The stop at `7b9b4310` counted three related review gates (`f0ab1095`, frame 4, final `106c86a4`), which was a stricter coordinator judgment than that rule. All historical failures and counters stay as recorded. The owner then approved one bounded exception, which is not a reset, and its single repair plus review passed.
+
+**State.** Both slices are REVIEWED, not RECONCILED or DONE. Source is cleared by the reviews; the final reconciliation and publication are pending. Publication is coordinator-guarded and still waits for 071-12 and 071-13 together. Holds unchanged: C4 explicit `[]` filter control conflict, C5 public API shape, 304 required, 0 accepted, no parity claim. The 071-12 owner-review answer stays unrecorded and is not inferred.

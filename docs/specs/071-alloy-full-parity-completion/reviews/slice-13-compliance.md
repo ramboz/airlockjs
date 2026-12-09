@@ -1,11 +1,41 @@
 ---
 slice: 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out
 pass: compliance
-verdict: needs-changes
-reviewer: independent Opus 5.5 jig:reviewer (coordinator-run), 106c86a4
-reviewed_at: 2026-12-09T18:38:06Z
-prompt_source: final2-compliance-review-prompt-071-12-13.md
+verdict: pass
+reviewer: fresh independent jig:reviewer (coordinator-run), 6541248c
+reviewed_at: 2026-12-09T19:01:55Z
+prompt_source: final3-compliance-review-prompt-071-12-13.md (derived from the helper prompt, scope 0d398cc7..6541248c)
 ---
+
+Source: fresh independent compliance/craft review at `6541248c` (single owner-approved bounded repair review), scoped to the published base `0d398cc7`, run by the coordinator. Full actual envelope preserved from coordinator `c2-c3-exception-compliance-6541248c.md`. The Scout index was not available to the reviewer: findings are UNINDEXED and impact, call-graph and affected-test analyses are unknown, not negative.
+
+Scout wasn't available to me, so these findings come from reading source directly and are UNINDEXED. Impact, call-graph and affected-test analysis are unknown, not negative. I had read-only file tools and no git, so I couldn't run `git diff 0d398cc7..6541248c`. The byte-identity claims (tests unchanged from c769c43f to 6541248c, the R1-R4 and Z blocks unchanged) come from the coordinator's log, not my own check. I ran nothing.
+
+**071-13**
+```
+VERDICT: pass
+
+REASONING:
+The connector callback (connectors/alloy/connector.js:377-384) sends a single `{scope:null, content:null}` marker only for an empty array. A null element now crosses as `content: undefined`, so the adapter's existing check (index.js:1555-1558) logs a diagnostic and rejects the whole batch before the cache or any subscriber sees it. Activation and replay run together in one microtask, and an unsubscribe or dispose before then cancels both (index.js:2518-2531). Fan-out iterates a snapshot (index.js:1991), and dispose is terminal (2594-2596). All of this matches the Design and AC1-AC10. The three repair targets are now real tests. A19 boots with a configured consent vector, makes a real granted→denied `setConsent`, checks the posted denied vector, and then checks the replay still happens, so a purge-on-denial would fail it. A23 has a positive control that the delegating spy hits once, plus negative cases for ruleset, marker, marker-beside-entries and undefined-content batches. A24/A25 and K5/K6 drive the real `createAlloyConnector` callback with no hand-built `content: undefined`, and A24/A25 would fail against the c769 connector (marker aliasing in A24, p2 delivered in A25).
+
+SPECIFIC ISSUES:
+- test/eds-boot-alloy.test.js:2741,2760 — A24/A25 prove the rejection with "the count of any `kind: "decisions"` diagnostic went up" rather than matching the rejection reason. That isn't vacuous here: the live-not-called and late-replays-p1 assertions discriminate on their own. But a stray decisions diagnostic could satisfy this one line. Matching the reason (e.g. /carried no content/) would make it tighter. (Medium, non-blocking)
+- test/eds-boot-alloy.test.js:2751-2767 — A25 doesn't assert `renderSpy` is untouched, though A24 and A23 do. That's a small gap: A23 already covers the undefined-content batch on the renderer. (Medium, non-blocking)
+- adapters/eds/index.js:1551 — `redirectDecision` calls `renderer.hasRedirect` on ruleset-channel content too, so a ruleset proposition carrying a redirect could suppress rendering of other entries in a mixed batch. The connector never mixes the two channels in one deliver, and this appears to predate the change (outside the reviewed diff hunk, unverified without git). Not a finding against this slice; noted only. (Medium, UNINDEXED)
+
+RECONCILIATION NOTES:
+- Repair fix is connector-only: a null element becomes content undefined, and an empty array still sends the marker. The adapter's undefined-content route rejects `[null]` and `[null, p]` as whole batches, matching base's failure behavior. Record that this supersedes 071-11 deviation 4 only for `content === null`.
+- A19 asserts the posted `setConsent` message and that `consentHeld` is unchanged. It does not read consent back, because `getState` exposes no consent vector. This is disclosed honestly.
+- The file-wide delegating mock of `personalization-render.js` (test/eds-boot-alloy.test.js:33-45) is a new test seam that covers the whole file. Note it in the deviation log, since the spec named a fallback file.
+- Activation replays run outside `personalization.track` (they don't wait for the redirect navigation gate), and caller-created endless re-subscribe chains are disclosed, not fixed. Carry both into the reconciliation, per the Craft bar.
+- Still to verify (coordinator): byte identity of the tests from c769c43f to 6541248c, the R1-R4 and Z blocks, and that the product diff is confined to the connector callback. I did not check these myself.
+```
+
+---
+
+## Earlier record at the previous source (preserved, superseded by the verdict above)
+
+The helper overwrites a verdict file in place, so the prior record is carried here verbatim, and it also stays in git history.
 
 Source: fresh independent Opus 5.5 jig:reviewer compliance at `106c86a4`, scoped to the published base `0d398cc7`, run by the coordinator. Full actual envelope preserved from coordinator `c2-c3-compliance-106c86a4.md`. Earlier compliance records for this slice (`c695c3d8`, `f0ab1095`) are replaced in place by this file and remain in git history.
 

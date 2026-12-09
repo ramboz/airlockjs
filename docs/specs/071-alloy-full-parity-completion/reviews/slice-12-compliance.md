@@ -2,10 +2,35 @@
 slice: 071-12 — SR-09 zero-survivor callback
 pass: compliance
 verdict: pass
-reviewer: independent Opus 5.5 jig:reviewer (coordinator-run), 106c86a4
-reviewed_at: 2026-12-09T18:38:05Z
-prompt_source: final2-compliance-review-prompt-071-12-13.md
+reviewer: fresh independent jig:reviewer (coordinator-run), 6541248c
+reviewed_at: 2026-12-09T19:01:55Z
+prompt_source: final3-compliance-review-prompt-071-12-13.md (derived from the helper prompt, scope 0d398cc7..6541248c)
 ---
+
+Source: fresh independent compliance/craft review at `6541248c` (single owner-approved bounded repair review), scoped to the published base `0d398cc7`, run by the coordinator. Full actual envelope preserved from coordinator `c2-c3-exception-compliance-6541248c.md`. The Scout index was not available to the reviewer: findings are UNINDEXED and impact, call-graph and affected-test analyses are unknown, not negative.
+
+Scout wasn't available to me, so these findings come from reading source directly and are UNINDEXED. Impact, call-graph and affected-test analysis are unknown, not negative. I had read-only file tools and no git, so I couldn't run `git diff 0d398cc7..6541248c`. The byte-identity claims (tests unchanged from c769c43f to 6541248c, the R1-R4 and Z blocks unchanged) come from the coordinator's log, not my own check. I ran nothing.
+
+**071-12**
+```
+VERDICT: pass
+
+REASONING:
+At final source, the shared `callRulesetSubscriber` (adapters/eds/index.js:1952-1961) no longer skips a subscriber with zero survivors. It calls it once with a fresh `{ propositions: matched }`, keeps the one-argument call, and keeps the try/catch that reports `sink-threw`. Z1-Z8 (test/eds-boot-alloy.test.js:2239-2310) cover AC1-AC7 with exact counts and argument shapes, and they now run through 071-13's deferred replay. Per the slice's own status section, 071-13 supersedes the live-Set and C2/C3 parts of AC5, AC7 and AC8 going forward, and the source is consistent with that.
+
+SPECIFIC ISSUES:
+- test/eds-boot-alloy.test.js:2239-2298 — Z1-Z6 subscribe and then emit synchronously, so after 071-13 they exercise activation replay, not live fan-out. That is disclosed in slice-13. Live zero-survivor fan-out is witnessed only through A7/A8b/A13 (all with surfaces/schemas missing or a marker). Not a blocker; record it at reconciliation. (Medium)
+
+RECONCILIATION NOTES:
+- AC5/AC7/AC8 text about the live Set, "empty emissions not delivered" (C2) and "no replay" (C3) is superseded by 071-13. Reconcile both slices together, as planned.
+- 304 required, 0 accepted; C4/C5 held. No parity claim found in the source.
+```
+
+---
+
+## Earlier record at the previous source (preserved, superseded by the verdict above)
+
+The helper overwrites a verdict file in place, so the prior record is carried here verbatim, and it also stays in git history.
 
 Source: fresh independent Opus 5.5 jig:reviewer compliance at `106c86a4`, scoped to the published base `0d398cc7`, run by the coordinator. Full actual envelope preserved from coordinator `c2-c3-compliance-106c86a4.md`. Earlier compliance records for this slice (`c695c3d8`, `f0ab1095`) are replaced in place by this file and remain in git history.
 
