@@ -970,6 +970,9 @@ describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy
     expect(d.map((x) => x.option)).toEqual(["clickCollection"]);
     expect(d[0].reason).toContain("clickCollection.internalLinkEnabled");
     expect(d[0].reason).not.toContain("filterClickDetails");
+    const empty = await boot({ clickCollection: {} });
+    expect(empty.diags.filter((x) => x.kind === "unsupported-option").map((x) => x.option)).toEqual(["clickCollection"]);
+    expect(empty.posted.join()).toContain("Go");
     const bad = await boot({ clickCollection: { filterClickDetails: "nope" } });
     expect(bad.diags.filter((x) => x.kind === "unsupported-option").map((x) => x.option)).toEqual(["clickCollection"]);
   });

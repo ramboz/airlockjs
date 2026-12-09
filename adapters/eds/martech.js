@@ -357,7 +357,7 @@ export function createMartech(handle, opts = {}) {
       if (CARRIED_WEBSDK.has(key) || INERT_WEBSDK.has(key)) continue;
       if (key === "onBeforeLinkClickSend" && legacyFilter) continue;
       if (key === "clickCollection" && cc) {
-        if (!ignoredNested.length) continue;
+        if (!ignoredNested.length && (modernFilter || guard)) continue;
         if (modernFilter || guard) {
           say("unsupported-option", key, `webSDKConfig.clickCollection.${ignoredNested.join(", ")} cannot be carried by the airlock library and ${ignoredNested.length > 1 ? "are" : "is"} ignored`);
           continue;
