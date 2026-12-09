@@ -1949,6 +1949,33 @@ export async function bootAlloy(opts = {}) {
   // 071-13: the latest ruleset emission of THIS handle (null until the first), replayed once to each later subscriber; terminal on dispose.
   let rulesetLatest = null;
   let rulesetDisposed = false;
+  // 071-15: stock's `collectEvent(type, propositions)`, one per handle. It rides the same queue, seal and consent hold as `sendEvent`.
+  const COLLECT_TYPES = ["display", "interact", "trigger", "dismiss", "suppressDisplay"];
+  const collectSeen = new Set();
+  const collectEvent = (type, propositions = []) => {
+    if (!COLLECT_TYPES.includes(type) || !Array.isArray(propositions)) return Promise.resolve();
+    const inCall = new Set();
+    const meta = [];
+    for (const p of propositions) {
+      if (!p || typeof p !== "object") continue;
+      const key = `${type}-${p.id}`;
+      const dupCall = inCall.has(key);
+      const dupSession = collectSeen.has(key);
+      inCall.add(key);
+      collectSeen.add(key);
+      if (dupCall || (dupSession && type !== "interact" && type !== "dismiss")) continue;
+      meta.push({ id: p.id, scope: p.scope, scopeDetails: p.scopeDetails });
+    }
+    if (!meta.length) return Promise.resolve();
+    if (disposed) return Promise.resolve({});
+    return sendOne({
+      xdm: {
+        eventType: `decisioning.proposition${type[0].toUpperCase()}${type.slice(1)}`,
+        _experience: { decisioning: { propositions: meta, propositionEventType: { [type]: 1 } } },
+      },
+      documentUnloading: true,
+    });
+  };
   const callRulesetSubscriber = (sub, propositions) => {
     const matched = [];
     for (const proposition of propositions) {
@@ -1957,7 +1984,7 @@ export async function bootAlloy(opts = {}) {
       matched.push({ ...proposition, items });
     }
     // A zero-survivor call is intentional (071-12): stock calls the callback with an empty list.
-    try { sub.callback({ propositions: matched }); } catch (e) { diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) }); }
+    try { sub.callback({ propositions: matched }, collectEvent); } catch (e) { diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) }); }
   };
   const deliveries = createDeliveryTracker();
   // 064-32 (ADR-0066): a redirect navigates after its display is sent. A push the page makes right after awaiting the apply is on its way
@@ -2368,7 +2395,7 @@ export async function bootAlloy(opts = {}) {
   // 064-32: a notification-shaped push that passes scopes, surfaces or an explicit default is a personalization query; stock treats it as any
   // other event, so its answer renders and reaches the page (the display/interact notifications without a query stay as they are).
   const isRenderlessNotification = (d) => isNotificationDescriptor(d) && !carriesQuery(d.params);
-  const isNotificationDescriptor = (d) => !!(d && d.params && d.params.xdm && typeof d.params.xdm.eventType === "string" && /^decisioning\.proposition(Display|Interact|Dismiss|Trigger)$/.test(d.params.xdm.eventType));
+  const isNotificationDescriptor = (d) => !!(d && d.params && d.params.xdm && typeof d.params.xdm.eventType === "string" && /^decisioning\.proposition(Display|Interact|Dismiss|Trigger|SuppressDisplay)$/.test(d.params.xdm.eventType));
   // Map a composite site event `{ event: name, ...fields }` to the chamber descriptor
   // `{ type: name, params: fields }`: routeBatch requires a string `type`, and the
   // alloy connector's `toXdm` reads `params.page_location`/`params.page_title`.
@@ -2516,19 +2543,19 @@ export async function bootAlloy(opts = {}) {
     },
     /** 064-20 M3: ruleset items arrive as data through `decisions`; returns the unsubscribe. */
     subscribeRulesetItems: ({ surfaces, schemas, callback } = {}) => {
-      if (typeof callback !== "function") throw new Error("airlock bootAlloy: subscribeRulesetItems needs a callback function");
+      if (typeof callback !== "function") return Promise.reject(new Error("airlock bootAlloy: subscribeRulesetItems needs a callback function"));
       // Stock: only an array filters (an explicit empty one matches nothing); anything else means no filter.
       const sub = { surfaces: Array.isArray(surfaces) ? surfaces : null, schemas: Array.isArray(schemas) ? schemas : null, callback, cancelled: false };
+      const unsubscribe = () => { sub.cancelled = true; rulesetSubscribers.delete(sub); };
       // Stock registers inside a promise chain (configure, then the command), so activation is deferred a microtask. Activation and the one
-      // replay of the latest emission happen together in that job; an unsubscribe or dispose before it cancels both.
-      if (!rulesetDisposed) {
-        Promise.resolve().then(() => {
-          if (sub.cancelled || rulesetDisposed) return;
+      // replay of the latest emission happen together in that job, before the promise resolves; an unsubscribe or dispose before it cancels both.
+      return Promise.resolve().then(() => {
+        if (!sub.cancelled && !rulesetDisposed) {
           rulesetSubscribers.add(sub);
           if (rulesetLatest) callRulesetSubscriber(sub, rulesetLatest);
-        });
-      }
-      return () => { sub.cancelled = true; rulesetSubscribers.delete(sub); };
+        }
+        return { unsubscribe };
+      });
     },
     push: (evt) => { enqueue(toDescriptor(evt)); },
     // alloy's interact is a synchronous vendor round-trip (not a sync sendBeacon), so

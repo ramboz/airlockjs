@@ -484,7 +484,7 @@ export function createAlloyConnector(config = {}) {
  * `decisioning.propositionFetch` is NOT one: it is the explicit personalization query (064-21, recorded S10).
  */
 function isPropositionNotification(xdm) {
-  return !!xdm && typeof xdm.eventType === "string" && /^decisioning\.proposition(Display|Interact|Dismiss|Trigger)$/.test(xdm.eventType);
+  return !!xdm && typeof xdm.eventType === "string" && /^decisioning\.proposition(Display|Interact|Dismiss|Trigger|SuppressDisplay)$/.test(xdm.eventType);
 }
 
 /**
