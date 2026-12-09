@@ -125,8 +125,8 @@ Consider an Alloy-specific input only when an adopter needs it and Airlock
 already has it at that point. This guidance does not close
 [finalization-time callback parity](../specs/071-alloy-full-parity-completion/function-value-contract-options.md).
 
-**Link filtering with grouping off.** If `initMartech` creates the Alloy
-handle, set `clickCollection.filterClickDetails` in `webSDKConfig`. For a
+**Link filtering and optional same-page grouping.** If `initMartech` creates the
+Alloy handle, set `clickCollection.filterClickDetails` in `webSDKConfig`. For a
 handle you create yourself, set it on the Alloy connector entry passed to
 `boot`, or in the options passed to `bootAlloy`. You can set the legacy
 `onBeforeLinkClickSend` on the same options object. It runs only when there's
@@ -135,11 +135,23 @@ keeps any Target interaction. A callback
 that throws stops that click event and reports a diagnostic. The callback and
 clicked element stay on the page.
 
-If you pass an existing handle to the martech library, set its filters when
-you create it. `initMartech` diagnoses and ignores filter options supplied for
-that handle. Grouping is not supported. If you turn it on with a filter
-configured, Airlock warns and collects the unfiltered link as before. See
+Grouping is off by default. Set `clickCollection.eventGroupingEnabled: true` to
+hold a same-domain internal link click in memory and add it once to the next
+named event, as stock's non-persistent mode does. Filters run first and the
+filtered values are kept. Exit and download links, links on other hosts and
+legacy-only filters still send immediately, and the Target interaction is
+always sent immediately on its own. The link is held only while consent is
+granted, and revoking consent or disposing the handle drops it. Nothing is
+stored (no `sessionStorage`; `sessionStorageEnabled` is not supported), and
+the held link is plain data kept per handle. This is an implementation check
+only and carries no parity credit.
+
+If you pass an existing handle to the martech library, set its filters and
+grouping when you create it. `initMartech` diagnoses and ignores those options
+supplied for that handle. See
 [071-07](../specs/071-alloy-full-parity-completion/slice-07-ungrouped-activity-filters.md)
+and
+[071-08](../specs/071-alloy-full-parity-completion/slice-08-transient-click-grouping.md)
 for the adapter implementation evidence and open parity work.
 
 ## Risks / Rabbit Holes

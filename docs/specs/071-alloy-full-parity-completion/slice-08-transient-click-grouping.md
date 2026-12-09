@@ -144,7 +144,13 @@ review, update the adopter click guidance, and record the remaining open gaps
 
 ### Verification
 
-_Pending implementation._
+| Revision | Result |
+|---|---|
+| 663c6f52 (red) | 11 failed, 160 passed, 88 browser-gated skips |
+| 3ea79d20 (green) | 171 passed, 88 browser-gated skips; scoped eslint clean |
+
+Command: `AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot-alloy.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-069-03-martech.test.js`.
+No SDK, browser or live call was run.
 
 ### Deviation log
 
@@ -153,7 +159,14 @@ _Pending implementation._
   non-link activity-map data today; that stays out of scope.
 - Airlock keeps one snapshot per handle; stock keeps a module-level singleton.
   This is stricter isolation, not parity.
+- A link is saved only when consent is open at click time. With consent pending or
+  denied the click follows the existing composition (sent, held by the seam).
+  Revoking `analytics_storage` clears the snapshot.
+- Same host is judged by `hostname` equality.
+- The grouped-mode warning and the 071-07 AC3 grouped guard are replaced: both
+  filters now run in grouped mode.
 
 ### Reconciliation sweep
 
-_Pending._
+Adopter click guidance updated in `docs/releases/adobe-compatibility.md`. Session
+persistence and a qualifying stock comparison remain open; no parity credit claimed.
