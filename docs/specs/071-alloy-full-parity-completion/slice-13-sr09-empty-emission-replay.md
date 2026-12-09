@@ -153,7 +153,7 @@ Completed as preparation on 2026-12-09, for the fresh reconciliation review, tog
 | Slice ACs, test plan, A-table | Updated: A13 and A21/A22 corrections, A19 rewire, A23-A25, K5/K6 recorded in the corrective and repair epochs. |
 | Delivery docs (manifest rows 32, 33 and `:102`, status, remaining-frontier) | Updated: both slices REVIEWED at `6541248c`, reconciliation and publication pending, holds unchanged. |
 | Options note (`function-value-contract-options.md`) | Updated: SR-09 grouping and lifetime bullets now record zero-survivor callback, empty marker, same-handle replay and snapshot fan-out as source facts (071-12/13), not acceptance claims. |
-| Gap register (`slice-01-gap-register.md`) | No-op: no SR-09 row there. |
+| Campaign gap register (`docs/delivery/gap-register.md`) | Updated: SR-09.1 and SR-09.4 carry dated source-fact notes, no acceptance credit, 304 / 0 unchanged. An earlier sweep named `slice-01-gap-register.md`, which holds no SR-09 row; that was the wrong file (reconciliation finding at `4f0bd608`). |
 | Push-subscription options note | No-op: it does not cover SR-09. |
 | Inbox, refinement-todo, architecture, conventions, glossary, learnings | No-op: no new term, convention, ADR or deferred decision. No new policy. |
 | Closed 071-11 record | Untouched. 071-11 deviation 4 (null-content) is superseded for `content === null` only. |

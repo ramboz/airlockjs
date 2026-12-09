@@ -34,7 +34,7 @@ claimed_by: alloy-zero-survivor-correction
 5. Unchanged: an empty `surfaces` or `schemas` array means no filter (C4 untouched); live-`Set` reentrancy; unsubscribe stops delivery; ruleset entries never reach `onDecisions`; the sync closure return; one-argument callback; the no-personalization silent no-op.
 6. Each subscriber's empty `propositions` array is fresh (mutating one does not change another's).
 7. Adapter-side guard, kept explicit: no ruleset call happens when the delivered batch has no ruleset entries (a `decisions: []` message, or a batch of only non-ruleset `__view__` entries). This tests the adapter guard at `index.js:1554`; it does not test the connector's empty-emission drop, which stays cited from `connector.js:379` only (C2).
-8. No parity or acceptance claim: 304 required, 0 accepted. Still retained and outside this slice: empty producer emissions are not delivered (C2), registration replay (C3), explicit `[]` matches nothing in stock (C4), `Promise<{unsubscribe}>` and the second `collectEvent` argument (C5), shared nested item objects, snapshot-vs-live iteration, throw isolation, async timing. The gated `adobe-b4-personalization` control stays unmodified and unrun; compatibility with its flattened-content assertion is reasoned, not run.
+8. No parity or acceptance claim: 304 required, 0 accepted. Still retained and outside this slice: empty producer emissions are not delivered (C2), registration replay (C3), explicit `[]` matches nothing in stock (C4), `Promise<{unsubscribe}>` and the second `collectEvent` argument (C5), shared nested item objects, snapshot-vs-live iteration, throw isolation, async timing. (Historical frame text: 071-13 later implemented snapshot fan-out, and nested item sharing is intentional and stock-retained; this AC is superseded prospectively, not rewritten.) The gated `adobe-b4-personalization` control stays unmodified and unrun; compatibility with its flattened-content assertion is reasoned, not run.
 
 **Tests** (real configured adapter, fake worker, SDK-free; existing `prop`, `entry`, `emit`, `ids` helpers). Single witness selector for BOTH red and green, so the inverted pin is exercised:
 
@@ -80,7 +80,7 @@ Fresh final compliance on `106c86a4` scoped to the published base `0d398cc7` ret
 
 Real deviations from this slice's frame, recorded as they happened (reviewed 2026-12-09):
 
-- First red `1b547b01` failed for a fixture-wiring reason (my test wiring), not the product behavior; corrected by red `abf942f3`. The fix `c695c3d8` then passed compliance.
+- First red `1b547b01` failed for a fixture-wiring reason (test wiring), not the product behavior; corrected by red `abf942f3`. The fix `c695c3d8` then passed compliance.
 - Craft at `c695c3d8` found the live-`Set` re-subscribe spin that a zero-survivor callback exposes (a callback that re-subscribes inside fan-out is visited again). Route (b): no standalone C1 publication; 071-13 snapshots fan-out and defers activation. 071-12 is therefore coupled to 071-13 and publishes only with it.
 - AC5/AC8 live-`Set` text, AC8's "empty producer emissions are not delivered (C2)" and "registration replay (C3)" lines, and AC7's statement that `connector.js:379` only drops empty emissions are superseded prospectively by 071-13 (text left as written, not rewritten).
 - Z1-Z6 now run through 071-13's deferred replay at the final source, not live fan-out; live zero-survivor fan-out is covered by A7, A8b and A13 (compliance medium note).
@@ -95,7 +95,7 @@ Completed as preparation on 2026-12-09, for the fresh reconciliation review. The
 | Slice ACs and tests | Updated: Z1-Z8 in place; R1-R4 and the C1 Z describe are byte-identical at `c695c3d8` and `6541248c` (coordinator custody artifact `c2-c3-final-custody-6541248c.md`). |
 | Delivery docs (manifest rows, status, frontier) | Updated: REVIEWED at `6541248c`, reconciliation and publication pending. |
 | Options note (`function-value-contract-options.md`) | Updated: SR-09 zero-survivor, empty-emission and replay differences marked superseded by 071-12/13. |
-| Gap register (`slice-01-gap-register.md`) | No-op: it holds no SR-09 row. The SR-09 difference list lives in the options note. |
+| Campaign gap register (`docs/delivery/gap-register.md`) | Updated: SR-09.1 and SR-09.4 carry dated source-fact notes (zero-survivor call, empty marker, replay), no acceptance credit, 304 / 0 unchanged. An earlier sweep named `slice-01-gap-register.md`, which holds no SR-09 row; that was the wrong file (reconciliation finding at `4f0bd608`). |
 | Inbox, refinement-todo, architecture, conventions, glossary, learnings | No-op: no new term, convention, ADR or deferred decision arose. No new policy. |
 | Closed 071-11 record | Untouched; its AC2 clause is superseded prospectively here. |
 | Coverage / memory-sync helpers | Run: no new learnings or terms to record. |
