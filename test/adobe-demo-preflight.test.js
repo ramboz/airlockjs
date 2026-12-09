@@ -740,7 +740,8 @@ describe("070-04 preflight input check", () => {
   /** A committed repository with copies of both tool files and the fixture (real, changed or absent). */
   const makeRepo = ({ fixture = "real", commit = true, gitignore } = {}) => {
     const dir = mk();
-    git(dir, ["init", "-q", "-b", "main"]);
+    git(dir, ["init", "-q", "--template=", "-b", "main"]);
+    mkdirSync(join(dir, ".git/info"), { recursive: true });
     mkdirSync(join(dir, "rig"));
     copyFileSync(here(RUNNER), join(dir, RUNNER));
     if (existsSync(CLI_URL)) copyFileSync(CLI_URL, join(dir, "rig/adobe-demo-preflight-check.mjs"));
@@ -868,7 +869,8 @@ describe("070-04 preflight input check", () => {
     }, T);
     it("fixture-missing: the object at the fixture path is not a blob", () => {
       const dir = mk();
-      git(dir, ["init", "-q", "-b", "main"]);
+      git(dir, ["init", "-q", "--template=", "-b", "main"]);
+      mkdirSync(join(dir, ".git/info"), { recursive: true });
       mkdirSync(join(dir, "rig"));
       copyFileSync(here(RUNNER), join(dir, RUNNER));
       copyFileSync(CLI_URL, join(dir, "rig/adobe-demo-preflight-check.mjs"));
