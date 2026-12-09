@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 frame_review: true
 dependencies: [070-03]
 last_verified:
@@ -72,3 +72,15 @@ This command prints fixture metadata. It renders nothing.
 ## Assumptions
 
 None.
+
+### Deviation log
+
+- `2fdc517a` added fixed `--no-replace-objects` and empty `GIT_ALLOW_PROTOCOL` settings. This keeps Git replacement refs from changing the named commit's objects and disallows Git transport if local objects are missing. A local replacement-ref regression verifies the byte-mismatch refusal.
+- The test-first run at `e8e254e4` failed before the CLI existed. At `5de2b165`, 99 tests passed and one failed during temporary Git setup because no template supplied `.git/info`. The fix initializes without templates and creates the needed directory. The final suite at `8591d610` passed all 101 cases and scoped ESLint, including stronger import and marker checks.
+- Clean-worktree invocation at `8591d610` from a path with spaces returned the frozen fixture hash, expected dimensions and locale, and `launchAuthority: false`. An untracked log hidden by global ignores correctly made the ordinary integration checkout fail with `tree-dirty`. The original no-argument runner still exited 2. Mismatched ownership was not exercised.
+
+### Reconciliation sweep
+
+- Updated: `rig/adobe-demo-preflight-check.mjs` and `test/adobe-demo-preflight.test.js` implement and test the command. The run card names the command, Git requirement, local ignore policy and limited receipt. The campaign manifest records assignment; delivery status records the check separately from formal execution. The slice, its review records and the generated spec board track the lifecycle.
+- No-op: the original runner, frozen inputs, product contract, client behavior, and acceptance counts are unchanged. No browser, SDK, build, vendor network, or measurement was used for the check.
+- Deferred: independent release build inputs, verified exact toolchain containment, and the separate section 8 execution grant. This slice does not supply them.

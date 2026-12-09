@@ -302,6 +302,16 @@ Hash the whole file, parse those same bytes, and pass
 extracted object or feed the recorded URL or responses to the browser. The
 runner uses the approved loopback origin and the synthetic matrix.
 
+To check the checkout and fixture in advance, run
+`node rig/adobe-demo-preflight-check.mjs --expect-commit <full-commit-id>`
+from the root of that checkout on macOS or Linux with Git 2.36 or newer.
+Use the intended commit ID from the delivery record. The command emits one
+JSON receipt with `launchAuthority: false`. `tree-dirty` can include files
+hidden by global Git ignores. Move unrelated files outside the checkout or
+exclude expected local logs in the checkout's repository-local exclude file.
+The check ignores Git replacement refs and disables Git transports. It
+doesn't read the pinned SDK files, open Chromium or run the build.
+
 The checked fixture does not establish the rest of the launch inputs. The
 operator must take the Git revision and cleanliness from the actual checkout,
 use the frozen pins against the retained files, and build `BUILD_PLAN` from the
