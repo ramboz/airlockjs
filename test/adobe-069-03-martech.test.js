@@ -188,6 +188,33 @@ describe("069-03 AC3: consent goes through setAdobeConsent only", () => {
     await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
   });
 
+  it("(c2) sendEvent.datasetId rides the real queue to the connector's SDK command: any present value as given, absent stays absent, edgeConfigOverrides still dropped", async () => {
+    const { createAlloyConnector } = await import("../connectors/alloy/connector.js");
+    const { m, worker, diags } = await realBoot();
+    const on = m.updateUserConsent({ collect: true, personalize: true });
+    await advance(5);
+    await on;
+    const alloy = vi.fn(() => Promise.resolve({}));
+    const connector = createAlloyConnector({ datastreamId: DS, orgId: "ORG@AdobeOrg", alloy });
+    await connector.init({});
+    alloy.mockClear();
+    const cases = [{ datasetId: "ds-1" }, { datasetId: "" }, { datasetId: 7 }, {}];
+    for (const extra of cases) {
+      const p = m.sendEvent({ xdm: { eventType: "x" }, ...extra, edgeConfigOverrides: { com_adobe_analytics: { enabled: false } } });
+      p.catch(() => {});
+      await advance(40);
+    }
+    const events = worker.messages.filter((x) => x.type === "event").map((x) => x.event);
+    expect(events).toHaveLength(cases.length);
+    for (const e of events) expect(e.params).not.toHaveProperty("edgeConfigOverrides");
+    for (const e of events) await connector.handle({ seq: 1, type: e.type, ts: 1, params: e.params, payload: {}, snapshot: {} });
+    const sdk = alloy.mock.calls.filter(([c]) => c === "sendEvent").map(([, o]) => o);
+    expect(sdk.map((o) => o.datasetId)).toEqual(["ds-1", "", 7, undefined]);
+    expect(sdk[3]).not.toHaveProperty("datasetId");
+    for (const o of sdk) expect(o).not.toHaveProperty("edgeConfigOverrides");
+    expect(diags.filter((d) => d.kind === "unsupported-option").map((d) => d.option)).toEqual(Array(cases.length).fill("edgeConfigOverrides"));
+  });
+
   it("(d) a handle without setAdobeConsent is rejected at creation, and via martechConfig.handle, with a plain Error", async () => {
     const bad = mockHandle({ setAdobeConsent: undefined });
     let err;
@@ -712,11 +739,14 @@ describe("069-03 AC4: every export", () => {
       expect(diags.some((d) => d.kind === "unsupported-option" && d.option === "decisionScopes")).toBe(true);
     });
 
-    it("datasetId is dropped with a diagnostic (via the bridge)", async () => {
-      const { m, init, diags } = setup();
+    it("edgeConfigOverrides stay dropped with a diagnostic (via the bridge), while datasetId is forwarded without one", async () => {
+      const { m, handle, init, diags } = setup();
       await init();
-      await m.sendEvent({ xdm: {}, datasetId: "d" });
-      expect(diags.some((d) => d.option === "datasetId")).toBe(true);
+      await m.sendEvent({ xdm: {}, datasetId: "d", edgeConfigOverrides: { a: 1 } });
+      expect(diags.filter((d) => d.kind === "unsupported-option").map((d) => d.option)).toEqual(["edgeConfigOverrides"]);
+      const sent = handle.sendEvent.mock.calls[0][0];
+      expect(sent.datasetId).toBe("d");
+      expect(sent).not.toHaveProperty("edgeConfigOverrides");
     });
 
     it("(AC6) xdm.eventType wins over type; type fills the event type when xdm has none", async () => {

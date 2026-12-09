@@ -132,6 +132,16 @@ describe("alloy connector (spec 012-01 AC2)", () => {
     expect(out).toEqual([]);
   });
 
+  it("forwards a sendEvent datasetId as given when the event has one (069 datasetId), and only then", async () => {
+    const alloy = fakeAlloy();
+    const connector = createAlloyConnector({ ...baseConfig(), alloy });
+    await connector.init({});
+    await connector.handle(pageView());
+    for (const datasetId of ["ds-1", "", 7]) await connector.handle(pageView({ params: { datasetId } }));
+    expect(alloy.calls[1].options).not.toHaveProperty("datasetId");
+    expect(alloy.calls.slice(2).map((c) => c.options.datasetId)).toEqual(["ds-1", "", 7]);
+  });
+
   it("forwards a documentUnloading hint to sendEvent, and only then (064-24)", async () => {
     const alloy = fakeAlloy();
     const connector = createAlloyConnector({ ...baseConfig(), alloy });
