@@ -125,18 +125,22 @@ Consider an Alloy-specific input only when an adopter needs it and Airlock
 already has it at that point. This guidance does not close
 [finalization-time callback parity](../specs/071-alloy-full-parity-completion/function-value-contract-options.md).
 
-**Link filtering with grouping off.** Set `clickCollection.filterClickDetails`
-on the Alloy connector entry passed to `boot`, or in the options passed to
-`bootAlloy`. If you still use `onBeforeLinkClickSend`, set it on the same
-options object. It runs only when there's no modern filter. Returning `false`
-removes the analytics link details and keeps any Target interaction. A callback
+**Link filtering with grouping off.** If `initMartech` creates the Alloy
+handle, set `clickCollection.filterClickDetails` in `webSDKConfig`. For a
+handle you create yourself, set it on the Alloy connector entry passed to
+`boot`, or in the options passed to `bootAlloy`. You can set the legacy
+`onBeforeLinkClickSend` on the same options object. It runs only when there's
+no modern filter. Returning `false` removes the analytics link details and
+keeps any Target interaction. A callback
 that throws stops that click event and reports a diagnostic. The callback and
 clicked element stay on the page.
 
-This path does not expose the filters through `initMartech`. Grouping is not
-supported: if you turn it on, Airlock warns and collects the unfiltered link as
-before. See [071-07](../specs/071-alloy-full-parity-completion/slice-07-ungrouped-activity-filters.md)
-for the implementation evidence and open parity work.
+If you pass an existing handle to the martech library, set its filters when
+you create it. `initMartech` diagnoses and ignores filter options supplied for
+that handle. Grouping is not supported. If you turn it on with a filter
+configured, Airlock warns and collects the unfiltered link as before. See
+[071-07](../specs/071-alloy-full-parity-completion/slice-07-ungrouped-activity-filters.md)
+for the adapter implementation evidence and open parity work.
 
 ## Risks / Rabbit Holes
 
