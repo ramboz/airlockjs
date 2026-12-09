@@ -1,8 +1,9 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 frame_review: true
 dependencies: [071-07, 064-25]
 last_verified: 2026-12-08
+claimed_by: alloy-grouping-delivery
 ---
 
 ## Slice 071-08 — Transient same-page click grouping
@@ -166,6 +167,11 @@ a dedicated test. No SDK, browser or live call was run.
   Revoking `analytics_storage` clears the snapshot.
 - The recall mirrors the connector's default-xdm builder (`toXdm`) rather than
   importing it, to leave the connector untouched; the test pins the same output.
+  If the connector's default-xdm builder changes, `link-click.js` must change with it.
+- With the opt-in `minimalXdm`, the connector ignores any `params.xdm`, so a recalled
+  link's `web.webInteraction` is dropped and only its activity-map `data` reaches
+  Alloy; the snapshot is still consumed. Ungrouped link clicks already lose their xdm
+  the same way in that mode.
 - Same host is judged by `hostname` equality.
 - The grouped-mode warning and the 071-07 AC3 grouped guard are replaced: both
   filters now run in grouped mode.
