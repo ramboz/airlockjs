@@ -1737,17 +1737,13 @@ export async function bootAlloy(opts = {}) {
   const context = Array.isArray(opts.context) ? opts.context : ALLOY_DEFAULT_CONTEXT;
 
   // 064-19 AC2: function-valued Alloy options cannot cross the airlock; say so instead of dropping silently.
-  const grouped = !!(opts.clickCollection && opts.clickCollection.eventGroupingEnabled === true);
   const callbacks = [["onBeforeEventSend", opts.onBeforeEventSend], ["filterClickProperties", opts.clickCollection && opts.clickCollection.filterClickProperties]];
-  // Ungrouped link filters run on the main thread (071-07); grouped mode keeps them unsupported.
-  if (grouped) callbacks.push(["filterClickDetails", opts.clickCollection.filterClickDetails], ["onBeforeLinkClickSend", opts.onBeforeLinkClickSend]);
+  // The link filters run on the main thread (071-07, 071-08), grouped or not.
   for (const [name, fn] of callbacks) {
     if (typeof fn === "function") {
       (typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic)({
         level: "warn", kind: "unsupported-callback", option: name,
-        reason: grouped && (name === "filterClickDetails" || name === "onBeforeLinkClickSend")
-          ? `${name} is not supported with clickCollection.eventGroupingEnabled; it is not run (link clicks are sent unfiltered)`
-          : `${name} is a function and cannot cross the airlock; it is not forwarded (shape the event on the main thread before push; use payloadDenylist to strip fields declaratively)`,
+        reason: `${name} is a function and cannot cross the airlock; it is not forwarded (shape the event on the main thread before push; use payloadDenylist to strip fields declaratively)`,
       });
     }
   }
@@ -1804,6 +1800,8 @@ export async function bootAlloy(opts = {}) {
   const consentHoldOff = consentHold === false;
   const consentRef = consent ? { ...consent } : consentHoldOff ? null : {};
   let consentInputWired = Boolean(consent);
+  // Replaced when the click listener is installed; until then (or without a document) it is inert.
+  let uninstallClicks = Object.assign(() => {}, { recall: (e) => e, clear() {} });
   let noInputWarned = false;
   const warnDiagnostic = typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic;
   if (consentHoldOff && !consent) {
@@ -1821,6 +1819,7 @@ export async function bootAlloy(opts = {}) {
     if (!consentRef || !v) return;
     consentInputWired = true;
     Object.assign(consentRef, v);
+    if (resolveConsent(consentRef, "analytics_storage") !== "granted") uninstallClicks.clear();
     addOptOutGeneration();
     host.setConsent(consentRef);
   };
@@ -2288,7 +2287,11 @@ export async function bootAlloy(opts = {}) {
   const enqueue = (event, { front = false, onDrop, onSettled } = {}) => {
     const prm = event && event.params;
     const nm = prm && ((prm.xdm && prm.xdm.web && prm.xdm.web.webPageDetails && prm.xdm.web.webPageDetails.name) || prm.page_title);
-    if (nm && !(prm.xdm && /^web\.webinteraction\./.test(prm.xdm.eventType || ""))) lastPageName = nm;
+    if (nm && !(prm.xdm && /^web\.webinteraction\./.test(prm.xdm.eventType || ""))) {
+      lastPageName = nm;
+      // 071-08: the grouped click link (if any) joins this named event once, before it enters the consent-held queue.
+      event = uninstallClicks.recall(event);
+    }
     warnNoConsentInput();
     const run = new Promise((resolve, reject) => {
       const applies = [...applyInFlight];
@@ -2382,7 +2385,7 @@ export async function bootAlloy(opts = {}) {
   };
   notifyDisplayed = (displayed, viewName) => { enqueue({ type: "page_view", params: { xdm: displayNotificationXdm(displayed, viewName) } }); };
   // Stock attaches its click listener whatever `clickCollectionEnabled` says; the flag only drops the link details, not the proposition interact.
-  const uninstallClicks = typeof document !== "undefined"
+  uninstallClicks = typeof document !== "undefined"
     ? installLinkClickCollection({
       document,
       enqueue: (evt) => { enqueue(toDescriptor(evt)); },
@@ -2391,8 +2394,9 @@ export async function bootAlloy(opts = {}) {
       onDiagnostic: typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic,
       collectInteraction: renderer.collectInteraction,
       getPageName: () => lastPageName,
+      consentOpen: () => !consentRef || consentOpen(),
     })
-    : () => {};
+    : Object.assign(() => {}, { recall: (e) => e, clear() {} });
 
   let disposed = false;
   const CONSENT_OUTCOME_TIMEOUT_MS = 10000;

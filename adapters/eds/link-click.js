@@ -123,19 +123,25 @@ const obj = (v) => (v && typeof v === "object" ? v : undefined);
  * @param {{ document: Document, window?: Window, enqueue: (evt: object) => void, config?: object, linkClicksEnabled?: boolean, collectInteraction?: (target: Element) => { metas: object[], label?: string, token?: string, viewName?: string }, getPageName?: () => string | undefined, onDiagnostic?: (record: object) => void }} deps
  * @returns {() => void} uninstall
  */
-export function installLinkClickCollection({ document: doc, window: win = globalThis.window, enqueue, config = {}, collectInteraction, getPageName, linkClicksEnabled = true, onDiagnostic }) {
+export function installLinkClickCollection({ document: doc, window: win = globalThis.window, enqueue, config = {}, collectInteraction, getPageName, linkClicksEnabled = true, onDiagnostic, consentOpen = () => true }) {
   if (!doc || typeof doc.addEventListener !== "function") return () => {};
   const cc = { internalLinkEnabled: true, externalLinkEnabled: true, downloadLinkEnabled: true, ...(config.clickCollection || {}) };
   const qualifier = typeof config.downloadLinkQualifier === "string" ? config.downloadLinkQualifier : DEFAULT_DOWNLOAD_QUALIFIER;
   const grouped = cc.eventGroupingEnabled === true;
   const modernFilter = isFn(cc.filterClickDetails) ? cc.filterClickDetails : null;
   const legacyFilter = !modernFilter && isFn(config.onBeforeLinkClickSend) ? config.onBeforeLinkClickSend : null;
-  const filtering = !grouped && !!(modernFilter || legacyFilter);
+  const filtering = !!(modernFilter || legacyFilter);
+  // 071-08: one data-only snapshot of the latest groupable link (stock's transient memory); never a node, function or xdm/data object.
+  let pending = null;
+  const SAVED = Symbol("saved");
+  const sameHost = (u) => { try { return new URL(u).hostname.toLowerCase() === String((win.location && win.location.hostname) || "").toLowerCase(); } catch (e) { return false; } };
   const ok = (v) => !!v && ["string", "number", "boolean"].includes(typeof v);
   const valid = (p) => ok(p.linkUrl) && ok(p.linkType) && ok(p.linkName) && ok(p.linkRegion);
   const mapValid = (p) => ok(p.pageName) && ok(p.linkName) && ok(p.linkRegion) && p.pageIDType !== undefined && p.pageIDType !== null && ["string", "number", "boolean"].includes(typeof p.pageIDType);
   const enabled = (type) => !((type === "download" && !cc.downloadLinkEnabled) || (type === "exit" && !cc.externalLinkEnabled) || (type === "other" && !cc.internalLinkEnabled));
   const diagnose = (record) => { if (typeof onDiagnostic === "function") { try { onDiagnostic({ level: "warn", ...record }); } catch (e) { /* a sink must not break the page */ } } };
+  const buildXdm = (props) => ({ eventType: "web.webinteraction.linkClicks", web: { webInteraction: { name: props.linkName, region: props.linkRegion, type: props.linkType, URL: props.linkUrl, linkClicks: { value: 1 } } } });
+  const buildData = (props) => ({ __adobe: { analytics: { contextData: { a: { activitymap: { page: props.pageName, link: props.linkName, region: props.linkRegion, pageIDType: props.pageIDType } } } } } });
   const listener = (event) => {
     try {
       if (event.s_fe) return;
@@ -150,6 +156,7 @@ export function installLinkClickCollection({ document: doc, window: win = global
         link = linkClick(target);
         // A throwing filter stops the whole event, Target segment included (stock's failure path); it was already diagnosed.
         if (link === FILTER_THREW) return;
+        if (link === SAVED) link = null;
       }
       if (link && interact) {
         const { web: iw, _experience: ie, ...rest } = interact;
@@ -169,8 +176,6 @@ export function installLinkClickCollection({ document: doc, window: win = global
     const url = (() => { try { return new URL(el.href || "", win.location.href).href; } catch (e) { return win.location.href; } })();
     const remembered = getPageName && getPageName();
     const props = { pageName: remembered || win.location.href, pageIDType: remembered ? 1 : 0, linkUrl: url, linkType: linkType(win, qualifier, url, el), linkRegion: linkRegion(el), linkName: linkName(el) };
-    const buildXdm = (props) => ({ eventType: "web.webinteraction.linkClicks", web: { webInteraction: { name: props.linkName, region: props.linkRegion, type: props.linkType, URL: props.linkUrl, linkClicks: { value: 1 } } } });
-    const buildData = (props) => ({ __adobe: { analytics: { contextData: { a: { activitymap: { page: props.pageName, link: props.linkName, region: props.linkRegion, pageIDType: props.pageIDType } } } } } });
     let xdm; let data; let effective = props;
     if (filtering) {
       const option = modernFilter ? "filterClickDetails" : "onBeforeLinkClickSend";
@@ -223,10 +228,38 @@ export function installLinkClickCollection({ document: doc, window: win = global
       }
     }
     if (!valid(effective) || !enabled(effective.linkType)) return null;
+    if (grouped) {
+      // Stock saves a same-domain internal link unless only the legacy filter is set (its bypass); anything else valid is sent now and overwrites the saved link.
+      if (!legacyFilter && effective.linkType === "other" && sameHost(effective.linkUrl) && consentOpen()) {
+        const { linkName, linkRegion, linkType, linkUrl, pageName, pageIDType } = effective;
+        pending = { linkName, linkRegion, linkType, linkUrl, pageName, pageIDType };
+        return SAVED;
+      }
+      pending = null;
+    }
     // Stock falls back to the properties-built xdm/data when the filter left none.
     const builtData = data || (filtering && !mapValid(effective) ? undefined : buildData(effective));
     return { xdm: xdm || buildXdm(effective), ...(builtData ? { data: builtData } : {}) };
   };
+  // Adds the saved link once to a named event's params; the event's own fields win and its eventType is never touched.
+  const recall = (event) => {
+    const p = pending;
+    pending = null;
+    if (!p || !event || !event.params || !consentOpen()) return event;
+    const wi = buildXdm(p).web.webInteraction;
+    const am = buildData(p).__adobe.analytics.contextData.a.activitymap;
+    const prm = event.params;
+    const xdm = prm.xdm || {};
+    const web = xdm.web || {};
+    const d = prm.data || {};
+    const an = (d.__adobe && d.__adobe.analytics) || {};
+    const cd = an.contextData || {};
+    const a = cd.a || {};
+    return { ...event, params: { ...prm, xdm: { ...xdm, web: { ...web, webInteraction: { ...wi, ...(web.webInteraction || {}) } } }, data: { ...d, __adobe: { ...d.__adobe, analytics: { ...an, contextData: { ...cd, a: { ...a, activitymap: { ...am, ...(a.activitymap || {}) } } } } } } } };
+  };
   doc.addEventListener("click", listener, true);
-  return () => doc.removeEventListener("click", listener, true);
+  const uninstall = () => { pending = null; doc.removeEventListener("click", listener, true); };
+  uninstall.recall = grouped ? recall : (event) => event;
+  uninstall.clear = () => { pending = null; };
+  return uninstall;
 }

@@ -350,8 +350,8 @@ export function createMartech(handle, opts = {}) {
     const cc = webSDKConfig.clickCollection && typeof webSDKConfig.clickCollection === "object" ? webSDKConfig.clickCollection : null;
     const modernFilter = typeof cc?.filterClickDetails === "function" ? cc.filterClickDetails : null;
     const legacyFilter = typeof webSDKConfig.onBeforeLinkClickSend === "function" ? webSDKConfig.onBeforeLinkClickSend : null;
-    // Only a callable filter and, with one, the explicit grouping flag (a host guard) are carried; everything else stays diagnosed.
-    const guard = (modernFilter || legacyFilter) && cc?.eventGroupingEnabled === true;
+    // Only a callable filter and the explicit grouping flag (071-08 transient grouping) are carried; everything else stays diagnosed.
+    const guard = cc?.eventGroupingEnabled === true;
     const ignoredNested = cc ? Object.keys(cc).filter((k) => !(k === "filterClickDetails" && modernFilter) && !(k === "eventGroupingEnabled" && guard)) : [];
     for (const key of Object.keys(webSDKConfig)) {
       if (CARRIED_WEBSDK.has(key) || INERT_WEBSDK.has(key)) continue;

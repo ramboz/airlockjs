@@ -1590,7 +1590,7 @@ describe("071-08 transient same-page click grouping (real configured adapter, fa
     const handle = await bootAlloy(alloyEntry({ onDiagnostic: (d) => diag.push(d), ...opts, clickCollection: { ...GROUP, ...(opts.clickCollection || {}) } }));
     const w = alloyWorker();
     w.emit({ type: "phase", name: "configured" });
-    const settle = () => new Promise((r) => setTimeout(r, 40));
+    const settle = async () => { await new Promise((r) => setTimeout(r, 40)); w.emit({ type: "result", summary: {}, ready: [] }); await new Promise((r) => setTimeout(r, 20)); };
     const clickOn = async (e, { target = false } = {}) => {
       clickable = e;
       if (target) await handle.applyPropositions({ propositions: [CLICK_ITEM] });
