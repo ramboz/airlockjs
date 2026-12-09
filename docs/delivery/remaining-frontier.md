@@ -357,3 +357,29 @@ The three-non-improving stop was not reached.
 **Classification:** these results are local and synthetic. They are not live
 evidence, not batch-6 release verification and not a Chromium 151 claim. Full
 parity is not claimed, and E-07 remains stopped.
+
+#### DS-12 / SR-40 governed image bridge (2026-12-08, base `255ed8da`)
+
+**Synthetic governed-bridge proof: PASS.**
+- Chamber IMG `src` loads are now a GET through the existing intercepted-fetch seam: consent seal,
+  endpoint ceiling, diagnostics, timeout and `caps.egress.dispatch`.
+  - An ok dispatch fires `onload`.
+  - A hold, denial, timeout, failure or non-ok response fires `onerror`. Exactly one callback fires.
+- Not changed: SCRIPT/IFRAME `not-bridged` tags, the `hideReferrer:true` path, the cookie
+  write-back path, the ceiling, consent law, `contracts/` and `rig/`.
+- Commits: `2f86fedf` (bridge) and `15b2316f` (single-callback fix from the independent review).
+- Red was behavioral: 5 failures on the missing bridge, then green. The SDK-free affected set is
+  13 files / 455 tests. Lint and build are clean.
+- The real-Chromium expectations in `test/adobe-b6-surface.test.js` and `test/adobe-b2-egress.test.js`
+  were updated and not run.
+
+**Boundary.**
+- The in-ceiling address in the tests is synthetic.
+- The only recorded response-supplied image address is the s9-05 `identity:exchange` ID-sync to
+  `cm.everesttech.net`, which is off-ceiling and now held at the seal.
+- The recorded corpus has no `activation:push` URL destination; s9-04 reports no response change.
+- Sending any real partner or ID-sync address would need the static ceiling widened
+  (`docs/architecture.md:110`; `resolveEndpointCeiling` only narrows). Nothing is widened here.
+
+**Classification:** local and synthetic. Not live, not parity, no Chromium 151 claim. DS-12 live
+confirmation stays open.
