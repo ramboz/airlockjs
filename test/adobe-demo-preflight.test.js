@@ -1,9 +1,12 @@
 // Spec 070-03: SDK-free tests for the offline preflight runner. Stub inputs only: no pinned files,
 // no network, no Chromium, no SDK. Product behaviour is never exercised here; this checks the
 // harness contract of preflight-run-card.md sections 4-8 and 12.
-import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { describe, it, expect, afterAll } from "vitest";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { devNull, tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   ALLOWED_REQUEST_HEADERS,
   BUILD_PLAN,
@@ -714,3 +717,210 @@ describe("070-03 arm assembly and main-level stub integration", () => {
     await expect(launchBrowser(v.token, {})).rejects.toThrow(/launcher/);
   });
 });
+
+// Spec 070-04: the standalone checkout and fixture check. Every real case runs the CLI as a child
+// process inside a temporary Git repository that holds copies of the tool files; the live checkout
+// is never used. No SDK, no Chromium, no network.
+describe("070-04 preflight input check", () => {
+  const FIXTURE = "test/fixtures/adobe-capture/s10-base.json";
+  const here = (rel) => new URL(`../${rel}`, import.meta.url);
+  const CLI_URL = here("rig/adobe-demo-preflight-check.mjs");
+  const RUNNER = "rig/adobe-demo-preflight.mjs";
+  const tmps = [];
+  afterAll(() => tmps.forEach((d) => rmSync(d, { recursive: true, force: true })));
+  const mk = () => {
+    const d = realpathSync(mkdtempSync(join(tmpdir(), "adobe-input-check-")));
+    tmps.push(d);
+    return d;
+  };
+  const setupEnv = { PATH: process.env.PATH, HOME: devNull, LC_ALL: "C", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: devNull, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.test", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.test" };
+  const git = (dir, args, env = setupEnv) => execFileSync("git", args, { cwd: dir, env, encoding: "utf8" });
+  const REAL_FIXTURE = readFileSync(here(FIXTURE));
+
+  /** A committed repository with copies of both tool files and the fixture (real, changed or absent). */
+  const makeRepo = ({ fixture = "real", commit = true, gitignore } = {}) => {
+    const dir = mk();
+    git(dir, ["init", "-q", "-b", "main"]);
+    mkdirSync(join(dir, "rig"));
+    copyFileSync(here(RUNNER), join(dir, RUNNER));
+    if (existsSync(CLI_URL)) copyFileSync(CLI_URL, join(dir, "rig/adobe-demo-preflight-check.mjs"));
+    if (fixture !== "none") {
+      mkdirSync(join(dir, "test/fixtures/adobe-capture"), { recursive: true });
+      writeFileSync(join(dir, FIXTURE), fixture === "real" ? REAL_FIXTURE : Buffer.concat([REAL_FIXTURE, Buffer.from(" ")]));
+    }
+    writeFileSync(join(dir, "notes.txt"), "tracked\n");
+    if (gitignore) writeFileSync(join(dir, ".gitignore"), gitignore);
+    if (!commit) return { dir, head: null };
+    git(dir, ["add", "-A"]);
+    git(dir, ["commit", "-q", "-m", "fixture"]);
+    return { dir, head: git(dir, ["rev-parse", "HEAD"]).trim() };
+  };
+  const run = ({ dir, args, cwd = dir, env = {} }) => {
+    const r = spawnSync(process.execPath, [join(dir, "rig/adobe-demo-preflight-check.mjs"), ...args], { cwd, env: { PATH: process.env.PATH, ...env }, encoding: "utf8", timeout: 30000 });
+    const lines = r.stdout.split("\n").filter(Boolean);
+    return { status: r.status, stdout: r.stdout, lines, receipt: lines.length === 1 ? JSON.parse(lines[0]) : null };
+  };
+  const check = (repo, over = {}) => run({ dir: repo.dir, args: ["--expect-commit", repo.head], ...over });
+  const refused = (r, reason, extraKeys = []) => {
+    expect(r.status).toBe(1);
+    expect(r.lines).toHaveLength(1);
+    expect(r.receipt.ok).toBe(false);
+    expect(r.receipt.reason).toBe(reason);
+    expect(r.receipt.launchAuthority).toBe(false);
+    expect(Object.keys(r.receipt).sort()).toEqual(["check", "launchAuthority", "ok", "reason", ...extraKeys].sort());
+  };
+  const T = 30000;
+
+  describe("source", () => {
+    it("exists and imports only the allowed modules, with no dynamic import or runner main", () => {
+      expect(existsSync(CLI_URL)).toBe(true);
+      const src = readFileSync(CLI_URL, "utf8");
+      const specs = [...src.matchAll(/^import[^;]*?from\s+"([^"]+)"/gms)].map((m) => m[1]).sort();
+      expect(specs).toEqual(["./adobe-demo-preflight.mjs", "node:child_process", "node:crypto", "node:fs", "node:path", "node:url"].sort());
+      expect(src).not.toMatch(/\bimport\s*\(/);
+      expect(src).not.toMatch(/\bmain\b/);
+      for (const bad of ["fet" + "ch(", "node:" + "http", "node:" + "net", "play" + "wright", "puppe" + "teer", "chromium", "esbuild", "/Users/", ".copilot"]) expect(src).not.toContain(bad);
+      expect(src).toMatch(/execFileSync\("git"/);
+      expect(src).not.toMatch(/\bexec\(|\bexecSync\(|shell:\s*true/);
+    });
+    it("leaves the runner source guard intact and the runner without child_process", () => {
+      expect(readFileSync(here(RUNNER), "utf8")).not.toMatch(/child_process/);
+    });
+  });
+
+  describe("passing", () => {
+    it("a clean commit with the frozen fixture passes with the full receipt, even with hostile inherited Git variables", () => {
+      const repo = makeRepo();
+      const hostile = { GIT_DIR: join(repo.dir, "nope"), GIT_WORK_TREE: join(repo.dir, "nope"), GIT_INDEX_FILE: join(repo.dir, "nope-index"), GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.worktree", GIT_CONFIG_VALUE_0: join(repo.dir, "nope") };
+      const r = check(repo, { env: hostile });
+      expect(r.status).toBe(0);
+      expect(r.lines).toHaveLength(1);
+      expect(r.receipt).toEqual({ check: "preflight-input", ok: true, commit: repo.head, fixtureSha256: FIXTURE_SHA256, contextOptions: expect.objectContaining({ viewport: { width: expect.any(Number), height: expect.any(Number) }, screen: { width: expect.any(Number), height: expect.any(Number) }, locale: expect.any(String) }), launchAuthority: false });
+      expect(r.stdout).not.toContain(repo.dir);
+    }, T);
+    it("a file ignored by the checkout's .gitignore or .git/info/exclude still passes", () => {
+      const repo = makeRepo({ gitignore: "ignored.txt\n" });
+      writeFileSync(join(repo.dir, "ignored.txt"), "x");
+      writeFileSync(join(repo.dir, ".git/info/exclude"), "excluded.txt\n");
+      writeFileSync(join(repo.dir, "excluded.txt"), "x");
+      expect(git(repo.dir, ["status", "--porcelain"])).toBe("");
+      expect(check(repo).receipt.ok).toBe(true);
+    }, T);
+  });
+
+  describe("refusals, one reason each", () => {
+    it("bad-argument: every malformed invocation gets the one JSON receipt and runs nothing else", () => {
+      const repo = makeRepo();
+      const h = repo.head;
+      const cases = [[], ["--expect-commit"], ["--expect-commit", h.slice(0, 12)], ["--expect-commit", h.toUpperCase()], ["--expect-commit", "g".repeat(40)], ["--expect-commit", h, "--expect-commit", h], ["--expect-commit", h, "extra"], ["--expect-commit", h, "--other"], ["--other"], [h]];
+      for (const args of cases) refused(run({ dir: repo.dir, args }), "bad-argument");
+    }, T);
+    it("wrong-root: a nested working directory is refused", () => {
+      const repo = makeRepo();
+      refused(check(repo, { cwd: join(repo.dir, "rig") }), "wrong-root");
+    }, T);
+    it("wrong-root: a CLI copy whose directory is not the Git top level is refused", () => {
+      const outer = makeRepo();
+      mkdirSync(join(outer.dir, "inner/rig"), { recursive: true });
+      copyFileSync(join(outer.dir, RUNNER), join(outer.dir, "inner/rig/adobe-demo-preflight.mjs"));
+      copyFileSync(join(outer.dir, "rig/adobe-demo-preflight-check.mjs"), join(outer.dir, "inner/rig/adobe-demo-preflight-check.mjs"));
+      refused(run({ dir: join(outer.dir, "inner"), args: ["--expect-commit", outer.head], cwd: join(outer.dir, "inner") }), "wrong-root");
+    }, T);
+    it("wrong-root: a directory that is not a repository is refused", () => {
+      const dir = mk();
+      mkdirSync(join(dir, "rig"));
+      copyFileSync(here(RUNNER), join(dir, RUNNER));
+      copyFileSync(CLI_URL, join(dir, "rig/adobe-demo-preflight-check.mjs"));
+      refused(run({ dir, args: ["--expect-commit", "a".repeat(40)] }), "wrong-root");
+    }, T);
+    it("commit-mismatch: a different full commit id, with no later field in the receipt", () => {
+      const repo = makeRepo();
+      refused(run({ dir: repo.dir, args: ["--expect-commit", "b".repeat(40)] }), "commit-mismatch");
+    }, T);
+    it("tree-dirty: a tracked change", () => {
+      const repo = makeRepo();
+      writeFileSync(join(repo.dir, "notes.txt"), "changed\n");
+      refused(check(repo), "tree-dirty", ["commit"]);
+    }, T);
+    it("tree-dirty: a modified on-disk fixture stops before any hash", () => {
+      const repo = makeRepo();
+      writeFileSync(join(repo.dir, FIXTURE), Buffer.concat([REAL_FIXTURE, Buffer.from(" ")]));
+      refused(check(repo), "tree-dirty", ["commit"]);
+    }, T);
+    it("tree-dirty: an untracked file", () => {
+      const repo = makeRepo();
+      writeFileSync(join(repo.dir, "stray.txt"), "x");
+      refused(check(repo), "tree-dirty", ["commit"]);
+    }, T);
+    it("tree-dirty: a file hidden only by the operator's global ignore file", () => {
+      const repo = makeRepo();
+      const home = mk();
+      writeFileSync(join(home, "ignore"), "hidden.txt\n");
+      writeFileSync(join(home, "gitconfig"), `[core]\n\texcludesFile = ${join(home, "ignore")}\n`);
+      const operatorEnv = { HOME: home, GIT_CONFIG_GLOBAL: join(home, "gitconfig") };
+      writeFileSync(join(repo.dir, "hidden.txt"), "x");
+      expect(git(repo.dir, ["status", "--porcelain"], { ...setupEnv, ...operatorEnv })).toBe("");
+      refused(check(repo, { env: operatorEnv }), "tree-dirty", ["commit"]);
+    }, T);
+    it("fixture-missing: the commit has no blob at the fixture path", () => {
+      const repo = makeRepo({ fixture: "none" });
+      refused(check(repo), "fixture-missing", ["commit"]);
+    }, T);
+    it("fixture-missing: the object at the fixture path is not a blob", () => {
+      const dir = mk();
+      git(dir, ["init", "-q", "-b", "main"]);
+      mkdirSync(join(dir, "rig"));
+      copyFileSync(here(RUNNER), join(dir, RUNNER));
+      copyFileSync(CLI_URL, join(dir, "rig/adobe-demo-preflight-check.mjs"));
+      mkdirSync(join(dir, FIXTURE), { recursive: true });
+      writeFileSync(join(dir, FIXTURE, "inside.json"), "{}");
+      git(dir, ["add", "-A"]);
+      git(dir, ["commit", "-q", "-m", "tree"]);
+      refused(run({ dir, args: ["--expect-commit", git(dir, ["rev-parse", "HEAD"]).trim()] }), "fixture-missing", ["commit"]);
+    }, T);
+    it("disk-differs: an edit hidden from status by assume-unchanged is still caught", () => {
+      const repo = makeRepo();
+      git(repo.dir, ["update-index", "--assume-unchanged", FIXTURE]);
+      writeFileSync(join(repo.dir, FIXTURE), Buffer.concat([REAL_FIXTURE, Buffer.from(" ")]));
+      expect(git(repo.dir, ["status", "--porcelain"])).toBe("");
+      refused(check(repo), "disk-differs", ["commit"]);
+    }, T);
+    it("hash-differs: a clean commit whose committed fixture bytes differ from the frozen file", () => {
+      const repo = makeRepo({ fixture: "changed" });
+      refused(check(repo), "hash-differs", ["commit"]);
+    }, T);
+    it("git-error: an unborn HEAD after a valid root", () => {
+      const repo = makeRepo({ commit: false });
+      refused(run({ dir: repo.dir, args: ["--expect-commit", "a".repeat(40)] }), "git-error");
+    }, T);
+  });
+
+  describe("receipt safety", () => {
+    it("no failure output carries a path, Git output or fixture content", () => {
+      const repo = makeRepo();
+      writeFileSync(join(repo.dir, "stray.txt"), "SECRET-MARKER");
+      for (const r of [check(repo), run({ dir: repo.dir, args: ["--expect-commit", "b".repeat(40)] }), run({ dir: repo.dir, args: [] })]) {
+        expect(r.stdout).not.toContain(repo.dir);
+        expect(r.stdout).not.toContain("stray.txt");
+        expect(r.stdout).not.toContain("SECRET-MARKER");
+        expect(r.stdout).not.toMatch(/"url"|\/Users\//);
+      }
+    }, T);
+  });
+
+  describe("not authority", () => {
+    it("main ignores a passing receipt or flag and still blocks without its own checks", async () => {
+      const receipt = { check: "preflight-input", ok: true, launchAuthority: true };
+      const r = await main({ env: {}, receipt, inputCheck: receipt, launchAuthority: true, launcher: { launch: () => { throw new Error("launched"); } } });
+      expect(r.status).toBe("blocked");
+      expect(r.exitCode).toBe(2);
+    });
+    it("the runner with no arguments still exits 2 with blocked evidence", () => {
+      const r = spawnSync(process.execPath, [fileUrlPath(here(RUNNER))], { encoding: "utf8", env: { PATH: process.env.PATH } });
+      expect(r.status).toBe(2);
+      expect(JSON.parse(r.stdout)).toHaveProperty("stopReason");
+    }, T);
+  });
+});
+
+const fileUrlPath = (u) => u.pathname;
