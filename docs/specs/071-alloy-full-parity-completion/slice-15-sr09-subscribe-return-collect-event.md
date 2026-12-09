@@ -1,8 +1,8 @@
 ---
-status: REVIEWED
+status: DONE
 frame_review: true
 dependencies: [071-13, 071-14, 069-01, 064-20]
-last_verified: 2026-12-10
+last_verified: 2026-12-09
 ---
 
 ## Slice 071-15 — SR-09 stock `Promise<{unsubscribe}>` return and `collectEvent` (C5)
