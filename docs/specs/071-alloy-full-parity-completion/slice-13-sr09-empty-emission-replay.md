@@ -4,7 +4,7 @@ frame_review: true
 dependencies: [071-12, 071-11, 064-20]
 last_verified: 2026-12-09
 claimed_by: alloy-zero-survivor-correction
-blocked_by: final compliance at 106c86a4 returned NEEDS-CHANGES (A19 vacuous consent case, producer [null] aliases the empty marker, weak renderer assertions); three related unsatisfactory gate results reached the stop rule, so a new test-only epoch needs coordinator or owner guidance
+blocked_by: final compliance at 106c86a4 returned NEEDS-CHANGES (A19 vacuous consent case, producer [null] aliases the empty marker, weak renderer assertions); three related unsatisfactory gate results reached the stop rule, so any further correction needs owner or coordinator authorization; owner-review is unanswered
 ---
 
 ## Slice 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out
@@ -13,7 +13,7 @@ blocked_by: final compliance at 106c86a4 returned NEEDS-CHANGES (A19 vacuous con
 
 **Admission:** campaign manifest `:94` (existing-route correction under the bounded shared-core rule). The admission row `shared-gap-sr09-empty-replay` is part of this slice's pre-red docs commit. This is an ordinary correction within existing law, not an owner-policy decision. Stop on any need for a new bridge, public shape or architecture decision.
 
-**Blocked:** stopped at the three-result rule. Needed guidance: whether to open one more test-only epoch for the three compliance findings (see Status at the stop frontier), or to accept and record them as disclosed limits. No source, test or review cycle runs until that guidance arrives.
+**Blocked:** stopped at the three-result rule. Needed guidance: owner or coordinator authorization of a bounded correction for the three compliance findings (see Status at the stop frontier). Until then the slice stays blocked; missing evidence is not a PASS. The owner-review question is unanswered (not answered yes, not inferred) and stays a downstream reconciliation and publication hold. No source, test or review cycle runs until that guidance arrives.
 
 **Publication hold:** 071-12's fix `c695c3d8` is correct but its craft review returned NEEDS-CHANGES (`reviews/slice-12-craft.md`). It must not be published alone. 071-13 is the route that resolves the blocker; 071-12 and 071-13 are reviewed on the final source against the published base `0d398cc7` and reconciled together.
 

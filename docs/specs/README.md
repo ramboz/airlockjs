@@ -294,7 +294,7 @@ do not grant live authority.
 | Spec | Slice | Blocked on |
 |------|-------|------------|
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-12 — SR-09 zero-survivor callback | publishes only with 071-13; see its status section. |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out | stopped at the three-result rule. Needed guidance: whether to open one more test-only epoch for the three compliance findings (see Status at the stop frontier), or to accept and record them as disclosed limits. No source, test or review cycle runs until that guidance arrives. |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out | stopped at the three-result rule. Needed guidance: owner or coordinator authorization of a bounded correction for the three compliance findings (see Status at the stop frontier). Until then the slice stays blocked; missing evidence is not a PASS. The owner-review question is unanswered (not answered yes, not inferred) and stays a downstream reconciliation and publication hold. No source, test or review cycle runs until that guidance arrives. |
 
 ## Richer-skill selection audit (spec 096-05)
 

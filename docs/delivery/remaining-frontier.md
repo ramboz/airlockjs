@@ -498,11 +498,13 @@ This section is a pointer summary from the frontier above and the [manifest](cam
 
 | Hold | What it needs | Source |
 |---|---|---|
-| 071-13 compliance findings (A19 consent case, producer `[null]` aliasing the empty marker, weak renderer assertions) | Coordinator or owner guidance: one more test-only epoch and fix, or accept and record as disclosed limits. The three-result stop rule applies | [slice status](../specs/071-alloy-full-parity-completion/slice-13-sr09-empty-emission-replay.md#status-at-the-stop-frontier-docs-only-2026-12-09) |
+| 071-13 compliance findings (A19 consent case, producer `[null]` aliasing the empty marker, weak renderer assertions) | The lane remains blocked pending owner or coordinator guidance that authorizes a bounded correction. Missing evidence is not a PASS, and the findings are not to be papered over as acceptance-criteria gaps. The three-result stop rule applies. Owner-review status is unanswered (see below) | [slice status](../specs/071-alloy-full-parity-completion/slice-13-sr09-empty-emission-replay.md#status-at-the-stop-frontier-docs-only-2026-12-09) |
 | C4 explicit `[]` filters | A contract decision. Stock treats an explicit empty `surfaces` or `schemas` array as matching nothing, the adapter treats it as no filter, and the gated b4 test pins the adapter behavior. Changing it conflicts with that control | gap-register SR-09.3 |
 | C5 public API shape | A contract decision: `Promise<{unsubscribe}>` return and the `collectEvent` second argument. A public shape change retires the adapter-only route | [options note](../specs/071-alloy-full-parity-completion/function-value-contract-options.md) |
 | Closure batches 1 to 6 | Their named gates stay as listed in the [batch table](#closure-batches-1-to-6): an approved collection or renderer contract, ADR-0063 reconsideration, a function-value contract (CB-01 to CB-03, 069-04), approved MED/PUSH/CONV/STRM/ADV contracts, qualifying recorded input, or a release candidate | batches 1 to 6 |
 | Live-only outcomes (A-11, A-13, DS-12; S9-04 Audience Manager recording) | Fresh live authority and a recording | batch 6, DS-12 receipt |
 | Stock comparison for the SR-09 slices | Applicable contained comparison or live authority. The b4 control was neither changed nor run, so any replay it sees is reasoned | manifest |
 
-Nothing else is safe to start inside the existing law. Publication to `vendor-adobe` stays with the coordinator and needs the guidance above first.
+**Owner review: unanswered.** The jig `owner_review` question for these slices has no answer on record. It is a downstream reconciliation and publication hold. It is not recorded as an owner yes or no, and nothing is inferred from silence. The coordinator routed it to the original front door.
+
+This lane found no further bounded product-code candidate in the enumerated SR-09 and closure-batch tables above. It did not rescreen the docs-only items the [manifest](campaign-manifest.md#what-can-start-now) still lists (`demo-value`, `parity-map`), so it makes no claim that no action remains anywhere. Publication to `vendor-adobe` stays with the coordinator and needs the guidance above first.
