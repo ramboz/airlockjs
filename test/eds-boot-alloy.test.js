@@ -2155,9 +2155,16 @@ describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter,
     handle.subscribeRulesetItems({ callback: () => { calls.push("first"); offLater(); handle.subscribeRulesetItems({ callback: added }); } });
     offLater = handle.subscribeRulesetItems({ callback: () => calls.push("later") });
     offSelf = handle.subscribeRulesetItems({ callback: () => { calls.push("self"); offSelf(); } });
-    await emit(prop("p1", "s1"));
-    expect(calls).not.toContain("later");
-    expect(added).toHaveBeenCalled();
+    // 071-13: registration activates one microtask later. Flush it so the pass below runs over active subscribers.
+    await Promise.resolve();
+    w.emit({ type: "decisions", decisions: [entry(prop("p1", "s1"))] });
+    // 071-13: the pass is a snapshot, so a subscriber removed mid-pass is still called once, as in stock.
+    expect(calls).toContain("later");
+    // 071-13: a subscriber added mid-pass gets no same-pass call ...
+    expect(added).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 0));
+    // ... and exactly one deferred replay of the latest emission.
+    expect(added).toHaveBeenCalledTimes(1);
     const selfCount = calls.filter((c) => c === "self").length;
     await emit(prop("p2", "s1"));
     expect(calls.filter((c) => c === "self")).toHaveLength(selfCount);
@@ -2304,5 +2311,339 @@ describe("SR-09 without personalization wiring (real configured adapter, fake wo
     expect(diag.filter((d) => d.kind === "decisions")).toHaveLength(0);
     handle.dispose();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real configured adapter, fake worker, no SDK)", () => {
+  const SCHEMA_A = "https://ns.adobe.com/personalization/json-content-item";
+  const SCHEMA_B = "https://ns.adobe.com/personalization/html-content-item";
+  const prop = (id, scope, schemas = [SCHEMA_A]) => ({ id, scope, items: schemas.map((schema, n) => ({ id: `${id}-i${n}`, schema, data: {} })) });
+  const entry = (p) => ({ scope: p.scope, content: p, channel: "ruleset-items" });
+  const marker = { scope: null, content: null, channel: "ruleset-items" };
+  const view = { scope: "__view__", content: { id: "v1", scope: "__view__", items: [] } };
+  const chamberWorkers = () => RecordingWorker.instances.filter((x) => x.url.includes("alloy-chamber.worker.js"));
+  let diag; let w; let handle; let onDecisions;
+
+  beforeEach(async () => {
+    RecordingWorker.instances = [];
+    diag = [];
+    // Wired only so caps.decisions exists (personalizationConfigured); without it ruleset decisions are a silent no-op.
+    onDecisions = vi.fn();
+    vi.stubGlobal("Worker", RecordingWorker);
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => "{}" })));
+    handle = await bootAlloy(alloyEntry({ onDecisions, onDiagnostic: (d) => diag.push(d) }));
+    w = alloyWorker();
+  });
+  afterEach(() => { handle.dispose(); vi.unstubAllGlobals(); });
+
+  // Synchronous: the fake worker emit reaches the adapter's rulesetItems before it returns (no await in between).
+  const sendRaw = (decisions, worker = () => w) => worker().emit({ type: "decisions", decisions });
+  const emitSync = (...props) => sendRaw(props.map(entry));
+  // One microtask hop per await: the registration activation is a single Promise.resolve().then.
+  const tick = async (n = 1) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
+  // Timer drain, used only where the assertion is a negative that no microtask count could prove.
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  const ids = (call) => call[0].propositions.map((p) => p.id);
+  const EMPTY = [{ propositions: [] }];
+
+  it("A1: no initial replay: with no cached emission a subscriber is not called, and is live afterwards", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    await tick(3);
+    expect(cb).not.toHaveBeenCalled();
+    emitSync(prop("p1", "s1"));
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it("A2: emit then subscribe: no call when subscribe returns, one call with the latest after a flush", async () => {
+    emitSync(prop("p1", "s1"));
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    expect(cb).not.toHaveBeenCalled();
+    await tick();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0]).toHaveLength(1);
+    expect(ids(cb.mock.calls[0])).toEqual(["p1"]);
+  });
+
+  it("A3: the unsubscribe closure is assigned before the replay callback runs", async () => {
+    emitSync(prop("p1", "s1"));
+    let off; let seen; let n = 0;
+    off = handle.subscribeRulesetItems({ callback: () => { n++; seen = typeof off; off(); } });
+    await tick();
+    expect(n).toBe(1);
+    expect(seen).toBe("function");
+    emitSync(prop("p2", "s1"));
+    expect(n).toBe(1);
+  });
+
+  it("A4: adapter guard: subscribe then unsubscribe before activation never calls the subscriber", async () => {
+    emitSync(prop("p1", "s1"));
+    const cb = vi.fn();
+    const off = handle.subscribeRulesetItems({ callback: cb });
+    off();
+    await tick(3);
+    expect(cb).not.toHaveBeenCalled();
+    emitSync(prop("p2", "s1"));
+    await tick(3);
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it("A5: a live emission between subscribe and activation gives exactly one call with the latest, never a live call plus a replay", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    emitSync(prop("p1", "s1"));
+    expect(cb).not.toHaveBeenCalled();
+    await tick();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(ids(cb.mock.calls[0])).toEqual(["p1"]);
+    await tick(3);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it("A6: the latest emission replaces the earlier one", async () => {
+    emitSync(prop("p1", "s1"));
+    emitSync(prop("p2", "s1"));
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    await tick();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(ids(cb.mock.calls[0])).toEqual(["p2"]);
+  });
+
+  it("A7: an empty emission after a non-empty one reaches an active subscriber and replays as [] to a later one", async () => {
+    const live = vi.fn();
+    handle.subscribeRulesetItems({ callback: live });
+    await tick();
+    emitSync(prop("p1", "s1"));
+    sendRaw([marker]);
+    expect(live).toHaveBeenCalledTimes(2);
+    expect(ids(live.mock.calls[0])).toEqual(["p1"]);
+    expect(live.mock.calls[1]).toEqual(EMPTY);
+    const late = vi.fn();
+    handle.subscribeRulesetItems({ callback: late });
+    await tick();
+    expect(late).toHaveBeenCalledTimes(1);
+    expect(late.mock.calls[0]).toEqual(EMPTY);
+  });
+
+  it("A8a: adapter guard: a marker-only batch never reaches onDecisions", async () => {
+    sendRaw([marker]);
+    await settle();
+    expect(onDecisions).not.toHaveBeenCalled();
+  });
+
+  it("A8b: a marker-only batch after a non-empty emission gives an active subscriber exactly one { propositions: [] } and never reaches onDecisions", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    await tick();
+    emitSync(prop("p1", "s1"));
+    sendRaw([marker]);
+    await settle();
+    expect(cb.mock.calls.filter((c) => c[0].propositions.length === 0)).toHaveLength(1);
+    expect(onDecisions).not.toHaveBeenCalled();
+  });
+
+  it("A9a: adapter guard: [] and a view-only batch call no subscriber", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    await tick();
+    sendRaw([]);
+    sendRaw([view]);
+    await settle();
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it("A9b: [] and a view-only batch leave the cached emission untouched for a later subscriber", async () => {
+    emitSync(prop("p1", "s1"));
+    sendRaw([]);
+    sendRaw([view]);
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    await tick();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(ids(cb.mock.calls[0])).toEqual(["p1"]);
+  });
+
+  it("A10: a marker beside real entries is ignored", async () => {
+    const live = vi.fn();
+    handle.subscribeRulesetItems({ callback: live });
+    await tick();
+    sendRaw([entry(prop("p1", "s1")), marker]);
+    expect(live).toHaveBeenCalledTimes(1);
+    expect(ids(live.mock.calls[0])).toEqual(["p1"]);
+    const late = vi.fn();
+    handle.subscribeRulesetItems({ callback: late });
+    await tick();
+    expect(late).toHaveBeenCalledTimes(1);
+    expect(ids(late.mock.calls[0])).toEqual(["p1"]);
+  });
+
+  it("A11: a subscribe from inside an active pass gets no same-pass call and one deferred replay of the latest", async () => {
+    const added = vi.fn();
+    let again = false;
+    handle.subscribeRulesetItems({ callback: () => { if (again) return; again = true; handle.subscribeRulesetItems({ callback: added }); } });
+    await tick();
+    emitSync(prop("p1", "s1"));
+    expect(added).not.toHaveBeenCalled();
+    await tick();
+    expect(added).toHaveBeenCalledTimes(1);
+    expect(ids(added.mock.calls[0])).toEqual(["p1"]);
+    await tick(3);
+    expect(added).toHaveBeenCalledTimes(1);
+  });
+
+  it("A12: an unsubscribe mid-pass still calls the removed subscriber in that pass, and not on the next emission", async () => {
+    const calls = [];
+    let offLater;
+    handle.subscribeRulesetItems({ callback: () => { calls.push("first"); offLater(); } });
+    offLater = handle.subscribeRulesetItems({ callback: () => calls.push("later") });
+    await tick();
+    emitSync(prop("p1", "s1"));
+    expect(calls).toEqual(["first", "later"]);
+    emitSync(prop("p2", "s1"));
+    expect(calls).toEqual(["first", "later", "first"]);
+  });
+
+  it("A13: finite re-arm (off, then subscribe with a missing filter) is not revisited in the same pass and leaves one active subscriber", async () => {
+    const LIMIT = 5;
+    let n = 0; let off;
+    const arm = () => {
+      off = handle.subscribeRulesetItems({
+        surfaces: ["nope"],
+        callback: () => { n++; if (n < LIMIT) { off(); arm(); } },
+      });
+    };
+    arm();
+    await tick();
+    emitSync(prop("p1", "s1"));
+    // Read before any await: the C1 live Set revisits each re-added subscriber in this pass (LIMIT calls); a snapshot gives 1.
+    expect(n).toBe(1);
+    for (let step = 2; step <= LIMIT; step++) {
+      await tick();
+      expect(n).toBe(step);
+    }
+    await tick(3);
+    expect(n).toBe(LIMIT);
+    emitSync(prop("p2", "s1"));
+    expect(n).toBe(LIMIT + 1);
+    await tick(3);
+    expect(n).toBe(LIMIT + 1);
+  });
+
+  it("A14: a zero-survivor replay reaches subscribers whose filters both miss", async () => {
+    emitSync(prop("p1", "s1"));
+    const bySurface = vi.fn();
+    const bySchema = vi.fn();
+    handle.subscribeRulesetItems({ surfaces: ["nope"], callback: bySurface });
+    handle.subscribeRulesetItems({ schemas: [SCHEMA_B], callback: bySchema });
+    await tick();
+    expect(bySurface).toHaveBeenCalledTimes(1);
+    expect(bySurface.mock.calls[0]).toEqual(EMPTY);
+    expect(bySchema).toHaveBeenCalledTimes(1);
+    expect(bySchema.mock.calls[0]).toEqual(EMPTY);
+  });
+
+  it("A15: each replay gets a fresh envelope and arrays, and mutation does not poison the cache", async () => {
+    emitSync(prop("p1", "s1"));
+    const got = [];
+    handle.subscribeRulesetItems({ callback: (r) => { got.push(r); r.propositions.push({ id: "x" }); r.propositions[0].marker = true; } });
+    handle.subscribeRulesetItems({ callback: (r) => got.push(r) });
+    await tick();
+    expect(got).toHaveLength(2);
+    expect(got[0]).not.toBe(got[1]);
+    expect(got[0].propositions).not.toBe(got[1].propositions);
+    const late = vi.fn();
+    handle.subscribeRulesetItems({ callback: late });
+    await tick();
+    expect(late).toHaveBeenCalledTimes(1);
+    expect(ids(late.mock.calls[0])).toEqual(["p1"]);
+    expect(late.mock.calls[0][0].propositions[0].marker).toBeUndefined();
+  });
+
+  it("A16: a throwing replay callback is diagnosed once and the closure is still usable", async () => {
+    emitSync(prop("p1", "s1"));
+    const off = handle.subscribeRulesetItems({ callback: () => { throw new Error("boom"); } });
+    await tick();
+    expect(diag.filter((d) => d.kind === "decisions" && d.disposition === "sink-threw")).toHaveLength(1);
+    expect(typeof off).toBe("function");
+    expect(() => off()).not.toThrow();
+  });
+
+  it("A17: handles are isolated: one handle's emission is not replayed to another handle's subscriber", async () => {
+    const other = await bootAlloy(alloyEntry({ onDecisions: vi.fn(), onDiagnostic: () => {} }));
+    try {
+      const w2 = chamberWorkers()[1];
+      expect(w2).toBeDefined();
+      emitSync(prop("p1", "s1"));
+      const cb = vi.fn();
+      other.subscribeRulesetItems({ callback: cb });
+      const own = vi.fn();
+      handle.subscribeRulesetItems({ callback: own });
+      await tick();
+      expect(own).toHaveBeenCalledTimes(1);
+      expect(cb).not.toHaveBeenCalled();
+      sendRaw([marker], () => w2);
+      await tick();
+      expect(cb).toHaveBeenCalledTimes(1);
+      expect(cb.mock.calls[0]).toEqual(EMPTY);
+      expect(own).toHaveBeenCalledTimes(1);
+    } finally {
+      other.dispose();
+    }
+  });
+
+  it("A18a: adapter guard: dispose cancels a pending activation", async () => {
+    emitSync(prop("p1", "s1"));
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    handle.dispose();
+    await tick(3);
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it("A18b: adapter guard: after dispose a registration is a no-op that still returns a closure", async () => {
+    emitSync(prop("p1", "s1"));
+    handle.dispose();
+    handle.dispose();
+    const cb = vi.fn();
+    const off = handle.subscribeRulesetItems({ callback: cb });
+    expect(typeof off).toBe("function");
+    await tick(3);
+    expect(cb).not.toHaveBeenCalled();
+    expect(() => off()).not.toThrow();
+  });
+
+  it("A18c: a dispose inside a callback stops the rest of that pass", async () => {
+    const second = vi.fn();
+    handle.subscribeRulesetItems({ callback: () => { handle.dispose(); } });
+    handle.subscribeRulesetItems({ callback: second });
+    await tick();
+    emitSync(prop("p1", "s1"));
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it("A19: a replay of already-delivered data still happens across a consent transition (no purge)", async () => {
+    emitSync(prop("p1", "s1"));
+    handle.setConsent({ analytics_storage: "denied" });
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    await tick();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(ids(cb.mock.calls[0])).toEqual(["p1"]);
+  });
+
+  it("A20: a replay adds no worker message and no fetch", async () => {
+    emitSync(prop("p1", "s1"));
+    const messages = w.messages.length;
+    const fetches = globalThis.fetch.mock.calls.length;
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ callback: cb });
+    await tick();
+    expect(cb).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(w.messages.length).toBe(messages);
+    expect(globalThis.fetch.mock.calls.length).toBe(fetches);
   });
 });

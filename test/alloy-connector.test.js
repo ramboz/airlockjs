@@ -512,3 +512,47 @@ describe("alloy connector — explicit propositionFetch and per-call personaliza
     expect(a.personalization).toEqual({ defaultPersonalizationEnabled: true });
   });
 });
+
+// 071-13 (SR-09): the chamber's ruleset callback delivers an empty emission as one null-content marker.
+describe("SR-09 alloy connector — ruleset callback empty emission marker", () => {
+  const html = "https://ns.adobe.com/personalization/html-content-item";
+  const setup = async ({ withDecisions = true } = {}) => {
+    let callback = null;
+    const alloy = vi.fn((command, options) => {
+      if (command === "subscribeRulesetItems") callback = options.callback;
+      return Promise.resolve();
+    });
+    const deliver = vi.fn();
+    const connector = createAlloyConnector({ ...baseConfig(), alloy });
+    await connector.init(withDecisions ? { decisions: { deliver } } : {});
+    return { alloy, deliver, fire: (result) => callback(result) };
+  };
+
+  it("K1: a non-empty result delivers the existing entries unchanged", async () => {
+    const { deliver, fire } = await setup();
+    const p = { id: "p1", scope: "s1", items: [{ schema: html, data: {} }] };
+    fire({ propositions: [p] });
+    expect(deliver).toHaveBeenCalledTimes(1);
+    expect(deliver.mock.calls[0][0]).toEqual([{ scope: "s1", content: p, channel: "ruleset-items" }]);
+  });
+
+  it("K2: an empty propositions array delivers exactly one null-content marker", async () => {
+    const { deliver, fire } = await setup();
+    fire({ propositions: [] });
+    expect(deliver).toHaveBeenCalledTimes(1);
+    expect(deliver.mock.calls[0][0]).toEqual([{ scope: null, content: null, channel: "ruleset-items" }]);
+  });
+
+  it("K3: a missing or non-array result delivers nothing", async () => {
+    const { deliver, fire } = await setup();
+    fire(undefined);
+    fire({});
+    fire({ propositions: "nope" });
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it("K4: without the decisions capability there is no subscription and no throw", async () => {
+    const { alloy } = await setup({ withDecisions: false });
+    expect(alloy.mock.calls.some(([c]) => c === "subscribeRulesetItems")).toBe(false);
+  });
+});
