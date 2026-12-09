@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { devNull, tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   ALLOWED_REQUEST_HEADERS,
   BUILD_PLAN,
@@ -778,7 +779,8 @@ describe("070-04 preflight input check", () => {
       const src = readFileSync(CLI_URL, "utf8");
       const specs = [...src.matchAll(/^import[^;]*?from\s+"([^"]+)"/gms)].map((m) => m[1]).sort();
       expect(specs).toEqual(["./adobe-demo-preflight.mjs", "node:child_process", "node:crypto", "node:fs", "node:path", "node:url"].sort());
-      expect(src).not.toMatch(/\bimport\s*\(/);
+      expect(src.match(/^import\b/gm)).toHaveLength(specs.length);
+      expect(src).not.toMatch(/\bimport\s*\(|\brequire\b|createRequire|node:module|process\.(?:binding|dlopen)|\bmodule\.(?:register|require)/);
       expect(src).not.toMatch(/\bmain\b/);
       for (const bad of ["fet" + "ch(", "node:" + "http", "node:" + "net", "play" + "wright", "puppe" + "teer", "chromium", "esbuild", "/Users/", ".copilot"]) expect(src).not.toContain(bad);
       expect(src).toMatch(/execFileSync\("git"/);
@@ -885,9 +887,12 @@ describe("070-04 preflight input check", () => {
     it("disk-differs: an edit hidden from status by assume-unchanged is still caught", () => {
       const repo = makeRepo();
       git(repo.dir, ["update-index", "--assume-unchanged", FIXTURE]);
-      writeFileSync(join(repo.dir, FIXTURE), Buffer.concat([REAL_FIXTURE, Buffer.from(" ")]));
+      const marker = "DISK-MARKER-7f3a";
+      writeFileSync(join(repo.dir, FIXTURE), Buffer.concat([REAL_FIXTURE, Buffer.from(marker)]));
       expect(git(repo.dir, ["status", "--porcelain"])).toBe("");
-      refused(check(repo), "disk-differs", ["commit"]);
+      const r = check(repo);
+      refused(r, "disk-differs", ["commit"]);
+      expect(r.stdout).not.toContain(marker);
     }, T);
     it("hash-differs: a clean commit whose committed fixture bytes differ from the frozen file", () => {
       const repo = makeRepo({ fixture: "changed" });
@@ -938,4 +943,4 @@ describe("070-04 preflight input check", () => {
   });
 });
 
-const fileUrlPath = (u) => u.pathname;
+const fileUrlPath = (u) => fileURLToPath(u);
