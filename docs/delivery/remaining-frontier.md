@@ -46,7 +46,7 @@ Implementation and independent review are complete; the stock comparison is not.
 
 | Group | Already done | Ready now | Gate for the rest | Revisit trigger |
 |---|---|---|---|---|
-| (a) T-CFG, E-05, E-07 | 071-03 located the configuration drop. Contained stock runs characterized the `edgeConfigId` alias and synchronous validation rejection. The separate `sendEvent.datasetId` case is recorded below. | No paired config-forwarding case is admitted. | Positive T-CFG needs a separately admitted forwarding change. E-07 needs a rejection after stock stores the configure promise; its attempt cap is spent. The 069-03 config pin still drops page-supplied `datasetId`. | Admit forwarding or decide whether to retain the dataset restriction. No E-07 retry. |
+| (a) T-CFG, E-05, E-07 | 071-03 located the configuration drop. Contained stock runs characterized the `edgeConfigId` alias and synchronous validation rejection. The separate `sendEvent.datasetId` option now reaches the SDK command under a narrow owner decision. | No paired config-forwarding case is admitted. | Positive T-CFG needs a separately admitted forwarding change. E-07 needs a rejection after stock stores the configure promise; its attempt cap is spent. | Admit a separate configuration change. No E-07 retry. |
 | (b) RT-ORDER, E-14, E-19.x, S-14 | Contained synthetic comparison covered fallback, one `Retry-After` delay, pending send release and the three unchanged URL results. | No separate Airlock implementation target identified. | Cross-component hook order still lacks comparable instrumentation; not all retry cases or warning surfaces were checked. | Comparable hook fixture or release-applicable recorded evidence. |
 | (c) S-05, S-07 | S-05: [fake-jar control](../../test/eds-boot-alloy.test.js) and contained stock/Airlock real-browser cleanup. S-07: contained two-load synthetic persistence passed on both arms. | No further applicable fixture case selected. | S-05 still lacks chamber mirror timing and release applicability; S-07 still lacks applicable recorded evidence. | A targeted mirror observation or release-applicable input. |
 | (d) S-17 | None. | No known adapter path for stock in-app iframe insertion. | The existing personalization seam does not establish an approved in-app iframe action. Do not equate generic DOM rendering with the stock action. | Identify an existing approved action or decide the renderer capability boundary; then scope its DOM proof. |
@@ -185,6 +185,11 @@ empty-state `s1-base` fixture, with synthetic responses on Chromium 157.0.8103.3
 Script SHA-256: `c31eeab2cab8ed88cb4209873938f7e541718941e0e7625461e6f541f776187d`.
 This corrects the register's route attribution. It adds no required outcome,
 does not reopen E-07 and earns no release credit.
+
+**Later decision:** The [dataset option decision](campaign-manifest.md#items)
+replaces that drop for `sendEvent.datasetId` only. The implementation has
+SDK-free command-boundary evidence. General overrides are still dropped and
+there is no accepted Airlock wire comparison.
 
 ### Contained stock click-filter check
 

@@ -1459,7 +1459,7 @@ placement code is cited in the reason. "State" is open for every item.
 | DSE-02 | Edge domain (first-party CNAME or Adobe) | IP | core | DS-36 clean for the Adobe domain; CNAME never recorded (residual). | `test/adobe-b2-egress.test.js` | coordinator |
 | DSE-03 | Third-party ID sync | IP | alloy | DS-30 clean. | `test/alloy-sync-cookie-cache.test.js` | coordinator |
 | DSE-04 | Access type and datastream configuration states | IU | tools | DS-32 recorded; S-09 (13 recordings), recorded not replayed. | `test/adobe-compat-report.test.js` | shared-gap-5 |
-| DSE-05 | Page-sent `edgeConfigOverrides`, `datasetId`, `type` | IU | alloy | DS-35 recorded. Stock maps non-empty `datasetId` to the event dataset override; 069-03 intentionally drops it under the config pin. The [contained stock check](remaining-frontier.md#contained-stock-datasetid-check) is not acceptance. | `test/adobe-069-03-martech.test.js` | shared-gap-5 |
+| DSE-05 | Page-sent `edgeConfigOverrides`, `datasetId`, `type` | IU | alloy | DS-35 recorded. Stock maps non-empty `datasetId` to the event dataset override. The [owner's narrow exception](campaign-manifest.md#items) sends `sendEvent.datasetId` to Alloy but still drops page-supplied `edgeConfigOverrides`. The [contained stock check](remaining-frontier.md#contained-stock-datasetid-check) and SDK-free Airlock test are not acceptance. | `test/adobe-069-03-martech.test.js` | shared-gap-5 |
 
 **2026-12-08, WIRE-01 / SR-30.3:** The [zero-dimension correction](../specs/071-alloy-full-parity-completion/slice-02-first-shared-gap-closure.md)
 is implemented and independently reviewed, but unverified against recorded stock.

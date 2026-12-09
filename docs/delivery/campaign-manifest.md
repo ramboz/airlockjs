@@ -35,6 +35,19 @@ Plan: [delivery plan](alloy-delivery-plan.md). Reporting: [status](status.md).
 | `port-trial` | Port trial following the playbook | Playbook outcomes, [status](status.md) track 3 | Owner value decision, library choice, a drafted spec | Chosen by its spec | Sonnet 5.5, default |
 | `dataset-id` | Honor Alloy 2.31.1 `sendEvent.datasetId` in the Airlock library, without broadening other event overrides | `AIRLOCK_REAL_CHROMIUM= npm test -- test/adobe-069-03-martech.test.js test/adobe-069-01-handle-results.test.js test/adobe-b5-martech.test.js test/alloy-connector.test.js`; witness failure before fix, then verify the real adapter-to-connector path with the existing SDK-free seam and review the scoped diff | Owner approved this option only on 2026-12-08; use the [stock characterization](remaining-frontier.md#contained-stock-datasetid-check), no new SDK run | Alloy bridge, EDS Alloy send path, Alloy connector, and the named existing tests; coordinator owns integration and delivery records | Sonnet 5.5, default |
 
+**Dataset option decision (2026-12-08):** Allow the page to select the event
+dataset through Alloy 2.31.1's `sendEvent.datasetId` option. This replaces the
+drop for that option in [069-03 AC6](../specs/069-airlock-martech-library/slice-03-martech-library.md).
+Alloy still owns validation and mapping. Airlock drops page-supplied
+`edgeConfigOverrides`, so stock precedence over an explicit page override
+does not apply here. The exception does not change the datastream or endpoint,
+or bypass consent or egress controls.
+
+The independent review passed on `455ce57b`. The tests failed on the old
+path and passed with the fix: 158 SDK-free tests passed, with 32 browser cases
+skipped. The tests stop at Alloy's command boundary. They do not establish
+wire behavior or count as accepted stock parity.
+
 **C7 continuation boundary (2026-12-08):** No adjacent NET-01 fix was admitted.
 Adjacent NET-01 residuals do not meet the bounded criteria: C3 lacks a pinned
 non-string body case, C4 is chamber-specific, C5 needs an endpoint policy
