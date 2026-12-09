@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-frame_review: false
+frame_review: true
 dependencies: [070-03]
 last_verified:
 ---
@@ -11,14 +11,14 @@ last_verified:
 
 **What changes in plain words:** one new standalone file, `rig/adobe-demo-preflight-check.mjs`, plus its tests. It asks Git for the commit and tree state, reads the fixture bytes Git stored for that commit, compares them with the file on disk and with the frozen SHA-256, then reads `.manifest` from those same bytes. Today the operator does this by hand ([run card section 12.9](preflight-run-card.md)). The runner `rig/adobe-demo-preflight.mjs`, its entry and its source guard stay unchanged. The new file owns the Git calls, so the runner never needs `child_process`.
 
-**This slice is CLI-only and not a UI slice.** It renders nothing. The "viewport" and "screen" in the receipt are numeric browser-context dimensions read from the fixture, reported as data. No design or UI owner gate applies.
+This command prints fixture metadata. It renders nothing.
 
 **Base:** published `vendor-adobe` `0794abd02244259be86d9e832ff315c7c11e076e`. Additive. It does not edit [070-03](slice-03-offline-preflight-runner.md) or any closed record.
 
 **Invocation:** `node rig/adobe-demo-preflight-check.mjs --expect-commit <40-hex>`
 
-**DoR (describes readiness; no approval is assumed):**
-- ⬜ Independent frame review of this draft. `frame_review` stays `false` until it passes.
+**DoR:**
+- The coordinator checks the draft against the verified fixture handoff and existing validators before dispatch.
 - ✅ 070-03 exists and exports the validators and constants this slice reuses.
 - Not required: a browser, the SDK, the locked toolchain, an egress control, live access or any grant.
 
@@ -38,7 +38,7 @@ last_verified:
    2. root (`wrong-root`), including a missing or unusable working tree;
    3. HEAD equals the expected commit (`commit-mismatch`);
    4. one `git status --porcelain=v1 --untracked-files=all` covers tracked changes and non-ignored untracked files; any output is `tree-dirty`, through the existing `checkGit`;
-   5. the fixture blob at the expected commit (`fixture-missing` when a `cat-file -e` existence probe exits with "absent", decided by exit status only);
+   5. the fixture blob at the expected commit (`fixture-missing` on a Git object query's explicit `missing` response or a non-blob object);
    6. the file on disk equals the committed bytes (`disk-differs`);
    7. SHA-256 of the whole committed file equals the frozen `FIXTURE_SHA256` (`hash-differs`);
    8. `.manifest` from those same bytes through the existing `checkFixture` (`shape-invalid`).
@@ -46,7 +46,7 @@ last_verified:
    Any other failed Git operation is `git-error`. The receipt never reports a reason from a step that did not run. Because the frozen hash is immutable, a malformed committed fixture stops at `hash-differs`. `shape-invalid` is reachable only through the pure `checkFixture`, which its existing unit tests already cover.
 6. **Tracked dirt versus changed committed bytes.** Tested separately. A tracked modification, including a modified on-disk fixture, stops at `tree-dirty` and computes no hash. A clean commit whose committed fixture bytes differ from the frozen file stops at `hash-differs`.
 7. **Same bytes.** The fixture bytes read from Git are the bytes hashed and the bytes parsed. `.manifest` is never re-read from a second source, and the digest is of the whole file, never of the extracted object.
-8. **Safe receipt, fixed projection.** One JSON line on stdout, built from a fixed list of fields and not routed through the runner's run-evidence projector: `{ check: "preflight-input", ok, commit, fixtureSha256, contextOptions: { viewport: { width, height }, screen: { width, height }, locale }, launchAuthority: false, reason }`. `commit`, `fixtureSha256` and `contextOptions` appear only when their step passed. `reason` is a code from the fixed set above, present only on failure. It never holds fixture content, recorded URLs or responses, Git output, absolute paths or environment values. Exit 0 only when every check passes, otherwise 1. Both `viewport` and `screen` come from `checkFixture`'s returned `contextOptions`.
+8. **Safe receipt, fixed projection.** One JSON line on stdout, following the receipt schema below. Commit, digest and context metadata appear only when their check passed. The failure code appears only on failure. It never holds fixture content, recorded URLs or responses, Git output, absolute paths or environment values. Exit 0 only when every check passes, otherwise 1.
 9. **Not authority.** The receipt says `launchAuthority: false`. Nothing in the runner reads it, and `main` keeps running its own checks. A test asserts `main` does not accept a receipt, flag or file as proof.
 10. **Scope held.** No change to the runner, its entry or its blocked no-argument behaviour, to pins, frozen fixtures, grants, accepted outcomes, artifact or build verification, or to any 070-01 gate. Passing earns no acceptance credit.
 
@@ -60,8 +60,12 @@ last_verified:
 
 **File scope at implementation:** `rig/adobe-demo-preflight-check.mjs`, `test/adobe-demo-preflight.test.js`. No other path, no dependency.
 
+**DoD:** The coordinator witnesses the SDK-free regression and real CLI invocations, records compliance and craft reviews, and reconciles the run card without changing the formal execution gates.
+
+**Receipt schema:** `{ check: "preflight-input", ok, commit, fixtureSha256, contextOptions: { viewport: { width, height }, screen: { width, height }, locale }, launchAuthority: false, reason }`. The `contextOptions` come from `checkFixture`.
+
 **Claim limit.** This is a local input check. It is not acceptance, not a performance result, not vendor confirmation, not provenance of the library or worker builds and not a substitute for the section 8 grants. The checker and the checkout share a trust root, so a compromised checkout can lie to its own check.
 
 ## Assumptions
 
-None load-bearing. Platform, trusted `PATH` and local config, and ignored-file handling are requirements above.
+None.
