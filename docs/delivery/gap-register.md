@@ -1130,7 +1130,7 @@ candidate. They are open; none is accepted.
 | SR-37 | The Assurance validation query field is derived from the page's session identifier and stored client ID | DBG-01, R-22/A-13 | Pinned source; verify serialized request with synthetic inputs, separate from S-07 persistence |
 | SR-38 | An approved Assurance session observes the expected Airlock-backed validation traffic | DBG-01, A-13 | Live-only, blocked on authority |
 | SR-39 | The Launch extension bridges the relevant commands into the Airlock-backed journey | LAUNCH-01, A-11 | Live-only, blocked on authority |
-| SR-40 | A URL destination causes a governed image request distinct from a cookie destination | DSM-02, DS-12 | Source confirms the image path; synthetic governed-bridge proof landed (DS-12, 2026-12-08: chamber IMG loads cross the existing seam gate, off-ceiling addresses held with `endpoint-ceiling`); delivery of real response-supplied addresses and required live confirmation remain open |
+| SR-40 | A URL destination causes a governed image request distinct from a cookie destination | DSM-02, DS-12 | Source confirms the image path; synthetic governed-bridge proof landed (DS-12, 2026-12-08: chamber IMG loads cross the existing seam gate, off-ceiling addresses held with `endpoint-ceiling`); a recorded URL-destination address (missing S9-04 input) and required live confirmation remain open; the recorded DS-30 ID-sync hosts are held pending their ADR-0062 point 7 stock-set entry |
 
 R-17 maps to existing SR-30.5; it adds no ID. The five additions bring the mechanical tally to
 244 candidate IDs, not a frozen denominator or accepted count.

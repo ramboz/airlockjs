@@ -367,19 +367,37 @@ parity is not claimed, and E-07 remains stopped.
   - A hold, denial, timeout, failure or non-ok response fires `onerror`. Exactly one callback fires.
 - Not changed: SCRIPT/IFRAME `not-bridged` tags, the `hideReferrer:true` path, the cookie
   write-back path, the ceiling, consent law, `contracts/` and `rig/`.
-- Commits: `2f86fedf` (bridge) and `15b2316f` (single-callback fix from the independent review).
+- Commits: `2f86fedf` (bridge), `15b2316f` (single-callback fix from the independent review; the same
+  reviewer's narrow follow-up on the fix and final source: APPROVE) and a later comment-only relabel of
+  the ID-sync test comments from DS-12 to DS-30.
 - Red was behavioral: 5 failures on the missing bridge, then green. The SDK-free affected set is
   13 files / 455 tests. Lint and build are clean.
 - The real-Chromium expectations in `test/adobe-b6-surface.test.js` and `test/adobe-b2-egress.test.js`
   were updated and not run.
 
-**Boundary.**
-- The in-ceiling address in the tests is synthetic.
-- The only recorded response-supplied image address is the s9-05 `identity:exchange` ID-sync to
-  `cm.everesttech.net`, which is off-ceiling and now held at the seal.
-- The recorded corpus has no `activation:push` URL destination; s9-04 reports no response change.
-- Sending any real partner or ID-sync address would need the static ceiling widened
-  (`docs/architecture.md:110`; `resolveEndpointCeiling` only narrows). Nothing is widened here.
+**Boundary (governing-law check, 2026-12-08).**
+- The in-ceiling address in the tests is synthetic. Nothing here proves real URL-destination delivery.
+- DS-12 (Audience Manager URL destinations, S9-04): the corpus has no recorded `activation:push` URL
+  destination; S9-04 reports no response change. This is missing input, not a policy question. Under
+  ADR-0061 point 1 the missing state needs a settings-state capture (an owner session). A recorded
+  destination joins the frozen inventory and is covered by ADR-0062 point 7. Customer partner
+  destinations outside the frozen inventory stay held (ADR-0061 point 11).
+- DS-30 (third-party ID sync, S9-05) is a separate row, not DS-12 evidence. `s9-05.json` (SHA256
+  `2c1468de…17b0`) records ID-sync image requests to `https://cm.everesttech.net/cm/dd?…` and
+  `https://dpm.demdex.net/ibs:dpid=…&dpuuid=…`. The capture log (spec 064 slice-04:88, reconciliation
+  R7) says the chamber egress list must cover them. ADR-0062 point 7 and its owner answer 3 (:140) say
+  the default allowlist covers every destination the stock tag contacts in its frozen inventory. So these
+  hosts already have an existing allowance; they are not a new endpoint-policy choice.
+  `ALLOY_STOCK_ENDPOINTS` (`connectors/alloy/connector.js:33-44`) omits them today, which is an
+  implementation gap against existing law. This slice did not add them, so both are held at the seal.
+  - `cm.everesttech.net/cm/dd` fits the existing exact origin+path mode (query dropped; checked with
+    `checkEndpointCeiling`).
+  - `dpm.demdex.net/ibs:dpid=…&dpuuid=…` carries per-user values in the path after `ibs:`. No existing
+    match mode fits it: exact mode would need the per-user path, and the ADR-0025 prefix mode is `;`-only.
+    Covering it needs an ADR-0025-style match-mode amendment (an architecture change), not a ceiling
+    widening.
+- The 2026-11 comparison-policy owner decision (identity-cookie echo, consented baseline) has no
+  endpoint scope and grants nothing here.
 
 **Classification:** local and synthetic. Not live, not parity, no Chromium 151 claim. DS-12 live
 confirmation stays open.
