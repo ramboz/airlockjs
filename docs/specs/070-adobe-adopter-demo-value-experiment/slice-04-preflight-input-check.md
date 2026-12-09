@@ -1,8 +1,8 @@
 ---
-status: REVIEWED
+status: RECONCILED
 frame_review: true
 dependencies: [070-03]
-last_verified:
+last_verified: 2026-12-08
 claimed_by: airlock-delivery-continuation
 ---
 
@@ -75,8 +75,9 @@ None.
 
 ### Deviation log
 
-- `2fdc517a` added fixed `--no-replace-objects` and empty `GIT_ALLOW_PROTOCOL` settings. This keeps Git replacement refs from changing the named commit's objects and disallows Git transport if local objects are missing. A local replacement-ref regression verifies the byte-mismatch refusal.
-- The test-first run at `e8e254e4` failed before the CLI existed. At `5de2b165`, 99 tests passed and one failed during temporary Git setup because no template supplied `.git/info`. The fix initializes without templates and creates the needed directory. The final suite at `8591d610` passed all 101 cases and scoped ESLint, including stronger import and marker checks.
+- The test-first run at `e8e254e4` failed before the CLI existed (`070-04-test-first-vitest.log`). At `5de2b165`, 99 tests passed and one failed during temporary Git setup because no template supplied `.git/info` (`070-04-initial-vitest.log`). `b9bbaaa1` initializes without templates and creates the needed directory.
+- `2fdc517a` added fixed `--no-replace-objects` and empty `GIT_ALLOW_PROTOCOL` settings. This keeps Git replacement refs from changing the named commit's objects and disallows Git transport if local objects are missing. The local replacement-ref regression verifies the byte-mismatch refusal. All 101 tests passed (`070-04-remediated-vitest.log`).
+- Compliance and craft reviewed `2fdc517a`. The only deliverable change from there to `8591d610` was in `test/adobe-demo-preflight.test.js`: correct URL path decoding, stronger import checks, and an output marker assertion on the real `disk-differs` case. The CLI file is byte-identical. The final 101 tests passed (`070-04-final-vitest.log`), and the coordinator observed scoped ESLint exit 0.
 - Clean-worktree invocation at `8591d610` from a path with spaces returned the frozen fixture hash, expected dimensions and locale, and `launchAuthority: false`. An untracked log hidden by global ignores correctly made the ordinary integration checkout fail with `tree-dirty`. The original no-argument runner still exited 2. Mismatched ownership was not exercised.
 
 ### Reconciliation sweep
