@@ -1,8 +1,9 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 frame_review: true
 dependencies: [071-01, 064-20]
 last_verified: 2026-12-09
+claimed_by: alloy-sr09-characterization
 ---
 
 ## Slice 071-11 — SR-09 grouped ruleset emission

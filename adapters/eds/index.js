@@ -1549,10 +1549,12 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     const render = ctx ? ctx.render : renderDecisions !== false;
     // Stock renders only the redirect when the answer has one (`onlyRenderThis`); a redirect already under way blocks the rest too.
     const redirectDecision = render ? (decisions || []).find((d) => d && d.content && renderer.hasRedirect(d.content)) : undefined;
+    // 064-20 M3 / 071-11: ruleset items arrive as data; one emission fans out once, grouped, to the site's main-thread subscribers.
+    const rulesetBatch = (decisions || []).filter((d) => d && d.channel === "ruleset-items" && d.content);
+    if (rulesetBatch.length) personalization.rulesetItems(rulesetBatch.map((d) => d.content));
     for (const decision of decisions || []) {
       const scope = decision && decision.scope;
-      // 064-20 M3: ruleset items arrive as data and fan out to the site's main-thread subscribers.
-      if (decision && decision.channel === "ruleset-items") { personalization.rulesetItems(decision.content); continue; }
+      if (decision && decision.channel === "ruleset-items") continue;
       if (decision && decision.content) sink.push(decision.content);
       if (render && (redirectDecision ? decision !== redirectDecision : renderer.isRedirecting())) continue;
       const handlePromise = scope != null ? reserved[scope] : undefined;
@@ -1965,11 +1967,16 @@ export async function bootAlloy(opts = {}) {
       }
       if (displayed.length) notifyDisplayed(displayed, viewName);
     },
-    rulesetItems: (proposition) => {
+    rulesetItems: (propositions) => {
       for (const sub of rulesetSubscribers) {
-        const items = (proposition.items || []).filter((i) => !sub.schemas.length || sub.schemas.includes(i.schema));
-        if (!items.length || (sub.surfaces.length && !sub.surfaces.includes(proposition.scope))) continue;
-        try { sub.callback({ propositions: [{ ...proposition, items }] }); } catch (e) { diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) }); }
+        const matched = [];
+        for (const proposition of propositions) {
+          const items = (proposition.items || []).filter((i) => !sub.schemas.length || sub.schemas.includes(i.schema));
+          if (!items.length || (sub.surfaces.length && !sub.surfaces.includes(proposition.scope))) continue;
+          matched.push({ ...proposition, items });
+        }
+        if (!matched.length) continue;
+        try { sub.callback({ propositions: matched }); } catch (e) { diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) }); }
       }
     },
   };
