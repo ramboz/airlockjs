@@ -401,3 +401,48 @@ parity is not claimed, and E-07 remains stopped.
 
 **Classification:** local and synthetic. Not live, not parity, no Chromium 151 claim. DS-12 live
 confirmation stays open.
+
+#### DS-30 recorded cm/dd ID-sync stock-default entry (2026-12-09, base `e6eb13d5`)
+
+**Stock-default completion under ADR-0062 point 7: PASS.**
+- `a707c968` adds the exact entry `https://cm.everesttech.net/cm/dd` to `ALLOY_STOCK_ENDPOINTS`.
+  - Exact origin+path mode, query dropped. A path extension, a lookalike host or `http` is still held.
+  - Consent purposes (`analytics_storage`, `personalization`), dispatch, narrowing and host policy are
+    unchanged.
+  - Configured-ceiling seam tests: red 1 failed / 29 passed, then green 30/30.
+- `8d9e6da0` updates the hosted-pair guard's static `EXPECTED_CONTROLS.endpointCeiling` pin.
+  - It adds the same literal as the last entry. Exact equality is kept; nothing is derived at runtime.
+  - Scope is limited by the owner's direct approval (native record `d5f17a8f…f4e0`, response
+    `2150e25b`, 2026-12-09T13:52:29Z).
+  - Without the update, the guard refused the corrected build: 18 hosted-pair tests failed (red
+    witnessed on `589d02b8`).
+  - It also fixes two stale comments.
+- `589d02b8` proposes ADR-0068, a typed tail token for dpm `/ibs:`. It is Proposed only, with no dpm
+  source change.
+- Full suite on `8d9e6da0`: 3696 passed, 241 skipped. The only failures are the 2 known
+  `adobe-compat-report` failures. Lint, build and `git diff --check` are clean.
+- Independent reviews (Opus): the whole diff had no blocking findings; the pin delta was approved.
+
+**Contained Chromium 157 S9-05 fixture check.**
+- Same container, gate v2 and probe as above. Runner v3: `b3f8ea01…7688832`.
+- Base `e6eb13d5`, check v1 (`5c3eea79…d053`): **FAIL as expected**. Stock sent one GET to
+  `cm.everesttech.net/cm/dd`; Airlock sent nothing, with an `endpoint-ceiling` hold.
+  - Check v1 also asserted a dpm hold that this replay never triggers. That assertion was wrong.
+    Check v2 removes it and does not edit v1.
+  - Log: `13e5af14…581a`.
+- `589d02b8`, check v2 (`f3ad7968…c286`): **PASS on attempt 1**.
+  - Fresh host builds: adapter `e793c4fc…`, worker `c6d8b780…`, martech `d0db83e0…`, all byte-matched.
+  - Browser 157.0.8103.38, Alloy `7dd09409…`, S9-05 `2c1468de…17b0`.
+  - Stock and Airlock each sent exactly one GET to `cm.everesttech.net/cm/dd`; the Airlock diagnostics
+    were empty.
+  - Log: `e064680c…0b6a`.
+  - Since this run, `8d9e6da0` changed only a source comment, the probe pin and a test comment.
+- Neither arm contacts `dpm.demdex.net` in this replay, so dpm parity cannot be shown through the
+  unchanged replay API.
+
+**Still open:**
+- dpm `/ibs:` stays held at the seal until ADR-0068 is decided; its pin is conditional on that.
+- DS-12 `activation:push` (S9-04) is still unrecorded. No Audience Manager setup is available, so the
+  recording and live confirmation stay unverified. This is not a waiver.
+
+**Classification:** local and synthetic. Not live, not parity, no Chromium 151 claim.
