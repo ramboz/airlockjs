@@ -70,18 +70,37 @@ Companion and final selectors: `AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot
 
 ### Status at the stop frontier (docs-only, 2026-12-09)
 
+*Historical snapshot at `106c86a4` and the `7b9b4310` stop. It is superseded by "Review outcome" below: the slice is now REVIEWED at `6541248c`, and the craft blocker described here is cleared.*
+
 Fresh final compliance on `106c86a4` scoped to the published base `0d398cc7` returned PASS for this slice (`reviews/slice-12-compliance.md`, replaces the `c695c3d8` record in place; the earlier record stays in git history). Z1-Z6 now run through 071-13's deferred replay rather than live fan-out; Z7 and Z8 are guard pins. 071-13 supersedes going forward the live-`Set` text in AC5 and AC8, AC8's empty-emission and replay lines (C2, C3), and AC7's statement about `connector.js:379`. The first red `1b547b01` failed for a fixture-wiring reason; `abf942f3` is the corrected red and `c695c3d8` the fix. The craft NEEDS-CHANGES at `c695c3d8` (`reviews/slice-12-craft.md`) is not cleared. Not reviewed, not reconciled, not done. 304 required, 0 accepted.
 
 **Blocked:** no longer. The craft blocker (live-`Set` re-subscribe spin) is resolved by 071-13 and cleared by the combined craft PASS at `6541248c`. It still publishes only together with 071-13; see its "Repair outcome and review" section.
 
 ### Deviation log
 
-(none yet)
+Real deviations from this slice's frame, recorded as they happened (reviewed 2026-12-09):
+
+- First red `1b547b01` failed for a fixture-wiring reason (my test wiring), not the product behavior; corrected by red `abf942f3`. The fix `c695c3d8` then passed compliance.
+- Craft at `c695c3d8` found the live-`Set` re-subscribe spin that a zero-survivor callback exposes (a callback that re-subscribes inside fan-out is visited again). Route (b): no standalone C1 publication; 071-13 snapshots fan-out and defers activation. 071-12 is therefore coupled to 071-13 and publishes only with it.
+- AC5/AC8 live-`Set` text, AC8's "empty producer emissions are not delivered (C2)" and "registration replay (C3)" lines, and AC7's statement that `connector.js:379` only drops empty emissions are superseded prospectively by 071-13 (text left as written, not rewritten).
+- Z1-Z6 now run through 071-13's deferred replay at the final source, not live fan-out; live zero-survivor fan-out is covered by A7, A8b and A13 (compliance medium note).
+- Product code touched beyond this slice's own paths by the combined work: `connectors/alloy/connector.js` (071-13 only). 071-12's own product change stays in `adapters/eds/index.js` `rulesetItems`.
 
 ### Reconciliation sweep
 
-(pending; filled at reconciliation)
+Completed as preparation on 2026-12-09, for the fresh reconciliation review. The shared sweep is in 071-13; this is the 071-12 view.
 
-## Review outcome (2026-12-10)
+| Surface | Disposition |
+|---|---|
+| Slice ACs and tests | Updated: Z1-Z8 in place; R1-R4 and the C1 Z describe are byte-identical at `c695c3d8` and `6541248c` (coordinator custody artifact `c2-c3-final-custody-6541248c.md`). |
+| Delivery docs (manifest rows, status, frontier) | Updated: REVIEWED at `6541248c`, reconciliation and publication pending. |
+| Options note (`function-value-contract-options.md`) | Updated: SR-09 zero-survivor, empty-emission and replay differences marked superseded by 071-12/13. |
+| Gap register (`slice-01-gap-register.md`) | No-op: it holds no SR-09 row. The SR-09 difference list lives in the options note. |
+| Inbox, refinement-todo, architecture, conventions, glossary, learnings | No-op: no new term, convention, ADR or deferred decision arose. No new policy. |
+| Closed 071-11 record | Untouched; its AC2 clause is superseded prospectively here. |
+| Coverage / memory-sync helpers | Run: no new learnings or terms to record. |
+| Deferred | C4 explicit `[]` filters, C5 public API shape (held), 304 required / 0 accepted, the b4 control neither changed nor run, live and stock comparison. |
+
+## Review outcome (2026-12-09)
 
 Fresh independent compliance PASS and combined craft PASS (both slices, one source, scoped to the published base `0d398cc7`) at `6541248c`; the craft reviewer explicitly confirmed the C1 live-`Set` runaway is resolved. Full envelopes, with the earlier records carried verbatim, are in `reviews/slice-12-compliance.md` and `reviews/slice-12-craft.md`. `c695c3d8` was never published alone. Z1-Z6 now run through 071-13's deferred replay rather than live fan-out; live zero-survivor fan-out is witnessed through A7, A8b and A13 (compliance medium note, recorded for reconciliation, not a blocker). 071-13's supersession of AC5/AC8 live-`Set` text, AC8's C2 and C3 lines and AC7's `connector.js:379` statement carries into the combined reconciliation. The 071-12 owner-review answer remains unrecorded and is not inferred. Reviewed, not reconciled or done. See 071-13 "Repair outcome and review" for the outcome, nits, limits and the accounting addendum.

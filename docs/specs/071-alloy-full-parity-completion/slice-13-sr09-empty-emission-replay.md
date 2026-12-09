@@ -123,9 +123,14 @@ Attempt 1 of the fix, `f0ab1095` (preserved, never rewritten), split activation 
 
 - Frame attempt 1 (`3007fe4a`) assumed public stock registration replays synchronously and that snapshot plus synchronous replay would terminate the 071-12 craft pattern. Formal review (NEEDS-CHANGES, preserved in `reviews/slice-13-frame-critique.md`, commit `db0a9371`) showed stock registers through an asynchronous command executor, and that synchronous replay would cause stack recursion with leaked subscribers. Corrected here by deferring activation and replay together.
 - Fix attempt 1 (`f0ab1095`) deviated twice: replay a hop after activation with a served-flag (AC4 and Design say atomic), and falsy content treated as the marker (Design says `=== null`). Neither is accepted. The first came from the A13 cadence error above; the second is an implementation slip. Both are corrected by the epoch above, and `f0ab1095` and its compliance envelope are kept.
+- Red `cd19fab7` carried a self-authored A13 cadence assertion; `d0f9b64f` corrected it and added A21/A22 (disclosed above). Fix attempt 2 `106c86a4` made activation and replay atomic and the marker exact `null`; compliance then found A19 vacuous, producer `[null]` aliasing the marker and weak renderer assertions.
+- Owner-approved single exception (summary record, not a reset): red `c769c43f` (A19 rewire, A23-A25, K5/K6, additive renderer negatives, file-wide delegating renderer mock) and connector-only fix `6541248c` (a `null` element of a non-empty array crosses as `content: undefined`, so the adapter's existing route diagnoses and rejects the batch before any cache write). This supersedes 071-11 deviation 4 only for `content === null`. No adapter or renderer behavior change in the repair.
+- Accounting: the original rule was three consecutive non-improving attempts on one issue; the earlier stop counted three related review gates, a stricter coordinator judgment. History kept (see the addendum in Repair outcome and review).
 - Retained difference: stock `emit` has no try/catch; Airlock keeps per-callback isolation. Dispose semantics are Airlock behavior, not stock parity.
 
 ### Status at the stop frontier (docs-only, 2026-12-09)
+
+*Historical snapshot at `106c86a4` and the `7b9b4310` stop. It is superseded by "Repair outcome and review" below: the slice is now REVIEWED at `6541248c`. Statements here such as "not reviewed" and "craft has not run" describe that earlier point only.*
 
 Final source `106c86a4` (fix attempt 2, `adapters/eds/index.js` only; tests identical to red `d0f9b64f`, whole-file hashes `test/eds-boot-alloy.test.js` `483495d4...`, `test/alloy-connector.test.js` `b79c5c8b...`). Coordinator validation: 49 SR-09 and 209 combined tests passing, plus scoped lint, build, spec lint and board. Validated checkpoint, unpublished.
 
@@ -140,13 +145,30 @@ Attempt accounting (coordinator, no docs reset): the original rule is three cons
 
 ### Reconciliation sweep
 
-(pending; filled at reconciliation, together with 071-12). Carry in from compliance at `f0ab1095`: 071-13 supersedes going forward 071-12 AC5/AC8 live-`Set` text, AC8's "empty producer emissions are not delivered (C2)" and "registration replay (C3)", and AC7's statement that `connector.js:379` only drops empty emissions; Z1-Z6 now exercise the deferred replay, not live fan-out; C2/C3 are lifted, C4/C5 stay held, 304 required, 0 accepted; the adobe-b4 control's possible replay is reasoned, not run; activation replays run outside `personalization.track`; the first 071-12 red `1b547b01` failed for a fixture-wiring reason (corrected by `abf942f3`); craft nits (comment on the `onDecisions` wiring, source comment that zero-survivor calls are intentional, a both-filters-miss case, Z7/Z8 as guard pins).
+Completed as preparation on 2026-12-09, for the fresh reconciliation review, together with 071-12.
+
+| Surface | Disposition |
+|---|---|
+| 071-12 AC5/AC8 live-`Set`, AC8 C2 and C3 lines, AC7 `connector.js:379` statement | Superseded prospectively by this slice; 071-12 text not rewritten (see its deviation log). |
+| Slice ACs, test plan, A-table | Updated: A13 and A21/A22 corrections, A19 rewire, A23-A25, K5/K6 recorded in the corrective and repair epochs. |
+| Delivery docs (manifest rows 32, 33 and `:102`, status, remaining-frontier) | Updated: both slices REVIEWED at `6541248c`, reconciliation and publication pending, holds unchanged. |
+| Options note (`function-value-contract-options.md`) | Updated: SR-09 grouping and lifetime bullets now record zero-survivor callback, empty marker, same-handle replay and snapshot fan-out as source facts (071-12/13), not acceptance claims. |
+| Gap register (`slice-01-gap-register.md`) | No-op: no SR-09 row there. |
+| Push-subscription options note | No-op: it does not cover SR-09. |
+| Inbox, refinement-todo, architecture, conventions, glossary, learnings | No-op: no new term, convention, ADR or deferred decision. No new policy. |
+| Closed 071-11 record | Untouched. 071-11 deviation 4 (null-content) is superseded for `content === null` only. |
+| Coverage / memory-sync helpers | Run: nothing new to record. |
+| Review evidence | Compliance and craft PASS at `6541248c`; earlier records carried verbatim in the review files. Reviewers were UNINDEXED and had no git; coordinator custody artifact closes the R1-R4 / Z byte-identity gap. Graph, impact and affected-test analyses are unknown, not negative. |
+| Carried, not fixed | The craft nits and limits listed in "Repair outcome and review": loose diagnostic-count checks, A25 without a `renderSpy` assertion, `rulesetDisposed` duplicate, A13 comment naming review history, replay outside `personalization.track`, endless caller chains, `redirectDecision` on ruleset content, Z1-Z6 replay-vs-live. Shared nested item objects are intentional and stock-retained. |
+| Deferred / held | C4 explicit `[]`, C5 public API shape, 304 required / 0 accepted, the adobe-b4 control (neither changed nor run, any replay it sees is reasoned), live and stock comparison. |
+| Test-authority errors, disclosed | A13 per-await cadence (self-authored, not an independent-control change); A19 vacuous consent wiring (self-authored test gap, not a runtime bug); producer `[null]` aliasing the marker (design gap fixed by the connector-only change). Failed reds `cd19fab7` -> `d0f9b64f` correction and attempt `f0ab1095` are preserved. |
+| New test seam | File-wide delegating mock of `personalization-render.js` (behavior-preserving; the spec's named fallback file was not needed). |
 
 ## Frame attempt 4 disposition (docs-only)
 
 Corrective frame at `ff7380e4` returned NEEDS-CHANGES: A13 and A21 sound, A22's premise wrong (C1 preprocessing uses `(proposition.items || [])`, so only `undefined` throws; `false`/`0`/`""` give zero survivors; C1 has no cache replay). A22 is narrowed accordingly; no new validation policy. Attempt accounting, no reset for docs: source failures 1 (`f0ab1095`); consecutive unsatisfactory timing/marker gate results 2 (compliance, frame 4). The next formal frame is the last gate try before the three-consecutive stop. Full disposition: coordinator `c2-c3-frame4-disposition.md`.
 
-## Bounded repair epoch (docs and preparation only, 2026-12-10)
+## Bounded repair epoch (docs and preparation only, 2026-12-09)
 
 **Provenance.** The owner approved one bounded exception through a native ask_user. Artifact `sr09-additional-bounded-repair-approval.json`, sha256 `f99812cf207fe8a1df7558eb0a26f2637986fecab1c9735a7c08a716565ed4a9`, a faithful summary record and not a native event export. It allows one repair and one independent review pass. It does not reset the three-result count. If the pass fails, the lane stops again and nothing is published. The `7b9b4310` stopped state and every earlier attempt stay on record.
 
@@ -168,7 +190,7 @@ Corrective frame at `ff7380e4` returned NEEDS-CHANGES: A13 and A21 sound, A22's 
 3. `test/alloy-connector.test.js`: add K5 and K6 without touching K1-K4.
 4. No renderer behavior change. No production edit outside the connector callback.
 
-### Wiring answers (Scout reads, 2026-12-10)
+### Wiring answers (Scout reads, 2026-12-09)
 
 **A24/A25 seam (connector callback to adapter, no hand translation).** The real chain is: chamber `caps.decisions.deliver = (decisions) => post("decisions", { decisions })` (`connectors/alloy/alloy-chamber.worker.js:172-173`), then the host's `m.type === "decisions"` branch calls `caps.decisions.deliver(m.decisions)` (`core/wrapped-sdk-host.js:734-746`), then the adapter's `caps.decisions.deliver` runs `deliver` (`adapters/eds/index.js:1616-1621`, `1542`). The existing fake worker `emit({ type: "decisions", decisions })` replaces only the first hop. For A24/A25 the test builds the real `createAlloyConnector({...baseConfig, alloy: fakeAlloy})`, where `fakeAlloy` records the `callback` passed to `subscribeRulesetItems` (the pattern already used by K1-K4 at `test/alloy-connector.test.js:519-529`), and calls `connector.init({ decisions: { deliver: (d) => w.emit({ type: "decisions", decisions: d }) } })`. Then the test fires `callback({ propositions: [null] })` on the real connector callback (`connector.js:377-383`). The connector produces the entries, the fake worker emits them to the real host, and the configured adapter handles them. The test never writes `content: undefined` itself. The real `postMessage` structured-clones the payload, which keeps an `undefined` property and a `null` value, so the shapes match. K5/K6 stay connector-only and assert the entries handed to `deliver`.
 
@@ -195,7 +217,7 @@ If the renderer positive control cannot be observed through the delegating mock,
 
 All rows pass, plus the 49 existing SR-09 cases, with test bytes frozen after red. Coordinator owns the meaningful red and green, and one fresh independent review. Product edit stays unauthorized until a red-only authorization and a witnessed red.
 
-## Repair outcome and review (2026-12-10)
+## Repair outcome and review (2026-12-09)
 
 **Outcome.** The one owner-approved bounded repair ran to its end. Red `c769c43f` (tests only; hashes `test/eds-boot-alloy.test.js` `63053061b4bf4b0ed6cb2356808dc31ee90e0aacdb813e5f2466f9d2f75592e8`, `test/alloy-connector.test.js` `8a21b589086249367b1881621a7d98c5a996d28146b2708d310b703b59a35825`) was witnessed by the coordinator at exactly 4 intended failures (K5, K6, A24, A25), 50 pass, 150 skipped, with no fixture error. Production bytes `106c86a4..c769c43f` are empty. Source fix `6541248c` changes only `connectors/alloy/connector.js` (a `null` element of a non-empty array crosses as `content: undefined`; an empty array still sends the marker). Tests are byte-identical `c769c43f..6541248c`. Coordinator validation at `6541248c`: 54 SR-09 and 214 combined tests pass, plus scoped lint, build, spec lint, board and diff checks (log sha256 `c449408de5403fd2aed815ff7173222bf93da60e8141a73007dc0ce70348c858`).
 
@@ -215,6 +237,6 @@ All rows pass, plus the 49 existing SR-09 cases, with test bytes frozen after re
 
 **Honest limits.** A19's earlier failure to change consent was a self-authored test gap, not a runtime consent bug. A19 does not read consent back because `getState` exposes no consent vector. The file-wide delegating mock of `personalization-render.js` is a new test seam, and the spec's named fallback (a separate small file) was not needed. Local red smoke runs and the earlier red/green attempts stay on record.
 
-**Dated addendum (2026-12-10) on attempt accounting.** The recorded rule from the original mission is three consecutive non-improving attempts on the same issue. The stop at `7b9b4310` counted three related review gates (`f0ab1095`, frame 4, final `106c86a4`), which was a stricter coordinator judgment than that rule. All historical failures and counters stay as recorded. The owner then approved one bounded exception, which is not a reset, and its single repair plus review passed.
+**Dated addendum (2026-12-09) on attempt accounting.** The recorded rule from the original mission is three consecutive non-improving attempts on the same issue. The stop at `7b9b4310` counted three related review gates (`f0ab1095`, frame 4, final `106c86a4`), which was a stricter coordinator judgment than that rule. All historical failures and counters stay as recorded. The owner then approved one bounded exception, which is not a reset, and its single repair plus review passed.
 
 **State.** Both slices are REVIEWED, not RECONCILED or DONE. Source is cleared by the reviews; the final reconciliation and publication are pending. Publication is coordinator-guarded and still waits for 071-12 and 071-13 together. Holds unchanged: C4 explicit `[]` filter control conflict, C5 public API shape, 304 required, 0 accepted, no parity claim. The 071-12 owner-review answer stays unrecorded and is not inferred.
