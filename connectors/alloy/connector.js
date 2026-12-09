@@ -29,7 +29,7 @@ export const ALLOY_INTERACT_ENDPOINT = "https://adobedc.demdex.net/ee/v1/interac
  * plus the hint-less `privacy/set-consent` and, for a documentUnloading event sent before any hint is
  * known (064-24), the hint-less `collect`. A first-party edge domain adds the same paths on the
  * site's own host (`allowlistForEdgeDomain`), host-owned, never chamber-supplied. The recorded
- * `cm.everesttech.net/cm/dd` ID-sync GET (s9-05) is also covered; the dpm `/ibs:` one is not yet.
+ * `cm.everesttech.net/cm/dd` ID-sync GET (s9-05) and the dpm `/ibs:dpid=411&dpuuid={id}` one (typed id tail, ADR-0068) are also covered.
  */
 export const ALLOY_STOCK_ENDPOINTS = Object.freeze([
   ALLOY_INTERACT_ENDPOINT,
@@ -44,6 +44,8 @@ export const ALLOY_STOCK_ENDPOINTS = Object.freeze([
   "https://edge.adobedc.net/ee/{hint}/v1/privacy/set-consent",
   // The recorded ID-sync GET (s9-05, ADR-0062 point 7): exact origin+path, the query is dropped by the matcher.
   "https://cm.everesttech.net/cm/dd",
+  // The recorded dpm ID-sync GET (s9-05, ADR-0068): literal origin+prefix pinned, one typed `{id}` tail token.
+  "https://dpm.demdex.net/ibs:dpid=411&dpuuid={id}",
 ]);
 
 /**
@@ -330,7 +332,7 @@ export function createAlloyConnector(config = {}) {
     // wired in bootAlloy, NOT this manifest field; gating on the manifest itself is the tracked
     // "manifest mirror-drift" tightening, docs/inbox.md). ADVISORY endpoints (ADR-0006 — host
     // allow-list wins) — since 064-18 the stock Edge/demdex endpoints incl. the location-hint
-    // path; the recorded cm/dd ID-sync GET is listed too (s9-05), the dpm `/ibs:` one is not (held, ADR-0068).
+    // path; the recorded cm/dd and dpm `/ibs:` ID-sync GETs are listed too (s9-05, ADR-0068).
     endpoints: [...ALLOY_STOCK_ENDPOINTS],
     // ADR-0007 consent-purpose annotation: tags each declared endpoint / cookie /
     // read (and egress overall) with the purpose(s) it serves, so a grant resolves

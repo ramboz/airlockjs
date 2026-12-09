@@ -121,6 +121,34 @@ describe("unload dispatch and malformed stock", () => {
   });
 });
 
+describe("{id} template narrowing (ADR-0068)", () => {
+  const TPL = "https://d.vendor.test/ibs:dpid=1&dpuuid={id}";
+  const base = [...STOCK, TPL];
+  const narrow = (n) => resolveEndpointCeiling({ stock: base, narrowing: n });
+
+  it("admits the identical template and a concrete id it matches", () => {
+    expect(narrow([TPL]).endpoints).toEqual([TPL]);
+    expect(narrow(["https://d.vendor.test/ibs:dpid=1&dpuuid=abc"]).narrowed).toBe(true);
+  });
+
+  it.each([
+    ["a broader template", "https://d.vendor.test/ibs:dpid=1&dpuuid={id}/{id}"],
+    ["a different prefix template", "https://d.vendor.test/ibs:dpid=2&dpuuid={id}"],
+    ["a different origin template", "https://evil.example/ibs:dpid=1&dpuuid={id}"],
+    ["a hint template", "https://d.vendor.test/ibs:dpid=1&dpuuid={hint}"],
+    ["a concrete id with a slash", "https://d.vendor.test/ibs:dpid=1&dpuuid=a/b"],
+    ["an over-length concrete id", `https://d.vendor.test/ibs:dpid=1&dpuuid=${"a".repeat(65)}`],
+    ["the bare prefix", "https://d.vendor.test/ibs:dpid=1&dpuuid="],
+  ])("holds %s", (_l, entry) => {
+    expect(() => narrow([entry])).toThrow(TypeError);
+  });
+
+  it("a malformed {id} declaration in the stock set throws at construction", () => {
+    expect(() => resolveEndpointCeiling({ stock: [...STOCK, "https://d.vendor.test/{id}/x"] })).toThrow(TypeError);
+    expect(() => resolveEndpointCeiling({ stock: [...STOCK, "https://d.vendor.test/{id}/{id}"] })).toThrow(TypeError);
+  });
+});
+
 describe("migration (spec 067 check 8): callers declaring no stock set keep today's behavior", () => {
   it("declared endpoints stay the ceiling", () => {
     make({ endpoints: ["https://declared.test/x"] });

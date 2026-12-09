@@ -151,3 +151,62 @@ describe("checkEndpointCeiling — ;-matrix path-prefix admission (spec 046-02 A
     expect(checkEndpointCeiling("https://collect.example/mp/exfiltrate", declared).verdict).toBe("hold"); // neither
   });
 });
+
+// ADR-0068: the typed `{id}` tail token. SYNTHETIC vendor host.
+describe("{id} typed tail token (ADR-0068)", () => {
+  const TPL = "https://sync.vendor.test/ibs:dpid=1&dpuuid={id}";
+  const ok = (url, declared = [TPL]) => checkEndpointCeiling(url, declared).verdict;
+
+  it("allows one id of [A-Za-z0-9_-]{1,64}; the query and fragment are dropped as before", () => {
+    expect(ok("https://sync.vendor.test/ibs:dpid=1&dpuuid=abc_DEF-09")).toBe("allow");
+    expect(ok(`https://sync.vendor.test/ibs:dpid=1&dpuuid=${"a".repeat(64)}`)).toBe("allow");
+    expect(ok("https://sync.vendor.test/ibs:dpid=1&dpuuid=abc?x=1&y=2#frag")).toBe("allow");
+  });
+
+  it.each([
+    ["empty id", "https://sync.vendor.test/ibs:dpid=1&dpuuid="],
+    ["over-length id", `https://sync.vendor.test/ibs:dpid=1&dpuuid=${"a".repeat(65)}`],
+    ["value extension of the prefix", "https://sync.vendor.test/ibs:dpid=12&dpuuid=abc"],
+    ["a different prefix", "https://sync.vendor.test/ibs:dpid=2&dpuuid=abc"],
+    ["a trailing extra segment", "https://sync.vendor.test/ibs:dpid=1&dpuuid=abc/more"],
+    ["a slash in the id", "https://sync.vendor.test/ibs:dpid=1&dpuuid=a/b"],
+    ["a matrix delimiter in the id", "https://sync.vendor.test/ibs:dpid=1&dpuuid=a;b"],
+    ["an encoded slash", "https://sync.vendor.test/ibs:dpid=1&dpuuid=a%2Fb"],
+    ["an encoded semicolon", "https://sync.vendor.test/ibs:dpid=1&dpuuid=a%3Bb"],
+    ["an encoded percent", "https://sync.vendor.test/ibs:dpid=1&dpuuid=a%25b"],
+    ["a space or dot in the id", "https://sync.vendor.test/ibs:dpid=1&dpuuid=a.b"],
+    ["a lookalike host", "https://sync.vendor.test.evil.test/ibs:dpid=1&dpuuid=abc"],
+    ["a different scheme", "http://sync.vendor.test/ibs:dpid=1&dpuuid=abc"],
+    ["a different origin", "https://evil.test/ibs:dpid=1&dpuuid=abc"],
+    ["a different port", "https://sync.vendor.test:8443/ibs:dpid=1&dpuuid=abc"],
+  ])("holds %s", (_l, url) => {
+    expect(ok(url)).toBe("hold");
+  });
+
+  it.each([
+    ["a repeated token", "https://sync.vendor.test/a/{id}/b/{id}"],
+    ["a token not at the end of the path", "https://sync.vendor.test/a/{id}/b"],
+    ["a token inside the query", "https://sync.vendor.test/a?x={id}"],
+    ["a token combined with {hint}", "https://sync.vendor.test/{hint}/a/{id}"],
+    ["a token combined with a matrix prefix", "https://sync.vendor.test/a;x=1/{id}"],
+    ["a partial token", "https://sync.vendor.test/a/{id"],
+    ["an encoded token", "https://sync.vendor.test/a/%7Bid%7D"],
+  ])("rejects %s: matches nothing, never a broader mode", (_l, decl) => {
+    for (const url of ["https://sync.vendor.test/a/abc", "https://sync.vendor.test/a/{id}", "https://sync.vendor.test/a/%7Bid%7D", "https://sync.vendor.test/a/", "https://sync.vendor.test/a/abc/b/def"]) {
+      expect(checkEndpointCeiling(url, [decl]).verdict).toBe("hold");
+    }
+  });
+
+  it("a malformed {id} declaration does not disturb the other declared modes", () => {
+    const declared = ["https://sync.vendor.test/a/{id}/b", "https://collect.example/mp/collect"];
+    expect(checkEndpointCeiling("https://collect.example/mp/collect", declared).verdict).toBe("allow");
+  });
+
+  it("legacy exact, ;-prefix and {hint} modes are unchanged beside an {id} entry", () => {
+    const declared = [TPL, DECLARED, "https://edge.example/ee/{hint}/v1", "https://m.example/p;src=1"];
+    expect(checkEndpointCeiling(DECLARED, declared).verdict).toBe("allow");
+    expect(checkEndpointCeiling("https://edge.example/ee/or2/v1", declared).verdict).toBe("allow");
+    expect(checkEndpointCeiling("https://m.example/p;src=1;n=2", declared).verdict).toBe("allow");
+    expect(checkEndpointCeiling("https://m.example/p;src=10", declared).verdict).toBe("hold");
+  });
+});

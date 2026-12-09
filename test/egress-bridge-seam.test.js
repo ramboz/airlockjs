@@ -219,7 +219,7 @@ describe("a throwing unknown-handle diagnostic does not turn a response into a n
 // settles on `intercepted-fetch-response` as the worker's self.fetch / resolveInterceptedFetch do).
 // SYNTHETIC addresses: the in-ceiling one is invented for this test; the off-ceiling one is invented too.
 // The recorded DS-30 ID-sync shapes (s9-05) are not DS-12 URL destinations (none is recorded): cm/dd is
-// on the ceiling, dpm `/ibs:` is still off it (see the DS-30 describe).
+// and dpm `/ibs:` (ADR-0068 typed id tail) are both on the ceiling (see the DS-30 describe).
 describe("DS-12: IMG loads cross the governed seam", () => {
   const IN_CEILING = `https://edge.adobedc.net/ee/or2/v1/collect?configId=${DS}&synthetic=pixel`; // SYNTHETIC
   const SYNC_CM = "https://cm.everesttech.net/cm/dd?d_uuid=synthetic-id"; // recorded s9-05 shape, SYNTHETIC id
@@ -331,7 +331,7 @@ describe("DS-12: IMG loads cross the governed seam", () => {
 
   // DS-30 (recorded S9-05 ID-sync; ADR-0062 point 7), distinct from DS-12 activation:push. Mirrors the
   // configured path of adapters/eds/index.js: the stock ceiling + ALLOY_EGRESS_PURPOSES.
-  describe("DS-30: the recorded cm/dd ID-sync through the configured stock ceiling", () => {
+  describe("DS-30: the recorded cm/dd and dpm ID-syncs through the configured stock ceiling", () => {
     const granted = { analytics_storage: "granted", personalization: "granted" };
     const cfg = (extra = {}) => ({ consent: granted, egressPurposes: ALLOY_EGRESS_PURPOSES, flushOnGrant: true, ...extra });
 
@@ -380,9 +380,24 @@ describe("DS-12: IMG loads cross the governed seam", () => {
       expect(diag.filter((d) => d.kind === "endpoint-ceiling" && d.disposition === "held")).toHaveLength(1);
     });
 
-    it("still holds the dpm /ibs: ID-sync (pending ADR adjudication)", async () => {
+    it("dispatches the recorded dpm /ibs: ID-sync GET through the configured ceiling (ADR-0068)", async () => {
       const { load, seen, diag } = rig(cfg());
       const { events } = load("IMG", SYNC_DPM);
+      await tick(); await tick();
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toMatchObject({ url: SYNC_DPM, method: "GET" });
+      expect(events).toEqual(["load"]);
+      expect(diag.filter((d) => d.kind === "endpoint-ceiling")).toEqual([]);
+    });
+
+    it.each([
+      ["an extended dpid", "https://dpm.demdex.net/ibs:dpid=4110&dpuuid=x"],
+      ["a slash in the id", "https://dpm.demdex.net/ibs:dpid=411&dpuuid=a/b"],
+      ["an encoded delimiter in the id", "https://dpm.demdex.net/ibs:dpid=411&dpuuid=a%3Bb"],
+      ["a lookalike host", "https://dpm.demdex.net.evil.test/ibs:dpid=411&dpuuid=x"],
+    ])("holds a dpm shape with %s", async (_l, url) => {
+      const { load, seen, diag } = rig(cfg());
+      const { events } = load("IMG", url);
       await tick(); await tick();
       expect(seen).toEqual([]);
       expect(events).toEqual(["error"]);

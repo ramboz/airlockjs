@@ -1,7 +1,7 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [adr-0006, adr-0025, adr-0062]
-last_verified: 2026-12-08
+last_verified: 2026-12-09
 frame_review: true
 ---
 
@@ -9,17 +9,16 @@ frame_review: true
 
 ## Plain-language summary
 
-- **What changes:** if accepted, the stock Alloy ceiling can admit the recorded `dpm.demdex.net/ibs:dpid=411&dpuuid=<id>` ID-sync request, which today is held.
+- **What changes:** the stock Alloy ceiling can admit the recorded `dpm.demdex.net/ibs:dpid=411&dpuuid=<id>` ID-sync request, which today is held.
 - **Why it matters:** ADR-0062 point 7 already says the default allowlist covers every destination stock Alloy contacts in the frozen inventory, and S9-05 records this one. Today the matcher cannot express it, so a promised destination is blocked.
 - **Main tradeoff:** the ceiling gains one new, narrow matching form. It stays an allowlist (pinned host and path, bounded id characters), but it is a new rule in a security control, so frontdoor adjudicates it before any source changes.
 
 ## Status
 
-Proposed (2026-12-08). **Extends [ADR-0006](adr-0006-capability-manifest.md)** (the declared-endpoints ceiling) and
+Accepted (2026-12-09), Option A, by coordinator adjudication under ADR-0062 (not a new human policy grant); architecture review `adr-0068-architecture-review.md` (sha256 871cf499…0386). Proposed 2026-12-08. **Extends [ADR-0006](adr-0006-capability-manifest.md)** (the declared-endpoints ceiling) and
 **[ADR-0025](adr-0025-endpoint-ceiling-matrix-prefix-match.md)** (segment-anchored `;` prefix). Resolves, for a per-user
 value carried in the path, the granularity question ADR-0006 left open ("literal URL vs origin vs parameterized
-template"). Implements [ADR-0062](adr-0062-stock-default-parity.md) point 7 for this destination. **No dpm source
-changes until this is adjudicated.**
+template"). Implements [ADR-0062](adr-0062-stock-default-parity.md) point 7 for this destination. Ordinary query/fragment removal (`originPath`) is unchanged; the rejection covers encoded delimiters (`%`, `;`, `/`) and any other character outside `[A-Za-z0-9_-]{1,64}` in the pathname id, not an ordinary query.
 
 ## Context
 

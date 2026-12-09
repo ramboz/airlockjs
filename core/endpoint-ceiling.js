@@ -100,6 +100,37 @@ function hintMatcher(endpoint) {
   return new RegExp(`^${escaped.replace("__hint__", HINT_PATTERN)}$`);
 }
 
+export const ID_SEGMENT = "{id}";
+// ADR-0068: one opaque id, nothing else: no delimiter (`/ ; ? # & %`) can ride in it.
+const ID_PATTERN = "[A-Za-z0-9_-]{1,64}";
+const ID_TAINT = /\{id|%7Bid/i;
+
+/**
+ * ADR-0068: a declared endpoint may end its pathname in one typed `{id}` token
+ * (`/ibs:dpid=411&dpuuid={id}`). The literal origin+prefix is escaped and pinned; the token
+ * matches only `[A-Za-z0-9_-]{1,64}` to the end of the pathname. A declaration that mentions
+ * the token in any other shape (repeated, misplaced, in the query, with `{hint}` or `;`,
+ * partial or percent-encoded) is MALFORMED: `{ malformed: true }`, it matches nothing and never
+ * falls back to another mode. `null` when the declaration has no token at all.
+ * @param {string} endpoint
+ * @returns {{ matcher: RegExp | null, malformed: boolean } | null}
+ */
+function idMatcher(endpoint) {
+  if (typeof endpoint !== "string" || !ID_TAINT.test(endpoint)) return null;
+  const bad = { matcher: null, malformed: true };
+  const prefix = endpoint.slice(0, -ID_SEGMENT.length);
+  if (!endpoint.endsWith(ID_SEGMENT) || ID_TAINT.test(prefix) || /[?#;]/.test(endpoint) || endpoint.includes(HINT_SEGMENT) || prefix.includes("__id__")) return bad;
+  try {
+    const base = new URL(prefix);
+    const probe = new URL(`${prefix}__id__`);
+    if (probe.origin !== base.origin || !probe.pathname.endsWith("__id__") || probe.pathname === "/__id__" && !prefix.endsWith("/")) return bad;
+    const escaped = (probe.origin + probe.pathname.slice(0, -"__id__".length)).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return { matcher: new RegExp(`^${escaped}${ID_PATTERN}$`), malformed: false };
+  } catch {
+    return bad;
+  }
+}
+
 /**
  * Check an outbound URL against a connector's declared endpoints, at
  * origin+pathname granularity. FAILS CLOSED on every ambiguous case: an empty
@@ -122,7 +153,10 @@ export function checkEndpointCeiling(url, declaredEndpoints) {
   const exact = new Set();
   const prefixes = [];
   const hints = [];
+  const ids = [];
   for (const endpoint of declaredEndpoints || []) {
+    const idm = idMatcher(endpoint);
+    if (idm) { if (idm.matcher) ids.push(idm.matcher); continue; }
     const matcher = hintMatcher(endpoint);
     if (matcher) { hints.push(matcher); continue; }
     const reduced = originPath(endpoint);
@@ -131,7 +165,7 @@ export function checkEndpointCeiling(url, declaredEndpoints) {
     else exact.add(reduced);
   }
 
-  if (exact.size === 0 && prefixes.length === 0 && hints.length === 0) {
+  if (exact.size === 0 && prefixes.length === 0 && hints.length === 0 && ids.length === 0) {
     return { verdict: "hold", destination, reason: "endpoint-ceiling: no declared endpoints — fail closed (hold)" };
   }
   if (destination === null) {
@@ -140,7 +174,7 @@ export function checkEndpointCeiling(url, declaredEndpoints) {
   if (exact.has(destination)) {
     return { verdict: "allow", destination, reason: "ok" };
   }
-  if (hints.some((re) => re.test(destination))) {
+  if (hints.some((re) => re.test(destination)) || ids.some((re) => re.test(destination))) {
     return { verdict: "allow", destination, reason: "ok" };
   }
   // Segment-anchored prefix: the destination is the declared prefix itself, or
@@ -167,6 +201,8 @@ export function checkEndpointCeiling(url, declaredEndpoints) {
  */
 function coveredByStock(entry, stock) {
   if (typeof entry !== "string") return false;
+  // A typed `{id}` template is covered only by the IDENTICAL stock template; anything else is a widening.
+  if (ID_TAINT.test(entry)) return !idMatcher(entry).malformed && stock.includes(entry);
   const reduced = originPath(entry);
   if (!reduced) return false;
   return checkEndpointCeiling(reduced, stock).verdict === "allow";
@@ -186,7 +222,7 @@ function coveredByStock(entry, stock) {
  */
 export function resolveEndpointCeiling({ stock, narrowing, declared } = {}) {
   if (stock !== undefined && stock !== null) {
-    if (!Array.isArray(stock) || !stock.length || stock.some((e) => typeof e !== "string" || !originPath(e))) {
+    if (!Array.isArray(stock) || !stock.length || stock.some((e) => typeof e !== "string" || !originPath(e) || idMatcher(e)?.malformed)) {
       throw new TypeError("stockEndpoints must be a non-empty array of parseable endpoint URLs");
     }
   }

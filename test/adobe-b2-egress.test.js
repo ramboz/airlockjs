@@ -224,10 +224,10 @@ describe.runIf(real)("064-18 egress bridge (real Chromium)", () => {
     it("the recorded corpus raises none: every observed type is on the known list", async () => {
       const r = await replayFixture(browser, "s9-05");
       expect(kinds(r, "unknown-handle")).toEqual([]);
-      // The recorded identity:exchange asks for two ID-sync pixels (DS-30, s9-05): cm/dd is now on the stock ceiling and
-      // goes through the seam; the dpm /ibs: one stays held off the ceiling until its ADR is adjudicated.
+      // The recorded identity:exchange asks for two ID-sync pixels (DS-30, s9-05): cm/dd and the dpm /ibs: one (typed {id}
+      // tail, ADR-0068) are on the stock ceiling and go through the seam, so neither is held. (Real-Chromium, not run here.)
       expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("cm.everesttech.net"))).toBe(false);
-      expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("dpm.demdex.net"))).toBe(true);
+      expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("dpm.demdex.net"))).toBe(false);
       expect(kinds(r, "unbridged-load").some((d) => d.tag === "IMG")).toBe(false);
     }, T);
   });

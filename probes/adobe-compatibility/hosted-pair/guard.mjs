@@ -159,6 +159,7 @@ export const EXPECTED_CONTROLS = Object.freeze({
     "https://edge.adobedc.net/ee/v1/interact", "https://edge.adobedc.net/ee/v1/collect", "https://edge.adobedc.net/ee/v1/privacy/set-consent",
     "https://edge.adobedc.net/ee/{hint}/v1/interact", "https://edge.adobedc.net/ee/{hint}/v1/collect", "https://edge.adobedc.net/ee/{hint}/v1/identity/acquire", "https://edge.adobedc.net/ee/{hint}/v1/privacy/set-consent",
     "https://cm.everesttech.net/cm/dd",
+    "https://dpm.demdex.net/ibs:dpid=411&dpuuid={id}",
   ]),
 });
 
