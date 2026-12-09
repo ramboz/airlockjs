@@ -287,6 +287,15 @@ do not grant live authority.
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-13 — B9: media commands |  |
 | [064-adobe-parity-inventory](064-adobe-parity-inventory/spec.md) | 064-14 — B10: push, conversation and debug |  |
 
+## Blocked slices
+
+> Actionable slices stuck on a named thing. Clear by removing the `blocked_by:` annotation.
+
+| Spec | Slice | Blocked on |
+|------|-------|------------|
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-12 — SR-09 zero-survivor callback | publishes only with 071-13; see its status section. |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out | stopped at the three-result rule. Needed guidance: whether to open one more test-only epoch for the three compliance findings (see Status at the stop frontier), or to accept and record them as disclosed limits. No source, test or review cycle runs until that guidance arrives. |
+
 ## Richer-skill selection audit (spec 096-05)
 
 Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/slice-*.md` `substrate:` fields.

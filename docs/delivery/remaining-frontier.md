@@ -484,4 +484,25 @@ Reconciles the closure table above with work published after it. Implementation 
 | DS-30 dpm `/ibs:` | Admitted via the typed `{id}` token (ADR-0068; `91bf3906`) | same receipt, Part C | Neither replay arm emits dpm: unit and seam tests only, no fixture parity |
 | SR-09 grouped emission (071-11) | Implemented (`0ade5a49` red, `64f36ae2`, `7ba6a361`); one callback per emission | [071-11](../specs/071-alloy-full-parity-completion/slice-11-sr09-grouped-ruleset-emission.md) | No stock comparison; recorded differences below |
 
-SR-09 differences left open (contract or evidence holds): explicit `[]` semantics (a contract decision; the gated b4 test conflicts), zero-survivor callback, registration replay (next candidate to screen, adapter-only), `Promise<{unsubscribe}>` return, second `collectEvent` argument, shared nested item objects, snapshot-vs-live iteration, async timing.
+SR-09 differences left open (contract or evidence holds): explicit `[]` semantics (a contract decision; the gated b4 test conflicts), `Promise<{unsubscribe}>` return, second `collectEvent` argument, shared nested item objects, snapshot-vs-live iteration, async timing.
+
+Zero-survivor callback (071-12), empty emission and same-handle replay (071-13) are no longer in that list: they are implemented and locally validated at `106c86a4` (unpublished), with the review state below.
+
+## Readiness at the SR-09 stop frontier (2026-12-09)
+
+This section is a pointer summary from the frontier above and the [manifest](campaign-manifest.md#what-can-start-now). It rediscovers nothing and claims no parity (304 required, 0 accepted).
+
+**State.** 071-12 (zero-survivor callback) and 071-13 (empty marker, same-handle replay, snapshot fan-out, deferred atomic activation) are implemented and locally validated at `106c86a4` over the published base `0d398cc7`. The branch is unpublished. Final compliance: 071-12 PASS, 071-13 NEEDS-CHANGES ([071-13](../specs/071-alloy-full-parity-completion/slice-13-sr09-empty-emission-replay.md#status-at-the-stop-frontier-docs-only-2026-12-09)). Craft has not run on the final source, and the 071-12 craft blocker at `c695c3d8` is not cleared. The two slices publish together or not at all. Neither is reviewed, reconciled or done.
+
+**Held at this frontier:**
+
+| Hold | What it needs | Source |
+|---|---|---|
+| 071-13 compliance findings (A19 consent case, producer `[null]` aliasing the empty marker, weak renderer assertions) | Coordinator or owner guidance: one more test-only epoch and fix, or accept and record as disclosed limits. The three-result stop rule applies | [slice status](../specs/071-alloy-full-parity-completion/slice-13-sr09-empty-emission-replay.md#status-at-the-stop-frontier-docs-only-2026-12-09) |
+| C4 explicit `[]` filters | A contract decision. Stock treats an explicit empty `surfaces` or `schemas` array as matching nothing, the adapter treats it as no filter, and the gated b4 test pins the adapter behavior. Changing it conflicts with that control | gap-register SR-09.3 |
+| C5 public API shape | A contract decision: `Promise<{unsubscribe}>` return and the `collectEvent` second argument. A public shape change retires the adapter-only route | [options note](../specs/071-alloy-full-parity-completion/function-value-contract-options.md) |
+| Closure batches 1 to 6 | Their named gates stay as listed in the [batch table](#closure-batches-1-to-6): an approved collection or renderer contract, ADR-0063 reconsideration, a function-value contract (CB-01 to CB-03, 069-04), approved MED/PUSH/CONV/STRM/ADV contracts, qualifying recorded input, or a release candidate | batches 1 to 6 |
+| Live-only outcomes (A-11, A-13, DS-12; S9-04 Audience Manager recording) | Fresh live authority and a recording | batch 6, DS-12 receipt |
+| Stock comparison for the SR-09 slices | Applicable contained comparison or live authority. The b4 control was neither changed nor run, so any replay it sees is reasoned | manifest |
+
+Nothing else is safe to start inside the existing law. Publication to `vendor-adobe` stays with the coordinator and needs the guidance above first.

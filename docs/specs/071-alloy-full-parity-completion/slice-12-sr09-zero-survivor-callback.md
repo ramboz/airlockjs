@@ -4,6 +4,7 @@ frame_review: true
 dependencies: [071-11, 064-20]
 last_verified: 2026-12-09
 claimed_by: alloy-zero-survivor-correction
+blocked_by: coupled to 071-13, which is stopped at the three-result rule; craft on the final source has not cleared and c695c3d8 must not ship alone
 ---
 
 ## Slice 071-12 — SR-09 zero-survivor callback
@@ -67,6 +68,12 @@ Companion and final selectors: `AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot
 - The R1-R4 block bytes are identical at base, red and fix.
 
 **Gates:** independent frame PASS and real Plan approval (done only for docs/frame); explicit coordinator red-only authorization; coordinator witnesses red; fix commit with identical assertions; independent compliance and craft reviewers (not the author) scoped to base `0d398cc7`; coordinator validation (changed-file `npm exec --offline --no -- eslint`, `npm run build`, spec lint, `git diff --check`, `workflow.py check-board .`; the `adr.py check-index` stale-index failure and two measured-report failures are pre-existing and untouched); reconciliation review; coordinator guarded fast-forward to `vendor-adobe`. Stop after three consecutive non-improving attempts on one issue, or on any need for a new bridge, API shape or architecture decision.
+
+### Status at the stop frontier (docs-only, 2026-12-09)
+
+Fresh final compliance on `106c86a4` scoped to the published base `0d398cc7` returned PASS for this slice (`reviews/slice-12-compliance.md`, replaces the `c695c3d8` record in place; the earlier record stays in git history). Z1-Z6 now run through 071-13's deferred replay rather than live fan-out; Z7 and Z8 are guard pins. 071-13 supersedes going forward the live-`Set` text in AC5 and AC8, AC8's empty-emission and replay lines (C2, C3), and AC7's statement about `connector.js:379`. The first red `1b547b01` failed for a fixture-wiring reason; `abf942f3` is the corrected red and `c695c3d8` the fix. The craft NEEDS-CHANGES at `c695c3d8` (`reviews/slice-12-craft.md`) is not cleared. Not reviewed, not reconciled, not done. 304 required, 0 accepted.
+
+**Blocked:** publishes only with 071-13; see its status section.
 
 ### Deviation log
 

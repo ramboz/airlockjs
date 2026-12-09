@@ -2,56 +2,45 @@
 slice: 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out
 pass: compliance
 verdict: needs-changes
-reviewer: independent Opus 5.5 jig:reviewer (coordinator-run), combined 071-12 pass + 071-13 needs-changes at f0ab1095
-reviewed_at: 2026-12-09T18:18:10Z
-prompt_source: final-compliance-review-prompt-071-12-13.md
+reviewer: independent Opus 5.5 jig:reviewer (coordinator-run), 106c86a4
+reviewed_at: 2026-12-09T18:38:06Z
+prompt_source: final2-compliance-review-prompt-071-12-13.md
 ---
 
-Source: fresh independent Opus5.5/default jig:reviewer compliance at f0ab1095.
+Source: fresh independent Opus 5.5 jig:reviewer compliance at `106c86a4`, scoped to the published base `0d398cc7`, run by the coordinator. Full actual envelope preserved from coordinator `c2-c3-compliance-106c86a4.md`. Earlier compliance records for this slice (`c695c3d8`, `f0ab1095`) are replaced in place by this file and remain in git history.
 
-**Scout coverage:** Scout tools weren't available in this session, so every finding below came from reading the source directly at f0ab1095 and the pinned stock checkout at a175b806 (UNINDEXED). No Scout impact, review or affected-test analysis was done; treat those results as unknown, not negative. I had no git access, so I couldn't recheck the coordinator's byte-identity claims (tests unchanged from red to fix; R1-R4 and Z blocks unchanged).
+Fresh independent Opus5.5/default jig:reviewer, source 106c86a4.
 
-=== Slice 071-12 — zero-survivor callback ===
-```
-VERDICT: pass
+The source matches the spec for both slices. 071-12 passes. 071-13 needs changes for one test gap: test A19 claims to cover a consent change, but no consent change happens in that test.
 
-REASONING:
-In the final source, the shared notify path no longer skips subscribers with no survivors. It calls each one once with a fresh `{propositions: []}`, keeps the sink-threw isolation and passes one argument (adapters/eds/index.js:1949-1959). The ruleset call still only happens when the batch has ruleset entries (index.js:1554-1555). Z1-Z8 and the inverted pin (test:2130) assert real behaviour and would fail if the empty call were removed. One caveat: since 071-13, Z1-Z6 reach subscribers through the activation-replay path, not live fan-out. Live fan-out is shown by A7, A8b, A12 and the revised characterization test. The live-Set text in AC5/AC8 and the AC8 retained-C2 text are superseded by 071-13, as declared.
+Coverage disclosure: Scout tools were not available to me, so every finding comes from reading source directly without the index (UNINDEXED). Impact, call-graph and affected-test analysis are unknown, not negative. I could not run git, so I could not view the actual `0d398cc7..106c86a4` diff, check that the test files are byte-identical, or check the R1–R4 and Z-block invariants. I reviewed the current state of the four files. I did not execute any tests. Runtime results are taken from the coordinator's log (SR-09 49 passing, 209 combined passing) and I did not reproduce them.
 
-SPECIFIC ISSUES:
-- (coupled) This slice can only be published with 071-13, whose timing deviation is not yet logged (see the 071-13 envelope).
-
-RECONCILIATION NOTES:
-- Record that 071-13 supersedes going forward: the live-Set reentrancy text in AC5/AC8, AC8's "empty producer emissions are not delivered (C2)" and "registration replay (C3)", and AC7's statement that connector.js:379 only drops empty emissions (the connector now sends a marker).
-- Record that Z1-Z6 now test the deferred replay, not live fan-out.
-- C4 (explicit `[]` matches nothing in stock; stock createSubscribeRulesetItems.js:130-131 uses `instanceof Array`) and C5 remain held. 304 required / 0 accepted is unchanged.
-```
-
-=== Slice 071-13 — empty emission, same-handle replay, snapshot fan-out ===
 ```
 VERDICT: needs-changes
 
 REASONING:
-The connector marker (K1-K4), the deliver partition, the per-handle cache, snapshot fan-out, terminal dispose and handle isolation all match the ACs, and A1-A20 mostly test real behaviour. The design differs from the approved frame and from AC4 as written. Activation happens one microtask after subscribe and the replay a second microtask later (index.js:2522-2528). The frame and AC4 say activation and replay happen together, one microtask later. Pinned stock also does the add and the replay together in one `run` inside a single `configurePromise.then` (createSubscribeRulesetItems.js:131-137; injectExecuteCommand.js:62-77). I confirmed the writer's explanation: A13's per-step counts force two hops, because `await tick()` actually advances two microtask turns. With add+replay in one hop, n would jump from 1 to 3 per step. So the frozen test encodes the deviation; the frame does not approve it. The new `served` flag protects against the "live call plus duplicate replay" risk that the frame named, but no test reaches the window it covers. This deviation is not in the deviation log.
+The source follows the approved design:
+- **Connector (connector.js:381):** an empty array sends one marker `{scope:null, content:null, channel:"ruleset-items"}`. A missing or non-array result is still dropped.
+- **Marker handling (index.js:1554-1558):** only `content === null` counts as the marker. `undefined` content is diagnosed and the batch is rejected before the cache or any subscriber is touched. A batch with no ruleset-channel entries does nothing.
+- **Cache and fan-out (index.js:1987-1995):** each handle keeps a shallow copy of the latest emission. Fan-out runs over a snapshot of the active subscribers and stops if the handle is disposed mid-pass.
+- **Registration (index.js:2518-2530):** activation and replay happen together in a single `Promise.resolve().then`, with no second hop and no served-flag. Unsubscribe or dispose before that job cancels both. The closure is returned synchronously.
+- **Dispose (index.js:2594-2596):** clears the subscribers and cache and is terminal.
+
+A1–A18 and A20–A22 test the timing (A5 sync-zero then one call, A13 in-pass count 1, A21 p1 then p2 order) and pass only with the atomic design. A19 is the exception: it is vacuous for the "across a consent transition" part of AC9.
 
 SPECIFIC ISSUES:
-- adapters/eds/index.js:2522-2528 — Activation and replay are split across two microtasks. This conflicts with AC4 ("activated and called once, one microtask later") and with the Design bullet ("Activation and replay are deferred together, never replay alone"). Behaviour is still exactly-once, deferred and non-recursive, but the replay runs one hop later than stock. (High)
-- adapters/eds/index.js:1990, 2526 — `sub.served` only matters if a live emission lands after activation and before the replay. No test reaches that window. A5 (test:2393-2403) covers the subscribe-to-activation window, where the subscriber isn't in the Set yet, so A5 passes with or without `served`. Deleting `sub.served = true` would fail no test, so the AC4 "never a live call plus duplicate replay" guarantee is unproven for the implemented design. Needs a test that queues `Promise.resolve().then(() => emitSync(...))` right after subscribe with a cache present, or a logged acceptance. (High)
-- adapters/eds/index.js:2519-2520 — The comment says stock's promise chain is why there is "a microtask and … a further one". Stock adds and replays in the same microtask, so this misattributes the two-hop design to stock. (Medium)
-- test/eds-boot-alloy.test.js:2343 — The comment "One microtask hop per await" is wrong: `await tick()` goes through an async-function wrapper and advances two turns. A13 (test:2509-2533) relies on this V8 await-hop detail, which makes it fragile. (Medium)
-- adapters/eds/index.js:1555 — `.filter((d) => d.content)` treats any falsy content (undefined, false, 0, "") as the marker. The Design says "Only `content === null` is a marker; other malformed content fails as at base". For example, an Alloy result like `[undefined]` used to fail and now becomes an empty emission. (Medium)
-- docs/specs/071-alloy-full-parity-completion/slice-13-sr09-empty-emission-replay.md, "Deviation log" — There is no entry for the two-hop activation/replay with `served` suppression, or for the falsy-content marker. (High)
+- test/eds-boot-alloy.test.js:2623-2630 — A19 (AC9, High confidence): the boot uses `consentHold: false` with no consent vector (test:37). That makes `consentRef` null (index.js:1807), so `setConsent` returns early in `applyVector` (index.js:1825) and no consent change happens. The test only shows that replay works. A future purge-on-denial would never be triggered here, so this test could not catch it. AC9 says the replay across a consent change "is tested", and it currently is not. Fix: boot with a consent vector and assert a real granted-to-denied change still replays. That would be a new test-only epoch, because the tests are frozen between red and fix.
+- test/eds-boot-alloy.test.js:2431-2435, 2655-2670 — A8a and A22 (Medium): both check `onDecisions` but never check that the renderer was untouched, although the AC2 text and the A22 row say "and the renderer". The risk is low: ruleset entries hit `continue` at index.js:1561 before any render call. A22 also checks only that no `[]` call happened; it does not check that `live` was not called at all.
 
 RECONCILIATION NOTES:
-- Log the deviation from AC4 and the Design: activation at +1 microtask and replay at +2. A live emission in between serves the subscriber and skips the replay. The reason is that frozen A13 step counts depend on two-hop `await tick()` behaviour. This is not stock parity: stock adds and replays atomically at +1. Either amend the AC4 wording or record the deviation as accepted, and add coverage for the `served` window as a follow-up (tests are frozen from red to fix).
-- Log that marker detection is falsy-content, not `=== null`.
-- Per the Craft bar, note that activation replays run outside `personalization.track`, so the redirect navigation gate doesn't wait for them, and that an endless caller-driven re-subscribe chain is a disclosed stock-parity behaviour.
-- Record that C2/C3 are lifted, that C4/C5 stay held, and that 304 required / 0 accepted is unchanged. The adobe-b4 control's possible replay is reasoned, not run.
-- The green run (47 pass) establishes test conformity only, not conformity to the frame.
+- connectors/alloy/connector.js:382 + index.js:1558 (Medium): a null element inside a non-empty producer array (`[null, p]`) is now dropped silently as if it were a marker, and `[null]` alone becomes an empty emission that replaces the cache. Before, a null element threw at `null.items`. This contradicts the design's "Malformed-array producer behavior is unchanged". Record it as a deviation, or diagnose null elements in the connector.
+- Activation replays run outside `personalization.track`, so the redirect navigation gate does not wait for them. This is harmless because replays are page callbacks, not egress, but it needs a note.
+- The test title "current page contract: live-set reentrancy …" (test:2151) still says "live-set" although it now tests a snapshot. The spec keeps the title on purpose; it needs a note only.
+- A caller that re-subscribes forever is an endless chain of microtasks with no guard, the same as stock. Record that as disclosed, not fixed.
+- Kept as differences from stock: per-callback throw isolation (stock has no try/catch), and dispose semantics are Airlock's own. Lifted: C2 and C3. Still held: C4 and C5; 304 required, 0 accepted. The adobe-b4 control was neither changed nor run, so any replay it now sees is reasoned, not observed.
+- History to record without rewriting: f0ab1095 (two-hop replay plus falsy-content marker) was rejected and is kept on record. Its test-cadence error was corrected in the d0f9b64f epoch.
+- Not answered here: the owner-review-status question is still open. That is a reconciliation hold, not evidence about the source or tests.
+- Not verified here: test byte-identity d0f9b64f..106c86a4, the R1–R4 and Z-block invariants, and the run results. I could not run git or execute anything, so these rest on the coordinator's log.
 ```
 
-Coordinator disposition: do not accept two-hop or falsy-marker deviations.
-Keep the approved atomic scheduling and exact null marker. Correct the
-self-authored incidental A13 cadence through a separately reviewed, immutable
-test-only epoch, add meaningful regressions, witness its red, then authorize
-product correction. Preserve f0ab1095 and all prior hashes and results.
+Coordinator disposition (recorded, not a review finding): coordinator green at `106c86a4` was 49 SR-09 and 209 combined tests passing, plus scoped lint, build, spec lint and board, with test hashes unchanged from red `d0f9b64f`. A19 is vacuous for the consent-transition part of AC9, the producer `[null]` input now aliases the empty marker against the design's malformed-array preservation, and the renderer assertions are weak. The coordinator counts three unsatisfactory related gate results (source `f0ab1095`, frame 4, this final `106c86a4` marker finding) despite the atomic-timing improvement. No further cycles or budget are implied. 071-13 is not reviewed, not reconciled and not done.

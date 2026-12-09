@@ -4,6 +4,7 @@ frame_review: true
 dependencies: [071-12, 071-11, 064-20]
 last_verified: 2026-12-09
 claimed_by: alloy-zero-survivor-correction
+blocked_by: final compliance at 106c86a4 returned NEEDS-CHANGES (A19 vacuous consent case, producer [null] aliases the empty marker, weak renderer assertions); three related unsatisfactory gate results reached the stop rule, so a new test-only epoch needs coordinator or owner guidance
 ---
 
 ## Slice 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out
@@ -11,6 +12,8 @@ claimed_by: alloy-zero-survivor-correction
 **Goal:** Let an empty Alloy ruleset emission reach page subscribers as `{ propositions: [] }`, replay the latest emission to a subscriber that registers later on the same boot handle, and fan out over a snapshot of subscribers, as pinned Alloy 2.31.1 does. Registration activation and its replay run together, atomically, in one microtask after `subscribeRulesetItems` returns, as the stock public command path does. Together with the snapshot this removes the 071-12 craft blocker, which was an in-pass unbounded traversal: with the live `Set`, a zero-survivor callback that does `off(); subscribe(missing filter)` is revisited in the same pass. It does not make an arbitrary callback stop (see Craft bar). This changes only an internal representation (one marker entry on the existing `ruleset-items` channel and a per-handle cache inside the adapter). It adds no bridge, message type, capability, public API, argument, return shape, option or storage, and claims no parity.
 
 **Admission:** campaign manifest `:94` (existing-route correction under the bounded shared-core rule). The admission row `shared-gap-sr09-empty-replay` is part of this slice's pre-red docs commit. This is an ordinary correction within existing law, not an owner-policy decision. Stop on any need for a new bridge, public shape or architecture decision.
+
+**Blocked:** stopped at the three-result rule. Needed guidance: whether to open one more test-only epoch for the three compliance findings (see Status at the stop frontier), or to accept and record them as disclosed limits. No source, test or review cycle runs until that guidance arrives.
 
 **Publication hold:** 071-12's fix `c695c3d8` is correct but its craft review returned NEEDS-CHANGES (`reviews/slice-12-craft.md`). It must not be published alone. 071-13 is the route that resolves the blocker; 071-12 and 071-13 are reviewed on the final source against the published base `0d398cc7` and reconciled together.
 
@@ -121,6 +124,19 @@ Attempt 1 of the fix, `f0ab1095` (preserved, never rewritten), split activation 
 - Frame attempt 1 (`3007fe4a`) assumed public stock registration replays synchronously and that snapshot plus synchronous replay would terminate the 071-12 craft pattern. Formal review (NEEDS-CHANGES, preserved in `reviews/slice-13-frame-critique.md`, commit `db0a9371`) showed stock registers through an asynchronous command executor, and that synchronous replay would cause stack recursion with leaked subscribers. Corrected here by deferring activation and replay together.
 - Fix attempt 1 (`f0ab1095`) deviated twice: replay a hop after activation with a served-flag (AC4 and Design say atomic), and falsy content treated as the marker (Design says `=== null`). Neither is accepted. The first came from the A13 cadence error above; the second is an implementation slip. Both are corrected by the epoch above, and `f0ab1095` and its compliance envelope are kept.
 - Retained difference: stock `emit` has no try/catch; Airlock keeps per-callback isolation. Dispose semantics are Airlock behavior, not stock parity.
+
+### Status at the stop frontier (docs-only, 2026-12-09)
+
+Final source `106c86a4` (fix attempt 2, `adapters/eds/index.js` only; tests identical to red `d0f9b64f`, whole-file hashes `test/eds-boot-alloy.test.js` `483495d4...`, `test/alloy-connector.test.js` `b79c5c8b...`). Coordinator validation: 49 SR-09 and 209 combined tests passing, plus scoped lint, build, spec lint and board. Validated checkpoint, unpublished.
+
+Fresh final compliance (`reviews/slice-13-compliance.md`, replaces the earlier record in place): 071-12 PASS, 071-13 NEEDS-CHANGES. The atomic activation and replay and the exact `content === null` marker match the frame. Findings, recorded as received:
+
+- A19 (High): the boot has no consent vector, so no consent change happens and the "across a consent transition" part of AC9 is untested. A purge-on-denial added later would not be caught.
+- Producer `[null]` (Medium, deviation): a null element in a producer array is dropped as if it were the marker, and `[null]` alone becomes an empty emission that replaces the cache. Base threw on `null.items`. This contradicts the design line that malformed-array producer behavior is unchanged. Record as a deviation or diagnose null elements in the connector.
+- A8a and A22 (Medium): they check `onDecisions` but not the renderer, although AC2 and the A22 row mention it. Low risk because ruleset entries `continue` before any render call.
+- Notes: activation replays run outside `personalization.track`; the test title at about `:2151` still says "live-set"; an endless re-subscribe chain has no guard, as in stock (disclosed, not fixed); the b4 control was neither changed nor run, so any replay it sees is reasoned.
+
+Attempt accounting (coordinator, no docs reset): three related unsatisfactory gate results (source `f0ab1095`, frame 4, final `106c86a4` marker finding), counted conservatively even though the timing deviation is fixed. No further cycles or budget are implied. This slice is not reviewed, not reconciled and not done. Craft review has not run on `106c86a4`. 304 required, 0 accepted.
 
 ### Reconciliation sweep
 

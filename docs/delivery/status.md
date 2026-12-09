@@ -2,13 +2,13 @@
 
 # Delivery status
 
-Last update: 2026-12-09, SR-09 grouped ruleset emission reconciliation. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-09, SR-09 stop-frontier checkpoint. Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% | yellow (in progress) | The adopter smoke and targeted stock checks finished. Parity implementations through SR-09 grouped emission, governed image loads, ID-sync admissions and the dataset option are implemented but unverified against stock, with SDK-free regression evidence. No required product outcomes accepted | Next executable: read-only SR-09 registration-replay and explicit-empty screening. Formal preflight and environment work are paused; the owner declined the exact Linux tool downloads. Measurement and release evidence stay gated |
+| 0% | yellow (in progress) | The adopter smoke and targeted stock checks finished. Parity implementations through SR-09 grouped emission, governed image loads, ID-sync admissions and the dataset option are implemented but unverified against stock, with SDK-free regression evidence. No required product outcomes accepted | Next executable: none inside the SR-09 lane until guidance on the 071-13 compliance findings (see the readiness section in the frontier note). Formal preflight and environment work are paused; the owner declined the exact Linux tool downloads. Measurement and release evidence stay gated |
 
 Rule: equal weight per active track, rounded down to a whole percent, tracks not yet admitted left out and marked. RAG follows the critical path. Changes to weights, scope or denominators are logged below.
 
@@ -69,7 +69,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 | Admit recorded ID-sync destinations (Everest cm/dd, Demdex dpm) | DS-30 (partial) | done (implementation only) | cm/dd passes the contained C157 fixture check; dpm is unit and seam tested only (neither replay arm emits it). Not live, no parity credit | [DS-30 receipt](remaining-frontier.md#ds-30-recorded-cmdd-id-sync-stock-default-entry-2026-12-09-base-e6eb13d5) |
 | Group SR-09 ruleset emission | SR-09.1 (partial) | done (implementation only) | One callback per emission with all surviving propositions; independently reviewed, coordinator-validated. No stock comparison. Replay, explicit-empty semantics, zero-survivor callback, return shape and `collectEvent` stay open. The red commit preceded slice authorization (recorded) | [071-11](../specs/071-alloy-full-parity-completion/slice-11-sr09-grouped-ruleset-emission.md) |
 | Accept Assurance client ID persistence | S-07 | blocked | Both arms reused their ID in the contained synthetic check; release-applicable recorded evidence is still missing | [Proof group (c)](remaining-frontier.md#proof-groups-a-to-e) |
-| Close remaining behavior and evidence gaps | pending | in-progress (screening) / blocked | SR-09 replay and explicit-empty screening is next and executable read-only; every other batch stays queued on its named evidence, contract or authority gate | [Closure order](campaign-manifest.md#what-can-start-now) |
+| Close remaining behavior and evidence gaps | pending | blocked | SR-09 zero-survivor, empty-emission and replay source is implemented and locally validated at `106c86a4` (unpublished; 49 SR-09 and 209 combined tests pass). Final compliance: 071-12 PASS, 071-13 NEEDS-CHANGES, so the lane is stopped at the three-result rule and needs guidance. 071-12 and 071-13 publish together or not at all. Not reviewed, not done, no parity credit. Every other batch stays queued on its named evidence, contract or authority gate | [Closure order](campaign-manifest.md#what-can-start-now) |
 | Prove required live-only outcomes | pending | blocked | Fresh live authority unavailable; required outcomes stay in scope | [Full parity cutline](../releases/alloy-full-parity-completion.md#split) |
 
 ## Track 3: Next-library port trial
