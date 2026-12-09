@@ -1,8 +1,9 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 frame_review: true
 dependencies: [071-11, 064-20]
 last_verified: 2026-12-09
+claimed_by: alloy-zero-survivor-correction
 ---
 
 ## Slice 071-12 — SR-09 zero-survivor callback
@@ -15,7 +16,7 @@ last_verified: 2026-12-09
 
 **Evidence:**
 
-- Pinned stock (`a175b806`, `packages/core/src`, read only): `components/RulesEngine/createSubscribeRulesetItems.js:106-127` returns a filtered `{ propositions }` envelope, including an empty one; `utils/createSubscription.js:18,55-75` has a default always-true emission condition and invokes each subscriber's callback once per emission.
+- Pinned stock (`a175b806`, `packages/core/src`, read only): `components/RulesEngine/createSubscribeRulesetItems.js:106-127` returns a filtered `{ propositions }` envelope, including an empty one; `utils/createSubscription.js:18,55-75` has a default always-true emission condition and invokes each subscriber's callback once per emission. Negative citation: the complete 162-line pinned `createSubscribeRulesetItems.js` (custody checkout `ft1-intake/alloy-src`, HEAD `a175b806`, clean) builds `createSubscription` at `:104`, sets only the emission preprocessor at `:129`, registers and replays at `:131-137`, replaces the emission closure at `:142-153`, and never sets an emission condition, so the always-true default applies. No other Alloy version is evidence for this pin.
 - Adapter at base `0d398cc7`: `adapters/eds/index.js:1978` (`if (!matched.length) continue;`) is the only thing that suppresses the empty envelope; `:1972` builds a fresh per-subscriber array; `:1979` isolates a throwing callback; `:1554` calls `rulesetItems` only for a non-empty ruleset batch; `connectors/alloy/connector.js:379` drops empty chamber emissions before they reach the adapter.
 - Law: manifest `:94`; 064-20 M3 (ruleset items delivered as data; nothing says "skip"); ADR-0063. The only pin of the skip is the self-authored characterization test at `test/eds-boot-alloy.test.js:2130` ("not a stock-parity claim").
 - Frame review 1 (`c1-frame-review-1.md`, coordinator session files): NEEDS-CHANGES; B1-B3 and M1-M3 are encoded below. Frame v2 supersedes frame v1 (`d91446ea…4f33`).
