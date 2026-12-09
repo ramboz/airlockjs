@@ -23,6 +23,7 @@ import { join } from "node:path";
 import { boot, bootAlloy } from "../adapters/eds/index.js";
 import { reservePersonalization } from "../adapters/eds/reserve-personalization.js";
 import { shapeAlloyConsent } from "../connectors/alloy/consent.js";
+import { installLinkClickCollection } from "../adapters/eds/link-click.js";
 import { createInspectorCollector } from "../core/inspector/collector.js";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
@@ -1413,5 +1414,134 @@ describe("T-CFG config forwarding characterization (071-03)", () => {
     expect(configure.thirdPartyCookiesEnabled).toBe(CONTROLS.thirdPartyCookiesEnabled);
     expect(configure.clickCollectionEnabled).toBe(CONTROLS.clickCollectionEnabled);
     expect(configure.context).toEqual(CONTROLS.context);
+  });
+});
+
+describe("071-07 ungrouped Activity Collector link filters (real configured adapter, fake worker, no SDK)", () => {
+  let listener;
+  beforeEach(() => {
+    RecordingWorker.instances = [];
+    listener = null;
+    vi.stubGlobal("Worker", RecordingWorker);
+    vi.stubGlobal("location", { href: "https://site.example/p", hostname: "site.example", pathname: "/p", search: "" });
+    vi.stubGlobal("window", { location: globalThis.location });
+    vi.stubGlobal("document", { cookie: "", addEventListener: (t, fn) => { if (t === "click") listener = fn; }, removeEventListener() {} });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const link = () => ({ tagName: "A", nodeName: "A", nodeType: 1, href: "https://site.example/next", innerText: "Go", textContent: "Go", childNodes: [], parentNode: { id: "box", nodeName: "DIV", parentNode: null }, getAttribute: () => null });
+  // Boots the real adapter with the page's options, clicks the link through its own listener and returns what the chamber was handed.
+  const click = async (opts = {}, el = link()) => {
+    const diag = [];
+    const handle = await bootAlloy(alloyEntry({ onDiagnostic: (d) => diag.push(d), ...opts }));
+    const w = alloyWorker();
+    w.emit({ type: "phase", name: "configured" });
+    listener({ target: el });
+    await new Promise((r) => setTimeout(r, 50));
+    handle.dispose();
+    return { diag, events: eventsOf(w).map((m) => JSON.stringify(m)), el };
+  };
+  const unsupported = (diag) => diag.filter((d) => d.kind === "unsupported-callback").map((d) => d.option);
+
+  it("a modern filterClickDetails edits name/region, type/url and page name/id type in place; it sees the original element and its return value is ignored", async () => {
+    const seen = [];
+    const el = link();
+    const r = await click({ clickCollection: { filterClickDetails: (p) => { seen.push(p.clickedElement); p.linkName = "N2"; p.linkRegion = "R2"; p.linkType = "download"; p.linkUrl = "https://site.example/f.pdf"; p.pageName = "PG"; p.pageIDType = 7; return { linkName: "ignored" }; } } }, el);
+    expect(seen).toEqual([el]);
+    expect(r.events).toHaveLength(1);
+    expect(r.events[0]).toContain('"name":"N2","region":"R2","type":"download","URL":"https://site.example/f.pdf"');
+    expect(r.events[0]).toContain('"page":"PG","link":"N2","region":"R2","pageIDType":7');
+    expect(unsupported(r.diag)).toEqual([]);
+  });
+
+  it("the modern filter takes precedence over a legacy one, which is not called", async () => {
+    const legacy = vi.fn();
+    const r = await click({ onBeforeLinkClickSend: legacy, clickCollection: { filterClickDetails: (p) => { p.linkName = "M"; } } });
+    expect(legacy).not.toHaveBeenCalled();
+    expect(r.events[0]).toContain('"name":"M"');
+  });
+
+  it("a legacy filter gets { clickedElement, xdm, data } with the original element; its edits and xdm/data replacements are sent as plain data, its returned object is ignored", async () => {
+    const el = link();
+    let got;
+    const r = await click({ onBeforeLinkClickSend: (o) => { got = o; o.xdm = { eventType: "web.webinteraction.linkClicks", web: { webInteraction: { name: "L2", region: "box", type: "other", URL: "https://site.example/next", linkClicks: { value: 1 } } }, cb: () => 1, node: el }; o.data.extra = 1; return { xdm: { bad: 1 } }; } }, el);
+    expect(got.clickedElement).toBe(el);
+    expect(Object.keys(got).sort()).toEqual(["clickedElement", "data", "xdm"]);
+    expect(r.events).toHaveLength(1);
+    expect(r.events[0]).toContain('"name":"L2"');
+    expect(r.events[0]).toContain('"extra":1');
+    expect(r.events[0]).not.toMatch(/"cb"|"node"|bad/);
+  });
+
+  for (const [name, opts] of [["modern", { clickCollection: { filterClickDetails: () => false } }], ["legacy", { onBeforeLinkClickSend: () => false }]]) {
+    it(`a literal false from the ${name} filter drops the link segment (no event without Target)`, async () => {
+      expect((await click(opts)).events).toHaveLength(0);
+    });
+  }
+
+  it("a synchronous filter throw sends nothing and is diagnosed as click-filter-threw, without throwing from the listener", async () => {
+    for (const opts of [{ clickCollection: { filterClickDetails: () => { throw new Error("boom"); } } }, { onBeforeLinkClickSend: () => { throw new Error("boom"); } }]) {
+      RecordingWorker.instances = [];
+      const r = await click(opts);
+      expect(r.events).toHaveLength(0);
+      expect(r.diag.filter((d) => d.kind === "click-filter-threw")).toHaveLength(1);
+    }
+  });
+
+  it("eligibility and non-empty fields are checked on the effective properties", async () => {
+    expect((await click({ clickCollection: { downloadLinkEnabled: false, filterClickDetails: (p) => { p.linkType = "download"; } } })).events).toHaveLength(0);
+    RecordingWorker.instances = [];
+    expect((await click({ clickCollection: { filterClickDetails: (p) => { p.linkName = ""; } } })).events).toHaveLength(0);
+  });
+
+  it("grouped mode calls neither filter, sends the unfiltered link click and warns that both are unsupported", async () => {
+    const modern = vi.fn(); const legacy = vi.fn();
+    const r = await click({ onBeforeLinkClickSend: legacy, clickCollection: { eventGroupingEnabled: true, filterClickDetails: modern } });
+    expect(modern).not.toHaveBeenCalled();
+    expect(legacy).not.toHaveBeenCalled();
+    expect(r.events).toHaveLength(1);
+    expect(r.events[0]).toContain('"name":"Go"');
+    expect(unsupported(r.diag)).toEqual(["filterClickDetails", "onBeforeLinkClickSend"]);
+  });
+
+  it("with no filter the link click is unchanged, and with clickCollectionEnabled:false no filter runs", async () => {
+    const r = await click();
+    expect(r.events).toHaveLength(1);
+    expect(r.events[0]).toContain('"name":"Go","region":"box","type":"other","URL":"https://site.example/next"');
+    RecordingWorker.instances = [];
+    const f = vi.fn();
+    const off = await click({ clickCollectionEnabled: false, clickCollection: { filterClickDetails: f } });
+    expect(f).not.toHaveBeenCalled();
+    expect(off.events).toHaveLength(0);
+    expect(off.diag).toEqual([]);
+  });
+});
+
+describe("071-07 independent Target interaction composes with link filters (real listener)", () => {
+  const setup = (config) => {
+    let listener; const sent = [];
+    const doc = { addEventListener: (t, fn) => { listener = fn; }, removeEventListener() {} };
+    const win = { location: { href: "https://site.example/p", hostname: "site.example" } };
+    const meta = { metas: [{ id: "p" }], label: "L" };
+    const diag = [];
+    installLinkClickCollection({ document: doc, window: win, enqueue: (e) => sent.push(e), config, collectInteraction: () => meta, onDiagnostic: (d) => diag.push(d) });
+    const el = { tagName: "A", nodeName: "A", nodeType: 1, href: "https://site.example/n", innerText: "Go", childNodes: [], parentNode: { id: "box", parentNode: null }, getAttribute: () => null };
+    return { click: () => listener({ target: el }), sent, diag };
+  };
+
+  it("an accepted link stays ONE merged event; a false filter keeps the Target interaction once; a throw suppresses the whole event", () => {
+    const a = setup({ clickCollection: { filterClickDetails: (p) => { p.linkName = "X"; } } });
+    a.click();
+    expect(a.sent).toHaveLength(1);
+    expect(JSON.stringify(a.sent[0])).toMatch(/linkClicks[\s\S]*propositionInteract|propositionInteract[\s\S]*linkClicks/);
+    const b = setup({ onBeforeLinkClickSend: () => false });
+    b.click();
+    expect(b.sent).toHaveLength(1);
+    expect(JSON.stringify(b.sent[0])).toContain("propositionInteract");
+    expect(JSON.stringify(b.sent[0])).not.toContain("linkClicks");
+    const c = setup({ clickCollection: { filterClickDetails: () => { throw new Error("x"); } } });
+    c.click();
+    expect(c.sent).toHaveLength(0);
+    expect(c.diag.map((d) => d.kind)).toEqual(["click-filter-threw"]);
   });
 });
