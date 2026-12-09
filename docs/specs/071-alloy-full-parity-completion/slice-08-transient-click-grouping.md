@@ -1,9 +1,8 @@
 ---
-status: REVIEWED
+status: DONE
 frame_review: true
 dependencies: [071-07, 064-25]
 last_verified: 2026-12-08
-claimed_by: alloy-grouping-delivery
 ---
 
 ## Slice 071-08 — Transient same-page click grouping
@@ -149,8 +148,10 @@ review, update the adopter click guidance, and record the remaining open gaps
 |---|---|
 | 663c6f52 (red) | 11 failed, 160 passed, 88 browser-gated skips |
 | 3ea79d20 (green) | 171 passed, 88 browser-gated skips; scoped eslint clean |
+| d499b63e (independent review) | Failed: a `page_title`-only named event lost its default pageViews `eventType` and page details on recall |
+| a86cb42f (final code, coordinator rerun) | 8 SDK-free suites (the 4 above plus `eds-boot-alloy-storage`, `eds-boot-alloy-storage-default`, `adobe-b5-martech`, `alloy-connector`): 232 passed, 120 browser-gated skips; scoped eslint clean |
 
-Command: `AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot-alloy.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-069-03-martech.test.js`.
+Command (rows through `3ea79d20`): `AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot-alloy.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-069-03-martech.test.js`; the `a86cb42f` rerun adds `test/eds-boot-alloy-storage.test.js test/eds-boot-alloy-storage-default.test.js test/adobe-b5-martech.test.js test/alloy-connector.test.js`.
 Review fix: a named event without `params.xdm` now keeps the connector's default
 `web.webpagedetails.pageViews` xdm (name, URL) when the link is recalled; covered by
 a dedicated test. No SDK, browser or live call was run.
@@ -164,7 +165,9 @@ a dedicated test. No SDK, browser or live call was run.
   This is stricter isolation, not parity.
 - A link is saved only when consent is open at click time. With consent pending or
   denied the click follows the existing composition (sent, held by the seam).
-  Revoking `analytics_storage` clears the snapshot.
+  Revoking `analytics_storage` clears the snapshot. A recall consumes the snapshot even
+  if consent has closed by then; the augmented event is held or dropped by the seam
+  under its own consent state, and the link is never revived.
 - The recall mirrors the connector's default-xdm builder (`toXdm`) rather than
   importing it, to leave the connector untouched; the test pins the same output.
   If the connector's default-xdm builder changes, `link-click.js` must change with it.
@@ -178,5 +181,12 @@ a dedicated test. No SDK, browser or live call was run.
 
 ### Reconciliation sweep
 
-Adopter click guidance updated in `docs/releases/adobe-compatibility.md`. Session
-persistence and a qualifying stock comparison remain open; no parity credit claimed.
+- Updated: adopter click guidance (`docs/releases/adobe-compatibility.md`), the
+  071-08 row in `docs/delivery/status.md`, the slice list in `spec.md`, and the
+  recorded `reviews/slice-08-{compliance,craft,reconciliation}.md`.
+- Unchanged: 071-07 stays a historical DONE record; its grouped guard is superseded
+  here (AC10, deviation log). Frozen 064 inventory, gap register and connector
+  are untouched.
+- Open: session persistence (`sessionStorageEnabled`, a `clickData` storage
+  decision), non-link activity-map grouping and a qualifying stock comparison.
+  No parity credit.
