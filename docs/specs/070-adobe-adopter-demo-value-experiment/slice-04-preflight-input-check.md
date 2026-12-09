@@ -1,9 +1,8 @@
 ---
-status: RECONCILED
+status: DONE
 frame_review: true
 dependencies: [070-03]
 last_verified: 2026-12-08
-claimed_by: airlock-delivery-continuation
 ---
 
 ## Slice 070-04 — Preflight input check (checkout and fixture)
