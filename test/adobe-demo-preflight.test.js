@@ -782,6 +782,8 @@ describe("070-04 preflight input check", () => {
       expect(src).not.toMatch(/\bmain\b/);
       for (const bad of ["fet" + "ch(", "node:" + "http", "node:" + "net", "play" + "wright", "puppe" + "teer", "chromium", "esbuild", "/Users/", ".copilot"]) expect(src).not.toContain(bad);
       expect(src).toMatch(/execFileSync\("git"/);
+      expect(src).toContain('"--no-replace-objects"');
+      expect(src).toMatch(/GIT_ALLOW_PROTOCOL:\s*""/);
       expect(src).not.toMatch(/\bexec\(|\bexecSync\(|shell:\s*true/);
     });
     it("leaves the runner source guard intact and the runner without child_process", () => {
@@ -890,6 +892,17 @@ describe("070-04 preflight input check", () => {
     it("hash-differs: a clean commit whose committed fixture bytes differ from the frozen file", () => {
       const repo = makeRepo({ fixture: "changed" });
       refused(check(repo), "hash-differs", ["commit"]);
+    }, T);
+    it("a local replacement ref cannot substitute the fixture bytes of the exact named commit", () => {
+      const repo = makeRepo({ fixture: "changed" });
+      const wrong = git(repo.dir, ["rev-parse", `HEAD:${FIXTURE}`]).trim();
+      writeFileSync(join(repo.dir, FIXTURE), REAL_FIXTURE);
+      const real = git(repo.dir, ["hash-object", "-w", join(repo.dir, FIXTURE)]).trim();
+      git(repo.dir, ["replace", wrong, real]);
+      git(repo.dir, ["update-index", "--assume-unchanged", FIXTURE]);
+      expect(git(repo.dir, ["status", "--porcelain"])).toBe("");
+      expect(git(repo.dir, ["cat-file", "blob", `HEAD:${FIXTURE}`])).toBe(REAL_FIXTURE.toString("utf8"));
+      refused(check(repo), "disk-differs", ["commit"]);
     }, T);
     it("git-error: an unborn HEAD after a valid root", () => {
       const repo = makeRepo({ commit: false });

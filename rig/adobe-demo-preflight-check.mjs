@@ -11,9 +11,10 @@ import { FIXTURE_SHA256, checkFixture, checkGit } from "./adobe-demo-preflight.m
 
 const FIXTURE_PATH = "test/fixtures/adobe-capture/s10-base.json";
 const NULL_DEVICE = "/dev/null";
-const GIT_ARGS = ["-c", "core.fsmonitor=false", "-c", `core.hooksPath=${NULL_DEVICE}`, "-c", `core.excludesFile=${NULL_DEVICE}`];
+// --no-replace-objects: the named commit's own objects are used even when local replacement refs exist.
+const GIT_ARGS = ["--no-replace-objects", "-c", "core.fsmonitor=false", "-c", `core.hooksPath=${NULL_DEVICE}`, "-c", `core.excludesFile=${NULL_DEVICE}`];
 // An allowlist built from scratch: nothing else from the parent environment reaches Git.
-const gitEnv = () => ({ PATH: process.env.PATH || "", HOME: NULL_DEVICE, LC_ALL: "C", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: NULL_DEVICE, GIT_OPTIONAL_LOCKS: "0" });
+const gitEnv = () => ({ PATH: process.env.PATH || "", HOME: NULL_DEVICE, LC_ALL: "C", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: NULL_DEVICE, GIT_OPTIONAL_LOCKS: "0", GIT_ALLOW_PROTOCOL: "" });
 
 class Stop extends Error {
   constructor(reason) {
