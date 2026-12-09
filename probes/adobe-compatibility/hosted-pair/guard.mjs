@@ -158,6 +158,7 @@ export const EXPECTED_CONTROLS = Object.freeze({
     "https://adobedc.demdex.net/ee/v1/interact", "https://adobedc.demdex.net/ee/v1/identity/acquire", "https://adobedc.demdex.net/ee/v1/privacy/set-consent",
     "https://edge.adobedc.net/ee/v1/interact", "https://edge.adobedc.net/ee/v1/collect", "https://edge.adobedc.net/ee/v1/privacy/set-consent",
     "https://edge.adobedc.net/ee/{hint}/v1/interact", "https://edge.adobedc.net/ee/{hint}/v1/collect", "https://edge.adobedc.net/ee/{hint}/v1/identity/acquire", "https://edge.adobedc.net/ee/{hint}/v1/privacy/set-consent",
+    "https://cm.everesttech.net/cm/dd",
   ]),
 });
 

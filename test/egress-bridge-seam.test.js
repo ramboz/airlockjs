@@ -217,8 +217,9 @@ describe("a throwing unknown-handle diagnostic does not turn a response into a n
 // Real createWrappedSdkHost, real ceiling matcher, real ALLOY_STOCK_ENDPOINTS and the real chamber
 // element-load module. Only the chamber's fetch shim is modelled (it posts `intercepted-fetch` and
 // settles on `intercepted-fetch-response` as the worker's self.fetch / resolveInterceptedFetch do).
-// SYNTHETIC addresses: the in-ceiling one is invented for this test; the off-ceiling one has the
-// recorded DS-30 ID-sync shape (s9-05); it is not a DS-12 URL destination (none is recorded).
+// SYNTHETIC addresses: the in-ceiling one is invented for this test; the off-ceiling one is invented too.
+// The recorded DS-30 ID-sync shapes (s9-05) are not DS-12 URL destinations (none is recorded): cm/dd is
+// on the ceiling, dpm `/ibs:` is still off it (see the DS-30 describe).
 describe("DS-12: IMG loads cross the governed seam", () => {
   const IN_CEILING = `https://edge.adobedc.net/ee/or2/v1/collect?configId=${DS}&synthetic=pixel`; // SYNTHETIC
   const SYNC_CM = "https://cm.everesttech.net/cm/dd?d_uuid=synthetic-id"; // recorded s9-05 shape, SYNTHETIC id

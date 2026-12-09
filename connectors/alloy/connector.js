@@ -330,7 +330,7 @@ export function createAlloyConnector(config = {}) {
     // wired in bootAlloy, NOT this manifest field; gating on the manifest itself is the tracked
     // "manifest mirror-drift" tightening, docs/inbox.md). ADVISORY endpoints (ADR-0006 — host
     // allow-list wins) — since 064-18 the stock Edge/demdex endpoints incl. the location-hint
-    // path; the server-directed ID-sync pixels are not listed (tagged `unbridged-load`, 064-22).
+    // path; the recorded cm/dd ID-sync GET is listed too (s9-05), the dpm `/ibs:` one is not (held, ADR-0068).
     endpoints: [...ALLOY_STOCK_ENDPOINTS],
     // ADR-0007 consent-purpose annotation: tags each declared endpoint / cookie /
     // read (and egress overall) with the purpose(s) it serves, so a grant resolves
