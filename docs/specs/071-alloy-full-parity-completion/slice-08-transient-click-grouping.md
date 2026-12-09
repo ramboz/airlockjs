@@ -1,0 +1,148 @@
+---
+status: DRAFT
+frame_review: false
+dependencies: [071-07, 064-25]
+last_verified: 2026-12-08
+---
+
+## Slice 071-08 — Transient same-page click grouping
+
+**Goal:** Under the existing explicit `clickCollection.eventGroupingEnabled: true`
+opt-in (default off), keep an eligible internal link click's properties in
+memory and add them once to the next named event, as stock's transient
+(non-session) mode does. Nothing persists, no new option or API appears, and
+Target interactions are never delayed.
+
+**Owner direction:** grouping is limited to this already identified optional
+same-page transient mode. It is not a persistence or storage grant.
+
+**DoR:** Pinned Alloy 2.31.1 (`a175b806`, `packages/core/src/components`):
+
+- `ActivityCollector/attachClickActivityCollector.js:25–43`: one shared event per
+  click, sent only if non-empty. `Personalization/createComponent.js:121–123`
+  adds the Target interaction to that same event. 064-25 AC1 requires that single
+  immediate click event to carry Target; it does not require grouped analytics
+  to be in it. AC2/AC4 (Target fields, full-body equivalence) are unchanged.
+- `createInjectClickedElementProperties.js:50–75`: a link is saved (not sent)
+  only if it is internal, grouping is on, `!config.onBeforeLinkClickSend ||
+  clickCollection.filterClickDetails` (the legacy-only case bypasses grouping
+  and sends now), and the link host is the page host (`isDifferentDomains` is
+  false). Otherwise the existing composition runs: a valid link merges into the
+  click event and saves only `{ pageName, pageIDType }`. Download/exit disallowed
+  by `*LinkEnabled: false` are cancelled first and never saved.
+- `ActivityCollector/index.js:40–50,93–106`: storage is in-memory transient unless
+  `sessionStorageEnabled`; `onBeforeEvent` recalls only for an event with a page
+  name, then stores that page's properties.
+- `createRecallAndInjectClickedElementProperties.js:19–46`: the saved link merges
+  into the event with `eventType` deleted (the named event keeps its type);
+  activity-map data merges; only the page name/ID type are re-saved, so the link
+  is consumed once.
+- `configValidators.js:34–42`: both options default to false.
+
+Airlock today (`adapters/eds/index.js`, `link-click.js`, `martech.js`): with
+`eventGroupingEnabled === true` the filters are not run and output is unchanged
+(`link-click.js` `grouped`); `enqueue` (`index.js` ~2288) is the single place every
+named event passes before the consent-held queue (`waiting`), and records
+`lastPageName` only for named, non-`web.webinteraction.*` events. Consent
+vectors change only through `applyVector` (~1820) and the handle ends at `dispose`.
+`bootOptions` (`martech.js` ~354–383) carries `eventGroupingEnabled` only when a
+filter is present, and only for an owned (not supplied) handle.
+
+**Design.** One in-memory `pending` snapshot per boot handle, owned by the
+`link-click.js` installation and created only when the opt-in is true. It holds
+only the plain-data link properties `{ linkName, linkRegion, linkType, linkUrl,
+pageName, pageIDType }` of the latest eligible click (latest wins). It never holds
+a DOM node, function, event or `xdm`/`data` object. Saving needs consent open at
+click time. The snapshot is consumed inside `enqueue`, so the augmented event
+passes the same seam, consent hold and egress gate as any other event; there is
+no side queue. No storage API is used and no grant is requested.
+
+**Acceptance Criteria:**
+
+1. Default off. With `eventGroupingEnabled` absent or not `true`, every output,
+   warning and listener behavior from 071-07 is unchanged (filters run; no
+   snapshot exists). Only the literal `true` opts in.
+2. With the opt-in, an eligible click saves the snapshot instead of sending a
+   link event. Eligible means: a valid link (existing validity checks), type
+   enabled by `*LinkEnabled`, link collection not disabled, `linkType` is
+   `other` (internal) and the resolved URL host equals `win.location.hostname`.
+   Calling a filter is not part of grouped mode: neither `filterClickDetails` nor
+   `onBeforeLinkClickSend` runs. The legacy filter without a modern one is the
+   stock bypass: such a click keeps the existing ungrouped composition and is
+   not saved (the filter runs as in 071-07). Eligibility is judged from the
+   unfiltered properties.
+3. An ineligible click (download, exit, other host, legacy-only bypass, disallowed
+   type, invalid fields) uses the existing composition unchanged and does not
+   clear or replace an earlier snapshot. Because stock never saves a
+   cancelled or ineligible click, a later eligible click replaces the snapshot.
+4. A Target interaction on a click is never delayed or altered. A click whose
+   link is saved but that has a Target interaction sends the Target-only event
+   immediately (`interactNotificationXdm` alone, as for a non-link); one
+   without sends nothing. The saved link never rides in that immediate event.
+5. When `enqueue` receives a named event (the existing `lastPageName` name test,
+   which excludes `web.webinteraction.*` events) and a snapshot exists and
+   consent is open, merge once, without touching its `eventType`: the web
+   interaction (`name`, `region`, `type`, `URL`, `linkClicks: {value: 1}`) into
+   `xdm.web.webInteraction` and the activity-map object (`page`, `link`, `region`,
+   `pageIDType`) into `data` at the same path the ungrouped event uses. Fields the
+   event already sets win; `eventType` and page fields are never replaced. Then clear
+   the snapshot (consumed once). An event with no name never consumes it.
+6. Stock ordering. The recall happens before `lastPageName` is updated, so the
+   saved link's activity-map `page` is the previous page's name as stock would
+   have stored it (the name captured when the click happened), and a later
+   click on the new page uses the new name. Events pushed before the click are
+   not affected.
+7. Consent and lifecycle, all through the existing fake worker, no browser,
+   network or SDK:
+   - denied or pending at click time: nothing is saved and the click follows the
+     existing composition (held or refused by the seam, as today);
+   - consent revoked or not-granted vector applied (`applyVector`) clears any
+     snapshot; a later grant does not revive it;
+   - `dispose` clears it and later named events are not augmented;
+   - a snapshot never alters what the seam holds: an augmented event is held or
+     dropped with its own consent state, and no extra event is created;
+   - two handles keep separate snapshots (no shared module state), as do two
+     installs on one document.
+8. No persistence or grant: no `sessionStorage`/`localStorage` access, no
+   `clickData` or other storage grant, no cookie, and no value outside the
+   data-only fields above is kept or sent. `sessionStorageEnabled` is not
+   supported and not carried; a page that sets it keeps today's behavior and
+   its existing diagnostic. No new public API or option.
+9. The real `initMartech` owned-handle path carries `eventGroupingEnabled: true`
+   to `bootAlloy` even with no filter; a supplied (prebooted) handle stays
+   boot-configured and is diagnosed as today. Any other `clickCollection` key
+   still gets the existing diagnostic.
+10. The grouped-mode warning changes: `filterClickDetails` and
+    `onBeforeLinkClickSend` callbacks still do not run for a groupable click;
+    the text says link clicks are grouped into the next named event and the
+    callbacks are not run for them (legacy-only keeps running its filter for
+    the stock bypass, so it is not reported as unsupported there).
+
+**Entry points:** `installLinkClickCollection` (`link-click.js`, gets a
+`recall`-style hook from `index.js`), the `enqueue` in `bootAlloy`
+(`index.js`), `applyVector`/`dispose` for clearing, and `bootOptions`
+(`martech.js`).
+
+## Assumptions
+
+Same-domain is judged by the Airlock `linkType` of `other` plus host equality; a
+subdomain or port-only difference follows stock `isDifferentDomains` (host
+equality on `hostname`). The pinned source, not a contained run, defines the
+behavior; no stock comparison is claimed and 064-25 is not amended. Page
+refresh or navigation drops the snapshot, as stock's transient memory does.
+
+**DoD:** Witness red before green, lint touched code, a focused independent
+review, update the adopter click guidance, and record the remaining open gaps
+(session persistence, qualifying stock evidence). No parity credit.
+
+### Verification
+
+_Pending implementation._
+
+### Deviation log
+
+_None yet._
+
+### Reconciliation sweep
+
+_Pending._
