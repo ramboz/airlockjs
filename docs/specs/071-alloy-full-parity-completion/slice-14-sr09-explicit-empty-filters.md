@@ -1,8 +1,9 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 frame_review: true
 dependencies: [071-13, 064-20]
 last_verified: 2026-12-09
+claimed_by: c4-explicit-empty-filter
 ---
 
 ## Slice 071-14 — SR-09 explicit-empty subscription filters (C4)
@@ -77,3 +78,26 @@ New (`:1364-1366`):
 **Stop conditions:** a fix needing `connectors/`, bridge, return-shape or `collectEvent` change; any need to run the b4 control; a non-empty-filter behavior change.
 
 **Reconciliation (later):** deviation log, sweep, and live-doc corrections (`remaining-frontier.md` stale rows and the C4 row, `gap-register.md` SR-09.3, `function-value-contract-options.md`, `status.md`, `campaign-manifest.md` C4 mentions only).
+
+## Outcome and reviews (2026-12-09)
+
+**Commits.** Red `ad35bbc7` (tests, slice record, `spec.md` bullet, board row; `adapters/` byte-identical to `c1620789`). Fix `2b4f6b05` (`adapters/eds/index.js` only: `Array.isArray(x) ? x : null` at normalization and the retaining predicate in `callRulesetSubscriber`). Tests were not edited between red and fix.
+
+**Witnessed by the coordinator.** Red at `ad35bbc7`: SR-09 5 failed / 49 passed (the inverted pin, E1, E2, E3, E6, for the right reason); focused trio 5 failed / 215 passed of 220. Green at `2b4f6b05`: SR-09 54/54, focused trio 220/220, eslint clean, build ok. The b4 expectation is RED-BY-INSPECTION only and was never run.
+
+**Independent final-source review at `2b4f6b05`** (claude-opus-5.5, read-only; all reads UNINDEXED, impact analysis UNKNOWN; envelopes in `reviews/slice-14-compliance.md` and `reviews/slice-14-craft.md`): Compliance PASS, Craft PASS. One non-blocking finding, a stale comment at `test/eds-boot-alloy.test.js:2137`, was fixed in the reconciliation commit (comment only).
+
+### Deviation log
+
+- Frame correction (coordinator, ratified): the SDK-free pin at `test/eds-boot-alloy.test.js` "explicit empty filter arrays match nothing…" is inverted in place. It is the adapter's own characterization (071-12 AC3 precedent), not the b4 control.
+- b4 non-vacuous form: the edit is exactly the two expectation lines and the comment at `:1364-1366`; the input at `:1355`, wiring and title are untouched, and `run.got[0]` stays required.
+- E1-E3 correction: they wait for subscription activation before emitting, so they test live delivery and not replay. E6 keeps registration replay. E4/E5 stay as guards.
+- Fix form: the retaining predicate `!sub.x || sub.x.includes(...)`; the rejection form is not used inside `.filter()`.
+- Comment fix: the stale "Green at base…" line above the inverted pin was removed (comment line only; no assertion or code change).
+- Prospective supersession only: the 071-11 AC2, 071-12 AC5 and 071-13 AC10 records are unchanged.
+
+### Reconciliation sweep
+
+- Live docs corrected: `remaining-frontier.md` (publication row, C4 row and its wrong "contract decision" basis, the SR-09 open-differences list, the closing publication sentence), `gap-register.md` SR-09.3 plus a changelog line, `function-value-contract-options.md`, `status.md`, `campaign-manifest.md`.
+- Not edited: the 071-11, 071-12 and 071-13 slice records and reviews.
+- Parity claim: none. 304 required, 0 accepted. C5 stays held. No bridge, public return-shape or `collectEvent` change.

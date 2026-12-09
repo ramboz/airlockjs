@@ -2134,8 +2134,7 @@ describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter,
     expect(cb.mock.calls[0][0].propositions.map((p) => [p.id, p.items.map((i) => i.id)])).toEqual([["p1", ["p1-i0"]], ["p3", ["p3-i0"]]]);
   });
 
-  // Green at base: the current page contract (not a stock-parity claim).
-  // 071-14 inverts the earlier "empty arrays mean no filter" pin: explicit empty arrays match nothing, as in pinned stock.
+  // 071-14 inverted the earlier "empty arrays mean no filter" pin: explicit empty arrays match nothing, as in pinned stock.
   it("explicit empty filter arrays match nothing and the callback receives one argument", async () => {
     const cb = vi.fn();
     handle.subscribeRulesetItems({ surfaces: [], schemas: [], callback: cb });

@@ -255,7 +255,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-11 — SR-09 grouped ruleset emission | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-12 — SR-09 zero-survivor callback | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out | **DONE** |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-14 — SR-09 explicit-empty subscription filters (C4) | IN_PROGRESS |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-14 — SR-09 explicit-empty subscription filters (C4) | REVIEWED (c4-explicit-empty-filter) |  |
 
 ## Deferred slices
 
@@ -293,7 +293,7 @@ do not grant live authority.
 Advisory (ADR-0040 auditability — never blocks). Regenerated from `reviews/slice-*.md` `substrate:` fields.
 
 - **20** pass(es) recorded `not-shown` (selection step did not run — the kill-criterion-1 defect signal).
-- **115** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
+- **116** pass(es) recorded `non-interactive` (declared no-orchestrator / CI).
 - **61** shown-and-declined anomaly(ies) (a high-confidence richer skill was shown and not applied):
   - `011-mvp2-coherency-probe/slice-03-craft.md` — applied `pr-review`; declined: scout-pr-review
   - `012-mvp2-alloy-chamber/slice-01-arch.md` — applied `none`; declined: arch-review
