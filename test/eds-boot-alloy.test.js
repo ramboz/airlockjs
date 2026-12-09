@@ -23,7 +23,6 @@ import { join } from "node:path";
 import { boot, bootAlloy } from "../adapters/eds/index.js";
 import { reservePersonalization } from "../adapters/eds/reserve-personalization.js";
 import { shapeAlloyConsent } from "../connectors/alloy/consent.js";
-import { installLinkClickCollection } from "../adapters/eds/link-click.js";
 import { createInspectorCollector } from "../core/inspector/collector.js";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
@@ -1418,28 +1417,32 @@ describe("T-CFG config forwarding characterization (071-03)", () => {
 });
 
 describe("071-07 ungrouped Activity Collector link filters (real configured adapter, fake worker, no SDK)", () => {
-  let listener;
+  let listener; let clickable;
   beforeEach(() => {
     RecordingWorker.instances = [];
-    listener = null;
+    listener = null; clickable = null;
     vi.stubGlobal("Worker", RecordingWorker);
     vi.stubGlobal("location", { href: "https://site.example/p", hostname: "site.example", pathname: "/p", search: "" });
     vi.stubGlobal("window", { location: globalThis.location });
-    vi.stubGlobal("document", { cookie: "", addEventListener: (t, fn) => { if (t === "click") listener = fn; }, removeEventListener() {} });
+    vi.stubGlobal("document", { cookie: "", documentElement: {}, createElement: () => ({}), querySelectorAll: (sel) => (sel === "#cta" ? [clickable] : []), addEventListener: (t, fn) => { if (t === "click") listener = fn; }, removeEventListener() {} });
   });
   afterEach(() => vi.unstubAllGlobals());
 
   const link = () => ({ tagName: "A", nodeName: "A", nodeType: 1, href: "https://site.example/next", innerText: "Go", textContent: "Go", childNodes: [], parentNode: { id: "box", nodeName: "DIV", parentNode: null }, getAttribute: () => null });
   // Boots the real adapter with the page's options, clicks the link through its own listener and returns what the chamber was handed.
-  const click = async (opts = {}, el = link()) => {
+  const CLICK_ITEM = { id: "p", scope: "s", scopeDetails: { decisionProvider: "TGT" }, items: [{ id: "i", schema: "https://ns.adobe.com/personalization/dom-action", data: { type: "click", selector: "#cta" }, characteristics: { trackingLabel: "tl" } }] };
+  const click = async (opts = {}, el = link(), { target = false } = {}) => {
     const diag = [];
     const handle = await bootAlloy(alloyEntry({ onDiagnostic: (d) => diag.push(d), ...opts }));
     const w = alloyWorker();
     w.emit({ type: "phase", name: "configured" });
+    clickable = el;
+    // A registered Target click item: the real renderer stores it and the listener merges its interact into the click.
+    if (target) await handle.applyPropositions({ propositions: [CLICK_ITEM] });
     listener({ target: el });
     await new Promise((r) => setTimeout(r, 50));
     handle.dispose();
-    return { diag, events: eventsOf(w).map((m) => JSON.stringify(m)), el };
+    return { diag: diag.filter((d) => /^click-filter|^unsupported-callback$/.test(d.kind)), events: eventsOf(w).map((m) => JSON.stringify(m)), el };
   };
   const unsupported = (diag) => diag.filter((d) => d.kind === "unsupported-callback").map((d) => d.option);
 
@@ -1470,7 +1473,43 @@ describe("071-07 ungrouped Activity Collector link filters (real configured adap
     expect(r.events).toHaveLength(1);
     expect(r.events[0]).toContain('"name":"L2"');
     expect(r.events[0]).toContain('"extra":1');
-    expect(r.events[0]).not.toMatch(/"cb"|"node"|bad/);
+    expect(r.events[0]).not.toMatch(/"cb"|"node"|bad|parentNode/);
+  });
+
+  it("a legacy replacement is the effective data: edited type is re-checked for eligibility, and a deleted data is not rebuilt", async () => {
+    expect((await click({ clickCollection: { downloadLinkEnabled: false }, onBeforeLinkClickSend: (o) => { o.xdm.web.webInteraction.type = "download"; } })).events).toHaveLength(0);
+    RecordingWorker.instances = [];
+    const r = await click({ onBeforeLinkClickSend: (o) => { delete o.data; } });
+    expect(r.events).toHaveLength(1);
+    expect(r.events[0]).toContain('"name":"Go"');
+    expect(r.events[0]).not.toContain("activitymap");
+    RecordingWorker.instances = [];
+    const blank = await click({ onBeforeLinkClickSend: (o) => { o.xdm = { web: { webInteraction: { name: "", region: "box", type: "other", URL: "https://site.example/next" } } }; } });
+    expect(blank.events).toHaveLength(0);
+  });
+
+  it("a malformed replacement is diagnosed and the link segment is not sent", async () => {
+    const r = await click({ onBeforeLinkClickSend: (o) => { const c = {}; c.self = c; o.data = c; } });
+    expect(r.events).toHaveLength(0);
+    expect(r.diag.map((d) => d.kind)).toEqual(["click-filter-invalid-result"]);
+  });
+
+  it("an accepted link filter plus a registered Target click item is ONE merged event; false keeps the Target interaction once; a throw sends nothing", async () => {
+    const merged = await click({ clickCollection: { filterClickDetails: (p) => { p.linkName = "X"; } } }, { ...link(), id: "cta" }, { target: true });
+    expect(merged.events).toHaveLength(1);
+    expect(merged.events[0]).toContain("linkClicks");
+    expect(merged.events[0]).toContain("propositionInteract");
+    for (const opts of [{ clickCollection: { filterClickDetails: () => false } }, { onBeforeLinkClickSend: () => false }]) {
+      RecordingWorker.instances = [];
+      const r = await click(opts, link(), { target: true });
+      expect(r.events).toHaveLength(1);
+      expect(r.events[0]).toContain("propositionInteract");
+      expect(r.events[0]).not.toContain("linkClicks");
+    }
+    RecordingWorker.instances = [];
+    const t = await click({ onBeforeLinkClickSend: () => { throw new Error("x"); } }, link(), { target: true });
+    expect(t.events).toHaveLength(0);
+    expect(t.diag.map((d) => d.kind)).toEqual(["click-filter-threw"]);
   });
 
   for (const [name, opts] of [["modern", { clickCollection: { filterClickDetails: () => false } }], ["legacy", { onBeforeLinkClickSend: () => false }]]) {
@@ -1513,35 +1552,6 @@ describe("071-07 ungrouped Activity Collector link filters (real configured adap
     const off = await click({ clickCollectionEnabled: false, clickCollection: { filterClickDetails: f } });
     expect(f).not.toHaveBeenCalled();
     expect(off.events).toHaveLength(0);
-    expect(off.diag).toEqual([]);
-  });
-});
-
-describe("071-07 independent Target interaction composes with link filters (real listener)", () => {
-  const setup = (config) => {
-    let listener; const sent = [];
-    const doc = { addEventListener: (t, fn) => { listener = fn; }, removeEventListener() {} };
-    const win = { location: { href: "https://site.example/p", hostname: "site.example" } };
-    const meta = { metas: [{ id: "p" }], label: "L" };
-    const diag = [];
-    installLinkClickCollection({ document: doc, window: win, enqueue: (e) => sent.push(e), config, collectInteraction: () => meta, onDiagnostic: (d) => diag.push(d) });
-    const el = { tagName: "A", nodeName: "A", nodeType: 1, href: "https://site.example/n", innerText: "Go", childNodes: [], parentNode: { id: "box", parentNode: null }, getAttribute: () => null };
-    return { click: () => listener({ target: el }), sent, diag };
-  };
-
-  it("an accepted link stays ONE merged event; a false filter keeps the Target interaction once; a throw suppresses the whole event", () => {
-    const a = setup({ clickCollection: { filterClickDetails: (p) => { p.linkName = "X"; } } });
-    a.click();
-    expect(a.sent).toHaveLength(1);
-    expect(JSON.stringify(a.sent[0])).toMatch(/linkClicks[\s\S]*propositionInteract|propositionInteract[\s\S]*linkClicks/);
-    const b = setup({ onBeforeLinkClickSend: () => false });
-    b.click();
-    expect(b.sent).toHaveLength(1);
-    expect(JSON.stringify(b.sent[0])).toContain("propositionInteract");
-    expect(JSON.stringify(b.sent[0])).not.toContain("linkClicks");
-    const c = setup({ clickCollection: { filterClickDetails: () => { throw new Error("x"); } } });
-    c.click();
-    expect(c.sent).toHaveLength(0);
-    expect(c.diag.map((d) => d.kind)).toEqual(["click-filter-threw"]);
+    expect(off.diag).toEqual([]); // no filter diagnostic (the consent-hold warning is unrelated)
   });
 });

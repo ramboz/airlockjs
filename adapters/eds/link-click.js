@@ -79,17 +79,43 @@ function linkType(win, qualifier, url, el) {
 
 const isFn = (f) => typeof f === "function";
 
-// A filter's replacement xdm/data may only carry plain data to the chamber: functions, symbols and DOM/class instances are omitted; a cycle or excess depth rejects the replacement.
-function dataOnly(v, depth = 0) {
-  if (depth > 20) throw new Error("too deep");
+const OMIT = Symbol("omit");
+const FILTER_THREW = Symbol("filter-threw");
+const isDomLike = (v) => typeof v.nodeType === "number" && typeof v.nodeName === "string";
+
+// A filter's replacement xdm/data may only carry plain data to the chamber. Functions, symbols, class instances, DOM-like
+// objects and the original clicked nodes are omitted; `__proto__` keys are dropped; a cycle or excess depth throws.
+function dataOnly(v, nodes, seen, depth = 0) {
+  if (depth > 20) throw new Error("replacement is nested too deeply");
   if (v === null || ["string", "number", "boolean"].includes(typeof v)) return v;
-  if (Array.isArray(v)) return v.map((x) => { const c = dataOnly(x, depth + 1); return c === undefined ? null : c; });
-  if (typeof v !== "object" || (Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null)) return undefined;
+  if (typeof v !== "object" || nodes.includes(v)) return OMIT;
+  if (seen.includes(v)) throw new Error("replacement contains a cycle");
+  if (Array.isArray(v)) {
+    seen.push(v);
+    const arr = v.map((x) => { const c = dataOnly(x, nodes, seen, depth + 1); return c === OMIT ? null : c; });
+    seen.pop();
+    return arr;
+  }
+  const proto = Object.getPrototypeOf(v);
+  if ((proto !== Object.prototype && proto !== null) || isDomLike(v)) return OMIT;
+  seen.push(v);
   const out = {};
-  for (const k of Object.keys(v)) { const c = dataOnly(v[k], depth + 1); if (c !== undefined) out[k] = c; }
+  for (const k of Object.keys(v)) {
+    if (k === "__proto__") continue;
+    const c = dataOnly(v[k], nodes, seen, depth + 1);
+    if (c !== OMIT) Object.defineProperty(out, k, { value: c, enumerable: true, writable: true, configurable: true });
+  }
+  seen.pop();
   return out;
 }
-const plain = (v) => { try { const c = dataOnly(v); return c && typeof c === "object" && !Array.isArray(c) ? c : undefined; } catch (e) { return undefined; } };
+// Absent (null/undefined) stays absent; anything else must be a plain-data object, or this throws.
+function plainObject(v, nodes) {
+  if (v === undefined || v === null) return undefined;
+  const c = dataOnly(v, nodes, []);
+  if (c === OMIT || c === null || typeof c !== "object" || Array.isArray(c)) throw new Error("replacement is not a plain-data object");
+  return c;
+}
+const obj = (v) => (v && typeof v === "object" ? v : undefined);
 
 /**
  * Install the collector.
@@ -104,10 +130,11 @@ export function installLinkClickCollection({ document: doc, window: win = global
   const modernFilter = isFn(cc.filterClickDetails) ? cc.filterClickDetails : null;
   const legacyFilter = !modernFilter && isFn(config.onBeforeLinkClickSend) ? config.onBeforeLinkClickSend : null;
   const filtering = !grouped && !!(modernFilter || legacyFilter);
-  const str = (v) => typeof v === "string" && v !== "";
-  const valid = (p) => str(p.linkUrl) && str(p.linkType) && str(p.linkName) && str(p.linkRegion);
-  const mapValid = (p) => str(p.pageName) && str(p.linkName) && str(p.linkRegion) && p.pageIDType !== undefined && p.pageIDType !== null;
+  const ok = (v) => !!v && ["string", "number", "boolean"].includes(typeof v);
+  const valid = (p) => ok(p.linkUrl) && ok(p.linkType) && ok(p.linkName) && ok(p.linkRegion);
+  const mapValid = (p) => ok(p.pageName) && ok(p.linkName) && ok(p.linkRegion) && p.pageIDType !== undefined && p.pageIDType !== null && ["string", "number", "boolean"].includes(typeof p.pageIDType);
   const enabled = (type) => !((type === "download" && !cc.downloadLinkEnabled) || (type === "exit" && !cc.externalLinkEnabled) || (type === "other" && !cc.internalLinkEnabled));
+  const diagnose = (record) => { if (typeof onDiagnostic === "function") { try { onDiagnostic({ level: "warn", ...record }); } catch (e) { /* a sink must not break the page */ } } };
   const listener = (event) => {
     try {
       if (event.s_fe) return;
@@ -119,11 +146,9 @@ export function installLinkClickCollection({ document: doc, window: win = global
       const interact = interaction && interaction.metas.length ? interactNotificationXdm(interaction) : null;
       let link = null;
       if (linkClicksEnabled) {
-        try { link = linkClick(target); } catch (e) {
-          // Stock's failure path: a throwing filter stops the whole event, Target segment included.
-          if (typeof onDiagnostic === "function") onDiagnostic({ level: "warn", kind: "click-filter-threw", reason: `a click filter threw; the click event was not sent: ${e && e.message ? e.message : String(e)}` });
-          return;
-        }
+        link = linkClick(target);
+        // A throwing filter stops the whole event, Target segment included (stock's failure path); it was already diagnosed.
+        if (link === FILTER_THREW) return;
       }
       if (link && interact) {
         const { web: interactWeb, ...rest } = interact;
@@ -137,28 +162,59 @@ export function installLinkClickCollection({ document: doc, window: win = global
     if (!el) return null;
     const url = (() => { try { return new URL(el.href || "", win.location.href).href; } catch (e) { return win.location.href; } })();
     const remembered = getPageName && getPageName();
-    const props = { pageName: remembered || win.location.href, pageIDType: remembered ? 1 : 0, linkUrl: url, linkType: linkType(win, qualifier, url, el), linkRegion: linkRegion(el), linkName: linkName(el) };
+    let props = { pageName: remembered || win.location.href, pageIDType: remembered ? 1 : 0, linkUrl: url, linkType: linkType(win, qualifier, url, el), linkRegion: linkRegion(el), linkName: linkName(el) };
     const buildXdm = () => ({ eventType: "web.webinteraction.linkClicks", web: { webInteraction: { name: props.linkName, region: props.linkRegion, type: props.linkType, URL: props.linkUrl, linkClicks: { value: 1 } } } });
     const buildData = () => ({ __adobe: { analytics: { contextData: { a: { activitymap: { page: props.pageName, link: props.linkName, region: props.linkRegion, pageIDType: props.pageIDType } } } } } });
-    let xdm; let data;
+    let xdm; let data; let effective = props;
     if (filtering) {
+      const option = modernFilter ? "filterClickDetails" : "onBeforeLinkClickSend";
+      const call = (fn, arg) => {
+        try { return { value: fn(arg) }; } catch (e) {
+          diagnose({ kind: "click-filter-threw", option, reason: `${option} threw; the click event was not sent: ${e && e.message ? e.message : String(e)}` });
+          return null;
+        }
+      };
       if (modernFilter) {
         const f = { ...props, clickedElement: target };
-        if (modernFilter(f) === false) return null;
-        for (const k of Object.keys(props)) props[k] = f[k];
+        const r = call(modernFilter, f);
+        if (!r) return FILTER_THREW;
+        if (r.value === false) return null;
+        effective = {};
+        for (const k of Object.keys(props)) effective[k] = f[k];
       } else {
         const opts = { clickedElement: target };
         if (valid(props)) opts.xdm = buildXdm();
         if (mapValid(props)) opts.data = buildData();
         if (opts.xdm || opts.data) {
-          if (legacyFilter(opts) === false) return null;
-          xdm = plain(opts.xdm);
-          data = plain(opts.data);
+          const r = call(legacyFilter, opts);
+          if (!r) return FILTER_THREW;
+          if (r.value === false) return null;
+          try {
+            const nodes = [target, el];
+            xdm = plainObject(opts.xdm, nodes);
+            data = plainObject(opts.data, nodes);
+          } catch (e) {
+            diagnose({ kind: "click-filter-invalid-result", option, reason: `${option} left an xdm/data that is not plain data (${e.message}); the link click was not sent` });
+            return null;
+          }
+          // Stock rebuilds the properties from the filtered xdm/data alone (pageName only from data).
+          effective = {};
+          const wi = obj(obj(xdm && xdm.web) && xdm.web.webInteraction);
+          if (wi) { effective.linkName = wi.name; effective.linkRegion = wi.region; effective.linkType = wi.type; effective.linkUrl = wi.URL; }
+          const am = obj(obj(obj(obj(obj(data && data.__adobe) && data.__adobe.analytics) && data.__adobe.analytics.contextData) && data.__adobe.analytics.contextData.a) && data.__adobe.analytics.contextData.a.activitymap);
+          if (am) {
+            effective.pageName = am.page || effective.pageName;
+            effective.linkName = am.link || effective.linkName;
+            effective.linkRegion = am.region || effective.linkRegion;
+            if (am.pageIDType !== undefined) effective.pageIDType = am.pageIDType;
+          }
         }
       }
     }
-    if (!valid(props) || !enabled(props.linkType)) return null;
-    return { xdm: xdm || buildXdm(), ...(filtering && !mapValid(props) ? {} : { data: data || buildData() }) };
+    if (!valid(effective) || !enabled(effective.linkType)) return null;
+    // Stock falls back to the properties-built xdm/data when the filter left none.
+    const built = (fn) => { const keep = props; props = effective; try { return fn(); } finally { props = keep; } };
+    return { xdm: xdm || built(buildXdm), ...(filtering && !mapValid(effective) ? {} : { data: data || built(buildData) }) };
   };
   doc.addEventListener("click", listener, true);
   return () => doc.removeEventListener("click", listener, true);
