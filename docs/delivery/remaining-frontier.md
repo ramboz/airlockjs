@@ -209,3 +209,88 @@ Script SHA-256: `0d0d9df1334b44f9cbf417b24a11ebdd89f34c4fbd04201712d7036d270fab5
 This is a stock-only SR-22/SR-23 characterization with grouping disabled.
 It does not prove that `filterClickProperties` is unused on every path or
 approve an Airlock implementation or exclusion.
+
+## Chromium 157 candidate qualification (2026-12-09)
+
+Under the Chromium 157 owner decision, fresh comparisons may use the cached
+Chromium 157 toolchain. Chromium 151 stays unverified. Earlier receipts above
+keep their own identities and are not relabeled. Local synthetic evidence only:
+no live call, capture, demo measurement or viewport work, and no release credit.
+
+**Candidate build (host):** `ba52a6b07b60ebe00c04e1366b51585b338399f5`
+(tree `9bae2649c0460d8f6ac5f334a9c923f8b67b23bd`, from `git archive`). Built SDK-free with the pinned host
+esbuild 0.28.1. The built adapter is
+`14c3c9b825a1ce31167c686d69cb0c4bd538e350decbc4a107c95ea243552934` and the
+chamber worker is `ae59d4ceaa4c11a34e2acc6c942b367778a6de710a1e1f0e2fb718cae656901a`.
+The outputs were set read-only and mounted at `/host`.
+
+**Execution:** same image, flags and boundary probe as the 2026-12-08 section.
+The run used Node 22.23.5, Chromium 157.0.8103.38 and the same Alloy 2.31.1
+bundle (`7dd09409…da32e8`). In every container the order was the same: probe,
+then an asserting byte-match gate, then the check. The gate script is SHA-256
+`60361f6e7cb351d6a75d1d97f2e8384715a432caf2039496a242cf2e7f2a1c64`. It
+compared the container's `buildArtifacts()` output from esbuild 0.27.7 with the
+host outputs and exited non-zero on any difference. The SDK loaded only after
+both passed. Every run matched both hashes, so the exercised artifacts are the
+host-built candidate.
+
+| Check | Result |
+|---|---|
+| Existing `offline-fixture-check.mjs` (unchanged, `65bd0044…dde2`), no mode | PASS: S11 day-2 replay (`s11-s1`, `s11-s3`), single and same-tick consent refusal. |
+| Same, `storage` | PASS: S-07 two-load persistence, S-05 apex cleanup. |
+| Same, `transport pending-release` | PASS: E-19.1. |
+| Same, `transport` | PASS: E-14 and the three E-19 `appendIdentityToUrl` cases. **FAIL S-14:** the Airlock retry gap was 742 ms against a threshold of at least 950 ms. Stock's gap was 1,123 ms. |
+| Narrow per-case grouping pair (`s4-base`; existing `replayFixture` and `diffBodies`; strict body equality) | PASS G-1 to G-5 (attempt 5). |
+
+**S-14 diagnosis:**
+- This is a check limitation, not a product defect. The synthetic 503 sends
+  `Retry-After` without `Access-Control-Expose-Headers`, so neither arm's
+  cross-origin fetch can read it.
+- Both arms therefore fall back to stock's default delay: 1,000 ms ± 30%
+  jitter on the first retry, i.e. 700–1,300 ms. Both observed gaps are inside
+  that range.
+- Separating the two arms requires editing the check's response. Harness
+  changes remain paused, so the case stays failed and was not re-run. The
+  2026-12-08 pass stays as recorded.
+
+**Grouping cases** (`eventGroupingEnabled: true`, matching stock
+configuration):
+- **G-1:** a saved internal link merges into the next page view (071-08 AC2, AC5).
+- **G-2:** a Target click item sends a Target-only interact now. The link is
+  recalled on the next page view (071-08 AC4, AC5; 064-25 AC1).
+- **G-3:** a sent-now exit link clears the saved internal link (071-08 AC3).
+- **G-4:** an `onclick` element recalls link plus activity-map data. Stock
+  treats it as a same-host link at the page URL (071-08 AC5, 071-09 AC4).
+- **G-5:** the saved link survives a same-tab reload with
+  `sessionStorageEnabled` (071-10 AC2, AC3).
+
+**Grouping attempts:**
+- Attempt 1 failed because the stock arm omitted `renderDecisions` on its
+  second send.
+- Attempts 3 and 4 failed on the check's own expectations, not on a stock and
+  Airlock difference:
+  - Stock does not treat `<button type=button>` as clickable.
+  - The first G-4 expected map-only data, but stock recalls link data for an
+    `onclick` element.
+  - The G-5 stock arm re-ran without the grouping configuration after the reload.
+- No assertion was relaxed. Each fix aligned the case with pinned stock, and
+  strict equality was kept throughout.
+
+**Session-preserved script SHA-256 values:**
+- Runner: `645b1772c994da4440e5012f7991000ee474dc6525e9072f39a82c4d20beb760`.
+- Passing grouping check: `eefb16648080dc25c2ce6a6b6af22c6eb9952037df9074176980ce86570e7bcd`.
+- Logs:
+  - Fixture: `c3bc3f9afb89113dfd073fdbc3f48681148aa754a05a7a00baa58091ca13f22d`.
+  - Storage: `4113e7f03afff6fbaeb3d733cccd91332aa7c5c36113c6db649beb29ede950c3`.
+  - Pending-release: `820d88ae204b9c43ece79656c301c1d8d696a652b536e4bc0924da23ac3a4d4e`.
+  - Transport: `357db38290c35e277c63913eb52ce2e6c6aaa98831355cadd9e1e58128324ebd`.
+  - Grouping attempt 5: `f8cd0e6e6251b8f9d82b256b7beb8904de327e8a8e71923fbed1cdfba25ecd7e`.
+
+**ADR-0039 classification:**
+- These cases have real SDK and chamber dispatch, strict request comparison and
+  consent refusal controls on a fixed candidate build.
+- The evidence is local and synthetic. It is not live and is not batch-6
+  release re-verification.
+- Passing a first set of cases is not full parity. No count, denominator or
+  gate changes.
+- Open items: S-14 needs a harness change, and E-07 remains stopped.
