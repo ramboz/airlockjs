@@ -74,7 +74,9 @@ A18a (dispose cancels a pending activation) stays as the guard. The expected red
 
 **Deviation log:**
 
-- D1 (RED test error found at the green witness, d7d79ad4): the RED test at `adobe-071-15-collect-event.test.js` expected `collect("display", [{}])` to resolve `undefined`. Stock destructures `{ id, scope, scopeDetails }` from every element and keys with `[type, id].join("-")`, so `{}` sends one event with undefined metadata fields. Corrected test-only: `[{}]` sends; `[null]`/`[undefined]` throw a TypeError synchronously and send nothing; a primitive sends with undefined fields; ids `undefined`, `null` and `""` share one dedupe key while the string `"undefined"` does not. The product fix follows (drop the non-object skip, use the join key). This refines AC7 and the product delta's "`${type}-${id}`" wording.
+- D1 (RED test error found at the green witness, d7d79ad4): the RED test at `adobe-071-15-collect-event.test.js` expected `collect("display", [{}])` to resolve `undefined`. Stock destructures `{ id, scope, scopeDetails }` from every element and keys with `[type, id].join("-")`, so `{}` sends one event with undefined metadata fields. Corrected test-only: `[{}]` sends; an explicit `null`/`undefined` element throws a TypeError synchronously and sends nothing, while a sparse-array hole is skipped (stock iterates with `forEach`); a primitive sends with undefined fields; ids `undefined`, `null` and `""` share one dedupe key while the string `"undefined"` does not. The product fix follows (drop the non-object skip, use the join key). This refines AC7 and the product delta's "`${type}-${id}`" wording.
+
+- D2 (final-source review): A3's `expect` ran inside the subscriber, where the adapter's try/catch swallows it, so it could not fail. It now captures the value in the callback, asserts after `await`, and asserts no sink-threw diagnostic. A sparse-array hole divergence (`for...of` visits holes) is pinned by `collect("display", [, p])` sending exactly `p`.
 
 **Stop conditions:** a fix needing a new capability, bridge message, consent or ordering boundary; any need to run the b4 control or a real SDK.
 

@@ -125,6 +125,17 @@ describe("071-15 K1: collectEvent is the callback's second argument and rides ha
     handle.dispose();
   });
 
+  it("a hole in a sparse array is skipped like stock's forEach, so only the present element is sent", async () => {
+    const { handle, worker } = await boot();
+    const { collect } = await collectOf(handle, worker, prop("p1"));
+    const p = prop("p2");
+    // eslint-disable-next-line no-sparse-arrays
+    await collect("display", [, p]);
+    expect(sent(worker)).toHaveLength(1);
+    expect(sent(worker)[0].params.xdm._experience.decisioning.propositions).toStrictEqual([meta(p)]);
+    handle.dispose();
+  });
+
   it("dedupes by the join key: undefined, null and the empty string share one key; the string \"undefined\" does not", async () => {
     const { handle, worker } = await boot();
     const { collect } = await collectOf(handle, worker, prop("p1"));

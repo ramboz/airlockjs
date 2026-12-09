@@ -2390,11 +2390,13 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
   // 071-15 R1 inverted: the promise resolves after the replay ran, so the replay callback cannot hold the unsubscribe.
   it("A3: the replay callback runs before the promise resolves and cannot see an unsubscribe", async () => {
     emitSync(prop("p1", "s1"));
-    let n = 0; let resolved = false;
-    const p = handle.subscribeRulesetItems({ callback: () => { n++; expect(resolved).toBe(false); } });
+    let n = 0; let resolved = false; let resolvedAtReplay;
+    const p = handle.subscribeRulesetItems({ callback: () => { n++; resolvedAtReplay = resolved; } });
     p.then(() => { resolved = true; });
     const { unsubscribe } = await p;
     expect(n).toBe(1);
+    expect(resolvedAtReplay).toBe(false);
+    expect(diag.filter((d) => d.kind === "decisions" && d.disposition === "sink-threw")).toHaveLength(0);
     unsubscribe();
     emitSync(prop("p2", "s1"));
     expect(n).toBe(1);
