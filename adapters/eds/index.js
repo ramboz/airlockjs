@@ -38,7 +38,7 @@ import { shapeAlloyConsent } from "../../connectors/alloy/consent.js";
 import { hostOf } from "../../core/config-integrity.js";
 import { resolveConsent } from "../../core/consent.js";
 import { resolveOnetrustBootConsent, subscribeOnetrustConsentChanges } from "../../drivers/consent/onetrust.js";
-import { ALLOY_DEFAULT_CONTEXT, ALLOY_INTERACT_ENDPOINT, ALLOY_STOCK_ENDPOINTS, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain, ALLOY_COOKIE_NAMES, ALLOY_COOKIE_PURPOSES, alloyStorageGrant, ALLOY_EVENTS, ALLOY_EGRESS_PURPOSES } from "../../connectors/alloy/connector.js";
+import { ALLOY_DEFAULT_CONTEXT, ALLOY_INTERACT_ENDPOINT, ALLOY_STOCK_ENDPOINTS, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain, ALLOY_COOKIE_NAMES, ALLOY_COOKIE_PURPOSES, alloyStorageGrant, alloyClickDataKey, ALLOY_EVENTS, ALLOY_EGRESS_PURPOSES } from "../../connectors/alloy/connector.js";
 // spec 014-03: GA4-MP's declared vocabulary — its SOT manifest home (imported, not mirrored; see the
 // retired mirror-const note below). Only the vocab consts are imported (esbuild tree-shakes the factory).
 import { GA4_EVENTS, GA4_EGRESS_PURPOSES } from "../../connectors/ga4/connector.js";
@@ -1984,6 +1984,14 @@ export async function bootAlloy(opts = {}) {
 
   // 064-27: the stock storage set for this org (consent-hash keys carry the org id).
   const stockStorage = alloyStorageGrant(orgId);
+  // 071-10: the click collector's own opt-in key. The chamber grant, seed and write-back never see it, so it is split out of the narrowing.
+  const clickKey = opts.clickCollection && opts.clickCollection.sessionStorageEnabled === true && opts.clickCollection.eventGroupingEnabled === true ? alloyClickDataKey(orgId) : null;
+  let chamberNarrowing = storageGrantNarrowing;
+  let clickGranted = !!clickKey;
+  if (clickKey && storageGrantNarrowing && typeof storageGrantNarrowing === "object" && Array.isArray(storageGrantNarrowing.sessionStorage)) {
+    clickGranted = storageGrantNarrowing.sessionStorage.includes(clickKey);
+    chamberNarrowing = { ...storageGrantNarrowing, sessionStorage: storageGrantNarrowing.sessionStorage.filter((k) => k !== clickKey) };
+  }
   const host = createWrappedSdkHost({
     chamber,
     caps,
@@ -2031,7 +2039,7 @@ export async function bootAlloy(opts = {}) {
     // 067-12: the storage twin: stock set by area (064-27), opt-in narrowing,
     // and the storage-purpose write denial.
     grantedStorage: stockStorage.names,
-    storageGrantNarrowing,
+    storageGrantNarrowing: chamberNarrowing,
     storagePurposes: stockStorage.purposes,
   });
 
@@ -2078,7 +2086,7 @@ export async function bootAlloy(opts = {}) {
   sendStockContext();
   // 067-12: the storage seed crosses the same way, ONLY when a storage grant is in force; a boot
   // that declares none posts the exact init message it always did.
-  const storageGrant = resolveStorageGrant(stockStorage.names, storageGrantNarrowing);
+  const storageGrant = resolveStorageGrant(stockStorage.names, chamberNarrowing);
   const storageSeed = storageGrant.active ? scopeSeedStorage(pageStorage(), storageGrant.areas) : null;
   // 068-03: the consent value Alloy's refusal request carries on the wire, registered so the
   // host forwards an opt-out only when it matches.
@@ -2395,6 +2403,7 @@ export async function bootAlloy(opts = {}) {
       collectInteraction: renderer.collectInteraction,
       getPageName: () => lastPageName,
       consentOpen: () => !consentRef || consentOpen(),
+      persist: clickGranted ? { key: clickKey, allowed: () => !consentRef || consentOpen() } : null,
     })
     : Object.assign(() => {}, { recall: (e) => e, clear() {} });
 

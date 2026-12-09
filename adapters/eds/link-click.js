@@ -123,7 +123,7 @@ const obj = (v) => (v && typeof v === "object" ? v : undefined);
  * @param {{ document: Document, window?: Window, enqueue: (evt: object) => void, config?: object, linkClicksEnabled?: boolean, collectInteraction?: (target: Element) => { metas: object[], label?: string, token?: string, viewName?: string }, getPageName?: () => string | undefined, onDiagnostic?: (record: object) => void }} deps
  * @returns {() => void} uninstall
  */
-export function installLinkClickCollection({ document: doc, window: win = globalThis.window, enqueue, config = {}, collectInteraction, getPageName, linkClicksEnabled = true, onDiagnostic, consentOpen = () => true }) {
+export function installLinkClickCollection({ document: doc, window: win = globalThis.window, enqueue, config = {}, collectInteraction, getPageName, linkClicksEnabled = true, onDiagnostic, consentOpen = () => true, persist = null }) {
   if (!doc || typeof doc.addEventListener !== "function") return () => {};
   const cc = { internalLinkEnabled: true, externalLinkEnabled: true, downloadLinkEnabled: true, ...(config.clickCollection || {}) };
   const qualifier = typeof config.downloadLinkQualifier === "string" ? config.downloadLinkQualifier : DEFAULT_DOWNLOAD_QUALIFIER;
@@ -133,6 +133,38 @@ export function installLinkClickCollection({ document: doc, window: win = global
   const filtering = !!(modernFilter || legacyFilter);
   // 071-08: one data-only snapshot of the latest groupable link (stock's transient memory); never a node, function or xdm/data object.
   let pending = null;
+  // 071-10: optional sessionStorage persistence of the data-only snapshot (stock createClickActivityStorage). Every access is guarded.
+  let disposed = false;
+  let loaded = false;
+  let touchedStore = false;
+  const canPersist = () => !!persist && grouped && !disposed && persist.allowed();
+  const store = () => { try { return win.sessionStorage || null; } catch (e) { return null; } };
+  const drop = (st) => { try { st.removeItem(persist.key); } catch (e) { /* memory only */ } };
+  const ensureLoaded = () => {
+    if (loaded || !canPersist()) return;
+    const st = store();
+    if (!st) return;
+    loaded = true;
+    touchedStore = true;
+    let raw;
+    try { raw = st.getItem(persist.key); } catch (e) { return; }
+    if (raw === null || raw === undefined || raw === "") return;
+    let v;
+    try { v = JSON.parse(raw); } catch (e) { drop(st); return; }
+    const plain = v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length <= 8 && Object.values(v).every((x) => x === undefined || x === null || ["string", "number", "boolean"].includes(typeof x));
+    const pageOnly = plain && Object.keys(v).every((k) => k === "pageName" || k === "pageIDType");
+    if (pageOnly) return;
+    if (plain && (valid(v) || mapValid(v))) { if (!pending) pending = v; return; }
+    drop(st);
+  };
+  const save = (obj) => {
+    if (!canPersist()) return;
+    const st = store();
+    if (!st) return;
+    touchedStore = true;
+    try { st.setItem(persist.key, JSON.stringify(obj)); } catch (e) { /* memory only */ }
+  };
+  const savePage = (pageName, pageIDType) => save({ pageName, pageIDType });
   const SAVED = Symbol("saved");
   const sameHost = (u) => { try { return new URL(u).hostname.toLowerCase() === String((win.location && win.location.hostname) || "").toLowerCase(); } catch (e) { return false; } };
   const ok = (v) => !!v && ["string", "number", "boolean"].includes(typeof v);
@@ -232,6 +264,7 @@ export function installLinkClickCollection({ document: doc, window: win = global
       if (grouped && mapValid(effective) && consentOpen()) {
         const { pageName, pageIDType, linkName, linkRegion } = effective;
         pending = { pageName, pageIDType, linkName, linkRegion };
+        save(pending);
         return SAVED;
       }
       return null;
@@ -242,9 +275,11 @@ export function installLinkClickCollection({ document: doc, window: win = global
       if (!legacyFilter && effective.linkType === "other" && sameHost(effective.linkUrl) && consentOpen()) {
         const { linkName, linkRegion, linkType, linkUrl, pageName, pageIDType } = effective;
         pending = { linkName, linkRegion, linkType, linkUrl, pageName, pageIDType };
+        save(pending);
         return SAVED;
       }
       pending = null;
+      savePage(effective.pageName, effective.pageIDType);
     }
     // Stock falls back to the properties-built xdm/data when the filter left none.
     const builtData = data || (filtering && !mapValid(effective) ? undefined : buildData(effective));
@@ -252,9 +287,11 @@ export function installLinkClickCollection({ document: doc, window: win = global
   };
   // Adds the saved link once to a named event's params; the event's own fields win and its eventType is never touched.
   const recall = (event) => {
+    ensureLoaded();
     const p = pending;
     pending = null;
     if (!p || !event || !event.params || !consentOpen()) return event;
+    savePage(p.pageName, p.pageIDType);
     const prm = event.params;
     const withXdm = valid(p);
     const withMap = mapValid(p);
@@ -281,8 +318,12 @@ export function installLinkClickCollection({ document: doc, window: win = global
     return { ...event, params: { ...prm, xdm: { ...xdm, web: { ...web, webInteraction: { ...wi, ...(web.webInteraction || {}) } } }, ...(withMap ? { data: merged(prm.data || {}) } : {}) } };
   };
   doc.addEventListener("click", listener, true);
-  const uninstall = () => { pending = null; doc.removeEventListener("click", listener, true); };
+  const uninstall = () => { disposed = true; pending = null; doc.removeEventListener("click", listener, true); };
   uninstall.recall = grouped ? recall : (event) => event;
-  uninstall.clear = () => { pending = null; };
+  uninstall.clear = () => {
+    pending = null;
+    if (persist && touchedStore && !disposed) { const st = store(); if (st) drop(st); }
+  };
+  ensureLoaded();
   return uninstall;
 }

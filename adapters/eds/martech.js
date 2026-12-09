@@ -352,7 +352,7 @@ export function createMartech(handle, opts = {}) {
     const legacyFilter = typeof webSDKConfig.onBeforeLinkClickSend === "function" ? webSDKConfig.onBeforeLinkClickSend : null;
     // Only a callable filter and the explicit grouping flag (071-08 transient grouping) are carried; everything else stays diagnosed.
     const guard = cc?.eventGroupingEnabled === true;
-    const ignoredNested = cc ? Object.keys(cc).filter((k) => !(k === "filterClickDetails" && modernFilter) && !(k === "eventGroupingEnabled" && guard)) : [];
+    const ignoredNested = cc ? Object.keys(cc).filter((k) => !(k === "filterClickDetails" && modernFilter) && !(k === "eventGroupingEnabled" && guard) && !(k === "sessionStorageEnabled" && guard && cc.sessionStorageEnabled === true)) : [];
     for (const key of Object.keys(webSDKConfig)) {
       if (CARRIED_WEBSDK.has(key) || INERT_WEBSDK.has(key)) continue;
       if (key === "onBeforeLinkClickSend" && legacyFilter) continue;
@@ -380,7 +380,7 @@ export function createMartech(handle, opts = {}) {
     if (webSDKConfig.edgeConfigId !== undefined) out.edgeConfigId = webSDKConfig.edgeConfigId;
     // A prebooted handle never receives them (diagnosed in initMartech).
     if (!prebooted) {
-      if (modernFilter || guard) out.clickCollection = { ...(modernFilter ? { filterClickDetails: modernFilter } : {}), ...(guard ? { eventGroupingEnabled: true } : {}) };
+      if (modernFilter || guard) out.clickCollection = { ...(modernFilter ? { filterClickDetails: modernFilter } : {}), ...(guard ? { eventGroupingEnabled: true, ...(cc.sessionStorageEnabled === true ? { sessionStorageEnabled: true } : {}) } : {}) };
       if (legacyFilter) out.onBeforeLinkClickSend = legacyFilter;
     }
     out.context = Array.isArray(webSDKConfig.context) ? webSDKConfig.context : ["web", "device", "environment"];

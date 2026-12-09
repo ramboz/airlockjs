@@ -176,6 +176,15 @@ export function alloyStorageGrant(orgId) {
 }
 
 /**
+ * 071-10: the opt-in click-data key, `com.adobe.alloy.` + orgId (unchanged, no separator) + `clickData`
+ * (stock `injectStorage.js` + `constants/sessionDataKeys.js`). It is NOT in `alloyStorageGrant`: the main-thread click
+ * collector (never the chamber) reads and writes it, and only with `clickCollection.sessionStorageEnabled`.
+ * @param {string} [orgId]
+ */
+export const alloyClickDataKey = (orgId) => `${ALLOY_STORAGE_NAMESPACE}${typeof orgId === "string" ? orgId : ""}clickData`;
+export const ALLOY_CLICKDATA_PURPOSES = Object.freeze(["analytics_storage"]);
+
+/**
  * alloy's declared vocabulary — the SINGLE SOURCE OF TRUTH the manifest below AND the
  * `adapters/eds/index.js` boot/composite-fan-out consume (imported, not hand-mirrored), mirroring
  * `ALLOY_COOKIE_NAMES`'s own "SAME array reference so the two can never drift" discipline (035-01 AC3).

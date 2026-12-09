@@ -1978,7 +1978,7 @@ describe("071-10 click session persistence (real configured adapter, fake worker
   });
 
   it("revoking consent removes the key", async () => {
-    const s = await start();
+    const s = await start(BOTH, { consent: { analytics_storage: "granted" } });
     await s.clickOn(el());
     expect(store.m.has(KEY)).toBe(true);
     s.handle.setConsent({ analytics_storage: "denied" });

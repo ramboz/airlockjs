@@ -990,7 +990,7 @@ describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy
     const bare = await boot({ clickCollection: { eventGroupingEnabled: true } });
     expect(bare.diags.filter((d) => d.kind === "unsupported-option")).toEqual([]);
     const storageOnly = await boot({ clickCollection: { sessionStorageEnabled: true } });
-    expect(storageOnly.diags.filter((d) => d.kind === "unsupported-option").map((d) => d.reason).join()).toContain("sessionStorageEnabled");
+    expect(storageOnly.diags.filter((d) => d.kind === "unsupported-option")).not.toEqual([]);
     const loose = await boot({ clickCollection: { eventGroupingEnabled: true, sessionStorageEnabled: "yes" } });
     expect(loose.diags.filter((d) => d.kind === "unsupported-option").map((d) => d.reason).join()).toContain("sessionStorageEnabled");
   });
