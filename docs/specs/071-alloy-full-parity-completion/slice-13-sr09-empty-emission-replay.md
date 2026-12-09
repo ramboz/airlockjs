@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-frame_review: false
+frame_review: true
 dependencies: [071-12, 071-11, 064-20]
 last_verified: 2026-12-09
 claimed_by: alloy-zero-survivor-correction
@@ -8,7 +8,7 @@ claimed_by: alloy-zero-survivor-correction
 
 ## Slice 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out
 
-**Goal:** Let an empty Alloy ruleset emission reach page subscribers as `{ propositions: [] }`, replay the latest emission to a subscriber that registers later on the same boot handle, and fan out over a snapshot of subscribers, as pinned Alloy 2.31.1 does. The snapshot also clears the craft blocker on 071-12: with the live `Set`, a zero-survivor callback that does `off(); subscribe(missing filter)` is revisited in the same pass and never stops. This changes only an internal representation (one marker entry on the existing `ruleset-items` channel and a per-handle cache inside the adapter). It adds no bridge, message type, capability, public API, argument, return shape, option or storage, and claims no parity.
+**Goal:** Let an empty Alloy ruleset emission reach page subscribers as `{ propositions: [] }`, replay the latest emission to a subscriber that registers later on the same boot handle, and fan out over a snapshot of subscribers, as pinned Alloy 2.31.1 does. Registration activation and replay run one microtask after `subscribeRulesetItems` returns, as the stock public command path does. Together with the snapshot this removes the 071-12 craft blocker, which was an in-pass unbounded traversal: with the live `Set`, a zero-survivor callback that does `off(); subscribe(missing filter)` is revisited in the same pass. It does not make an arbitrary callback stop (see Craft bar). This changes only an internal representation (one marker entry on the existing `ruleset-items` channel and a per-handle cache inside the adapter). It adds no bridge, message type, capability, public API, argument, return shape, option or storage, and claims no parity.
 
 **Admission:** campaign manifest `:94` (existing-route correction under the bounded shared-core rule). The admission row `shared-gap-sr09-empty-replay` is part of this slice's pre-red docs commit. This is an ordinary correction within existing law, not an owner-policy decision. Stop on any need for a new bridge, public shape or architecture decision.
 
@@ -19,7 +19,8 @@ claimed_by: alloy-zero-survivor-correction
 **Evidence** (pinned stock `a175b806b3573d0c758ad6c8316c25f648500b56`, exact files only; no other version used):
 
 - `utils/createSubscription.js:18,55-75`: `emit` iterates an `Object.values` snapshot; `emitOne` skips ids no longer registered; no try/catch. A callback removed mid-pass but already in the snapshot is still called.
-- `components/RulesEngine/createSubscribeRulesetItems.js:40` no-op before any refresh (no initial replay); `:131-137` add then synchronous `emitOne` replay; `:142-153` each refresh replaces the stored emission with the last array. The returned `[result, collectEvent]` pair (second argument) is C5 and stays held.
+- `components/RulesEngine/createSubscribeRulesetItems.js:40` no-op before any refresh (no initial replay); `:131-137` add then `emitOne` replay, synchronous only inside that function's own `run`; `:142-153` each refresh replaces the stored emission with the last array. The returned `[result, collectEvent]` pair (second argument) is C5 and stays held.
+- `core/injectExecuteCommand.js:61-77` dispatches `command.run` inside `configurePromise.then(...)`, and `:100-115` wraps public command execution in a `new Promise`. So public stock registration and its replay are asynchronous, and a re-subscribe from inside a callback is deferred, never stack-recursive. The earlier frame and screen inferred public synchrony from the internal function; that is corrected here (formal frame attempt 1, `reviews/slice-13-frame-critique.md`, NEEDS-CHANGES, preserved).
 - Airlock base: `connectors/alloy/connector.js:371-383` (`:379` drops empty emissions); worker and host pass `decisions` through unchanged; `adapters/eds/index.js` `deliver` partition (`:1553-1558`), `rulesetItems` (`:1970`), `subscribeRulesetItems` (`:2504`), `dispose` (`:2568`). Only `wireAlloyDecisions` consumes `caps.decisions`.
 - Frame: `071-13-empty-emission-replay-frame.md` (coordinator-reviewed). Craft verdict: `reviews/slice-12-craft.md`. Adjudication: coordinator `c2-c3-adjudication.md`.
 
@@ -28,9 +29,10 @@ claimed_by: alloy-zero-survivor-correction
 - Connector: when the chamber callback gets `result.propositions` as an array of length 0, deliver exactly one entry `{ scope: null, content: null, channel: "ruleset-items" }`. Non-empty results are unchanged. A missing or non-array result is still dropped.
 - Adapter `deliver`: a ruleset emission is the non-null contents of the ruleset-channel entries (markers removed). A marker-only batch is the empty emission. A batch with no ruleset-channel entry leaves cache and subscribers untouched. Only `content === null` is a marker; other malformed content fails as at base.
 - Cache: per `bootAlloy` handle, `null` until the first emission, then the last emission array (possibly `[]`), replaced wholesale before delivery, stored as a shallow array copy (nested items stay shared, as in stock).
-- Fan-out iterates `[...rulesetSubscribers]`. A subscriber removed mid-pass is still called once in that pass (stock). A subscriber added mid-pass gets only its own registration replay.
-- Registration: add, then synchronously replay the filtered cached emission (including `[]`) before returning the closure. No cache means no call.
-- Dispose is terminal: clears subscribers and cache, later emissions and registrations are no-ops (registration returns a no-op closure), and a dispose inside a callback stops the rest of the pass.
+- Fan-out iterates `[...rulesetSubscribers]` over active subscribers only. A subscriber removed mid-pass is still called once in that pass (stock snapshot). A subscriber added mid-pass is not active yet, so it gets no same-pass call and only its own deferred activation replay.
+- Registration (internal scheduling, a plain microtask, `Promise.resolve().then`): `subscribeRulesetItems` returns the synchronous unsubscribe closure immediately (C5 return shape unchanged). One microtask later the subscriber is activated (added to the active set) and, if a cache exists, called once with the filtered latest emission at activation time (including `[]`). No cache means no call. Activation and replay are deferred together, never replay alone: replay-only would let an intervening live emission call an already-registered subscriber and then replay the same emission again.
+- Pending unsubscribe cancels activation (no call, nothing added). An unsubscribe after activation removes the active entry as before. The closure is assigned before any replay can run.
+- Dispose is terminal: cancels pending activations, prevents replay, clears active subscribers and cache; later emissions and registrations are no-ops (registration returns a no-op closure), and a dispose inside a callback stops the rest of the pass.
 - Replay and fan-out share one notify path, so envelopes, arrays and proposition copies are fresh per subscriber and the existing throw isolation and `sink-threw` diagnostic apply.
 
 **Owned paths:** `connectors/alloy/connector.js` (chamber callback only); `adapters/eds/index.js` (`deliver` partition, `rulesetItems`, `subscribeRulesetItems`, `dispose`); `test/eds-boot-alloy.test.js` (new describe prefixed "SR-09", one intentional inversion); `test/alloy-connector.test.js` (new describe prefixed "SR-09"); docs: this slice, `spec.md`, board, reviews, `function-value-contract-options.md`, `gap-register.md`, `status.md`, `remaining-frontier.md`, `campaign-manifest.md`. Not owned: `core/`, the worker, the bridge, contracts, `adobe-b4-personalization.test.js` and every other control, tooling.
@@ -40,22 +42,53 @@ claimed_by: alloy-zero-survivor-correction
 1. Connector: a non-empty array result delivers the existing entries unchanged; an empty array delivers exactly one marker entry; a missing or non-array result delivers nothing; without the `decisions` capability there is no subscription and no throw.
 2. Adapter: a marker-only batch calls each subscriber once with a one-argument `{ propositions: [] }` after the same filtering rules as 071-12, never reaches `onDecisions` or the renderer, and replaces the cache.
 3. A batch with no ruleset-channel entry (`[]`, view-only, other) leaves cache and subscribers untouched.
-4. No initial replay. A subscriber registered after an emission is called once, synchronously inside registration, with the latest emission filtered by its own filters (including `[]`).
+4. No initial replay. `subscribeRulesetItems` returns its synchronous closure without calling the subscriber. If a cached emission exists, the subscriber is activated and called once, one microtask later (after the call has returned and the closure is assigned), with the latest emission at activation time filtered by its own filters (including `[]`). A live emission between registration and activation reaches the subscriber exactly once (the activation replay of the latest), never as live call plus duplicate replay.
 5. The latest emission replaces the earlier one, including empty over non-empty and the reverse. Nothing accumulates. A marker beside real entries is ignored.
-6. Snapshot fan-out: a reentrant subscribe gets exactly one call (its own replay); a subscriber removed mid-pass is still called in that pass and not on the next emission; the 071-12 craft case (`off(); subscribe(missing filter)` in a zero-survivor callback) terminates with bounded, asserted call counts.
+6. Snapshot fan-out over active subscribers: a subscriber registered during a pass gets no same-pass call and exactly one deferred replay of the latest; a subscriber removed mid-pass is still called in that pass and not on the next emission; a pending unsubscribe cancels activation. The 071-12 craft pattern (`off(); subscribe(missing filter)` in a zero-survivor callback) is not revisited in the same pass, produces no stack recursion and no stale-`off` leak, and a finite self-limiting re-arm gives exact asserted call counts and leaves one active subscriber. See Craft bar.
 7. Fresh per-subscriber envelopes and arrays in fan-out and replay. Throw isolation holds, with one `sink-threw` per throwing callback (replay included), and registration still returns its closure when the replay callback throws.
-8. Dispose edges: terminal, idempotent, stops the rest of a pass, post-dispose registration and emission are no-ops, handles are isolated from each other.
-9. Consent and egress: replay adds no worker message, fetch or event. Replay of already-delivered data across a consent transition is tested and documented; no purge-on-denial policy is added (stock has none).
+8. Dispose edges: terminal, idempotent, cancels pending activation, stops the rest of a pass, post-dispose registration and emission are no-ops, handles are isolated from each other (dispose semantics are Airlock behavior, not stock parity).
+9. Consent and egress: replay adds no worker message, fetch or event. Replay of already-delivered data across a consent transition is tested and documented; no purge-on-denial policy is added. The asymmetry is deliberate: the 071-08 same-page memory drops held click data on revocation because that data is egress-bound (`docs/releases/adobe-compatibility.md:143-144`), whereas the ruleset cache is page data already delivered, never sent anywhere by replay, and stock has no purge (`createSubscribeRulesetItems.js:142-153`).
 10. Unchanged: all 071-12 Z assertions, R1-R4 and other pins, the no-personalization silent no-op, `onDecisions` exclusion, one-argument callback, the sync closure return, `[]` filters meaning no filter (C4), `Promise<{unsubscribe}>` and the second `collectEvent` argument (C5). No parity or acceptance claim: 304 required, 0 accepted. The gated `adobe-b4-personalization` control is unmodified and unrun; its subscribe-after-boot flow may now see a replayed emission (reasoned, not run).
 
-**Tests** (real configured adapter and fake worker, SDK-free; `onDecisions` wired in every new boot, with a comment saying why). Witness selectors for both red and green:
+**Craft bar (coordinator adjudication `c2-c3-replay-scheduling-adjudication.md`; internal scheduling correction, not an owner-policy ask).** The fix removes C1's in-pass unbounded live-`Set` traversal and introduces no synchronous recursive replay, stale unsubscribe closure, subscriber accumulation or diagnostic flooding. It bounds retained subscriptions without silently capping legitimate ones. It does NOT claim that an arbitrary callback that unconditionally re-subscribes terminates: in pinned stock that pattern is an endless chain of asynchronous commands (`injectExecuteCommand.js:61-77`), and here it is an endless chain of microtasks, each started by the caller. No depth guard, timeout or suppression policy is added. A caller-created infinite command chain is disclosed, not fixed.
+
+**Tests** (real configured adapter and fake worker, SDK-free; `onDecisions` wired in every new boot, with a comment saying why). Microtasks are flushed through the existing test seam (awaiting a resolved promise), never timers. Witness selectors for both red and green:
 
 - `AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot-alloy.test.js -t "SR-09"`
 - `AIRLOCK_REAL_CHROMIUM= npm test -- test/alloy-connector.test.js -t "SR-09"`
 
-Connector K1-K4 map to AC1. Adapter A1-A16: no initial replay; pre-subscribe replay (sync, filtered, zero-survivor `[]`, both filters missing); latest replaces earlier; marker replaces non-empty; marker-only batch never reaches `onDecisions`; `[]` and view-only batches neither clear nor call; marker beside real entries; reentrant subscribe once; unsubscribe snapshot; bounded re-arm (self re-subscribe and missing-filter cases); fresh envelopes and an unpoisoned cache; throwing replay callback; handle isolation; dispose edges; consent transition replay without purge; replay adds no worker message and no fetch.
+Every re-arm test is finite and self-limiting, with a hard resubscribe ceiling that stops re-subscribing (a throw would be swallowed and diagnosed), so red at the C1 head fails instead of hanging.
 
-The single intentional inversion is in the 071-11 characterization test "live-set reentrancy (later removal, self-unsubscribe, add during fan-out)": `expect(calls).not.toContain("later")` becomes `toContain("later")`, with a title note. Every other assertion in it, every 071-12 Z assertion and R1-R4 stay byte-identical. Z7 and Z8 are labeled guard pins in the same red commit if the labels are not already present. The slice records the exact per-title red table before the red commit is witnessed.
+Two groups, kept separate. Activation-replay cases (emit first, then subscribe, then flush) never remove or add during a pass. Active-snapshot cases flush the pending activation BEFORE emitting, otherwise a cached emission plus separate activation replays would not exercise the snapshot at all (removing a pending subscriber legitimately cancels its activation).
+
+Connector K1-K4 map to AC1 (K2 is the only expected red).
+
+Adapter (expected outcome at the C1 head `c695c3d8`; the receipt records the actual table):
+
+| Test | AC | Red |
+|---|---|---|
+| A1 no initial replay: subscribe with no cache, flush, no call | 4 | pass (guard) |
+| A2 emit then subscribe: zero calls when `subscribe` returns, one call with latest after flush | 4 | FAIL |
+| A3 the closure is assigned before the replay callback runs (callback can call it) | 4 | FAIL |
+| A4 subscribe then unsubscribe before activation: no call after flush | 6 | pass (guard) |
+| A5 subscribe, live emission before activation: zero calls after the emission, exactly one (latest) after flush | 4 | FAIL (base calls at emit) |
+| A6 latest replaces earlier (E1, E2, subscribe, flush: one call, E2) | 5 | FAIL |
+| A7 marker after non-empty: an active subscriber gets `{propositions: []}`, a later subscriber replays `[]` | 2, 5 | FAIL |
+| A8 marker-only batch never reaches `onDecisions` or the renderer | 2 | FAIL |
+| A9 `[]` and view-only batches neither clear the cache nor call | 3 | pass (guard) |
+| A10 marker beside real entries is ignored | 5 | FAIL |
+| A11 reentrant subscribe in an active pass: no same-pass call, one deferred replay of the latest | 6 | FAIL (base calls same pass) |
+| A12 unsubscribe mid-pass (active, awaited before emit): removed one still called, not on the next emission | 6 | FAIL |
+| A13 finite re-arm (`off(); subscribe(missing filter)`, self-limit k, hard ceiling): exact counts, one active subscriber after (a later emission calls it once) | 6 | FAIL (base counts k+1 in one pass) |
+| A14 zero-survivor replay with both filters missing | 4 | FAIL |
+| A15 fresh envelope and arrays per replay; mutation does not poison the cache | 7 | FAIL |
+| A16 throwing replay callback: one `sink-threw`, closure still usable | 7 | FAIL |
+| A17 handle isolation (two boots, separate caches) | 8 | FAIL |
+| A18 dispose: pending activation cancelled (pass, guard); post-dispose registration/emission no-ops (pass, guard); dispose inside a callback stops the pass (FAIL) | 8 | mixed, recorded per sub-case |
+| A19 consent transition: replay of already-delivered data still happens, no purge | 9 | FAIL |
+| A20 replay adds no worker message and no fetch (asserted together with a positive replay) | 9 | FAIL |
+
+The historical 071-11 characterization test "live-set reentrancy (later removal, self-unsubscribe, add during fan-out)" is changed prospectively in the red commit, in this named scope only: (a) `expect(calls).not.toContain("later")` becomes `toContain("later")`; (b) its setup first awaits pending activation before emitting, so the pass runs over active subscribers; (c) its single "added during fan-out" check is split into "no same-pass call" and "one deferred replay after flush". This is a stated setup change forced by the new scheduling, not a weakening of any assertion about unchanged behavior. Every other assertion in it, every 071-12 Z assertion and R1-R4 stay byte-identical. Z7 and Z8 are labeled guard pins in the same red commit if the labels are not already present. The slice records the exact per-title red table before the red commit is witnessed.
 
 Companions: both test files whole, then `test/eds-boot-onetrust.test.js`. Never run `test/adobe-b4-personalization.test.js`; never set `AIRLOCK_REAL_CHROMIUM=1`. No SDK, browser, download or live call.
 
@@ -70,7 +103,8 @@ Companions: both test files whole, then `test/eds-boot-onetrust.test.js`. Never 
 
 ### Deviation log
 
-(none yet)
+- Frame attempt 1 (`3007fe4a`) assumed public stock registration replays synchronously and that snapshot plus synchronous replay would terminate the 071-12 craft pattern. Formal review (NEEDS-CHANGES, preserved in `reviews/slice-13-frame-critique.md`, commit `db0a9371`) showed stock registers through an asynchronous command executor, and that synchronous replay would cause stack recursion with leaked subscribers. Corrected here by deferring activation and replay together.
+- Retained difference: stock `emit` has no try/catch; Airlock keeps per-callback isolation. Dispose semantics are Airlock behavior, not stock parity.
 
 ### Reconciliation sweep
 
