@@ -472,3 +472,16 @@ confirmation stays open.
   recording and live confirmation stay unverified. This is not a waiver.
 
 **Classification:** local and synthetic. Not live, not parity, no Chromium 151 claim.
+
+## SR-09 grouped ruleset emission and current admissions (2026-12-09)
+
+Reconciles the closure table above with work published after it. Implementation and local evidence only; no required outcome is accepted (304 required, 0 accepted).
+
+| Item | Current state | Receipt | Hold |
+|---|---|---|---|
+| SR-40 / DS-12 governed image bridge | Implemented (`2f86fedf`, `15b2316f`), synthetic proof | [DS-12 receipt](#ds-12--sr-40-governed-image-bridge-2026-12-08-base-255ed8da) | S9-04 `activation:push` is unrecorded; live confirmation needs authority and an Audience Manager recording (missing input) |
+| DS-30 cm/dd ID-sync | Admitted to `ALLOY_STOCK_ENDPOINTS` (`a707c968`); C157 S9-05 check v2 passes | [DS-30 receipt](#ds-30-recorded-cmdd-id-sync-stock-default-entry-2026-12-09-base-e6eb13d5) | Contained and synthetic; not live |
+| DS-30 dpm `/ibs:` | Admitted via the typed `{id}` token (ADR-0068; `91bf3906`) | same receipt, Part C | Neither replay arm emits dpm: unit and seam tests only, no fixture parity |
+| SR-09 grouped emission (071-11) | Implemented (`0ade5a49` red, `64f36ae2`, `7ba6a361`); one callback per emission | [071-11](../specs/071-alloy-full-parity-completion/slice-11-sr09-grouped-ruleset-emission.md) | No stock comparison; recorded differences below |
+
+SR-09 differences left open (contract or evidence holds): explicit `[]` semantics (a contract decision; the gated b4 test conflicts), zero-survivor callback, registration replay (next candidate to screen, adapter-only), `Promise<{unsubscribe}>` return, second `collectEvent` argument, shared nested item objects, snapshot-vs-live iteration, async timing.

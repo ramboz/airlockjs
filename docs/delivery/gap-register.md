@@ -714,7 +714,7 @@ current build's `unsupported-callback` diagnostic is a build state, not an accep
 
 | Child ID | Stock outcome (pinned source) | Current-build difference known | Status |
 |---|---|---|---|
-| SR-09.1 | Callback receives the grouped, filtered propositions array per emission plus a collection helper as the second argument | Page subscriber is called with one argument, one proposition per call | difference known; shape |
+| SR-09.1 | Callback receives the grouped, filtered propositions array per emission plus a collection helper as the second argument | Page subscriber is called with one argument, one proposition per call (as observed 2026-12-08). **2026-12-09 update:** since 071-11 (`64f36ae2`, `7ba6a361`) it is called once per emission with all surviving propositions; still one argument, no helper, and no stock-parity acceptance | grouping implemented, unverified against stock; the helper argument remains a difference; shape |
 | SR-09.2 | Command resolves `{unsubscribe}` | Returns an unsubscribe closure directly | difference known; exact stop behavior unresolved |
 | SR-09.3 | Explicit empty `surfaces` or `schemas` arrays match nothing | Treated as no filter | difference known; shape |
 | SR-09.4 | Registration emits cached propositions (`emitPropositions` at registration) | Chamber registers once; replay on page subscribe unverified | unresolved |
