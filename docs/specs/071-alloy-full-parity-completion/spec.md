@@ -32,3 +32,4 @@ Rules and Paths: 071-01 makes the register, 071-02 closes the first shared gap. 
 - [071-04 — Device orientation fallback](slice-04-device-orientation-fallback.md)
 - [071-05 — Egress diagnostic isolation](slice-05-egress-diagnostic-isolation.md)
 - [071-06 — Hook environment projection](slice-06-hook-environment-projection.md)
+- [071-07 — Ungrouped Activity Collector filters](slice-07-ungrouped-activity-filters.md)
