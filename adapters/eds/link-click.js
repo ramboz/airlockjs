@@ -136,7 +136,6 @@ export function installLinkClickCollection({ document: doc, window: win = global
   // 071-10: optional sessionStorage persistence of the data-only snapshot (stock createClickActivityStorage). Every access is guarded.
   let disposed = false;
   let loaded = false;
-  let touchedStore = false;
   const canPersist = () => !!persist && grouped && !disposed && persist.allowed();
   const store = () => { try { return win.sessionStorage || null; } catch (e) { return null; } };
   const drop = (st) => { try { st.removeItem(persist.key); } catch (e) { /* memory only */ } };
@@ -145,7 +144,6 @@ export function installLinkClickCollection({ document: doc, window: win = global
     const st = store();
     if (!st) return;
     loaded = true;
-    touchedStore = true;
     let raw;
     try { raw = st.getItem(persist.key); } catch (e) { return; }
     if (raw === null || raw === undefined || raw === "") return;
@@ -161,7 +159,6 @@ export function installLinkClickCollection({ document: doc, window: win = global
     if (!canPersist()) return;
     const st = store();
     if (!st) return;
-    touchedStore = true;
     try { st.setItem(persist.key, JSON.stringify(obj)); } catch (e) { /* memory only */ }
   };
   const savePage = (pageName, pageIDType) => save({ pageName, pageIDType });
@@ -322,7 +319,11 @@ export function installLinkClickCollection({ document: doc, window: win = global
   uninstall.recall = grouped ? recall : (event) => event;
   uninstall.clear = () => {
     pending = null;
-    if (persist && touchedStore && !disposed) { const st = store(); if (st) drop(st); }
+    if (persist && !disposed) {
+      const st = store();
+      if (st) drop(st);
+      loaded = true;
+    }
   };
   ensureLoaded();
   return uninstall;

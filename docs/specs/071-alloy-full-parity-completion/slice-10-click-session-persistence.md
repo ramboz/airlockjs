@@ -98,3 +98,4 @@ No parity credit.
 - Deviations: two red-test expectations were corrected in the implementation commit (stock overwrites storage with the snapshot's own `{pageName,pageIDType}`; the storage-only `initMartech` diagnostic is the existing generic clickCollection message; revoke test needs a consent seam).
 - Purpose denial is subsumed: the collector's consent gate is `analytics_storage` granted, the same purpose the key carries.
 - Implementation check only; no parity credit, no SDK/browser/live run.
+- Review fix (AC5): `clear()` now removes the key whenever `persist` is set and the collector is not disposed, then marks the store loaded so a cleared key is never re-read. Red commit `4507bba5` (pending at boot, grant, revoke left the key; witnessed failing) then the fix; 8-suite check 257 passed, 120 skipped, eslint clean. No other test changed.
