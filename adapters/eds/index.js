@@ -1550,7 +1550,7 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     // Stock renders only the redirect when the answer has one (`onlyRenderThis`); a redirect already under way blocks the rest too.
     const redirectDecision = render ? (decisions || []).find((d) => d && d.content && renderer.hasRedirect(d.content)) : undefined;
     // 064-20 M3 / 071-11: ruleset items arrive as data; one emission fans out once, grouped, to the site's main-thread subscribers.
-    const rulesetBatch = (decisions || []).filter((d) => d && d.channel === "ruleset-items" && d.content);
+    const rulesetBatch = (decisions || []).filter((d) => d && d.channel === "ruleset-items");
     if (rulesetBatch.length) personalization.rulesetItems(rulesetBatch.map((d) => d.content));
     for (const decision of decisions || []) {
       const scope = decision && decision.scope;
