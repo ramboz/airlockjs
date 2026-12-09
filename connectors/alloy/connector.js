@@ -394,6 +394,8 @@ export function createAlloyConnector(config = {}) {
     // survives the navigation that follows (a redirect proposition's display notification). Like stock, it is a
     // beacon only when the identity cookie exists; otherwise a plain fetch.
     if (event && event.params && event.params.documentUnloading === true) options.documentUnloading = true;
+    // Stock `sendEvent({ datasetId })`: passed as given so the SDK's own validation and mapping apply (an empty string sends unmapped, a non-string rejects).
+    if (event && event.params && event.params.datasetId !== undefined) options.datasetId = event.params.datasetId;
     const params = (event && event.params) || {};
     // 064-32: a notification-shaped push that passes scopes, surfaces or an explicit default is a personalization query, as in stock.
     const notification = isPropositionNotification(options.xdm) && !carriesPersonalizationQuery(params);

@@ -96,9 +96,10 @@ export function createAlloyCommandBridge(handle, opts = {}) {
 
   const sendEvent = async (options = {}) => {
     const { xdm, data, type, documentUnloading, decisionScopes, personalization, renderDecisions, edgeConfigOverrides, datasetId } = options;
-    // Config overrides and dataset ids are a config-pin matter (host-owned): never carried, said out loud when present.
-    for (const [option, present] of [["edgeConfigOverrides", edgeConfigOverrides && Object.keys(edgeConfigOverrides).length], ["datasetId", datasetId !== undefined]]) {
-      if (present) diagnose({ level: "warn", kind: "unsupported-option", option, reason: "per-event config overrides are host-owned (config pin) and are not carried by push" });
+    // Per-event config overrides are a config-pin matter (host-owned): never carried, said out loud when present.
+    // `datasetId` is carried as given; the SDK's own command validation and mapping handle it.
+    if (edgeConfigOverrides && Object.keys(edgeConfigOverrides).length) {
+      diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: "per-event config overrides are host-owned (config pin) and are not carried by push" });
     }
     const content = { xdm: clone(xdm) || {}, ...(data === undefined ? {} : { data: clone(data) }) };
     if (typeof type === "string" && type && !content.xdm.eventType) content.xdm.eventType = type;
@@ -115,6 +116,7 @@ export function createAlloyCommandBridge(handle, opts = {}) {
       ...(documentUnloading === true ? { documentUnloading: true } : {}),
       ...(Array.isArray(decisionScopes) ? { decisionScopes: clone(decisionScopes) } : {}),
       ...(personalization && typeof personalization === "object" ? { personalization: clone(personalization) } : {}),
+      ...(datasetId !== undefined ? { datasetId } : {}),
       renderDecisions: renderDecisions === true, // stock defaults to false; the host default would render
     };
     if (typeof handle.sendEvent === "function") return handle.sendEvent(event);
