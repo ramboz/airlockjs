@@ -53,5 +53,6 @@ last_verified: 2026-12-09
 ### Reconciliation sweep
 
 - Updated: `adapters/eds/index.js` (`deliver` partition, grouped `rulesetItems`); `test/eds-boot-alloy.test.js` (red R1-R4 plus pins, `0ade5a49`); `function-value-contract-options.md` (grouping line, current line refs, remaining differences); `gap-register.md` (SR-09.1 dated update); `remaining-frontier.md`, `status.md`, `campaign-manifest.md` (receipt-linked reconciliation, next candidate, holds).
+- Lifecycle and evidence artifacts updated: this slice file (status, deviation log, sweep), the parent `spec.md` slice list, the generated `docs/specs/README.md` board row, and `reviews/slice-11-{frame-critique,compliance,craft,reconciliation}.md`.
 - Unchanged: chamber registration, the bridge, `rulesetSubscribers` registration and unsubscribe, one-argument callback, `[]` = no filter, throw isolation; 304 required and 0 accepted.
 - Open: stock comparison; registration replay and explicit-empty screening (next); zero-survivor callback; `Promise<{unsubscribe}>`; `collectEvent` argument; shared nested item objects; async timing. No parity credit.
