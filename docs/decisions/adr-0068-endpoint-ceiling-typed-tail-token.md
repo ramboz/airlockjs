@@ -9,9 +9,9 @@ frame_review: true
 
 ## Plain-language summary
 
-- **What changes:** the stock Alloy ceiling can admit the recorded `dpm.demdex.net/ibs:dpid=411&dpuuid=<id>` ID-sync request, which today is held.
+- **What changes:** the stock Alloy ceiling can admit the recorded `dpm.demdex.net/ibs:dpid=411&dpuuid=<id>` ID-sync request, which was held before this ADR.
 - **Why it matters:** ADR-0062 point 7 already says the default allowlist covers every destination stock Alloy contacts in the frozen inventory, and S9-05 records this one. Today the matcher cannot express it, so a promised destination is blocked.
-- **Main tradeoff:** the ceiling gains one new, narrow matching form. It stays an allowlist (pinned host and path, bounded id characters), but it is a new rule in a security control, so frontdoor adjudicates it before any source changes.
+- **Main tradeoff:** the ceiling gains one new, narrow matching form. It stays an allowlist (pinned host and path, bounded id characters), but it is a new rule in a security control, so frontdoor adjudicated it (Accepted, 2026-12-09) before any source changes.
 
 ## Status
 

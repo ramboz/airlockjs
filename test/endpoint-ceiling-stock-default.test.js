@@ -138,6 +138,9 @@ describe("{id} template narrowing (ADR-0068)", () => {
     ["a hint template", "https://d.vendor.test/ibs:dpid=1&dpuuid={hint}"],
     ["a concrete id with a slash", "https://d.vendor.test/ibs:dpid=1&dpuuid=a/b"],
     ["an over-length concrete id", `https://d.vendor.test/ibs:dpid=1&dpuuid=${"a".repeat(65)}`],
+    ["a moved token", "https://d.vendor.test/{id}/ibs:dpid=1&dpuuid="],
+    ["a doubled token", "https://d.vendor.test/ibs:dpid=1&dpuuid={id}{id}"],
+    ["a longer token", "https://d.vendor.test/ibs:dpid=1&dpuuid={idx}"],
     ["the bare prefix", "https://d.vendor.test/ibs:dpid=1&dpuuid="],
   ])("holds %s", (_l, entry) => {
     expect(() => narrow([entry])).toThrow(TypeError);
