@@ -294,3 +294,66 @@ configuration):
 - Passing a first set of cases is not full parity. No count, denominator or
   gate changes.
 - Open items: S-14 needs a harness change, and E-07 remains stopped.
+
+### Chromium 157 follow-through (2026-12-09)
+
+Same candidate (`ba52a6b0`), browser 157.0.8103.38, Alloy `7dd09409…32e8`,
+containment and pre-SDK byte match as above. These entries add to the section
+above and leave its rows and failures unchanged.
+
+**Correction to the open item above:** the S-14 corrected-input case did not
+need a harness change. The existing `replayFixture` `respond` input carries
+response headers. The original S-14 failure stays recorded as it was.
+
+**Build and gate (v2):**
+- The pinned host esbuild 0.28.1 also built the martech bundle:
+  `4afeb56330933fadfac56b960f3a22fd508ff223b46194b8c1c4358aa42d6960`.
+- The rebuilt adapter and worker hashes reproduced exactly.
+- Gate v2 (`bba157ed19ade03fc437d00e469eb8bb2fcb4835a5511ecdc6544bb8b1957857`)
+  also asserts that the container's `buildMartechLibrary()` output equals the
+  mounted host output, before any SDK load.
+- Runner v2: `b2eee7d37a53523c383283baf4a1b97245b6d7fb7330ba0c6b5f9b272686b914`.
+- Inputs: `index.js` `e26eeb5f…032f`, `acdl.min.js` `c8d3a947…778c`.
+
+**069-05 adopter smoke: PASS on attempt 1.**
+- Ran the existing `offline-adopter-smoke.mjs` unchanged (`2eff23d3…41fb`).
+- Fixture s10: `344fb551…a12d`. Martech commit: `1aa3dee3c4791636efa9ad2994342f861c8e149b`.
+- Both arms showed 1 offer, rendered, 1 display and 1 page view.
+- Stock exposes `window.alloy`. Airlock does not, and carries its display on the
+  page-view event.
+- Log: `372080ca653e0496d78d2d48bf1c7ae99a25badc773f49a3b40fe31681b1be52`.
+- This is not 070 demo acceptance.
+
+**S-14c corrected-input Retry-After: PASS on attempt 1.**
+- A separate check (`13772c003c0cc028532ff5b5de6473214e94dab39383d69d3e5bd829f8a77e3b`).
+- Its one input change: the synthetic 503 also sends
+  `access-control-expose-headers: retry-after`, identically on both arms.
+- Same ≥950 ms assertion, one run per arm, no sampling.
+- Measured delay: stock 1,024 ms, Airlock 1,030 ms.
+- Log: `f6e16166399e672023a6af7c61c731bc56b8fc5acb740c74027493e1dcb943a1`.
+
+**G-6/G-7 071-09 map-only grouping: PASS on attempt 1.**
+- A separate check (`93fdf02fe0e10f57604b67da227015d71b6990cb186664bde62d9c648f725e75`).
+  G-4 stays classified as link plus activity-map recall.
+- Both arms use the same modern `filterClickDetails`, which deletes `linkType`
+  and `linkUrl` and keeps `linkName`.
+  - It is configured through the existing `headHtml` page input, as adopter
+    page code would do.
+  - This is needed because `bootOptions` is serialized as JSON and cannot carry
+    a function. No rig change.
+- G-6, internal link: no click event is sent. The next page view recalls only
+  `activitymap {page, link, region, pageIDType}`, with no `webInteraction`.
+- G-7, Target click item:
+  - Exactly one immediate `propositionInteract`, without `webInteraction`.
+  - The same data-only recall afterward.
+- Strict body equality on both cases.
+- Log: `f61a608e501134454d2311dd05b46227170b18993b4e042e6fc30668ece527b7`.
+- An assertion was fixed before the first run, because the data path had been
+  guessed. It now uses G-4's established `activitymap` match.
+
+**Grouping attempt ledger:** `10d9105c06a22c4069a43592a67ea65f618a8054fad2a502f5efe896f53bbad5`.
+The three-non-improving stop was not reached.
+
+**Classification:** these results are local and synthetic. They are not live
+evidence, not batch-6 release verification and not a Chromium 151 claim. Full
+parity is not claimed, and E-07 remains stopped.
