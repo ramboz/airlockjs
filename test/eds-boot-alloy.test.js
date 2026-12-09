@@ -2135,11 +2135,12 @@ describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter,
   });
 
   // 071-14 inverted the earlier "empty arrays mean no filter" pin: explicit empty arrays match nothing, as in pinned stock.
-  it("explicit empty filter arrays match nothing and the callback receives one argument", async () => {
+  // 071-15 K1: the callback now gets stock's collectEvent as its second argument.
+  it("explicit empty filter arrays match nothing and the callback receives the empty result and collectEvent", async () => {
     const cb = vi.fn();
     handle.subscribeRulesetItems({ surfaces: [], schemas: [], callback: cb });
     await emit(prop("p1", "s1"));
-    expect(cb.mock.calls).toEqual([[{ propositions: [] }]]);
+    expect(cb.mock.calls).toEqual([[{ propositions: [] }, expect.any(Function)]]);
   });
 
   it("zero survivors: a surfaces miss and a schemas miss each get one empty callback", async () => {
@@ -2148,17 +2149,20 @@ describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter,
     handle.subscribeRulesetItems({ schemas: [SCHEMA_B], callback: cb });
     await emit(prop("p1", "s1"));
     expect(cb).toHaveBeenCalledTimes(2);
-    for (const call of cb.mock.calls) expect(call).toEqual([{ propositions: [] }]);
+    for (const call of cb.mock.calls) expect(call).toEqual([{ propositions: [] }, expect.any(Function)]);
   });
 
-  it("current page contract: unsubscribe stops later delivery and the sync closure is returned", async () => {
+  // 071-15 R1: the return is a Promise of { unsubscribe }, not a synchronous closure.
+  it("unsubscribe stops later delivery and the promise resolves { unsubscribe }", async () => {
     const cb = vi.fn();
-    const off = handle.subscribeRulesetItems({ callback: cb });
-    expect(typeof off).toBe("function");
+    const r = handle.subscribeRulesetItems({ callback: cb });
+    expect(r).toBeInstanceOf(Promise);
+    const { unsubscribe } = await r;
+    expect(typeof unsubscribe).toBe("function");
     await emit(prop("p1", "s1"));
     const seen = cb.mock.calls.length;
     expect(seen).toBeGreaterThan(0);
-    off();
+    unsubscribe();
     await emit(prop("p2", "s1"));
     expect(cb).toHaveBeenCalledTimes(seen);
   });
@@ -2168,9 +2172,9 @@ describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter,
     let offLater; let offSelf;
     const added = vi.fn();
     handle.subscribeRulesetItems({ callback: () => { calls.push("first"); offLater(); handle.subscribeRulesetItems({ callback: added }); } });
-    offLater = handle.subscribeRulesetItems({ callback: () => calls.push("later") });
-    offSelf = handle.subscribeRulesetItems({ callback: () => { calls.push("self"); offSelf(); } });
-    // 071-13: registration activates one microtask later. Flush it so the pass below runs over active subscribers.
+    offLater = (await handle.subscribeRulesetItems({ callback: () => calls.push("later") })).unsubscribe;
+    offSelf = (await handle.subscribeRulesetItems({ callback: () => { calls.push("self"); offSelf(); } })).unsubscribe;
+    // 071-13: registration activates one microtask later; 071-15: awaiting the promise flushes it.
     await Promise.resolve();
     w.emit({ type: "decisions", decisions: [entry(prop("p1", "s1"))] });
     // 071-13: the pass is a snapshot, so a subscriber removed mid-pass is still called once, as in stock.
@@ -2239,16 +2243,16 @@ describe("SR-09 zero-survivor callback (real configured adapter, fake worker, no
     handle.subscribeRulesetItems({ surfaces: ["nope"], callback: cb });
     await emit(prop("p1", "s1"));
     expect(cb).toHaveBeenCalledTimes(1);
-    expect(cb.mock.calls[0]).toHaveLength(1);
+    expect(cb.mock.calls[0]).toHaveLength(2); // 071-15 K1: result plus collectEvent
     expect(cb.mock.calls[0][0]).toEqual({ propositions: [] });
   });
 
-  it("Z2: a schemas miss gets one call with one empty-propositions argument", async () => {
+  it("Z2: a schemas miss gets one call with the empty-propositions result and collectEvent", async () => {
     const cb = vi.fn();
     handle.subscribeRulesetItems({ schemas: [SCHEMA_B], callback: cb });
     await emit(prop("p1", "s1"));
     expect(cb).toHaveBeenCalledTimes(1);
-    expect(cb.mock.calls[0]).toHaveLength(1);
+    expect(cb.mock.calls[0]).toHaveLength(2);
     expect(cb.mock.calls[0][0]).toEqual({ propositions: [] });
   });
 
@@ -2276,11 +2280,11 @@ describe("SR-09 zero-survivor callback (real configured adapter, fake worker, no
 
   it("Z5: unsubscribe stops the empty callback (positive control first)", async () => {
     const cb = vi.fn();
-    const off = handle.subscribeRulesetItems({ surfaces: ["nope"], callback: cb });
+    const { unsubscribe } = await handle.subscribeRulesetItems({ surfaces: ["nope"], callback: cb });
     await emit(prop("p1", "s1"));
     expect(cb).toHaveBeenCalledTimes(1);
     expect(cb.mock.calls[0][0]).toEqual({ propositions: [] });
-    off();
+    unsubscribe();
     await emit(prop("p2", "s1"));
     expect(cb).toHaveBeenCalledTimes(1);
   });
@@ -2361,7 +2365,7 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
   // Timer drain, used only where the assertion is a negative that no microtask count could prove.
   const settle = () => new Promise((r) => setTimeout(r, 0));
   const ids = (call) => call[0].propositions.map((p) => p.id);
-  const EMPTY = [{ propositions: [] }];
+  const EMPTY = [{ propositions: [] }, expect.any(Function)];
 
   it("A1: no initial replay: with no cached emission a subscriber is not called, and is live afterwards", async () => {
     const cb = vi.fn();
@@ -2379,31 +2383,33 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     expect(cb).not.toHaveBeenCalled();
     await tick();
     expect(cb).toHaveBeenCalledTimes(1);
-    expect(cb.mock.calls[0]).toHaveLength(1);
+    expect(cb.mock.calls[0]).toHaveLength(2);
     expect(ids(cb.mock.calls[0])).toEqual(["p1"]);
   });
 
-  it("A3: the unsubscribe closure is assigned before the replay callback runs", async () => {
+  // 071-15 R1 inverted: the promise resolves after the replay ran, so the replay callback cannot hold the unsubscribe.
+  it("A3: the replay callback runs before the promise resolves and cannot see an unsubscribe", async () => {
     emitSync(prop("p1", "s1"));
-    let off; let seen; let n = 0;
-    off = handle.subscribeRulesetItems({ callback: () => { n++; seen = typeof off; off(); } });
-    await tick();
+    let n = 0; let resolved = false;
+    const p = handle.subscribeRulesetItems({ callback: () => { n++; expect(resolved).toBe(false); } });
+    p.then(() => { resolved = true; });
+    const { unsubscribe } = await p;
     expect(n).toBe(1);
-    expect(seen).toBe("function");
+    unsubscribe();
     emitSync(prop("p2", "s1"));
     expect(n).toBe(1);
   });
 
-  it("A4: adapter guard: subscribe then unsubscribe before activation never calls the subscriber", async () => {
+  // 071-15 R1 inverted: unsubscribe is only reachable after the replay, so the replay arrives once and nothing arrives after it.
+  it("A4: the replay arrives once and nothing arrives after unsubscribe", async () => {
     emitSync(prop("p1", "s1"));
     const cb = vi.fn();
-    const off = handle.subscribeRulesetItems({ callback: cb });
-    off();
-    await tick(3);
-    expect(cb).not.toHaveBeenCalled();
+    const { unsubscribe } = await handle.subscribeRulesetItems({ callback: cb });
+    expect(cb).toHaveBeenCalledTimes(1);
+    unsubscribe();
     emitSync(prop("p2", "s1"));
     await tick(3);
-    expect(cb).not.toHaveBeenCalled();
+    expect(cb).toHaveBeenCalledTimes(1);
   });
 
   it("A5: a live emission between subscribe and activation gives exactly one call with the latest, never a live call plus a replay", async () => {
@@ -2517,7 +2523,7 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     const calls = [];
     let offLater;
     handle.subscribeRulesetItems({ callback: () => { calls.push("first"); offLater(); } });
-    offLater = handle.subscribeRulesetItems({ callback: () => calls.push("later") });
+    offLater = (await handle.subscribeRulesetItems({ callback: () => calls.push("later") })).unsubscribe;
     await tick();
     emitSync(prop("p1", "s1"));
     expect(calls).toEqual(["first", "later"]);
@@ -2525,19 +2531,21 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     expect(calls).toEqual(["first", "later", "first"]);
   });
 
-  it("A13: finite re-arm (off, then subscribe with a missing filter) is not revisited in the same pass and leaves one active subscriber", async () => {
+  it("A13: finite re-arm (unsubscribe, then subscribe with a missing filter) is not revisited in the same pass and leaves one active subscriber", async () => {
     const LIMIT = 5;
     let n = 0; let off;
     const arm = () => {
-      off = handle.subscribeRulesetItems({
+      const pending = handle.subscribeRulesetItems({
         surfaces: ["nope"],
-        callback: () => { n++; if (n < LIMIT) { off(); arm(); } },
+        callback: () => { n++; if (n < LIMIT) pending.then(({ unsubscribe }) => { unsubscribe(); arm(); }); },
       });
+      pending.then(({ unsubscribe }) => { off = unsubscribe; });
     };
     arm();
-    await tick();
+    await settle();
+    expect(n).toBe(0);
     emitSync(prop("p1", "s1"));
-    // Read before any await: the C1 live Set revisits each re-added subscriber in this pass (LIMIT calls); a snapshot gives 1.
+    // Read before any await: a live Set would revisit each re-added subscriber in this pass; a snapshot gives 1.
     expect(n).toBe(1);
     await settle();
     expect(n).toBe(LIMIT);
@@ -2545,6 +2553,7 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     expect(n).toBe(LIMIT + 1);
     await settle();
     expect(n).toBe(LIMIT + 1);
+    expect(typeof off).toBe("function");
   });
 
   it("A14: a zero-survivor replay reaches subscribers whose filters both miss", async () => {
@@ -2577,13 +2586,12 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     expect(late.mock.calls[0][0].propositions[0].marker).toBeUndefined();
   });
 
-  it("A16: a throwing replay callback is diagnosed once and the closure is still usable", async () => {
+  it("A16: a throwing replay callback is diagnosed once and the unsubscribe is still usable", async () => {
     emitSync(prop("p1", "s1"));
-    const off = handle.subscribeRulesetItems({ callback: () => { throw new Error("boom"); } });
-    await tick();
+    const { unsubscribe } = await handle.subscribeRulesetItems({ callback: () => { throw new Error("boom"); } });
     expect(diag.filter((d) => d.kind === "decisions" && d.disposition === "sink-threw")).toHaveLength(1);
-    expect(typeof off).toBe("function");
-    expect(() => off()).not.toThrow();
+    expect(typeof unsubscribe).toBe("function");
+    expect(() => unsubscribe()).not.toThrow();
   });
 
   it("A17: handles are isolated: one handle's emission is not replayed to another handle's subscriber", async () => {
@@ -2618,16 +2626,26 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     expect(cb).not.toHaveBeenCalled();
   });
 
-  it("A18b: adapter guard: after dispose a registration is a no-op that still returns a closure", async () => {
+  it("A18b: adapter guard: after dispose a registration is a no-op that still resolves exactly { unsubscribe }", async () => {
     emitSync(prop("p1", "s1"));
     handle.dispose();
     handle.dispose();
     const cb = vi.fn();
-    const off = handle.subscribeRulesetItems({ callback: cb });
-    expect(typeof off).toBe("function");
+    const r = await handle.subscribeRulesetItems({ callback: cb });
+    expect(Object.keys(r)).toEqual(["unsubscribe"]);
     await tick(3);
     expect(cb).not.toHaveBeenCalled();
-    expect(() => off()).not.toThrow();
+    expect(() => r.unsubscribe()).not.toThrow();
+  });
+
+  it("A18a2: dispose before activation still resolves exactly { unsubscribe } and never calls the subscriber", async () => {
+    emitSync(prop("p1", "s1"));
+    const cb = vi.fn();
+    const p = handle.subscribeRulesetItems({ callback: cb });
+    handle.dispose();
+    const r = await p;
+    expect(Object.keys(r)).toEqual(["unsubscribe"]);
+    expect(cb).not.toHaveBeenCalled();
   });
 
   it("A18c: a dispose inside a callback stops the rest of that pass", async () => {
@@ -2787,7 +2805,7 @@ describe("SR-09 explicit-empty filters (real configured adapter, fake worker, no
 
   // Synchronous: the fake worker emit reaches the adapter's rulesetItems before it returns.
   const emitSync = (...props) => w.emit({ type: "decisions", decisions: props.map(entry) });
-  const EMPTY = [[{ propositions: [] }]];
+  const EMPTY = [[{ propositions: [] }, expect.any(Function)]];
 
   // E1-E3 activate the subscription first, so the call is a live delivery, never a replay.
   const live = async (options) => {

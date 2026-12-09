@@ -478,6 +478,13 @@ describe("alloy connector — explicit propositionFetch and per-call personaliza
     }
   });
 
+  // 071-15 C-A: stock's collectEvent can send suppressDisplay; it is a notification, not a query.
+  it("071-15: a decisioning.propositionSuppressDisplay xdm gets the notification personalization options and no boot decisionScopes", async () => {
+    const [o] = await send({ decisionScopes: ["scope-a"] }, pageView({ params: { xdm: { eventType: "decisioning.propositionSuppressDisplay" } } }));
+    expect(o.decisionScopes).toBeUndefined();
+    expect(o.personalization).toEqual({ defaultPersonalizationEnabled: false, sendDisplayEvent: false });
+  });
+
   it("064-32: a notification-shaped push that passes scopes or surfaces is a query, with no boot scopes and no display event, as stock", async () => {
     const [a, b] = await send({ decisionScopes: ["boot"] }, pageView({ params: { xdm: { eventType: "decisioning.propositionDisplay" }, decisionScopes: ["x"] } }), pageView({ params: { xdm: { eventType: "decisioning.propositionInteract" }, personalization: { surfaces: ["web://a"] } } }));
     expect(a.decisionScopes).toEqual(["x"]);
