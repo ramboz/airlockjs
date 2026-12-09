@@ -1952,8 +1952,8 @@ export async function bootAlloy(opts = {}) {
   const callRulesetSubscriber = (sub, propositions) => {
     const matched = [];
     for (const proposition of propositions) {
-      const items = (proposition.items || []).filter((i) => !sub.schemas.length || sub.schemas.includes(i.schema));
-      if (!items.length || (sub.surfaces.length && !sub.surfaces.includes(proposition.scope))) continue;
+      const items = (proposition.items || []).filter((i) => !sub.schemas || sub.schemas.includes(i.schema));
+      if (!items.length || (sub.surfaces && !sub.surfaces.includes(proposition.scope))) continue;
       matched.push({ ...proposition, items });
     }
     // A zero-survivor call is intentional (071-12): stock calls the callback with an empty list.
@@ -2517,7 +2517,8 @@ export async function bootAlloy(opts = {}) {
     /** 064-20 M3: ruleset items arrive as data through `decisions`; returns the unsubscribe. */
     subscribeRulesetItems: ({ surfaces, schemas, callback } = {}) => {
       if (typeof callback !== "function") throw new Error("airlock bootAlloy: subscribeRulesetItems needs a callback function");
-      const sub = { surfaces: Array.isArray(surfaces) ? surfaces : [], schemas: Array.isArray(schemas) ? schemas : [], callback, cancelled: false };
+      // Stock: only an array filters (an explicit empty one matches nothing); anything else means no filter.
+      const sub = { surfaces: Array.isArray(surfaces) ? surfaces : null, schemas: Array.isArray(schemas) ? schemas : null, callback, cancelled: false };
       // Stock registers inside a promise chain (configure, then the command), so activation is deferred a microtask. Activation and the one
       // replay of the latest emission happen together in that job; an unsubscribe or dispose before it cancels both.
       if (!rulesetDisposed) {
