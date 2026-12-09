@@ -2127,12 +2127,13 @@ describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter,
     expect(ids(cb.mock.calls[0])).toContain("p1");
   });
 
-  it("current page contract: no surviving proposition means no callback", async () => {
+  it("zero survivors: a surfaces miss and a schemas miss each get one empty callback", async () => {
     const cb = vi.fn();
     handle.subscribeRulesetItems({ surfaces: ["nope"], callback: cb });
     handle.subscribeRulesetItems({ schemas: [SCHEMA_B], callback: cb });
     await emit(prop("p1", "s1"));
-    expect(cb).not.toHaveBeenCalled();
+    expect(cb).toHaveBeenCalledTimes(2);
+    for (const call of cb.mock.calls) expect(call).toEqual([{ propositions: [] }]);
   });
 
   it("current page contract: unsubscribe stops later delivery and the sync closure is returned", async () => {
@@ -2185,6 +2186,104 @@ describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter,
     const sunk = onDecisions.mock.calls.flatMap((c) => c[0]);
     expect(sunk.some((p) => p.id === "p1")).toBe(false);
     expect(sunk.some((p) => p.id === "v1")).toBe(true);
+  });
+});
+
+describe("SR-09 zero-survivor callback (real configured adapter, fake worker, no SDK)", () => {
+  const SCHEMA_A = "https://ns.adobe.com/personalization/json-content-item";
+  const SCHEMA_B = "https://ns.adobe.com/personalization/html-content-item";
+  const prop = (id, scope, schemas = [SCHEMA_A]) => ({ id, scope, items: schemas.map((schema, n) => ({ id: `${id}-i${n}`, schema, data: {} })) });
+  const entry = (p) => ({ scope: p.scope, content: p, channel: "ruleset-items" });
+  let diag; let w; let handle;
+
+  beforeEach(async () => {
+    RecordingWorker.instances = [];
+    diag = [];
+    vi.stubGlobal("Worker", RecordingWorker);
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => "{}" })));
+    handle = await bootAlloy(alloyEntry({ onDiagnostic: (d) => diag.push(d) }));
+    w = alloyWorker();
+  });
+  afterEach(() => { handle.dispose(); vi.unstubAllGlobals(); });
+
+  const send = async (decisions) => { w.emit({ type: "decisions", decisions }); await new Promise((r) => setTimeout(r, 0)); };
+  const emit = (...props) => send(props.map(entry));
+  const ids = (call) => call[0].propositions.map((p) => p.id);
+
+  it("Z1: a surfaces miss gets one call with one empty-propositions argument", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ surfaces: ["nope"], callback: cb });
+    await emit(prop("p1", "s1"));
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0]).toHaveLength(1);
+    expect(cb.mock.calls[0][0]).toEqual({ propositions: [] });
+  });
+
+  it("Z2: a schemas miss gets one call with one empty-propositions argument", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ schemas: [SCHEMA_B], callback: cb });
+    await emit(prop("p1", "s1"));
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0]).toHaveLength(1);
+    expect(cb.mock.calls[0][0]).toEqual({ propositions: [] });
+  });
+
+  it("Z3: one emission gives a hitting subscriber its survivors once and a missing subscriber one empty call", async () => {
+    const hit = vi.fn();
+    const miss = vi.fn();
+    handle.subscribeRulesetItems({ surfaces: ["s1"], callback: hit });
+    handle.subscribeRulesetItems({ surfaces: ["s2"], callback: miss });
+    await emit(prop("p1", "s1"), prop("p3", "s1"));
+    expect(hit).toHaveBeenCalledTimes(1);
+    expect(ids(hit.mock.calls[0])).toEqual(["p1", "p3"]);
+    expect(miss).toHaveBeenCalledTimes(1);
+    expect(miss.mock.calls[0][0]).toEqual({ propositions: [] });
+  });
+
+  it("Z4: a throwing zero-survivor subscriber is diagnosed once and does not stop the next subscriber", async () => {
+    const later = vi.fn();
+    handle.subscribeRulesetItems({ surfaces: ["nope"], callback: () => { throw new Error("boom"); } });
+    handle.subscribeRulesetItems({ callback: later });
+    await emit(prop("p1", "s1"));
+    expect(diag.filter((d) => d.kind === "decisions" && d.disposition === "sink-threw")).toHaveLength(1);
+    expect(later).toHaveBeenCalledTimes(1);
+    expect(ids(later.mock.calls[0])).toEqual(["p1"]);
+  });
+
+  it("Z5: unsubscribe stops the empty callback (positive control first)", async () => {
+    const cb = vi.fn();
+    const off = handle.subscribeRulesetItems({ surfaces: ["nope"], callback: cb });
+    await emit(prop("p1", "s1"));
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0][0]).toEqual({ propositions: [] });
+    off();
+    await emit(prop("p2", "s1"));
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it("Z6: each zero-survivor subscriber gets its own empty array", async () => {
+    const got = [];
+    handle.subscribeRulesetItems({ surfaces: ["nope"], callback: (r) => { got.push(r); r.propositions.push({ id: "x" }); } });
+    handle.subscribeRulesetItems({ surfaces: ["nope"], callback: (r) => got.push(r) });
+    await emit(prop("p1", "s1"));
+    expect(got).toHaveLength(2);
+    expect(got[0].propositions).not.toBe(got[1].propositions);
+    expect(got[1].propositions).toEqual([]);
+  });
+
+  it("Z7: adapter guard: a delivered message with no decisions gives no ruleset callback", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ surfaces: ["nope"], callback: cb });
+    await send([]);
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it("Z8: adapter guard: a batch with only a view decision gives no ruleset callback", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ surfaces: ["nope"], callback: cb });
+    await send([{ scope: "__view__", content: { id: "v1", scope: "__view__", items: [] } }]);
+    expect(cb).not.toHaveBeenCalled();
   });
 });
 
