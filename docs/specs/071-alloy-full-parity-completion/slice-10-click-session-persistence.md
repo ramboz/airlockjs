@@ -1,0 +1,96 @@
+---
+status: IN_PROGRESS
+frame_review: true
+dependencies: [071-08, 071-09, 064-25]
+last_verified: 2026-12-08
+---
+
+## Slice 071-10 — Click session persistence
+
+**Goal:** With literal `clickCollection.sessionStorageEnabled: true` and
+`clickCollection.eventGroupingEnabled: true` (both default off), the main-thread
+collector also persists its existing data-only grouping snapshot in page
+sessionStorage under `com.adobe.alloy.<orgId>clickData`, so it survives to the next
+page load in the same tab, as pinned Alloy 2.31.1 does. No parity credit.
+
+**Owner direction:** ADR-0062 points 1 and 7 (a site-selected stock setting; the
+storage grant follows the stock set; consent write denial applies); 064-27
+disposition (a collector change, not a chamber grant). Page side only.
+
+**DoR:** Pinned Alloy 2.31.1 (`packages/core/src/components/ActivityCollector`):
+
+- `index.js:41-49`: `sessionStorageEnabled` selects the namespaced sessionStorage
+  (`injectStorage.js:83`, `com.adobe.alloy.` + orgId + `clickData`, no separator)
+  instead of transient memory.
+- `createClickActivityStorage.js`: `save` is `JSON.stringify` + `setItem`; `load`
+  parses a non-empty value.
+- `createInjectClickedElementProperties.js:67-77`: saves a same-domain link or
+  valid activity-map data (done in 071-08/071-09).
+- `createRecallAndInjectClickedElementProperties.js:22-39`: load, merge into the
+  event, then overwrite storage with `{ pageName, pageIDType }`.
+
+Airlock today: `linkClick` and `recall` keep a per-handle `pending` snapshot in
+memory (`adapters/eds/link-click.js`). The chamber storage grant
+(`alloyStorageGrant`) deliberately omits `clickData`.
+
+**Design.**
+
+- `connectors/alloy/connector.js` (grant entry only): export the `clickData` key
+  helper and its purpose (`analytics_storage`). It is NOT added to the default
+  grant, so the chamber is never seeded with it.
+- `adapters/eds/index.js`: only when both opt-ins are literally true, resolve a
+  separate click grant (stock set plus the key, with `storageGrantNarrowing`). The
+  chamber grant, seed and write-back are unchanged (the key is removed from the
+  narrowing before the chamber resolve). The collector gets a guarded `persist`
+  dep only if the key is granted; `allowed()` is consent open and
+  `analytics_storage` not explicitly denied.
+- `adapters/eds/link-click.js`: `persist` mirrors every snapshot change; strict
+  load and validation; the stock post-recall overwrite; removal on revocation or
+  invalid data; storage errors fall back to memory only.
+- `adapters/eds/martech.js`: carry `sessionStorageEnabled: true` for an owned
+  handle (with grouping), so no filter callback is needed. A supplied handle is
+  unchanged (creation-time semantics).
+
+**Acceptance Criteria:**
+
+1. Default off. Unless both opt-ins are literally `true`, there is no storage
+   access at all (not even the `sessionStorage` getter).
+2. Both on: each saved snapshot is written as JSON of only the filtered fields the
+   snapshot already keeps, under `com.adobe.alloy.<orgId>clickData`.
+3. Cross-load: a valid stored snapshot is loaded and recalled once into the next
+   named event (071-08/071-09 merge rules), then storage holds
+   `{ pageName, pageIDType }` (stock overwrite). A sent-now link does the same.
+4. Malformed JSON or an invalid shape is ignored and the key removed.
+5. Consent: read and write only while consent is open; while pending or denied no
+   read or write; revocation removes the key.
+6. Purpose `analytics_storage` explicitly denied drops writes.
+   `storageGrantNarrowing` that excludes the key disables persistence; memory-only
+   behavior remains.
+7. A throwing storage getter, `getItem`, `setItem` or `removeItem` falls back to
+   memory only and never breaks the page.
+8. Dispose stops reads and writes and leaves the key. A Target interaction stays
+   immediate (064-25 AC1).
+9. The chamber is not seeded with the key and no write-back exists for it; the
+   default grant constants are unchanged.
+10. Both `bootAlloy` and the owned-handle `initMartech` reach the collector without
+    a filter callback; a supplied handle is unchanged.
+11. Out of scope: cookies, localStorage, chamber seed or write-back, network, any
+    new public option or API, SDK, browser or live run.
+
+**Entry points:** `adapters/eds/link-click.js`, `adapters/eds/index.js`,
+`adapters/eds/martech.js`, `connectors/alloy/connector.js` (grant entry only).
+
+**Tests (named cases):** default off (none, grouping-only, storage-only, no getter
+touch); both opt-ins save; cross-load recall from seeded storage; post-recall
+overwrite; consent pending, denied, revocation removal; purpose denial; narrowing;
+throwing storage; dispose; malformed data; invalid shape; Target immediate;
+`initMartech` owned handle and supplied handle; chamber seed lacks the key;
+default grant unchanged.
+
+**DoD:** Red-only commit witnessed before implementation, scoped lint,
+independent review, adopter click guidance and refinement-todo pointer updated.
+No parity credit.
+
+### Verification
+
+_Pending._
