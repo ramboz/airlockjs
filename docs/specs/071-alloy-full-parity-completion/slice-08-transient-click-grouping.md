@@ -1,6 +1,6 @@
 ---
-status: DRAFT
-frame_review: false
+status: IN_PROGRESS
+frame_review: true
 dependencies: [071-07, 064-25]
 last_verified: 2026-12-08
 ---
@@ -66,15 +66,22 @@ no side queue. No storage API is used and no grant is requested.
    link event. Eligible means: a valid link (existing validity checks), type
    enabled by `*LinkEnabled`, link collection not disabled, `linkType` is
    `other` (internal) and the resolved URL host equals `win.location.hostname`.
-   Calling a filter is not part of grouped mode: neither `filterClickDetails` nor
-   `onBeforeLinkClickSend` runs. The legacy filter without a modern one is the
-   stock bypass: such a click keeps the existing ungrouped composition and is
-   not saved (the filter runs as in 071-07). Eligibility is judged from the
-   unfiltered properties.
-3. An ineligible click (download, exit, other host, legacy-only bypass, disallowed
-   type, invalid fields) uses the existing composition unchanged and does not
-   clear or replace an earlier snapshot. Because stock never saves a
-   cancelled or ineligible click, a later eligible click replaces the snapshot.
+   Stock runs the filter before the save decision (`createInjectClickedElementProperties.js:36–41`;
+   `createGetClickedElementProperties.js:56–62`), so grouped mode runs the
+   modern `filterClickDetails` with the full 071-07 semantics (field mapping;
+   literal `false` drops the link, saves nothing and keeps the Target interaction;
+   an invalid result reports `click-filter-invalid-result`, keeps Target; a callback
+   throw stops the whole event with `click-filter-threw`). Eligibility and the
+   saved snapshot use the FILTERED properties. `onBeforeLinkClickSend` runs
+   only when no modern filter exists; in grouped mode that legacy-only case is
+   stock's bypass: the click is never saved and is sent now through the 071-07
+   composition.
+3. A valid link that is sent now because it is not groupable (exit, download,
+   other host, legacy-only bypass) CLEARS the snapshot: stock re-saves only
+   `{ pageName, pageIDType }` over it (`createInjectClickedElementProperties.js:69–75`).
+   A disallowed-type cancellation, an invalid link, a filter-`false` link or a
+   Target-only click leaves the snapshot untouched. A later eligible click
+   replaces it.
 4. A Target interaction on a click is never delayed or altered. A click whose
    link is saved but that has a Target interaction sends the Target-only event
    immediately (`interactNotificationXdm` alone, as for a non-link); one
@@ -87,11 +94,12 @@ no side queue. No storage API is used and no grant is requested.
    `pageIDType`) into `data` at the same path the ungrouped event uses. Fields the
    event already sets win; `eventType` and page fields are never replaced. Then clear
    the snapshot (consumed once). An event with no name never consumes it.
-6. Stock ordering. The recall happens before `lastPageName` is updated, so the
-   saved link's activity-map `page` is the previous page's name as stock would
-   have stored it (the name captured when the click happened), and a later
-   click on the new page uses the new name. Events pushed before the click are
-   not affected.
+   Page-supplied fields win because stock's `createEvent.js` finalize merges the
+   user's XDM last. Exactly one queued event results (no extra event).
+6. The snapshot's page fields are those in effect at click time (as 071-07
+   computes them: the remembered page name with `pageIDType` 1, else
+   `location.href` with 0; `createGetClickedElementProperties.js:47–54`). Later
+   events do not change them, and recall does not alter `lastPageName`.
 7. Consent and lifecycle, all through the existing fake worker, no browser,
    network or SDK:
    - denied or pending at click time: nothing is saved and the click follows the
@@ -112,11 +120,10 @@ no side queue. No storage API is used and no grant is requested.
    to `bootAlloy` even with no filter; a supplied (prebooted) handle stays
    boot-configured and is diagnosed as today. Any other `clickCollection` key
    still gets the existing diagnostic.
-10. The grouped-mode warning changes: `filterClickDetails` and
-    `onBeforeLinkClickSend` callbacks still do not run for a groupable click;
-    the text says link clicks are grouped into the next named event and the
-    callbacks are not run for them (legacy-only keeps running its filter for
-    the stock bypass, so it is not reported as unsupported there).
+10. Remove the grouped-mode `unsupported-callback` warning for
+    `filterClickDetails` and `onBeforeLinkClickSend`; both run as AC2 says. The
+    071-07 AC3 grouped guard is replaced by this slice. `filterClickProperties`
+    keeps its boot warning.
 
 **Entry points:** `installLinkClickCollection` (`link-click.js`, gets a
 `recall`-style hook from `index.js`), the `enqueue` in `bootAlloy`
@@ -141,7 +148,11 @@ _Pending implementation._
 
 ### Deviation log
 
-_None yet._
+- Stock also saves valid activity-map data from non-link elements and recalls it
+  data-only (`createInjectClickedElementProperties.js:76–77`). Airlock collects no
+  non-link activity-map data today; that stays out of scope.
+- Airlock keeps one snapshot per handle; stock keeps a module-level singleton.
+  This is stricter isolation, not parity.
 
 ### Reconciliation sweep
 
