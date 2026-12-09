@@ -1,9 +1,8 @@
 ---
-status: RECONCILED
+status: DONE
 frame_review: true
 dependencies: [071-12, 071-11, 064-20]
 last_verified: 2026-12-09
-claimed_by: sr09-docs-closeout
 owner_review: false  # owner skipped the personal trial of 071-13 (artifact sr09-owner-trial-disposition.json, sha256 b12a1c68729f20378ad84e8da06b67d32cf97b95b35535db7d7dc4c5edc51889, a faithful ask_user summary, not a native event export); not an acceptance or review waiver
 ---
 
@@ -131,7 +130,7 @@ Attempt 1 of the fix, `f0ab1095` (preserved, never rewritten), split activation 
 
 ### Status at the stop frontier (docs-only, 2026-12-09)
 
-*Historical snapshot at `106c86a4` and the `7b9b4310` stop. It is superseded by "Repair outcome and review" below: the slice is now REVIEWED at `6541248c`. Statements here such as "not reviewed" and "craft has not run" describe that earlier point only.*
+*Historical snapshot at `106c86a4` and the `7b9b4310` stop. It is superseded by "Repair outcome and review" below: the slice was REVIEWED at `6541248c` (now DONE). Statements here such as "not reviewed" and "craft has not run" describe that earlier point only.*
 
 Final source `106c86a4` (fix attempt 2, `adapters/eds/index.js` only; tests identical to red `d0f9b64f`, whole-file hashes `test/eds-boot-alloy.test.js` `483495d4...`, `test/alloy-connector.test.js` `b79c5c8b...`). Coordinator validation: 49 SR-09 and 209 combined tests passing, plus scoped lint, build, spec lint and board. Validated checkpoint, unpublished.
 
@@ -152,7 +151,7 @@ Completed as preparation on 2026-12-09, for the fresh reconciliation review, tog
 |---|---|
 | 071-12 AC5/AC8 live-`Set`, AC8 C2 and C3 lines, AC7 `connector.js:379` statement | Superseded prospectively by this slice; 071-12 text not rewritten (see its deviation log). |
 | Slice ACs, test plan, A-table | Updated: A13 and A21/A22 corrections, A19 rewire, A23-A25, K5/K6 recorded in the corrective and repair epochs. |
-| Delivery docs (manifest rows 32, 33 and `:102`, status, remaining-frontier) | Updated: both slices REVIEWED at `6541248c`, reconciliation and publication pending, holds unchanged. |
+| Delivery docs (manifest rows 32, 33 and `:102`, status, remaining-frontier) | Updated: both slices REVIEWED at `6541248c`, reconciliation and publication pending at sweep time, holds unchanged; reconciliation later passed at `6033f982` and both are DONE. |
 | Options note (`function-value-contract-options.md`) | Updated: SR-09 grouping and lifetime bullets now record zero-survivor callback, empty marker, same-handle replay and snapshot fan-out as source facts (071-12/13), not acceptance claims. |
 | Campaign gap register (`docs/delivery/gap-register.md`) | Updated: SR-09.1 and SR-09.4 carry dated source-fact notes, no acceptance credit, 304 / 0 unchanged. An earlier sweep named `slice-01-gap-register.md`, which holds no SR-09 row; that was the wrong file (reconciliation finding at `4f0bd608`). |
 | Push-subscription options note | No-op: it does not cover SR-09. |
@@ -167,7 +166,7 @@ Completed as preparation on 2026-12-09, for the fresh reconciliation review, tog
 
 ### Docs reconciliation corrections (2026-12-09)
 
-Both docs reconciliation passes failed and stay on record in `reviews/slice-12-reconciliation.md` and `reviews/slice-13-reconciliation.md`: `4f0bd608` (NEEDS-CHANGES), then the one authorized recheck at `bfa708f6` (NEEDS-CHANGES), stopped at `430c4f7c`. The owner then approved one more documentation-only correction by a fresh writer and one independent recheck (summary sha256 `a47a2ab3448535a97a710e7d33985cac47e6e42ad661caed3b5ae9f8435e300e`, a faithful summary, not a native event export, not a reset). That correction fixes the `bfa708f6` findings: `status.md:70` no longer counts explicit `[]` semantics (C4) as implemented (only truly empty producer emissions are); the manifest no longer lists shared item objects as held; the options note no longer calls stock-retained sharing a remaining difference; the SR-09.1 status cell in `docs/delivery/gap-register.md` is back to its single original text; the 071-13 heading-date correction is disclosed in its deviation log. Product and test bytes are unchanged from `6541248c`. The recheck is PENDING. If it fails, the lane stops again. Still REVIEWED, not RECONCILED or DONE; C4, C5 and 304 required / 0 accepted unchanged.
+Both docs reconciliation passes failed and stay on record in `reviews/slice-12-reconciliation.md` and `reviews/slice-13-reconciliation.md`: `4f0bd608` (NEEDS-CHANGES), then the one authorized recheck at `bfa708f6` (NEEDS-CHANGES), stopped at `430c4f7c`. The owner then approved one more documentation-only correction by a fresh writer and one independent recheck (summary sha256 `a47a2ab3448535a97a710e7d33985cac47e6e42ad661caed3b5ae9f8435e300e`, a faithful summary, not a native event export, not a reset). That correction fixes the `bfa708f6` findings: `status.md:70` no longer counts explicit `[]` semantics (C4) as implemented (only truly empty producer emissions are); the manifest no longer lists shared item objects as held; the options note no longer calls stock-retained sharing a remaining difference; the SR-09.1 status cell in `docs/delivery/gap-register.md` is back to its single original text; the 071-13 heading-date correction is disclosed in its deviation log. Product and test bytes are unchanged from `6541248c`. That one recheck passed for both slices at `6033f982` (2026-12-09; envelope recorded in the reconciliation reviews above the failed ones), and both slices moved to RECONCILED and then DONE. C4, C5 and 304 required / 0 accepted unchanged.
 
 ## Frame attempt 4 disposition (docs-only)
 
@@ -244,4 +243,4 @@ All rows pass, plus the 49 existing SR-09 cases, with test bytes frozen after re
 
 **Dated addendum (2026-12-09) on attempt accounting.** The recorded rule from the original mission is three consecutive non-improving attempts on the same issue. The stop at `7b9b4310` counted three related review gates (`f0ab1095`, frame 4, final `106c86a4`), which was a stricter coordinator judgment than that rule. All historical failures and counters stay as recorded. The owner then approved one bounded exception, which is not a reset, and its single repair plus review passed.
 
-**State.** Both slices are REVIEWED, not RECONCILED or DONE. Source is cleared by the reviews; the final reconciliation and publication are pending. Publication is coordinator-guarded and still waits for 071-12 and 071-13 together. Holds unchanged: C4 explicit `[]` filter control conflict, C5 public API shape, 304 required, 0 accepted, no parity claim. The 071-12 owner-review answer stays unrecorded and is not inferred.
+**State.** At this repair review both slices were REVIEWED. After the docs reconciliation PASS at `6033f982` (see "Docs reconciliation corrections") both are DONE as lifecycle records. Publication is coordinator-guarded and covers 071-12 and 071-13 together; the publication receipt is the verified remote commit. Holds unchanged: C4 explicit `[]` filter control conflict, C5 public API shape, 304 required, 0 accepted, no parity claim. The 071-12 owner-review answer stays unrecorded and is not inferred.

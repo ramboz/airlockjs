@@ -253,8 +253,8 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-09 — Activity-map-only click grouping | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-10 — Click session persistence | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-11 — SR-09 grouped ruleset emission | **DONE** |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-12 — SR-09 zero-survivor callback | RECONCILED (sr09-docs-closeout) |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out | RECONCILED (sr09-docs-closeout) |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-12 — SR-09 zero-survivor callback | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out | **DONE** |  |
 
 ## Deferred slices
 

@@ -1,9 +1,8 @@
 ---
-status: RECONCILED
+status: DONE
 frame_review: true
 dependencies: [071-11, 064-20]
 last_verified: 2026-12-09
-claimed_by: sr09-docs-closeout
 ---
 
 ## Slice 071-12 — SR-09 zero-survivor callback
@@ -70,7 +69,7 @@ Companion and final selectors: `AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot
 
 ### Status at the stop frontier (docs-only, 2026-12-09)
 
-*Historical snapshot at `106c86a4` and the `7b9b4310` stop. It is superseded by "Review outcome" below: the slice is now REVIEWED at `6541248c`, and the craft blocker described here is cleared.*
+*Historical snapshot at `106c86a4` and the `7b9b4310` stop. It is superseded by "Review outcome" below: the slice was REVIEWED at `6541248c` (now DONE), and the craft blocker described here is cleared.*
 
 Fresh final compliance on `106c86a4` scoped to the published base `0d398cc7` returned PASS for this slice (`reviews/slice-12-compliance.md`, replaces the `c695c3d8` record in place; the earlier record stays in git history). Z1-Z6 now run through 071-13's deferred replay rather than live fan-out; Z7 and Z8 are guard pins. 071-13 supersedes going forward the live-`Set` text in AC5 and AC8, AC8's empty-emission and replay lines (C2, C3), and AC7's statement about `connector.js:379`. The first red `1b547b01` failed for a fixture-wiring reason; `abf942f3` is the corrected red and `c695c3d8` the fix. The craft NEEDS-CHANGES at `c695c3d8` (`reviews/slice-12-craft.md`) is not cleared. Not reviewed, not reconciled, not done. 304 required, 0 accepted.
 
@@ -93,7 +92,7 @@ Completed as preparation on 2026-12-09, for the fresh reconciliation review. The
 | Surface | Disposition |
 |---|---|
 | Slice ACs and tests | Updated: Z1-Z8 in place; R1-R4 and the C1 Z describe are byte-identical at `c695c3d8` and `6541248c` (coordinator custody artifact `c2-c3-final-custody-6541248c.md`). |
-| Delivery docs (manifest rows, status, frontier) | Updated: REVIEWED at `6541248c`, reconciliation and publication pending. |
+| Delivery docs (manifest rows, status, frontier) | Updated: REVIEWED at `6541248c`, reconciliation and publication pending at sweep time; reconciliation later passed at `6033f982` and the slice is DONE. |
 | Options note (`function-value-contract-options.md`) | Updated: SR-09 zero-survivor, empty producer emission and replay differences marked superseded by 071-12/13. Explicit `[]` filters (C4) stay held. |
 | Campaign gap register (`docs/delivery/gap-register.md`) | Updated: SR-09.1 and SR-09.4 carry dated source-fact notes (zero-survivor call, empty marker, replay), no acceptance credit, 304 / 0 unchanged. An earlier sweep named `slice-01-gap-register.md`, which holds no SR-09 row; that was the wrong file (reconciliation finding at `4f0bd608`). |
 | Inbox, refinement-todo, architecture, conventions, glossary, learnings | No-op: no new term, convention, ADR or deferred decision arose. No new policy. |
@@ -103,8 +102,8 @@ Completed as preparation on 2026-12-09, for the fresh reconciliation review. The
 
 ### Docs reconciliation corrections (2026-12-09)
 
-Both docs reconciliation passes failed and stay on record in `reviews/slice-12-reconciliation.md` and `reviews/slice-13-reconciliation.md`: `4f0bd608` (NEEDS-CHANGES), then the one authorized recheck at `bfa708f6` (NEEDS-CHANGES), stopped at `430c4f7c`. The owner then approved one more documentation-only correction by a fresh writer and one independent recheck (summary sha256 `a47a2ab3448535a97a710e7d33985cac47e6e42ad661caed3b5ae9f8435e300e`, a faithful summary, not a native event export, not a reset). That correction fixes the `bfa708f6` findings: `status.md:70` no longer counts explicit `[]` semantics (C4) as implemented (only truly empty producer emissions are); the manifest no longer lists shared item objects as held; the options note no longer calls stock-retained sharing a remaining difference; the SR-09.1 status cell in `docs/delivery/gap-register.md` is back to its single original text; the 071-13 heading-date correction is disclosed in its deviation log. Product and test bytes are unchanged from `6541248c`. The recheck is PENDING. If it fails, the lane stops again. Still REVIEWED, not RECONCILED or DONE; C4, C5 and 304 required / 0 accepted unchanged.
+Both docs reconciliation passes failed and stay on record in `reviews/slice-12-reconciliation.md` and `reviews/slice-13-reconciliation.md`: `4f0bd608` (NEEDS-CHANGES), then the one authorized recheck at `bfa708f6` (NEEDS-CHANGES), stopped at `430c4f7c`. The owner then approved one more documentation-only correction by a fresh writer and one independent recheck (summary sha256 `a47a2ab3448535a97a710e7d33985cac47e6e42ad661caed3b5ae9f8435e300e`, a faithful summary, not a native event export, not a reset). That correction fixes the `bfa708f6` findings: `status.md:70` no longer counts explicit `[]` semantics (C4) as implemented (only truly empty producer emissions are); the manifest no longer lists shared item objects as held; the options note no longer calls stock-retained sharing a remaining difference; the SR-09.1 status cell in `docs/delivery/gap-register.md` is back to its single original text; the 071-13 heading-date correction is disclosed in its deviation log. Product and test bytes are unchanged from `6541248c`. That one recheck passed for both slices at `6033f982` (2026-12-09; envelope recorded in the reconciliation reviews above the failed ones), and both slices moved to RECONCILED and then DONE. C4, C5 and 304 required / 0 accepted unchanged.
 
 ## Review outcome (2026-12-09)
 
-Fresh independent compliance PASS and combined craft PASS (both slices, one source, scoped to the published base `0d398cc7`) at `6541248c`; the craft reviewer explicitly confirmed the C1 live-`Set` runaway is resolved. Full envelopes, with the earlier records carried verbatim, are in `reviews/slice-12-compliance.md` and `reviews/slice-12-craft.md`. `c695c3d8` was never published alone. Z1-Z6 now run through 071-13's deferred replay rather than live fan-out; live zero-survivor fan-out is witnessed through A7, A8b and A13 (compliance medium note, recorded for reconciliation, not a blocker). 071-13's supersession of AC5/AC8 live-`Set` text, AC8's C2 and C3 lines and AC7's `connector.js:379` statement carries into the combined reconciliation. The 071-12 owner-review answer remains unrecorded and is not inferred. Reviewed, not reconciled or done. See 071-13 "Repair outcome and review" for the outcome, nits, limits and the accounting addendum.
+Fresh independent compliance PASS and combined craft PASS (both slices, one source, scoped to the published base `0d398cc7`) at `6541248c`; the craft reviewer explicitly confirmed the C1 live-`Set` runaway is resolved. Full envelopes, with the earlier records carried verbatim, are in `reviews/slice-12-compliance.md` and `reviews/slice-12-craft.md`. `c695c3d8` was never published alone. Z1-Z6 now run through 071-13's deferred replay rather than live fan-out; live zero-survivor fan-out is witnessed through A7, A8b and A13 (compliance medium note, recorded for reconciliation, not a blocker). 071-13's supersession of AC5/AC8 live-`Set` text, AC8's C2 and C3 lines and AC7's `connector.js:379` statement carries into the combined reconciliation. The 071-12 owner-review answer remains unrecorded and is not inferred (owner review not applicable to this slice per the helper). Reviewed here; reconciled and DONE after the docs closeout PASS at `6033f982`. See 071-13 "Repair outcome and review" for the outcome, nits, limits and the accounting addendum.
