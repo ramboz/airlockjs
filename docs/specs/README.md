@@ -250,7 +250,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-06 — Hook environment projection | RECONCILED (airlock-delivery-coordinator) |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-07 — Ungrouped Activity Collector filters | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-08 — Transient same-page click grouping | **DONE** |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-09 — Activity-map-only click grouping | REVIEWED (alloy-grouping-delivery) |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-09 — Activity-map-only click grouping | **DONE** |  |
 
 ## Deferred slices
 

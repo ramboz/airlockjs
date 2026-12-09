@@ -1,9 +1,8 @@
 ---
-status: REVIEWED
+status: DONE
 frame_review: true
 dependencies: [071-08, 064-25]
 last_verified: 2026-12-08
-claimed_by: alloy-grouping-delivery
 ---
 
 ## Slice 071-09 — Activity-map-only click grouping
@@ -97,6 +96,18 @@ guidance updated. No parity credit.
 | independent code review of `e05ed202..7f6f6f69` | PASS; no high-confidence bugs; no undocumented stock divergence (source read only) |
 
 **Process deviation (preserved, not repaired):** the writer coded before the coordinator approved the frame at `9fcf07d1`, and `76c48184`, labelled red tests, also contains the first implementation. Therefore no red-only commit exists. The coordinator then reviewed the frame against pinned stock (`createInjectClickedElementProperties.js:76-77`, `createRecallAndInjectClickedElementProperties.js:23-34`) and found it consistent. The red result above was reproduced independently, against the pre-change code.
+
+### Deviation log
+
+- Process: frame approval was skipped, and `76c48184` mixes the red tests with the
+  first implementation (see Verification). The frame critique is retroactive.
+- Stock saves case 4 even with grouping off (`:76`), but recall is gated on grouping,
+  so not saving here has no observable effect.
+- Like 071-08, the save requires consent to be open, and the snapshot is per handle
+  rather than module-level. Map validity also rejects non-primitive values and a
+  `null` `pageIDType`, as in 071-08 (stricter than stock).
+- With consent closed, a map-only click leaves an earlier snapshot in place (stock
+  would overwrite it); revocation already clears it through `applyVector`.
 
 ### Reconciliation sweep
 
