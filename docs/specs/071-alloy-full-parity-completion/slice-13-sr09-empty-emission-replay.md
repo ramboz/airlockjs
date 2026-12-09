@@ -160,7 +160,7 @@ Corrective frame at `ff7380e4` returned NEEDS-CHANGES: A13 and A21 sound, A22's 
 - Consent: `consentRef` is `{}` for a default boot, a copy of the vector for `consent: {...}`, and null only for `consentHold: false` without a vector (`adapters/eds/index.js:1807`). Existing tests boot with `consent: { analytics_storage: "granted" }` and call `handle.setConsent({ analytics_storage: "denied" })` (`test/eds-boot-alloy.test.js:1733-1735`).
 - Renderer: `wireAlloyDecisions` hits `continue` for ruleset-channel entries before any `renderer.render` call (`index.js:1562`). The renderer is created inside boot, so the test seam is its observable effect. A non-ruleset decision with no reserved placement reaches `renderer.render` and then the existing `no reserved placement` diagnostic (`index.js:1572-1580`). Ruleset and marker entries produce no such diagnostic.
 - Connector: the callback at `connectors/alloy/connector.js:371-385` maps each array entry to `{ scope: (p && p.scope) || null, content: p }`. The connector has no per-entry diagnose route (its only diagnostics are `unknown-handle`). The adapter already diagnoses and rejects a batch containing `content === undefined` before the cache write (`index.js:1553-1558`).
-- Scout was not queried for these reads. They come from direct file reads of the worktree, and Scout graph analyses stay unknown.
+- Scout: queried through `scout-list_repositories`, `scout-investigate_expand` and `scout-keyword_search` on this worktree (index `indexed@cd19fab`, catch-up pending, freshness unverified). Exact ranges were read with `investigate_expand` and cross-checked against the worktree files at HEAD. Graph analyses (call graph, references, affected tests) were not run and stay unknown, not negative. An earlier note here that Scout was "not queried" was my omission, not an unavailability.
 
 ### Proposed owned changes
 
@@ -169,20 +169,28 @@ Corrective frame at `ff7380e4` returned NEEDS-CHANGES: A13 and A21 sound, A22's 
 3. `test/alloy-connector.test.js`: add K5 and K6 without touching K1-K4.
 4. No renderer behavior change. No production edit outside the connector callback.
 
+### Wiring answers (Scout reads, 2026-12-10)
+
+**A24/A25 seam (connector callback to adapter, no hand translation).** The real chain is: chamber `caps.decisions.deliver = (decisions) => post("decisions", { decisions })` (`connectors/alloy/alloy-chamber.worker.js:172-173`), then the host's `m.type === "decisions"` branch calls `caps.decisions.deliver(m.decisions)` (`core/wrapped-sdk-host.js:734-746`), then the adapter's `caps.decisions.deliver` runs `deliver` (`adapters/eds/index.js:1616-1621`, `1542`). The existing fake worker `emit({ type: "decisions", decisions })` replaces only the first hop. For A24/A25 the test builds the real `createAlloyConnector({...baseConfig, alloy: fakeAlloy})`, where `fakeAlloy` records the `callback` passed to `subscribeRulesetItems` (the pattern already used by K1-K4 at `test/alloy-connector.test.js:519-529`), and calls `connector.init({ decisions: { deliver: (d) => w.emit({ type: "decisions", decisions: d }) } })`. Then the test fires `callback({ propositions: [null] })` on the real connector callback (`connector.js:377-383`). The connector produces the entries, the fake worker emits them to the real host, and the configured adapter handles them. The test never writes `content: undefined` itself. The real `postMessage` structured-clones the payload, which keeps an `undefined` property and a `null` value, so the shapes match. K5/K6 stay connector-only and assert the entries handed to `deliver`.
+
+**A23 renderer proof.** The renderer is created inside boot (`adapters/eds/index.js:1918`) and is not reachable from outside, and a diagnostic alone only proves the code after `renderer.render`. The proof is a call count on the real renderer: the file mocks `../adapters/eds/personalization-render.js` with a delegating wrapper (`importOriginal`, `createPropositionRenderer` returns the real renderer with `render` wrapped in a `vi.fn` that calls through). Behavior is identical and the spy list is reset in `beforeEach`. Positive control: a non-ruleset decision with no reserved placement (default `renderDecisions` true) reaches `renderer.render([content])` (`index.js:1572`), so the spy counts 1, and the existing `no reserved placement` diagnostic follows (`index.js:1580`, already asserted at `test/eds-boot-alloy.test.js:917`). Negative: A8a (marker-only), A22 (`undefined` content), the marker beside real entries and a plain ruleset batch each add `expect(renderSpy).not.toHaveBeenCalled()`, because ruleset entries hit `continue` before any render call (`index.js:1562`). These are additive assertions on the existing cases. If the file-wide delegating mock proves intrusive, the fallback is the same mock in a new small file that replays the same four batches; I would say so before red.
+
+**A19 consent transition.** The configured boot is `consent: { analytics_storage: "granted" }` with `consentHold: undefined` (as at `test/eds-boot-alloy.test.js:1733-1735`), so `consentRef` is a live object and `applyVector` runs (`index.js:1807`, `1825-1830`). The observable effects are (a) the chamber receives `{ type: "setConsent", consent }` through `host.setConsent` (`core/wrapped-sdk-host.js:883-884`, same assertion style as `test/eds-boot-alloy.test.js:537-539`), and (b) the handle's `getState()` has no consent vector (its keys are phases, writeBacks, mainDispatch, summary, ready, fatal, held, overridden, ceilingHeld, consentHeld, cookie/storage holds and controls, `core/wrapped-sdk-host.js:914-931`), so there is no consent state to read back from it. The test asserts the posted message carries the denied vector, and asserts `getState().consentHeld` is unchanged by the transition (no purge side effect). It does not claim a consent read-back that the state does not expose.
+
 ### Red and guard table against `106c86a4`
 
 | Case | Check | Expected at `106c86a4` |
 |---|---|---|
-| A19 (rewired) | configured consent, p1 delivered, `setConsent` to denied, late subscribe gets p1 once, and a precondition that the consent change reached the chamber (a `setConsent` message was posted) | PASS (guard now meaningful; it would fail only if a purge-on-denial existed) |
-| A23 renderer positive control | a non-ruleset decision with no reserved placement yields the `no reserved placement` diagnostic | PASS (control) |
-| A23 renderer negative | marker-only and ruleset entries yield no such diagnostic and no `onDecisions` call | PASS (guard) |
-| K5 `fire({ propositions: [null] })` | no entry with `content: null` is delivered; the entry carries `content: undefined` | FAIL (delivers `content: null`) |
-| K6 `fire({ propositions: [null, p] })` | same, and `p` is not a marker | FAIL |
-| A24 adapter path, producer `[null]` after a delivered p1 | one new diagnostic through the existing route, live subscriber gets no `{ propositions: [] }`, a late subscriber still gets `[p1]` | FAIL (empty emission replaces the cache) |
-| A25 adapter path, `[null, p2]` after p1 | same outcome, p2 not delivered | FAIL |
+| A19 (rewired) | configured consent, p1 delivered, `setConsent` to denied, the denied `setConsent` message is posted, `consentHeld` unchanged, a late subscriber gets p1 once | PASS (guard now meaningful; fails only if a purge-on-denial existed) |
+| A23 positive | non-ruleset decision reaches the real `renderer.render` once (spy 1) and yields `no reserved placement` | PASS (control) |
+| A23 negative (A8a, A22, marker beside entries, plain ruleset batch) | render spy count 0, no `onDecisions` | PASS (guard) |
+| K5 `fire({ propositions: [null] })` via the real connector | the entry handed to `deliver` has `content: undefined`, not `null` | FAIL (delivers `content: null`) |
+| K6 `fire({ propositions: [null, p] })` | same for the null entry, and `p` unchanged | FAIL |
+| A24 through connector, adapter and fake worker, `[null]` after delivered p1 | one new diagnostic through the existing route, live subscriber gets no `{ propositions: [] }`, a late subscriber still gets `[p1]` | FAIL (empty emission replaces the cache) |
+| A25 same path, `[null, p2]` after p1 | same outcome, p2 not delivered | FAIL |
 | True empty `[]` (K2, A8b) | unchanged | PASS |
 
-If the renderer positive control cannot observe the diagnostic in the real adapter, I will say so before the red commit and use the narrowest equivalent seam, not drop the control.
+If the renderer positive control cannot be observed through the delegating mock, I report that before the red commit and use the fallback above, without dropping the control.
 
 ### Expected after the repair
 
