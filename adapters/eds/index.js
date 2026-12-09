@@ -1737,11 +1737,17 @@ export async function bootAlloy(opts = {}) {
   const context = Array.isArray(opts.context) ? opts.context : ALLOY_DEFAULT_CONTEXT;
 
   // 064-19 AC2: function-valued Alloy options cannot cross the airlock; say so instead of dropping silently.
-  for (const [name, fn] of [["onBeforeEventSend", opts.onBeforeEventSend], ["filterClickProperties", opts.clickCollection && opts.clickCollection.filterClickProperties], ["onBeforeLinkClickSend", opts.onBeforeLinkClickSend]]) {
+  const grouped = !!(opts.clickCollection && opts.clickCollection.eventGroupingEnabled === true);
+  const callbacks = [["onBeforeEventSend", opts.onBeforeEventSend], ["filterClickProperties", opts.clickCollection && opts.clickCollection.filterClickProperties]];
+  // Ungrouped link filters run on the main thread (071-07); grouped mode keeps them unsupported.
+  if (grouped) callbacks.push(["filterClickDetails", opts.clickCollection.filterClickDetails], ["onBeforeLinkClickSend", opts.onBeforeLinkClickSend]);
+  for (const [name, fn] of callbacks) {
     if (typeof fn === "function") {
       (typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic)({
         level: "warn", kind: "unsupported-callback", option: name,
-        reason: `${name} is a function and cannot cross the airlock; it is not forwarded (shape the event on the main thread before push; use payloadDenylist to strip fields declaratively)`,
+        reason: grouped && (name === "filterClickDetails" || name === "onBeforeLinkClickSend")
+          ? `${name} is not supported with clickCollection.eventGroupingEnabled; it is not run (link clicks are sent unfiltered)`
+          : `${name} is a function and cannot cross the airlock; it is not forwarded (shape the event on the main thread before push; use payloadDenylist to strip fields declaratively)`,
       });
     }
   }
@@ -2381,7 +2387,8 @@ export async function bootAlloy(opts = {}) {
       document,
       enqueue: (evt) => { enqueue(toDescriptor(evt)); },
       linkClicksEnabled: opts.clickCollectionEnabled !== false,
-      config: { clickCollection: opts.clickCollection, downloadLinkQualifier: opts.downloadLinkQualifier },
+      config: { clickCollection: opts.clickCollection, downloadLinkQualifier: opts.downloadLinkQualifier, onBeforeLinkClickSend: opts.onBeforeLinkClickSend },
+      onDiagnostic: typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic,
       collectInteraction: renderer.collectInteraction,
       getPageName: () => lastPageName,
     })

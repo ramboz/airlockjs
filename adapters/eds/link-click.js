@@ -77,15 +77,37 @@ function linkType(win, qualifier, url, el) {
   return "other";
 }
 
+const isFn = (f) => typeof f === "function";
+
+// A filter's replacement xdm/data may only carry plain data to the chamber: functions, symbols and DOM/class instances are omitted; a cycle or excess depth rejects the replacement.
+function dataOnly(v, depth = 0) {
+  if (depth > 20) throw new Error("too deep");
+  if (v === null || ["string", "number", "boolean"].includes(typeof v)) return v;
+  if (Array.isArray(v)) return v.map((x) => { const c = dataOnly(x, depth + 1); return c === undefined ? null : c; });
+  if (typeof v !== "object" || (Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null)) return undefined;
+  const out = {};
+  for (const k of Object.keys(v)) { const c = dataOnly(v[k], depth + 1); if (c !== undefined) out[k] = c; }
+  return out;
+}
+const plain = (v) => { try { const c = dataOnly(v); return c && typeof c === "object" && !Array.isArray(c) ? c : undefined; } catch (e) { return undefined; } };
+
 /**
  * Install the collector.
- * @param {{ document: Document, window?: Window, enqueue: (evt: object) => void, config?: object, linkClicksEnabled?: boolean, collectInteraction?: (target: Element) => { metas: object[], label?: string, token?: string, viewName?: string }, getPageName?: () => string | undefined }} deps
+ * @param {{ document: Document, window?: Window, enqueue: (evt: object) => void, config?: object, linkClicksEnabled?: boolean, collectInteraction?: (target: Element) => { metas: object[], label?: string, token?: string, viewName?: string }, getPageName?: () => string | undefined, onDiagnostic?: (record: object) => void }} deps
  * @returns {() => void} uninstall
  */
-export function installLinkClickCollection({ document: doc, window: win = globalThis.window, enqueue, config = {}, collectInteraction, getPageName, linkClicksEnabled = true }) {
+export function installLinkClickCollection({ document: doc, window: win = globalThis.window, enqueue, config = {}, collectInteraction, getPageName, linkClicksEnabled = true, onDiagnostic }) {
   if (!doc || typeof doc.addEventListener !== "function") return () => {};
   const cc = { internalLinkEnabled: true, externalLinkEnabled: true, downloadLinkEnabled: true, ...(config.clickCollection || {}) };
   const qualifier = typeof config.downloadLinkQualifier === "string" ? config.downloadLinkQualifier : DEFAULT_DOWNLOAD_QUALIFIER;
+  const grouped = cc.eventGroupingEnabled === true;
+  const modernFilter = isFn(cc.filterClickDetails) ? cc.filterClickDetails : null;
+  const legacyFilter = !modernFilter && isFn(config.onBeforeLinkClickSend) ? config.onBeforeLinkClickSend : null;
+  const filtering = !grouped && !!(modernFilter || legacyFilter);
+  const str = (v) => typeof v === "string" && v !== "";
+  const valid = (p) => str(p.linkUrl) && str(p.linkType) && str(p.linkName) && str(p.linkRegion);
+  const mapValid = (p) => str(p.pageName) && str(p.linkName) && str(p.linkRegion) && p.pageIDType !== undefined && p.pageIDType !== null;
+  const enabled = (type) => !((type === "download" && !cc.downloadLinkEnabled) || (type === "exit" && !cc.externalLinkEnabled) || (type === "other" && !cc.internalLinkEnabled));
   const listener = (event) => {
     try {
       if (event.s_fe) return;
@@ -95,7 +117,14 @@ export function installLinkClickCollection({ document: doc, window: win = global
             // Stock builds ONE event per click: the link click and the proposition interact are merged into it.
       const interaction = collectInteraction ? collectInteraction(target) : null;
       const interact = interaction && interaction.metas.length ? interactNotificationXdm(interaction) : null;
-      const link = linkClicksEnabled ? linkClick(target) : null;
+      let link = null;
+      if (linkClicksEnabled) {
+        try { link = linkClick(target); } catch (e) {
+          // Stock's failure path: a throwing filter stops the whole event, Target segment included.
+          if (typeof onDiagnostic === "function") onDiagnostic({ level: "warn", kind: "click-filter-threw", reason: `a click filter threw; the click event was not sent: ${e && e.message ? e.message : String(e)}` });
+          return;
+        }
+      }
       if (link && interact) {
         const { web: interactWeb, ...rest } = interact;
         enqueue({ event: "page_view", xdm: { ...link.xdm, ...rest, web: { ...link.xdm.web, ...(interactWeb || {}) } }, data: link.data });
@@ -107,16 +136,29 @@ export function installLinkClickCollection({ document: doc, window: win = global
     const el = findClickable(target);
     if (!el) return null;
     const url = (() => { try { return new URL(el.href || "", win.location.href).href; } catch (e) { return win.location.href; } })();
-    const type = linkType(win, qualifier, url, el);
-    const name = linkName(el);
-    const region = linkRegion(el);
-    if (!url || !type || !name || !region) return null;
-    if ((type === "download" && !cc.downloadLinkEnabled) || (type === "exit" && !cc.externalLinkEnabled) || (type === "other" && !cc.internalLinkEnabled)) return null;
     const remembered = getPageName && getPageName();
-    return {
-      xdm: { eventType: "web.webinteraction.linkClicks", web: { webInteraction: { name, region, type, URL: url, linkClicks: { value: 1 } } } },
-      data: { __adobe: { analytics: { contextData: { a: { activitymap: { page: remembered || win.location.href, link: name, region, pageIDType: remembered ? 1 : 0 } } } } } },
-    };
+    const props = { pageName: remembered || win.location.href, pageIDType: remembered ? 1 : 0, linkUrl: url, linkType: linkType(win, qualifier, url, el), linkRegion: linkRegion(el), linkName: linkName(el) };
+    const buildXdm = () => ({ eventType: "web.webinteraction.linkClicks", web: { webInteraction: { name: props.linkName, region: props.linkRegion, type: props.linkType, URL: props.linkUrl, linkClicks: { value: 1 } } } });
+    const buildData = () => ({ __adobe: { analytics: { contextData: { a: { activitymap: { page: props.pageName, link: props.linkName, region: props.linkRegion, pageIDType: props.pageIDType } } } } } });
+    let xdm; let data;
+    if (filtering) {
+      if (modernFilter) {
+        const f = { ...props, clickedElement: target };
+        if (modernFilter(f) === false) return null;
+        for (const k of Object.keys(props)) props[k] = f[k];
+      } else {
+        const opts = { clickedElement: target };
+        if (valid(props)) opts.xdm = buildXdm();
+        if (mapValid(props)) opts.data = buildData();
+        if (opts.xdm || opts.data) {
+          if (legacyFilter(opts) === false) return null;
+          xdm = plain(opts.xdm);
+          data = plain(opts.data);
+        }
+      }
+    }
+    if (!valid(props) || !enabled(props.linkType)) return null;
+    return { xdm: xdm || buildXdm(), ...(filtering && !mapValid(props) ? {} : { data: data || buildData() }) };
   };
   doc.addEventListener("click", listener, true);
   return () => doc.removeEventListener("click", listener, true);
