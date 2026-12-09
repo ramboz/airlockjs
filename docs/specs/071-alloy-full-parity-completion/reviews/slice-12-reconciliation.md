@@ -1,0 +1,26 @@
+---
+slice: 071-12 — SR-09 zero-survivor callback
+pass: reconciliation
+verdict: needs-changes
+reviewer: independent fresh combined reviewer (071-12 and 071-13)
+reviewed_at: 2026-12-09T19:13:39Z
+prompt_source: review.py reconciliation ...; combined recon at 4f0bd608
+---
+
+VERDICT (combined, covers 071-12 and 071-13): needs-changes
+
+REASONING:
+Most of the docs-only change matches the cleared source. It marks the slices REVIEWED at `6541248c` and says they are not yet reconciled, done or published. It keeps 304 required and 0 accepted. The C4 `[]` control conflict, the C5 public API shape and the other closure-batch holds are unchanged. The closed 071-11 record is not rewritten. It records one owner exception (`f99812cf…`) and a separate 071-13 trial skip (`b12a1c68…`). Both are described as faithful summaries, not native event exports or a counter reset. The original rule (three consecutive non-improving attempts on one issue) is kept apart from the earlier, stricter stop, which is shown as history. The counts (4 intended red failures, 50 passing, 54 SR-09, 214 combined) match the custody artifact. The renderer mock seam, the finite-versus-endless chain limit and the 071-12 owner answer are disclosed honestly; the 071-12 owner answer is left unrecorded, not made up. One sweep claim is wrong, though, and two live SR-09 difference statements are now stale or contradict the slice.
+
+SPECIFIC ISSUES:
+- docs/specs/071-alloy-full-parity-completion/slice-12-sr09-zero-survivor-callback.md:98 and slice-13-sr09-empty-emission-replay.md:156 — (High) The gap-register "No-op: no SR-09 row" points at the wrong file. `slice-01-gap-register.md` does have no SR-09 rows. But the campaign register cited elsewhere (manifest owned paths "gap register"; frontier C4 row "gap-register SR-09.3") is `docs/delivery/gap-register.md`, and it holds SR-09.1 to SR-09.6 (:717-722). 071-11 updated that file (slice-11:55). SR-09.4 still reads "replay on page subscribe unverified | unresolved", which is stale after 071-13. SR-09.1 does not mention the zero-survivor call or the empty marker. Fix: add a dated source-fact update (no acceptance) to SR-09.1 and SR-09.4, or give a correct no-op reason against that file.
+- docs/delivery/remaining-frontier.md:487 — (Medium) "SR-09 differences left open" still lists "snapshot-vs-live iteration". 071-13 now does snapshot fan-out, and :489 and :495 say so. Drop it from the open list or restate it narrowly.
+- docs/specs/071-alloy-full-parity-completion/function-value-contract-options.md:47 (and remaining-frontier.md:487 "shared nested item objects") — (Medium) These still call shared nested item objects a "remaining stock difference … a retained aliasing gap". 071-13 says the opposite (:34 "nested items stay shared, as in stock"; :162 and :230 "intentional and stock-retained"). Make the two framings agree (stock-retained sharing, not an open stock difference), or say why it stays a gap.
+- docs/delivery/status.md:7 (nonblocking) — The "Last update: … SR-09 stop-frontier checkpoint" header was not refreshed.
+- docs/delivery/status.md:70 (nonblocking) — The live 071-11 row still lists "Replay … zero-survivor callback … stay open" with no pointer to the closure row at :73.
+- slice-12…:84 (nonblocking style) — "my test wiring" is first-person wording in the deviation log.
+
+RECONCILIATION NOTES:
+- Fix the gap-register disposition in both sweeps. The SR-09 rows live in `docs/delivery/gap-register.md`, not `slice-01-gap-register.md`. Update SR-09.4 (replay) and SR-09.1 (zero-survivor and empty marker) as dated source facts with no acceptance credit, or give a reasoned no-op against the correct file.
+- Make the open SR-09 difference list in the frontier (:487) and the options note (:47) agree with the slice: snapshot fan-out is done, and nested-item sharing is stock-retained.
+- Everything else is faithful: the history is kept, no parity, demo or stock-proof claims are made, there is no scope creep, and the source and test diff `654..4f0b` is empty. I read the docs patch, the gap register and the custody artifact without an index (UNINDEXED); graph, impact and affected-test analyses are unknown, not negative. I did not re-check the acceptance criteria or source quality, as instructed.
