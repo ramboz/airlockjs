@@ -2135,13 +2135,12 @@ describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter,
   });
 
   // Green at base: the current page contract (not a stock-parity claim).
-  it("current page contract: empty filter arrays mean no filter and the callback receives one argument", async () => {
+  // 071-14 inverts the earlier "empty arrays mean no filter" pin: explicit empty arrays match nothing, as in pinned stock.
+  it("explicit empty filter arrays match nothing and the callback receives one argument", async () => {
     const cb = vi.fn();
     handle.subscribeRulesetItems({ surfaces: [], schemas: [], callback: cb });
     await emit(prop("p1", "s1"));
-    expect(cb).toHaveBeenCalled();
-    expect(cb.mock.calls[0]).toHaveLength(1);
-    expect(ids(cb.mock.calls[0])).toContain("p1");
+    expect(cb.mock.calls).toEqual([[{ propositions: [] }]]);
   });
 
   it("zero survivors: a surfaces miss and a schemas miss each get one empty callback", async () => {
@@ -2764,5 +2763,83 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     handle.subscribeRulesetItems({ callback: late });
     await settle();
     expect(late.mock.calls.map(ids)).toEqual([["p1"]]);
+  });
+});
+
+describe("SR-09 explicit-empty filters (real configured adapter, fake worker, no SDK)", () => {
+  const SCHEMA_A = "https://ns.adobe.com/personalization/json-content-item";
+  const prop = (id, scope, schemas = [SCHEMA_A]) => ({ id, scope, items: schemas.map((schema, n) => ({ id: `${id}-i${n}`, schema, data: {} })) });
+  const entry = (p) => ({ scope: p.scope, content: p, channel: "ruleset-items" });
+  const ids = (call) => call[0].propositions.map((p) => p.id);
+  const tick = async (n = 1) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
+  let w; let handle;
+
+  beforeEach(async () => {
+    RecordingWorker.instances = [];
+    // Wired only so caps.decisions exists (personalizationConfigured); without it ruleset decisions are a silent no-op.
+    const onDecisions = vi.fn();
+    vi.stubGlobal("Worker", RecordingWorker);
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => "{}" })));
+    handle = await bootAlloy(alloyEntry({ onDecisions }));
+    w = alloyWorker();
+  });
+  afterEach(() => { handle.dispose(); vi.unstubAllGlobals(); });
+
+  // Synchronous: the fake worker emit reaches the adapter's rulesetItems before it returns.
+  const emitSync = (...props) => w.emit({ type: "decisions", decisions: props.map(entry) });
+  const EMPTY = [[{ propositions: [] }]];
+
+  // E1-E3 activate the subscription first, so the call is a live delivery, never a replay.
+  const live = async (options) => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ ...options, callback: cb });
+    await tick(3);
+    expect(cb).not.toHaveBeenCalled();
+    emitSync(prop("p1", "s1"));
+    return cb;
+  };
+
+  it("E1: an explicit empty schemas array matches nothing: one empty call", async () => {
+    expect((await live({ schemas: [] })).mock.calls).toEqual(EMPTY);
+  });
+
+  it("E2: an explicit empty surfaces array matches nothing: one empty call", async () => {
+    expect((await live({ surfaces: [] })).mock.calls).toEqual(EMPTY);
+  });
+
+  it("E3: both explicit empty arrays match nothing: one empty call", async () => {
+    expect((await live({ surfaces: [], schemas: [] })).mock.calls).toEqual(EMPTY);
+  });
+
+  it("E4: omitted and undefined filters keep no-filter behavior", async () => {
+    const cbs = [vi.fn(), vi.fn()];
+    handle.subscribeRulesetItems({ callback: cbs[0] });
+    handle.subscribeRulesetItems({ surfaces: undefined, schemas: undefined, callback: cbs[1] });
+    await tick(3);
+    emitSync(prop("p1", "s1"));
+    for (const cb of cbs) {
+      expect(cb).toHaveBeenCalledTimes(1);
+      expect(ids(cb.mock.calls[0])).toEqual(["p1"]);
+    }
+  });
+
+  it("E5: non-empty filters are unchanged (positive control)", async () => {
+    const cb = vi.fn();
+    handle.subscribeRulesetItems({ surfaces: ["s1"], schemas: [SCHEMA_A], callback: cb });
+    await tick(3);
+    emitSync(prop("p1", "s1"), prop("p2", "s2"));
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(ids(cb.mock.calls[0])).toEqual(["p1"]);
+  });
+
+  it("E6: registration replay applies the same rule: explicit empty arrays replay as one empty call", async () => {
+    emitSync(prop("p1", "s1"));
+    for (const options of [{ surfaces: [] }, { schemas: [] }]) {
+      const cb = vi.fn();
+      handle.subscribeRulesetItems({ ...options, callback: cb });
+      await tick(3);
+      expect(cb.mock.calls).toEqual(EMPTY);
+    }
   });
 });

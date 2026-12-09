@@ -1361,9 +1361,9 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
       } });
       const run = r.results.run;
       const contents = (xs) => xs.flatMap((x) => x.propositions.flatMap((p) => p.items.map((i) => i.data.content)));
-      // The callback got DATA only (a function never crossed the airlock) and exactly the event-time rule.
-      expect(contents(run.got)).toEqual([{ fired: "event" }]);
-      expect(run.got[0].propositions[0].scope).toBe(SURFACE);
+      // 071-14: explicit empty `surfaces`/`schemas` arrays match nothing (pinned stock), so the callback gets only empty propositions.
+      expect(contents(run.got)).toEqual([]);
+      expect(run.got[0].propositions).toEqual([]);
       // evaluateRulesets (row 11, chamber-native, rig command) runs the rule set against a host-supplied context.
       expect(JSON.stringify(run.evaluated.result.propositions)).toContain('"fired":"eval"');
       expect(r.observed).toHaveLength(1);
