@@ -58,7 +58,7 @@ wire behavior or count as accepted stock parity.
 
 **C7 continuation boundary (2026-12-08):** No adjacent NET-01 fix was admitted.
 Adjacent NET-01 residuals do not meet the bounded criteria: C3 lacks a pinned
-non-string body case, C4 is closed in source by 071-14 (b4 control-edit authority, owner-approved); C5 needs an endpoint policy
+non-string body case, C4 is chamber-specific, C5 needs an endpoint policy
 decision without a demonstrated stock failure, and C8 changes cross-instance
 quota ownership. Other diagnostic call sites do not inherit C7 authorization.
 The [viewport run card](viewport-stock-comparison-plan.md) records the owner's
