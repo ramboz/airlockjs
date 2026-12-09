@@ -186,7 +186,12 @@ export function installLinkClickCollection({ document: doc, window: win = global
         if (!r) return FILTER_THREW;
         if (r.value === false) return null;
         effective = {};
-        for (const k of Object.keys(props)) effective[k] = f[k];
+        try {
+          for (const k of Object.keys(props)) effective[k] = f[k];
+        } catch (e) {
+          diagnose({ kind: "click-filter-invalid-result", option, reason: `${option} left properties that could not be read (${e && e.message ? e.message : String(e)}); the link click was not sent` });
+          return null;
+        }
       } else {
         const opts = { clickedElement: target };
         if (valid(props)) opts.xdm = buildXdm(props);
