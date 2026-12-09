@@ -104,7 +104,7 @@ guidance updated. No parity credit.
   `test/eds-boot-alloy.test.js` (071-09 block), `docs/releases/adobe-compatibility.md`
   (map-only grouping and the `minimalXdm` limitation), `spec.md` slice list,
   `docs/delivery/status.md` (071-09 row; the 071-08 row now points here),
-  `docs/delivery/campaign-manifest.md` (`activity-map-grouping` row, `e05ed202`),
+  `docs/delivery/campaign-manifest.md` (`activity-map-grouping` row, at base `e05ed202`), this slice doc,
   `reviews/slice-09-{frame-critique,compliance,craft,reconciliation}.md`.
 - Unchanged: connector, `index.js` recall seam and clearing, `martech.js` forwarding,
   064-25 contract.
