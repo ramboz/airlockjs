@@ -1986,6 +1986,21 @@ describe("071-10 click session persistence (real configured adapter, fake worker
     s.handle.dispose();
   });
 
+  it("consent pending at boot, then grant and revoke: the stale key is removed and a re-grant recalls nothing", async () => {
+    setup({ [KEY]: JSON.stringify(LINK) });
+    const s = await start(BOTH, { consent: { analytics_storage: "pending" } });
+    expect(touched).toBe(0);
+    s.handle.setConsent({ analytics_storage: "granted" });
+    s.handle.setConsent({ analytics_storage: "denied" });
+    expect(store.m.has(KEY)).toBe(false);
+    s.handle.setConsent({ analytics_storage: "granted" });
+    await named(s);
+    expect(s.events().join()).not.toContain("webInteraction");
+    expect(s.events().join()).not.toContain("activitymap");
+    expect(store.m.has(KEY)).toBe(false);
+    s.handle.dispose();
+  });
+
   it("storageGrantNarrowing that excludes the key disables persistence; memory-only grouping still works", async () => {
     const s = await start(BOTH, { storageGrantNarrowing: { sessionStorage: ["com.adobe.alloy.instance.alloy.debug"] } });
     await s.clickOn(el());
