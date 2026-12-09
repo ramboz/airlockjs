@@ -99,5 +99,9 @@ A18a (dispose cancels a pending activation) stays as the guard. The expected red
 ### Reconciliation sweep
 
 - Live docs corrected: `docs/delivery/gap-register.md` (SR-09.1 and SR-09.2 dated source-fact notes plus a changelog line), `docs/delivery/remaining-frontier.md` (open-differences list, C5 row, publication line), `docs/delivery/status.md` (C5 mentions in the SR-09 rows plus a changelog row), `function-value-contract-options.md` (SR-09 bullets: stale "Held" sentence removed, dated 071-15 update).
-- Not edited: DONE slices 071-11 to 071-14 and their reviews, `campaign-manifest.md` (no stale C5 claim; its line 61 is the NET-01 namespace), historical records.
+- Not edited: DONE slices 071-11 to 071-14 and their reviews, `campaign-manifest.md` rows 32-33 (071-12/13 admission records) and line 61 (the NET-01 namespace); the manifest line 102 held-claim was corrected after reconciliation attempt 1, historical records.
 - Parity claim: none. 304 required, 0 accepted; publication, live and stock-comparison holds unchanged.
+
+### Reconciliation history
+
+- Attempt 1 at `89505fe1`: NEEDS-CHANGES (Opus, docs only). Two stale C5 claims: `campaign-manifest.md:102` ("stay held on contract decisions") and `status.md:72` ("C5 ... stays held"); the sweep sentence above wrongly said the manifest had no stale C5 claim. Fixed in the following docs commit; a grep of the live delivery docs found no other held or contract-decision wording for R1/K1. Full record: coordinator `files/c5-reconciliation-review-89505fe1.md`.
