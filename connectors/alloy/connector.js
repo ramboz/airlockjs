@@ -379,7 +379,8 @@ export function createAlloyConnector(config = {}) {
             const props = result.propositions;
             // An empty emission crosses as one null-content marker so the main thread can answer subscribers with [] (071-13).
             if (!props.length) { granted.decisions.deliver([{ scope: null, content: null, channel: "ruleset-items" }]); return; }
-            granted.decisions.deliver(props.map((p) => ({ scope: (p && p.scope) || null, content: p, channel: "ruleset-items" })));
+            // A null element is malformed, not the empty marker: it crosses as undefined content so the main thread rejects the batch.
+            granted.decisions.deliver(props.map((p) => ({ scope: (p && p.scope) || null, content: p === null ? undefined : p, channel: "ruleset-items" })));
           },
         });
       } catch (e) { /* an alloy without subscribeRulesetItems: ruleset items stay un-mediated */ }
