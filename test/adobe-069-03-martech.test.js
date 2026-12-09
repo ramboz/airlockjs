@@ -902,3 +902,84 @@ describe("069-03 AC9: the Apache-2.0 notice", () => {
     for (const name of ["debugEnabled", "targetMigrationEnabled", "autoCollectPropositionInteractions"]) expect(header).toContain(name);
   });
 });
+
+describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy over a fake Worker, no SDK)", () => {
+  let listener;
+  class W {
+    constructor() { this.handlers = []; this.messages = []; W.last = this; }
+    addEventListener(t, fn) { if (t === "message") this.handlers.push(fn); }
+    removeEventListener() {}
+    terminate() {}
+    emit(msg) { for (const h of this.handlers.slice()) h({ data: msg }); }
+    postMessage(m) {
+      this.messages.push(m);
+      if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0);
+      if (m.type === "adobeConsent") setTimeout(() => this.emit({ type: "consent-outcome", id: m.id, ok: true }), 0);
+    }
+  }
+  beforeEach(() => {
+    listener = null;
+    vi.stubGlobal("Worker", W);
+    vi.stubGlobal("location", { href: "https://site.example/p", hostname: "site.example", pathname: "/p", search: "" });
+    vi.stubGlobal("window", { location: globalThis.location });
+    vi.stubGlobal("document", { prerendering: false, body: { style: {} }, cookie: "", documentElement: {}, createElement: () => ({}), querySelector: () => null, querySelectorAll: () => [], addEventListener: (t, fn) => { if (t === "click") listener = fn; }, removeEventListener() {} });
+  });
+  const link = () => ({ tagName: "A", nodeName: "A", nodeType: 1, href: "https://site.example/next", innerText: "Go", textContent: "Go", childNodes: [], parentNode: { id: "box", nodeName: "DIV", parentNode: null }, getAttribute: () => null });
+  const boot = async (web) => {
+    const diags = [];
+    const m = createMartech(undefined, { onDiagnostic: (d) => diags.push(d) });
+    const booted = m.initMartech({ ...CFG, ...web }, { airlock: AIRLOCK });
+    await advance(5);
+    await booted;
+    const consent = m.updateUserConsent({ collect: true, personalize: true });
+    await advance(5);
+    await consent;
+    listener({ target: link() });
+    await advance(50);
+    return { diags, posted: W.last.messages.filter((x) => x.type === "event").map((x) => JSON.stringify(x)) };
+  };
+
+  it("webSDKConfig.clickCollection.filterClickDetails reaches the real adapter and shapes the queued click; no unsupported-option for it", async () => {
+    const seen = [];
+    const { diags, posted } = await boot({ clickCollection: { filterClickDetails: (p) => { seen.push(p.clickedElement.tagName); p.linkName = "Renamed"; } } });
+    expect(seen).toEqual(["A"]);
+    expect(posted.join()).toContain("Renamed");
+    expect(diags.filter((d) => d.kind === "unsupported-option")).toEqual([]);
+  });
+
+  it("modern wins over the top-level legacy filter; the legacy filter alone also works", async () => {
+    const legacy = vi.fn((o) => { o.xdm.web.webInteraction.name = "Legacy"; });
+    const both = await boot({ clickCollection: { filterClickDetails: (p) => { p.linkName = "Modern"; } }, onBeforeLinkClickSend: legacy });
+    expect(legacy).not.toHaveBeenCalled();
+    expect(both.posted.join()).toContain("Modern");
+    const only = await boot({ onBeforeLinkClickSend: legacy });
+    expect(legacy).toHaveBeenCalledTimes(1);
+    expect(only.posted.join()).toContain("Legacy");
+  });
+
+  it("other nested clickCollection options are still diagnosed and not carried; no filter keeps unchanged behavior", async () => {
+    const { diags, posted } = await boot({ clickCollection: { internalLinkEnabled: false } });
+    expect(diags.filter((d) => d.kind === "unsupported-option").map((d) => d.option)).toEqual(["clickCollection"]);
+    expect(posted.join()).toContain("Go");
+  });
+
+  it("explicit event grouping keeps the guard: the filters are diagnosed by the adapter and not run", async () => {
+    const f = vi.fn();
+    const { diags } = await boot({ clickCollection: { eventGroupingEnabled: true, filterClickDetails: f }, onBeforeLinkClickSend: f });
+    expect(f).not.toHaveBeenCalled();
+    expect(diags.filter((d) => d.kind === "unsupported-callback").map((d) => d.option).sort()).toEqual(["filterClickDetails", "onBeforeLinkClickSend"]);
+  });
+
+  it("a supplied handle (argument or martechConfig.handle) ignores both filters with a diagnostic and never configures them", async () => {
+    for (const viaConfig of [false, true]) {
+      const handle = mockHandle();
+      const diags = [];
+      const m = createMartech(viaConfig ? undefined : handle, { onDiagnostic: (d) => diags.push(d) });
+      await m.initMartech({ ...CFG, clickCollection: { filterClickDetails: () => {} }, onBeforeLinkClickSend: () => {} }, viaConfig ? { handle } : {});
+      const opts = diags.filter((d) => d.kind === "unsupported-option").map((d) => d.option);
+      expect(opts).toContain("filterClickDetails");
+      expect(opts).toContain("onBeforeLinkClickSend");
+      expect(JSON.stringify(handle.command.mock.calls)).not.toMatch(/filterClick|onBeforeLinkClickSend/);
+    }
+  });
+});
