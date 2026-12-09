@@ -440,8 +440,34 @@ confirmation stays open.
 - Neither arm contacts `dpm.demdex.net` in this replay, so dpm parity cannot be shown through the
   unchanged replay API.
 
+**Part C: dpm `/ibs:` admitted through the ADR-0068 typed `{id}` token (base `f28aa5a9`): PASS.**
+- Frontdoor accepted ADR-0068 Option A as a technical representation of an already-approved stock
+  destination under ADR-0062 (review `871cf499…0386`). This is not a new human policy grant.
+- `91bf3906` adds the `{id}` matcher to `core/endpoint-ceiling.js`.
+  - Exactly one `{id}`, in the final position. The origin and prefix are escaped literals and the
+    match is fully anchored. The id is exactly `[A-Za-z0-9_-]{1,64}`.
+  - A malformed token is held, with no fallback. A malformed stock entry raises the existing
+    invalid-entry `TypeError`. Legacy modes and query/fragment removal are unchanged.
+  - It appends `https://dpm.demdex.net/ibs:dpid=411&dpuuid={id}` as the last stock entry. The static
+    guard pin gets the same literal under the owner pin approval (`d5f17a8f…f4e0`).
+  - Red: 5 behavioural failures. Green: 98/98.
+- `6e80d8a1` restores the ADR-0067 index line, which `91bf3906` had wrongly changed.
+- `ed562b9c` adds the review's resolver coverage (moved, doubled and longer tokens; a space in the id)
+  and fixes stale wording.
+- Full suite on `91bf3906`: 3734 passed, 241 skipped. The only failures are the 2 known
+  `adobe-compat-report` failures. Lint, build and `git diff --check` are clean (log `bf224113…`).
+  On `ed562b9c`, the affected 4 files pass 119/119; lint, build and diff check are clean.
+- Contained C157 S9-05 check v2 on `91bf3906` (fresh builds: adapter `68e8bd8a…`, worker `1f17986e…`,
+  martech `4a06bde1…`, all byte-matched): **PASS on attempt 1**.
+  - cm/dd matches stock (one GET each). Airlock diagnostics are empty. dpm: 0 in both arms.
+  - Log: `d82efa65…`.
+  - The later commits change only docs, comments and tests.
+- Independent Opus review of the final diff: CHANGES REQUIRED (only missing resolver rows), then
+  APPROVE on `ed562b9c`.
+- Coverage limit: neither replay arm emits dpm. The dpm admission is proven only by the unit tests and
+  the configured-ceiling seam tests, not by fixture parity.
+
 **Still open:**
-- dpm `/ibs:` stays held at the seal until ADR-0068 is decided; its pin is conditional on that.
 - DS-12 `activation:push` (S9-04) is still unrecorded. No Audience Manager setup is available, so the
   recording and live confirmation stay unverified. This is not a waiver.
 
