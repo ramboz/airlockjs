@@ -1,8 +1,9 @@
 ---
-status: IN_REVIEW
+status: REVIEWED
 frame_review: true
 dependencies: [071-08, 064-25]
 last_verified: 2026-12-08
+claimed_by: alloy-grouping-delivery
 ---
 
 ## Slice 071-09 — Activity-map-only click grouping
@@ -96,3 +97,17 @@ guidance updated. No parity credit.
 | independent code review of `e05ed202..7f6f6f69` | PASS; no high-confidence bugs; no undocumented stock divergence (source read only) |
 
 **Process deviation (preserved, not repaired):** the writer coded before the coordinator approved the frame at `9fcf07d1`, and `76c48184`, labelled red tests, also contains the first implementation. Therefore no red-only commit exists. The coordinator then reviewed the frame against pinned stock (`createInjectClickedElementProperties.js:76-77`, `createRecallAndInjectClickedElementProperties.js:23-34`) and found it consistent. The red result above was reproduced independently, against the pre-change code.
+
+### Reconciliation sweep
+
+- Updated: `adapters/eds/link-click.js` (map-only save and per-part recall),
+  `test/eds-boot-alloy.test.js` (071-09 block), `docs/releases/adobe-compatibility.md`
+  (map-only grouping and the `minimalXdm` limitation), `spec.md` slice list,
+  `docs/delivery/status.md` (071-09 row; the 071-08 row now points here),
+  `docs/delivery/campaign-manifest.md` (`activity-map-grouping` row, `e05ed202`),
+  `reviews/slice-09-{frame-critique,compliance,craft,reconciliation}.md`.
+- Unchanged: connector, `index.js` recall seam and clearing, `martech.js` forwarding,
+  064-25 contract.
+- Open: session persistence (`sessionStorageEnabled`, `clickData`), qualifying stock
+  comparison, optional tests for map-only dispose and event-wins on existing `data`
+  (shared 071-08 paths). No parity credit.
