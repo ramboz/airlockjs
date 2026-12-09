@@ -1,5 +1,5 @@
 ---
-status: DONE
+status: IN_PROGRESS
 frame_review: true
 dependencies: [071-08, 071-09, 064-25]
 last_verified: 2026-12-08
@@ -99,3 +99,18 @@ No parity credit.
 - Purpose denial is subsumed: the collector's consent gate is `analytics_storage` granted, the same purpose the key carries.
 - Implementation check only; no parity credit, no SDK/browser/live run.
 - Review fix (AC5): `clear()` now removes the key whenever `persist` is set and the collector is not disposed, then marks the store loaded so a cleared key is never re-read. Red commit `4507bba5` (pending at boot, grant, revoke left the key; witnessed failing) then the fix; 8-suite check 257 passed, 120 skipped, eslint clean. No other test changed.
+- Coordinator witness (7965a661, own worktree): red at `96f79f17` 12 failed, 244 passed, 120 skipped; red at `4507bba5` 1 failed (the new AC5 case), 256 passed; green at `29cba25a` 257 passed, 120 skipped; eslint clean on `adapters/eds`, `connectors/alloy` and the touched tests.
+- Independent code review of `8a58dec4..4c75e089` failed on AC5 (`clear()` skipped removal when the key had never been read in this page load, so a stale snapshot survived revocation and was recalled after a re-grant; reproduced directly). Fixed red-then-green in `4507bba5`/`29cba25a`.
+
+### Deviation log
+
+- Process: the writer hand-set `status: DONE` in `4c75e089` before any review; the coordinator restored IN_PROGRESS and ran the gated transitions. The frame (`3cfcbf59`) was approved through an actual plan-mode request before source edits, and the red-only commit precedes the implementation.
+- The implementation commit `03ba0ae2` also edited tests: the `initMartech` storage-only diagnostic now asserts the existing generic `clickCollection` message (martech.js:367, pre-existing behavior) instead of naming `sessionStorageEnabled`; the post-recall overwrite expectation uses the snapshot's own `{pageName, pageIDType}` (stock `:39`); the revoke test gained an explicit consent seam. The red commit also split the earlier 071-07 `mixed` case into `storageOnly` and `loose`.
+- Stricter than stock: writes and reads need consent open (stock has no consent check); revocation removes the key (stock never removes it); malformed or invalid stored values are removed; a page-only `{pageName, pageIDType}` value recalls nothing.
+- Purpose denial is subsumed by the `analytics_storage`-granted consent gate rather than a separate purpose check.
+
+### Reconciliation sweep
+
+- Updated: `adapters/eds/link-click.js` (`persist`, strict load, save, post-recall overwrite, `clear()` removal), `adapters/eds/index.js` (separate host-only click grant, narrowing stripped before the chamber resolve, `persist` dep), `adapters/eds/martech.js` (owned-handle opt-in), `connectors/alloy/connector.js` (`alloyClickDataKey`, `ALLOY_CLICKDATA_PURPOSES`; not in the default grant), the named tests, `spec.md` slice list, `docs/releases/adobe-compatibility.md` click guidance, `docs/refinement-todo.md` pointer, `docs/delivery/status.md` (071-10 row), `docs/delivery/campaign-manifest.md` row (base `8a58dec4`), `reviews/slice-10-*.md`.
+- Unchanged: chamber grant, seed and write-back; default grant constants; 064-25 AC1 (Target immediate); 071-08/071-09 behavior with persistence off.
+- Open: a qualifying stock comparison; SDK-finalized filtering. No parity credit.
