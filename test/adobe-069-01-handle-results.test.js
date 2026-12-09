@@ -81,6 +81,20 @@ describe("069-01 AC1: handle.sendEvent resolves the interact result", () => {
     expect(r).toEqual({ propositions: [], decisions: [] });
   });
 
+  it("datasetId is carried by sendEvent only: push and pushCritical never forward it, and their other fields are unchanged", async () => {
+    const { handle, worker } = await boot({ consent: OPEN, ...BOX, onDecisions: () => {} });
+    handle.push({ event: "page_view", xdm: { n: 1 }, datasetId: "ds-push", custom: "keep" });
+    handle.pushCritical({ event: "page_view", xdm: { n: 2 }, datasetId: "ds-critical", custom: "keep" });
+    await handle.sendEvent({ xdm: { n: 3 }, datasetId: "ds-send" });
+    const params = sent(worker).map((m) => m.event.params);
+    expect(params.map((p) => p.xdm.n)).toEqual([1, 2, 3]);
+    expect(params[0]).not.toHaveProperty("datasetId");
+    expect(params[1]).not.toHaveProperty("datasetId");
+    expect(params[0].custom).toBe("keep");
+    expect(params[1].custom).toBe("keep");
+    expect(params[2].datasetId).toBe("ds-send");
+  });
+
   it("uses the same queue as push: order is kept and each event settles on its own result", async () => {
     const { handle, worker } = await boot({ consent: OPEN, ...BOX, onDecisions: () => {} });
     worker.answers.push({ decisions: [{ scope: "a", content: json("a1", "a") }] }, { decisions: [{ scope: "b", content: json("b1", "b") }] });

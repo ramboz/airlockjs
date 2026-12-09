@@ -2334,8 +2334,9 @@ export async function bootAlloy(opts = {}) {
   // Map a composite site event `{ event: name, ...fields }` to the chamber descriptor
   // `{ type: name, params: fields }`: routeBatch requires a string `type`, and the
   // alloy connector's `toXdm` reads `params.page_location`/`params.page_title`.
+  // `datasetId` is a `sendEvent`-only option (the owner-approved carry): generic pushes never forward it; `sendOne` adds it back.
   const toDescriptor = (evt) => {
-    const { event, ...params } = evt || {};
+    const { event, datasetId: _datasetId, ...params } = evt || {};
     return { type: event, params };
   };
 
@@ -2408,7 +2409,9 @@ export async function bootAlloy(opts = {}) {
     pendingSends.add(send);
     const finish = (fn) => { if (!pendingSends.delete(send)) return; fn(); };
     const prm = options && typeof options === "object" && !Array.isArray(options) ? options : {};
-    enqueue(toDescriptor({ event: "page_view", ...prm }), {
+    const descriptor = toDescriptor({ event: "page_view", ...prm });
+    if (prm.datasetId !== undefined) descriptor.params.datasetId = prm.datasetId;
+    enqueue(descriptor, {
       onDrop: () => finish(() => resolve({})),
       onSettled: (failure, driven, ctx) => finish(() => {
         try {
