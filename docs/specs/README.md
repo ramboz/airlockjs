@@ -255,7 +255,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-11 — SR-09 grouped ruleset emission | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-12 — SR-09 zero-survivor callback | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out | **DONE** |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-14 — SR-09 explicit-empty subscription filters (C4) | REVIEWED (c4-explicit-empty-filter) |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-14 — SR-09 explicit-empty subscription filters (C4) | **DONE** |  |
 
 ## Deferred slices
 

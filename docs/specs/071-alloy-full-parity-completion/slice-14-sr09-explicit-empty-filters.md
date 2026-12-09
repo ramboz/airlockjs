@@ -1,9 +1,8 @@
 ---
-status: REVIEWED
+status: DONE
 frame_review: true
 dependencies: [071-13, 064-20]
 last_verified: 2026-12-09
-claimed_by: c4-explicit-empty-filter
 ---
 
 ## Slice 071-14 — SR-09 explicit-empty subscription filters (C4)
