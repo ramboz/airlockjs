@@ -1,8 +1,9 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 frame_review: true
 dependencies: [070-03]
 last_verified:
+claimed_by: airlock-delivery-continuation
 ---
 
 ## Slice 070-04 — Preflight input check (checkout and fixture)
@@ -23,7 +24,7 @@ This command prints fixture metadata. It renders nothing.
 - Not required: a browser, the SDK, the locked toolchain, an egress control, live access or any grant.
 
 **Requirements and limits (stated as requirements, not premises):**
-- Supported: Linux and macOS with the Node the repository already requires and `git` on a trusted operator `PATH`. Windows is out of scope. No Git minimum is enforced, because nothing here needs a newer feature.
+- Supported: Linux and macOS with the Node the repository already requires and Git 2.36 or newer on a trusted operator `PATH`. This operator requirement covers `GIT_CONFIG_GLOBAL` and Git's ownership check. The command does not probe the version. Windows is out of scope.
 - The checker and the checkout share a trust root. The operator's `PATH` and the checkout's own local Git config are trusted. Clamping the environment does not contain a hostile local config, and this slice does not claim it does. System and global config, hooks and fsmonitor are still disabled.
 - Untracked files count as dirty unless the checkout's own `.gitignore` files or the repository-local `.git/info/exclude` ignore them. Only those two sources count. A file hidden solely by the operator's global ignore file (`core.excludesFile`) is reported dirty.
 - The repository must be owned by the operator running the check. No global `safe.directory` exception is honored.

@@ -1,22 +1,26 @@
 ---
 slice: 070-04 — Preflight input check (checkout and fixture)
 pass: frame-critique
-verdict: needs-changes
+verdict: pass
 reviewer: jig:reviewer (Claude Opus 5.5)
-reviewed_at: 2026-12-09T00:05:13Z
-prompt_source: review.py frame-critique 070-04
+reviewed_at: 2026-12-09T00:08:07Z
+prompt_source: review.py frame-critique 070-04; reviewed 39af2217
 ---
 
-VERDICT: needs-changes
+VERDICT: pass
 
 REASONING:
-The assumption most likely to be wrong is that the clamped Git environment checks the same tree state the operator actually has. Line 28 treats which files count as "ignored" as fixed. But line 33 sets `HOME` to the null device and `GIT_CONFIG_GLOBAL=<null device>`, which turns off the operator's global ignore rules (`core.excludesFile` and the default `~/.config/git/ignore`). It also turns off any global `safe.directory` setting. So on a supported macOS checkout, a file such as `.DS_Store` that is normally ignored only by a global rule shows up as untracked and non-ignored. The checker then reports `tree-dirty` while the operator's own `git status` is clean. In a checkout owned by a different user, it reports `git-error` instead. Every test runs in a fresh temporary repository with no global ignore file, so the tests can never show this gap. The slice would then ship a check that blocks honest operators or gets bypassed, and the "clean" it reports no longer matches the "clean" the runner's 12.5 check 2 expects from the actual checkout.
+The riskiest assumption is that the slice can bind real Git state and committed fixture bytes to a receipt without trusting the inherited environment. The spec handles this soundly. Git runs with an environment built from scratch, `-c` overrides that beat local config, an ordered set of checks that each give one reason, and a single source for the bytes that are hashed and parsed. This matches the manual §12.9 procedure (whole-file hash, then `.manifest` from the same bytes) and the real validator contracts. In `rig/adobe-demo-preflight.mjs:432-447`, `checkGit` checks revision equality before cleanliness, so routing HEAD as both arguments correctly leaves it only clean or dirty. `checkFixture` expects `manifest.input_state` and returns `contextOptions`, as the receipt schema needs. The runner's only imports are `node:crypto`, `node:fs` and `node:url`, its entry guard is keyed to `argv[1]`, and its existing source-scan test (`test/adobe-demo-preflight.test.js:413-420`) reads only the runner file. So adding the new file and copying it into a temporary repository are both workable. The one weak spot below is a wrong statement inside the requirements text. The "shared trust root" claim limit already covers its security effect, so it does not block.
 
 SPECIFIC ISSUES:
-- docs/specs/070-adobe-adopter-demo-value-experiment/slice-04-preflight-input-check.md:28 (with :33 and :40). "Untracked files that are not ignored count as dirty. Ignored files are out of scope" assumes the meaning of "ignored" survives the clamp, but turning off global config also removes global ignore rules and `safe.directory`. The slice should pick one rule and make it explicit. Option 1: only in-repo ignore rules count, meaning `.gitignore` and `.git/info/exclude`, which stays active because it is not config. Under this option the operator is told that files hidden only by global ignores now count as dirty, and a test plants such a file to pin the behaviour. Option 2: pass an explicitly trusted excludes file. Either way, the slice should say how a checkout with mismatched ownership should behave (`git-error` is fine if stated). Without this, the operator's version of "clean" can disagree with the checker's (UNINDEXED; I did not run `git status` or read the operator's global ignore file, so whether this checkout is affected right now is unknown).
+- slice-04-preflight-input-check.md "Requirements and limits" bullet 1 and bullet 4, plus AC2/AC4 — The spec says "No Git minimum is enforced, because nothing here needs a newer feature". But two behaviours it relies on only exist in newer Git:
+  - AC4 says unsafe ownership is "decided by the failed root query alone". Git only refuses a repository for unsafe ownership from 2.35.2. On older Git, a checkout owned by someone else passes the root check and the receipt says `ok: true`, despite the requirement that "the repository must be owned by the operator".
+  - `GIT_CONFIG_GLOBAL` only works from Git 2.32. On older Git, global config stays disabled only because `HOME` is set to the null device.
+
+  Fix in one of two ways: state that ownership enforcement and the `GIT_CONFIG_GLOBAL` allowlist entry assume Git ≥ 2.35.2 (operator requirement, not checked), or add a `git --version` floor that fails with `git-error`. Either way, remove the "nothing here needs a newer feature" justification. (UNINDEXED: found from the source alone, without Scout; the minimum Git versions above come from general knowledge, not repository evidence.)
 
 RECONCILIATION NOTES:
-- The slice never names the fixture path. The run card §12.9 grounds it as `test/fixtures/adobe-capture/s10-base.json`. The slice should state that path so step 5 and `fixture-missing` are concrete.
-- The existing `checkGit` re-checks revision against `runnerRevision` before it checks porcelain. So step 3 (`commit-mismatch`) and step 4 (via `checkGit`) need an explicit mapping that does not rely on the `checkGit` detail strings. This is minor.
-- The slice itself says `disk-differs` may be unreachable with a clean tree, and its claim limits (shared trust root, not authority) are stated honestly.
-- Scout was not used: no Scout tool was available here. This was a source-only review, and Scout impact/affected-test analysis is unknown, not negative.
+- Scout was not available in this session. The whole review is source-only (UNINDEXED), and Scout's impact and affected-test analyses were not run, so their results are unknown rather than clean.
+- The test plan's `disk-differs` case ("only if reachable with a clean tree") can be reached reliably: a local `git update-index --skip-worktree` or `--assume-unchanged` on the fixture hides an on-disk edit from `status`. The implementer should use that real child-process case rather than drop back to a unit test only. If they don't, log it as a deviation.
+- The `git-error` real child-process case needs a deliberately broken Git state after the root check passes (for example an unborn HEAD with the files left untracked, or a corrupt index). A deleted blob or tree object makes `cat-file --batch-check` answer `missing`, which gives `fixture-missing`, not `git-error`. The implementer should not count that case as covering `git-error`.
+- The temporary repositories need author and committer identity set in the test's own Git environment (not in the CLI's allowlist) so the test commits succeed with `GIT_CONFIG_GLOBAL` cleared.
