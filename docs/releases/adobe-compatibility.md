@@ -146,12 +146,24 @@ stored (no `sessionStorage`; `sessionStorageEnabled` is not supported), and
 the held link is plain data kept per handle. This is an implementation check
 only and carries no parity credit.
 
+A click that a filter reduces to activity-map data only (page, link name and
+region, page ID type; for example a `filterClickDetails` that blanks `linkUrl`)
+is also held, even with only the legacy filter set. Nothing is sent for that
+click. The next named event gets just the activity-map `data`, and only a held
+valid link adds `web.webInteraction`. With the opt-in `minimalXdm: true`, the
+connector replaces every event's xdm with the 2-field pageView. That applies to
+grouped and ungrouped link clicks alike, so `web.webInteraction` is not sent and
+only the activity-map `data` reaches Alloy. This is the existing 067-08
+contract, not something grouping changed.
+
 If you pass an existing handle to the martech library, set its filters and
 grouping when you create it. `initMartech` diagnoses and ignores those options
 supplied for that handle. See
 [071-07](../specs/071-alloy-full-parity-completion/slice-07-ungrouped-activity-filters.md)
 and
 [071-08](../specs/071-alloy-full-parity-completion/slice-08-transient-click-grouping.md)
+and
+[071-09](../specs/071-alloy-full-parity-completion/slice-09-activity-map-grouping.md)
 for the adapter implementation evidence and open parity work.
 
 ## Risks / Rabbit Holes

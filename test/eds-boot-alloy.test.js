@@ -1771,7 +1771,7 @@ describe("071-08 transient same-page click grouping (real configured adapter, fa
       expect(s.events()).toHaveLength(1);
       expect(s.events()[0]).toContain(AM);
       expect(s.events()[0]).not.toContain("webInteraction");
-      expect(s.events()[0]).toContain("web.webpagedetails.pageViews");
+      expect(s.events()[0]).not.toContain('"xdm"');
       s.handle.push({ event: "page_view", page_title: "N2" });
       await s.settle();
       expect(s.events()[1]).not.toContain("activitymap");

@@ -278,11 +278,7 @@ export function installLinkClickCollection({ document: doc, window: win = global
     const details = { ...(url ? { URL: url } : {}), ...(nm ? { name: nm } : {}) };
     const xdm = own ? prm.xdm : { eventType: "web.webpagedetails.pageViews", ...(Object.keys(details).length ? { web: { webPageDetails: details } } : {}) };
     const web = xdm.web || {};
-    const d = prm.data || {};
-    const an = (d.__adobe && d.__adobe.analytics) || {};
-    const cd = an.contextData || {};
-    const a = cd.a || {};
-    return { ...event, params: { ...prm, xdm: { ...xdm, web: { ...web, webInteraction: { ...wi, ...(web.webInteraction || {}) } } }, data: { ...d, __adobe: { ...d.__adobe, analytics: { ...an, contextData: { ...cd, a: { ...a, activitymap: { ...am, ...(a.activitymap || {}) } } } } } } } };
+    return { ...event, params: { ...prm, xdm: { ...xdm, web: { ...web, webInteraction: { ...wi, ...(web.webInteraction || {}) } } }, ...(withMap ? { data: merged(prm.data || {}) } : {}) } };
   };
   doc.addEventListener("click", listener, true);
   const uninstall = () => { pending = null; doc.removeEventListener("click", listener, true); };

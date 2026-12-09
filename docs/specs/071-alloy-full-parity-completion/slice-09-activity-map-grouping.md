@@ -1,5 +1,5 @@
 ---
-status: READY
+status: IN_REVIEW
 frame_review: true
 dependencies: [071-08, 064-25]
 last_verified: 2026-12-08
@@ -89,4 +89,5 @@ guidance updated. No parity credit.
 
 | Revision | Result |
 |---|---|
-| _pending_ | |
+| 76c48184 (red) | 3 failed, 3 guard cases passed in the 071-09 block |
+| green (this slice's code commit) | 8 SDK-free suites: 238 passed, 120 browser-gated skips; scoped eslint clean |
