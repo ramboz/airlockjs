@@ -346,16 +346,23 @@ export function createMartech(handle, opts = {}) {
     }
   }
 
-  function bootOptions(webSDKConfig, martechConfig) {
-    const cc = webSDKConfig.clickCollection;
-    const modernFilter = cc && typeof cc === "object" ? cc.filterClickDetails : undefined;
-    const legacyFilter = webSDKConfig.onBeforeLinkClickSend;
-    // Only the two link filters and the explicit grouping flag (a guard) are carried; any other nested option stays diagnosed.
-    const otherClick = cc && typeof cc === "object" ? Object.keys(cc).filter((k) => k !== "filterClickDetails") : [];
+  function bootOptions(webSDKConfig, martechConfig, prebooted) {
+    const cc = webSDKConfig.clickCollection && typeof webSDKConfig.clickCollection === "object" ? webSDKConfig.clickCollection : null;
+    const modernFilter = typeof cc?.filterClickDetails === "function" ? cc.filterClickDetails : null;
+    const legacyFilter = typeof webSDKConfig.onBeforeLinkClickSend === "function" ? webSDKConfig.onBeforeLinkClickSend : null;
+    // Only a callable filter and, with one, the explicit grouping flag (a host guard) are carried; everything else stays diagnosed.
+    const guard = (modernFilter || legacyFilter) && cc?.eventGroupingEnabled === true;
+    const ignoredNested = cc ? Object.keys(cc).filter((k) => !(k === "filterClickDetails" && modernFilter) && !(k === "eventGroupingEnabled" && guard)) : [];
     for (const key of Object.keys(webSDKConfig)) {
       if (CARRIED_WEBSDK.has(key) || INERT_WEBSDK.has(key)) continue;
-      if (key === "onBeforeLinkClickSend" && typeof legacyFilter === "function") continue;
-      if (key === "clickCollection" && cc && typeof cc === "object" && !otherClick.length) continue;
+      if (key === "onBeforeLinkClickSend" && legacyFilter) continue;
+      if (key === "clickCollection" && cc) {
+        if (!ignoredNested.length) continue;
+        if (modernFilter || guard) {
+          say("unsupported-option", key, `webSDKConfig.clickCollection.${ignoredNested.join(", ")} cannot be carried by the airlock library and ${ignoredNested.length > 1 ? "are" : "is"} ignored`);
+          continue;
+        }
+      }
       say("unsupported-option", key, `webSDKConfig.${key} cannot be carried by the airlock library and is ignored`);
     }
     if (martechConfig.alloyInstanceName !== undefined && martechConfig.alloyInstanceName !== "alloy") {
@@ -371,11 +378,11 @@ export function createMartech(handle, opts = {}) {
     }
     if (webSDKConfig.datastreamId !== undefined) out.datastreamId = webSDKConfig.datastreamId;
     if (webSDKConfig.edgeConfigId !== undefined) out.edgeConfigId = webSDKConfig.edgeConfigId;
-    const grouping = cc && typeof cc === "object" && cc.eventGroupingEnabled === true;
-    if (typeof modernFilter === "function" || grouping) {
-      out.clickCollection = { ...(typeof modernFilter === "function" ? { filterClickDetails: modernFilter } : {}), ...(grouping ? { eventGroupingEnabled: true } : {}) };
+    // A prebooted handle never receives them (diagnosed in initMartech).
+    if (!prebooted) {
+      if (modernFilter || guard) out.clickCollection = { ...(modernFilter ? { filterClickDetails: modernFilter } : {}), ...(guard ? { eventGroupingEnabled: true } : {}) };
+      if (legacyFilter) out.onBeforeLinkClickSend = legacyFilter;
     }
-    if (typeof legacyFilter === "function") out.onBeforeLinkClickSend = legacyFilter;
     out.context = Array.isArray(webSDKConfig.context) ? webSDKConfig.context : ["web", "device", "environment"];
     out.onDiagnostic = safeDiagnose;
     // Wires the decisions capability so sendEvent resolves the propositions (the sink itself needs no work).
@@ -428,7 +435,7 @@ export function createMartech(handle, opts = {}) {
       if (typeof webSDKConfig.onBeforeLinkClickSend === "function") say("unsupported-option", "onBeforeLinkClickSend", "webSDKConfig.onBeforeLinkClickSend is a boot option and the given handle is already booted: it is ignored; supply it when initMartech creates the handle");
       if (martechConfig.airlock !== undefined) say("unsupported-option", "airlock", "martechConfig.airlock is ignored when a handle is given");
     }
-    config.bootOptions = bootOptions(webSDKConfig, { ...martechConfig, airlock });
+    config.bootOptions = bootOptions(webSDKConfig, { ...martechConfig, airlock }, !!given);
     consentOut = webSDKConfig.defaultConsent === "out";
     theHandle = given || null;
     if (config.dataLayer) {
