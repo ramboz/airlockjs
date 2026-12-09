@@ -1550,8 +1550,9 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     // Stock renders only the redirect when the answer has one (`onlyRenderThis`); a redirect already under way blocks the rest too.
     const redirectDecision = render ? (decisions || []).find((d) => d && d.content && renderer.hasRedirect(d.content)) : undefined;
     // 064-20 M3 / 071-11: ruleset items arrive as data; one emission fans out once, grouped, to the site's main-thread subscribers.
+    // A null-content entry is the connector's empty-emission marker (071-13): marker-only is the emission [], and a marker beside real entries is ignored.
     const rulesetBatch = (decisions || []).filter((d) => d && d.channel === "ruleset-items");
-    if (rulesetBatch.length) personalization.rulesetItems(rulesetBatch.map((d) => d.content));
+    if (rulesetBatch.length) personalization.rulesetItems(rulesetBatch.filter((d) => d.content).map((d) => d.content));
     for (const decision of decisions || []) {
       const scope = decision && decision.scope;
       if (decision && decision.channel === "ruleset-items") continue;
@@ -1942,6 +1943,19 @@ export async function bootAlloy(opts = {}) {
   const applyInFlight = new Set();
   let appliesIssued = 0;
   const rulesetSubscribers = new Set();
+  // 071-13: the latest ruleset emission of THIS handle (null until the first), replayed once to each later subscriber; terminal on dispose.
+  let rulesetLatest = null;
+  let rulesetDisposed = false;
+  const callRulesetSubscriber = (sub, propositions) => {
+    const matched = [];
+    for (const proposition of propositions) {
+      const items = (proposition.items || []).filter((i) => !sub.schemas.length || sub.schemas.includes(i.schema));
+      if (!items.length || (sub.surfaces.length && !sub.surfaces.includes(proposition.scope))) continue;
+      matched.push({ ...proposition, items });
+    }
+    // A zero-survivor call is intentional (071-12): stock calls the callback with an empty list.
+    try { sub.callback({ propositions: matched }); } catch (e) { diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) }); }
+  };
   const deliveries = createDeliveryTracker();
   // 064-32 (ADR-0066): a redirect navigates after its display is sent. A push the page makes right after awaiting the apply is on its way
   // through the worker, and stock has already put its request on the wire, so the navigation waits for each such entry to settle. An entry
@@ -1968,14 +1982,13 @@ export async function bootAlloy(opts = {}) {
       if (displayed.length) notifyDisplayed(displayed, viewName);
     },
     rulesetItems: (propositions) => {
-      for (const sub of rulesetSubscribers) {
-        const matched = [];
-        for (const proposition of propositions) {
-          const items = (proposition.items || []).filter((i) => !sub.schemas.length || sub.schemas.includes(i.schema));
-          if (!items.length || (sub.surfaces.length && !sub.surfaces.includes(proposition.scope))) continue;
-          matched.push({ ...proposition, items });
-        }
-        try { sub.callback({ propositions: matched }); } catch (e) { diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) }); }
+      if (rulesetDisposed) return;
+      rulesetLatest = [...propositions];
+      // A snapshot of the ACTIVE subscribers: one removed mid-pass is still called once, one added mid-pass waits for its own deferred replay.
+      for (const sub of [...rulesetSubscribers]) {
+        if (rulesetDisposed) return;
+        sub.served = true;
+        callRulesetSubscriber(sub, propositions);
       }
     },
   };
@@ -2502,9 +2515,20 @@ export async function bootAlloy(opts = {}) {
     /** 064-20 M3: ruleset items arrive as data through `decisions`; returns the unsubscribe. */
     subscribeRulesetItems: ({ surfaces, schemas, callback } = {}) => {
       if (typeof callback !== "function") throw new Error("airlock bootAlloy: subscribeRulesetItems needs a callback function");
-      const sub = { surfaces: Array.isArray(surfaces) ? surfaces : [], schemas: Array.isArray(schemas) ? schemas : [], callback };
-      rulesetSubscribers.add(sub);
-      return () => { rulesetSubscribers.delete(sub); };
+      const sub = { surfaces: Array.isArray(surfaces) ? surfaces : [], schemas: Array.isArray(schemas) ? schemas : [], callback, cancelled: false };
+      // Stock registers inside a promise chain (configure, then the command), so activation is deferred a microtask and the one replay
+      // of the latest emission a further one; an unsubscribe before either cancels it. A live emission in between already served the subscriber.
+      if (!rulesetDisposed) {
+        Promise.resolve().then(() => {
+          if (sub.cancelled || rulesetDisposed) return;
+          rulesetSubscribers.add(sub);
+          Promise.resolve().then(() => {
+            if (sub.cancelled || rulesetDisposed || sub.served || !rulesetLatest) return;
+            callRulesetSubscriber(sub, rulesetLatest);
+          });
+        });
+      }
+      return () => { sub.cancelled = true; rulesetSubscribers.delete(sub); };
     },
     push: (evt) => { enqueue(toDescriptor(evt)); },
     // alloy's interact is a synchronous vendor round-trip (not a sync sendBeacon), so
@@ -2568,6 +2592,9 @@ export async function bootAlloy(opts = {}) {
     dispose: () => {
       if (disposed) return; // idempotent (021-01 AC1)
       disposed = true;
+      rulesetDisposed = true;
+      rulesetSubscribers.clear();
+      rulesetLatest = null;
       for (const e of [...pendingIssue]) if (e.markIssued) e.markIssued();
       for (const send of [...pendingSends]) send.done();
       for (const [id, o] of [...consentOutcomes]) { clearTimeout(o.timer); consentOutcomes.delete(id); o.reject(new Error("airlock: the handle was disposed before Alloy answered setConsent")); }

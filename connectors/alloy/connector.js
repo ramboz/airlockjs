@@ -375,8 +375,11 @@ export function createAlloyConnector(config = {}) {
       try {
         await getAlloy()("subscribeRulesetItems", {
           callback: (result) => {
-            const props = result && Array.isArray(result.propositions) ? result.propositions : [];
-            if (props.length) granted.decisions.deliver(props.map((p) => ({ scope: (p && p.scope) || null, content: p, channel: "ruleset-items" })));
+            if (!result || !Array.isArray(result.propositions)) return;
+            const props = result.propositions;
+            // An empty emission crosses as one null-content marker so the main thread can answer subscribers with [] (071-13).
+            if (!props.length) { granted.decisions.deliver([{ scope: null, content: null, channel: "ruleset-items" }]); return; }
+            granted.decisions.deliver(props.map((p) => ({ scope: (p && p.scope) || null, content: p, channel: "ruleset-items" })));
           },
         });
       } catch (e) { /* an alloy without subscribeRulesetItems: ruleset items stay un-mediated */ }
