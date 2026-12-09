@@ -977,11 +977,20 @@ describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy
     expect(bad.diags.filter((x) => x.kind === "unsupported-option").map((x) => x.option)).toEqual(["clickCollection"]);
   });
 
-  it("explicit event grouping keeps the guard: the filters are diagnosed by the adapter and not run", async () => {
+  it("explicit event grouping is carried to the owned handle with no filter, and the filters are no longer reported unsupported", async () => {
     const f = vi.fn();
     const { diags } = await boot({ clickCollection: { eventGroupingEnabled: true, filterClickDetails: f }, onBeforeLinkClickSend: f });
-    expect(f).not.toHaveBeenCalled();
-    expect(diags.filter((d) => d.kind === "unsupported-callback").map((d) => d.option).sort()).toEqual(["filterClickDetails", "onBeforeLinkClickSend"]);
+    expect(diags.filter((d) => d.kind === "unsupported-callback")).toEqual([]);
+    const cap = vi.fn(async () => mockHandle());
+    await createMartech(undefined, { boot: cap, onDiagnostic() {} }).initMartech(CFG, { airlock: AIRLOCK });
+    expect(cap.mock.calls[0][0].clickCollection).toBeUndefined();
+    const cap2 = vi.fn(async () => mockHandle());
+    await createMartech(undefined, { boot: cap2, onDiagnostic() {} }).initMartech({ ...CFG, clickCollection: { eventGroupingEnabled: true } }, { airlock: AIRLOCK });
+    expect(cap2.mock.calls[0][0].clickCollection).toEqual({ eventGroupingEnabled: true });
+    const bare = await boot({ clickCollection: { eventGroupingEnabled: true } });
+    expect(bare.diags.filter((d) => d.kind === "unsupported-option")).toEqual([]);
+    const mixed = await boot({ clickCollection: { eventGroupingEnabled: true, sessionStorageEnabled: true } });
+    expect(mixed.diags.filter((d) => d.kind === "unsupported-option").map((d) => d.reason).join()).toContain("sessionStorageEnabled");
   });
 
   it("a supplied handle (argument or martechConfig.handle) ignores both filters with a diagnostic and never configures them", async () => {

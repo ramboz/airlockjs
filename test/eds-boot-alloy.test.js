@@ -1554,16 +1554,6 @@ describe("071-07 ungrouped Activity Collector link filters (real configured adap
     expect((await click({ clickCollection: { filterClickDetails: (p) => { p.linkName = ""; } } })).events).toHaveLength(0);
   });
 
-  it("grouped mode calls neither filter, sends the unfiltered link click and warns that both are unsupported", async () => {
-    const modern = vi.fn(); const legacy = vi.fn();
-    const r = await click({ onBeforeLinkClickSend: legacy, clickCollection: { eventGroupingEnabled: true, filterClickDetails: modern } });
-    expect(modern).not.toHaveBeenCalled();
-    expect(legacy).not.toHaveBeenCalled();
-    expect(r.events).toHaveLength(1);
-    expect(r.events[0]).toContain('"name":"Go"');
-    expect(unsupported(r.diag)).toEqual(["filterClickDetails", "onBeforeLinkClickSend"]);
-  });
-
   it("with no filter the link click is unchanged, and with clickCollectionEnabled:false no filter runs", async () => {
     const r = await click();
     expect(r.events).toHaveLength(1);
@@ -1574,5 +1564,196 @@ describe("071-07 ungrouped Activity Collector link filters (real configured adap
     expect(f).not.toHaveBeenCalled();
     expect(off.events).toHaveLength(0);
     expect(off.diag).toEqual([]); // no filter diagnostic (the consent-hold warning is unrelated)
+  });
+});
+
+describe("071-08 transient same-page click grouping (real configured adapter, fake worker, no SDK)", () => {
+  let listeners; let clickable; let storageTouched;
+  beforeEach(() => {
+    RecordingWorker.instances = [];
+    listeners = []; clickable = null; storageTouched = 0;
+    vi.stubGlobal("Worker", RecordingWorker);
+    vi.stubGlobal("location", { href: "https://site.example/p", hostname: "site.example", pathname: "/p", search: "" });
+    const guard = { get() { storageTouched++; throw new Error("no storage"); } };
+    const win = { location: globalThis.location };
+    Object.defineProperty(win, "sessionStorage", guard); Object.defineProperty(win, "localStorage", guard);
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", { cookie: "", documentElement: {}, createElement: () => ({}), querySelectorAll: (sel) => (sel === "#cta" ? [clickable] : []), addEventListener: (t, fn) => { if (t === "click") listeners.push(fn); }, removeEventListener(t, fn) { listeners = listeners.filter((l) => l !== fn); } });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const el = (href = "https://site.example/next", extra = {}) => ({ tagName: "A", nodeName: "A", nodeType: 1, href, innerText: "Go", textContent: "Go", childNodes: [], parentNode: { id: "box", nodeName: "DIV", parentNode: null }, getAttribute: () => null, ...extra });
+  const CLICK_ITEM = { id: "p", scope: "s", scopeDetails: { decisionProvider: "TGT" }, items: [{ id: "i", schema: "https://ns.adobe.com/personalization/dom-action", data: { type: "click", selector: "#cta" }, characteristics: { trackingLabel: "tl" } }] };
+  const GROUP = { eventGroupingEnabled: true };
+  const start = async (opts = {}) => {
+    const diag = [];
+    const handle = await bootAlloy(alloyEntry({ onDiagnostic: (d) => diag.push(d), ...opts, clickCollection: { ...GROUP, ...(opts.clickCollection || {}) } }));
+    const w = alloyWorker();
+    w.emit({ type: "phase", name: "configured" });
+    const settle = () => new Promise((r) => setTimeout(r, 40));
+    const clickOn = async (e, { target = false } = {}) => {
+      clickable = e;
+      if (target) await handle.applyPropositions({ propositions: [CLICK_ITEM] });
+      listeners[listeners.length - 1]({ target: e });
+      await settle();
+    };
+    const events = () => eventsOf(w).map((m) => JSON.stringify(m));
+    return { handle, w, diag, clickOn, settle, events };
+  };
+
+  it("an eligible internal link is saved, not sent; the next named event carries it once, keeps its own type, and nothing else is queued", async () => {
+    const s = await start();
+    await s.clickOn(el());
+    expect(s.events()).toHaveLength(0);
+    s.handle.push({ event: "page_view", page_location: "https://site.example/next", page_title: "Next", xdm: { eventType: "web.webpagedetails.pageViews" } });
+    await s.settle();
+    expect(s.events()).toHaveLength(1);
+    expect(s.events()[0]).toContain('"name":"Go","region":"box","type":"other","URL":"https://site.example/next"');
+    expect(s.events()[0]).toContain('"page":"https://site.example/p","link":"Go","region":"box","pageIDType":0');
+    expect(s.events()[0]).toContain("web.webpagedetails.pageViews");
+    expect(s.events()[0]).not.toContain("web.webinteraction.linkClicks");
+    s.handle.push({ event: "page_view", page_title: "Third" });
+    await s.settle();
+    expect(s.events()).toHaveLength(2);
+    expect(s.events()[1]).not.toContain("webInteraction");
+    s.handle.dispose();
+  });
+
+  it("the latest eligible click wins, page-supplied fields win, and an unnamed event does not consume the snapshot", async () => {
+    const s = await start();
+    await s.clickOn(el("https://site.example/a"));
+    await s.clickOn(el("https://site.example/b"));
+    s.handle.push({ event: "custom" });
+    await s.settle();
+    expect(s.events()[0]).not.toContain("webInteraction");
+    s.handle.push({ event: "page_view", page_title: "T", xdm: { web: { webInteraction: { name: "Mine" } } } });
+    await s.settle();
+    expect(s.events()).toHaveLength(2);
+    expect(s.events()[1]).toContain('"name":"Mine"');
+    expect(s.events()[1]).toContain('"URL":"https://site.example/b"');
+    s.handle.dispose();
+  });
+
+  it("the modern filter runs in grouped mode on the click's properties and the filtered values are saved; false saves nothing and keeps Target", async () => {
+    const s = await start({ clickCollection: { filterClickDetails: (p) => { p.linkName = "Renamed"; p.pageName = "PG"; p.pageIDType = 3; } } });
+    await s.clickOn(el());
+    s.handle.push({ event: "page_view", page_title: "N" });
+    await s.settle();
+    expect(s.events()[0]).toContain('"name":"Renamed"');
+    expect(s.events()[0]).toContain('"page":"PG","link":"Renamed","region":"box","pageIDType":3');
+    s.handle.dispose();
+    RecordingWorker.instances = []; listeners = [];
+    const f = await start({ clickCollection: { filterClickDetails: () => false } });
+    await f.clickOn(el(), { target: true });
+    expect(f.events()).toHaveLength(1);
+    expect(f.events()[0]).toContain("propositionInteract");
+    f.handle.push({ event: "page_view", page_title: "N" });
+    await f.settle();
+    expect(f.events()[1]).not.toContain("webInteraction");
+    f.handle.dispose();
+  });
+
+  it("a throwing or invalid filter result stops or drops the click, diagnoses it and saves nothing", async () => {
+    const t = await start({ clickCollection: { filterClickDetails: () => { throw new Error("boom"); } } });
+    await t.clickOn(el(), { target: true });
+    expect(t.events()).toHaveLength(0);
+    expect(t.diag.map((d) => d.kind)).toContain("click-filter-threw");
+    t.handle.push({ event: "page_view", page_title: "N" });
+    await t.settle();
+    expect(t.events()[0]).not.toContain("webInteraction");
+    t.handle.dispose();
+  });
+
+  it("a legacy-only filter runs and the click is sent now (stock bypass); the filter is not reported unsupported", async () => {
+    const legacy = vi.fn((o) => { o.xdm.web.webInteraction.name = "Legacy"; });
+    const s = await start({ onBeforeLinkClickSend: legacy });
+    await s.clickOn(el());
+    expect(legacy).toHaveBeenCalled();
+    expect(s.events()).toHaveLength(1);
+    expect(s.events()[0]).toContain('"name":"Legacy"');
+    expect(s.diag.filter((d) => d.kind === "unsupported-callback")).toEqual([]);
+    s.handle.dispose();
+  });
+
+  it("an exit link sent now clears the snapshot; a cancelled (disallowed) link leaves it untouched", async () => {
+    const s = await start({ clickCollection: { downloadLinkEnabled: false } });
+    await s.clickOn(el("https://site.example/a"));
+    await s.clickOn(el("https://site.example/f.pdf"));
+    expect(s.events()).toHaveLength(0);
+    s.handle.push({ event: "page_view", page_title: "N" });
+    await s.settle();
+    expect(s.events()[0]).toContain('"URL":"https://site.example/a"');
+    await s.clickOn(el("https://site.example/a"));
+    await s.clickOn(el("https://other.example/x"));
+    expect(s.events()).toHaveLength(2);
+    expect(s.events()[1]).toContain('"type":"exit"');
+    s.handle.push({ event: "page_view", page_title: "N2" });
+    await s.settle();
+    expect(s.events()[2]).not.toContain("webInteraction");
+    s.handle.dispose();
+  });
+
+  it("a Target interaction is sent immediately on its own while the link is saved", async () => {
+    const s = await start();
+    await s.clickOn({ ...el(), id: "cta" }, { target: true });
+    expect(s.events()).toHaveLength(1);
+    expect(s.events()[0]).toContain("propositionInteract");
+    expect(s.events()[0]).not.toContain("linkClicks");
+    s.handle.push({ event: "page_view", page_title: "N" });
+    await s.settle();
+    expect(s.events()).toHaveLength(2);
+    expect(s.events()[1]).toContain('"name":"Go"');
+    expect(s.events()[1]).not.toContain("propositionInteract");
+    s.handle.dispose();
+  });
+
+  it("pending consent saves nothing (the click follows the existing composition); a revocation clears a saved link and a later grant does not revive it", async () => {
+    const p = await start({ consentHold: undefined, consent: { analytics_storage: "pending" } });
+    await p.clickOn(el());
+    p.handle.setConsent({ analytics_storage: "granted" });
+    p.handle.push({ event: "page_view", page_title: "N" });
+    await p.settle();
+    expect(p.events().join()).toContain("web.webinteraction.linkClicks"); // held, then released as its own event
+    expect(p.events().filter((e) => e.includes("webInteraction") && !e.includes("linkClicks"))).toHaveLength(0);
+    p.handle.dispose();
+    RecordingWorker.instances = []; listeners = [];
+    const s = await start({ consent: { analytics_storage: "granted" } });
+    await s.clickOn(el());
+    s.handle.setConsent({ analytics_storage: "denied" });
+    s.handle.setConsent({ analytics_storage: "granted" });
+    s.handle.push({ event: "page_view", page_title: "N" });
+    await s.settle();
+    expect(s.events().join()).not.toContain("webInteraction");
+    s.handle.dispose();
+  });
+
+  it("dispose clears the snapshot and removes the listener; two handles keep separate snapshots; no storage is touched", async () => {
+    const a = await start();
+    await a.clickOn(el("https://site.example/a"));
+    const aListener = listeners[0];
+    RecordingWorker.instances = [];
+    const b = await start();
+    await b.clickOn(el("https://site.example/b"));
+    expect(b.events()).toHaveLength(0);
+    b.handle.push({ event: "page_view", page_title: "N" });
+    await b.settle();
+    expect(b.events()[0]).toContain('"URL":"https://site.example/b"');
+    expect(a.events()).toHaveLength(0);
+    a.handle.dispose();
+    expect(listeners).not.toContain(aListener);
+    b.handle.dispose();
+    expect(storageTouched).toBe(0);
+  });
+
+  it("without the opt-in nothing is grouped (default off)", async () => {
+    const diag = [];
+    const handle = await bootAlloy(alloyEntry({ onDiagnostic: (d) => diag.push(d), clickCollection: { eventGroupingEnabled: "yes" } }));
+    const w = alloyWorker();
+    w.emit({ type: "phase", name: "configured" });
+    clickable = el();
+    listeners[0]({ target: clickable });
+    await new Promise((r) => setTimeout(r, 40));
+    expect(eventsOf(w)).toHaveLength(1);
+    handle.dispose();
   });
 });

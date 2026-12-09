@@ -41,10 +41,10 @@ describe("064-19 AC2: function-valued options are never dropped silently (hermet
     expect(seen.filter((d) => d.kind === "unsupported-callback").map((d) => d.option)).toEqual(["onBeforeEventSend", "filterClickProperties"]);
   });
 
-  it("071-07: grouped mode also reports the ungrouped-only link filters as unsupported", async () => {
+  it("071-08: grouped mode no longer reports the link filters as unsupported", async () => {
     const seen = [];
     await expect(bootAlloy({ onDiagnostic: (d) => seen.push(d), clickCollection: { eventGroupingEnabled: true, filterClickDetails() {} }, onBeforeLinkClickSend() {} })).rejects.toThrow(/bundleUrl/);
-    expect(seen.map((d) => d.option)).toEqual(["filterClickDetails", "onBeforeLinkClickSend"]);
+    expect(seen.map((d) => d.option)).toEqual([]);
   });
 });
 
