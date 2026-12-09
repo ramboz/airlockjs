@@ -1,9 +1,8 @@
 ---
-status: REVIEWED
+status: DONE
 frame_review: true
 dependencies: [071-01, 064-20]
 last_verified: 2026-12-09
-claimed_by: alloy-sr09-characterization
 ---
 
 ## Slice 071-11 — SR-09 grouped ruleset emission
@@ -42,7 +41,7 @@ claimed_by: alloy-sr09-characterization
 
 **Gates:** coordinator formal frame prompt and review, then explicit fix authorization; fix commit with the same assertions green; independent final reviewer (not the author); coordinator validation (changed-file lint, `npm run build`, `git diff --check`, `workflow.py check-board .`; the `adr.py check-index` stale-index failure and the known measured-report failures are pre-existing and untouched); coordinator guarded fast-forward to `vendor-adobe`. Stop after three consecutive non-improving attempts on one issue, or on any need for a new bridge, API shape or architecture decision.
 
-## Deviation log (reconciliation, 2026-12-09)
+### Deviation log
 
 1. **Red before authorization.** The red-only commit `0ade5a49` was made before this slice existed and before explicit coordinator authorization. The coordinator witnessed the red afterward (R1-R4 failed, 7 pins passed, 111 skipped; production `index.js` unchanged; receipt `sr09-red-witness-0ade5a49.log`, SHA256 `f7ad5a2f…dd0b`). The slice (`07fecfff`) and the formal frame-critique pass followed. Approval was not backdated.
 2. **Homogeneous real vs synthetic mixed ordering.** The configured chamber sends ruleset-only batches, so real emissions are homogeneous. A synthetic mixed batch (ruleset plus render entries) now delivers ruleset items before the render awaits. This is a disclosed test-only shape, not a parity claim.
@@ -50,3 +49,9 @@ claimed_by: alloy-sr09-characterization
 4. **Source guard removed.** The first fix (`64f36ae2`) added `&& d.content` when selecting ruleset entries. Review found it silently skipped malformed content that threw at base, which is unrelated permissive behavior. `7ba6a361` removed it, so malformed content fails as before. No catch or default was added.
 5. **Retained differences (unchanged, outside this slice).** Explicit `[]` matches nothing in stock (adapter: no filter); stock calls the callback with zero survivors (adapter skips); replay on registration; `Promise<{unsubscribe}>` return shape; second `collectEvent` argument; snapshot-vs-live iteration; throw isolation (intentional); async timing.
 6. **Evidence.** Fix source `7ba6a361`: coordinator validation 161/161 target and connector tests, unchanged red test hash `70c12ae1…4971`, offline lint, build, spec lint and board pass; `eds-boot-onetrust` 10/10. Independent compliance and craft passes recorded under `reviews/`. Known pre-existing failures (`adr.py check-index` stale index, measured-report failures) untouched. 304 required, 0 accepted, unchanged.
+
+### Reconciliation sweep
+
+- Updated: `adapters/eds/index.js` (`deliver` partition, grouped `rulesetItems`); `test/eds-boot-alloy.test.js` (red R1-R4 plus pins, `0ade5a49`); `function-value-contract-options.md` (grouping line, current line refs, remaining differences); `gap-register.md` (SR-09.1 dated update); `remaining-frontier.md`, `status.md`, `campaign-manifest.md` (receipt-linked reconciliation, next candidate, holds).
+- Unchanged: chamber registration, the bridge, `rulesetSubscribers` registration and unsubscribe, one-argument callback, `[]` = no filter, throw isolation; 304 required and 0 accepted.
+- Open: stock comparison; registration replay and explicit-empty screening (next); zero-survivor callback; `Promise<{unsubscribe}>`; `collectEvent` argument; shared nested item objects; async timing. No parity credit.
