@@ -716,7 +716,7 @@ describe("spec 064-21: the alloy command wrapper (hermetic)", () => {
     expect(JSON.stringify(h.push.mock.calls)).not.toContain("com_adobe_target");
   });
 
-  it("reports both overrides, a throwing hook (event dropped) and a consent value it cannot map", async () => {
+  it("reports the dropped edgeConfigOverrides, a throwing hook (event dropped) and a consent value it cannot map", async () => {
     const h = fakeHandle();
     const diag = [];
     const alloy = createAlloyCommandBridge(h, { onDiagnostic: (d) => diag.push(d) });

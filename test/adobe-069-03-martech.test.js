@@ -155,6 +155,7 @@ describe("069-03 AC3: consent goes through setAdobeConsent only", () => {
     postMessage(m) {
       this.messages.push(m);
       if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0);
+      if (m.type === "event" && this.settle) setTimeout(() => this.emit({ type: "result", summary: { booted: true, dropped: [] }, ready: [] }), 0);
       if (m.type === "adobeConsent") setTimeout(() => this.emit({ type: "consent-outcome", id: m.id, ok: true }), 0);
     }
   }
@@ -194,6 +195,7 @@ describe("069-03 AC3: consent goes through setAdobeConsent only", () => {
     const on = m.updateUserConsent({ collect: true, personalize: true });
     await advance(5);
     await on;
+    worker.settle = true;
     const alloy = vi.fn(() => Promise.resolve({}));
     const connector = createAlloyConnector({ datastreamId: DS, orgId: "ORG@AdobeOrg", alloy });
     await connector.init({});
@@ -201,13 +203,13 @@ describe("069-03 AC3: consent goes through setAdobeConsent only", () => {
     const cases = [{ datasetId: "ds-1" }, { datasetId: "" }, { datasetId: 7 }, {}];
     for (const extra of cases) {
       const p = m.sendEvent({ xdm: { eventType: "x" }, ...extra, edgeConfigOverrides: { com_adobe_analytics: { enabled: false } } });
-      p.catch(() => {});
       await advance(40);
+      await p;
     }
     const events = worker.messages.filter((x) => x.type === "event").map((x) => x.event);
     expect(events).toHaveLength(cases.length);
     for (const e of events) expect(e.params).not.toHaveProperty("edgeConfigOverrides");
-    for (const e of events) await connector.handle({ seq: 1, type: e.type, ts: 1, params: e.params, payload: {}, snapshot: {} });
+    for (const e of events) await connector.handle(e);
     const sdk = alloy.mock.calls.filter(([c]) => c === "sendEvent").map(([, o]) => o);
     expect(sdk.map((o) => o.datasetId)).toEqual(["ds-1", "", 7, undefined]);
     expect(sdk[3]).not.toHaveProperty("datasetId");
