@@ -101,3 +101,8 @@ New (`:1364-1366`):
 - Live docs corrected: `remaining-frontier.md` (publication row, C4 row and its wrong "contract decision" basis, the SR-09 open-differences list, the closing publication sentence), `gap-register.md` SR-09.3 plus a changelog line, `function-value-contract-options.md`, `status.md`, `campaign-manifest.md`.
 - Not edited: the 071-11, 071-12 and 071-13 slice records and reviews.
 - Parity claim: none. 304 required, 0 accepted. C5 stays held. No bridge, public return-shape or `collectEvent` change.
+
+### Reconciliation history
+
+- Attempt 1 at `91d387bc`: independent reconciliation review returned NEEDS-CHANGES with two findings. (1) `function-value-contract-options.md:48` (Filtering bullet) still said the adapter treats empty arrays as no filter, although the sweep above claimed it was corrected. (2) `status.md:40` still listed explicit `[]` under remaining contract decisions. Both were real misses in the sweep; this record is kept, not erased.
+- Correction after attempt 1 (docs only): the Filtering bullet got a dated 071-14 source-fact update (matches nothing since `2b4f6b05`; no acceptance; pending publication), and the trailing `status.md:40` sentence now lists only function values. The sweep line above is read together with this history. A fresh recheck follows.
