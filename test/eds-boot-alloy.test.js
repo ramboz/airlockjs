@@ -1484,8 +1484,18 @@ describe("071-07 ungrouped Activity Collector link filters (real configured adap
     expect(r.events[0]).toContain('"name":"Go"');
     expect(r.events[0]).not.toContain("activitymap");
     RecordingWorker.instances = [];
-    const blank = await click({ onBeforeLinkClickSend: (o) => { o.xdm = { web: { webInteraction: { name: "", region: "box", type: "other", URL: "https://site.example/next" } } }; } });
-    expect(blank.events).toHaveLength(0);
+    const xdmBlank = (o) => { o.xdm = { web: { webInteraction: { name: "", region: "box", type: "other", URL: "https://site.example/next" } } }; };
+    // Stock copy-back: a truthy Activity Map link wins over a blank xdm name, so the click is still valid.
+    expect((await click({ onBeforeLinkClickSend: xdmBlank })).events).toHaveLength(1);
+    RecordingWorker.instances = [];
+    expect((await click({ onBeforeLinkClickSend: (o) => { xdmBlank(o); o.data.__adobe.analytics.contextData.a.activitymap.link = ""; } })).events).toHaveLength(0);
+    RecordingWorker.instances = [];
+    expect((await click({ onBeforeLinkClickSend: (o) => { xdmBlank(o); delete o.data; } })).events).toHaveLength(0);
+    RecordingWorker.instances = [];
+    // Provided data is kept even when the activity map is not valid (stock mergeData / truthy filteredData).
+    const custom = await click({ onBeforeLinkClickSend: (o) => { o.data = { custom: 1 }; } });
+    expect(custom.events).toHaveLength(1);
+    expect(custom.events[0]).toContain('"custom":1');
   });
 
   it("a malformed replacement is diagnosed and the link segment is not sent", async () => {
@@ -1495,7 +1505,10 @@ describe("071-07 ungrouped Activity Collector link filters (real configured adap
   });
 
   it("an accepted link filter plus a registered Target click item is ONE merged event; false keeps the Target interaction once; a throw sends nothing", async () => {
-    const merged = await click({ clickCollection: { filterClickDetails: (p) => { p.linkName = "X"; } } }, { ...link(), id: "cta" }, { target: true });
+    const merged = await click({ onBeforeLinkClickSend: (o) => { o.xdm._experience = { sibling: { keep: 1 }, decisioning: { extra: 1 } }; } }, { ...link(), id: "cta" }, { target: true });
+    expect(merged.events[0]).toContain('"keep":1');
+    expect(merged.events[0]).toContain('"extra":1');
+    expect(merged.events[0]).toContain('"interact":1');
     expect(merged.events).toHaveLength(1);
     expect(merged.events[0]).toContain("linkClicks");
     expect(merged.events[0]).toContain("propositionInteract");
