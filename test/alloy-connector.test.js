@@ -551,6 +551,25 @@ describe("SR-09 alloy connector — ruleset callback empty emission marker", () 
     expect(deliver).not.toHaveBeenCalled();
   });
 
+  it("K5: a null element is not the empty marker: [null] delivers content undefined", async () => {
+    const { deliver, fire } = await setup();
+    fire({ propositions: [null] });
+    expect(deliver).toHaveBeenCalledTimes(1);
+    const [entry] = deliver.mock.calls[0][0];
+    expect(entry.content).toBeUndefined();
+    expect(entry.channel).toBe("ruleset-items");
+  });
+
+  it("K6: [null, p] keeps p unchanged and marks only the null element as content undefined", async () => {
+    const { deliver, fire } = await setup();
+    const p = { id: "p1", scope: "s1", items: [{ schema: html, data: {} }] };
+    fire({ propositions: [null, p] });
+    const batch = deliver.mock.calls[0][0];
+    expect(batch).toHaveLength(2);
+    expect(batch[0].content).toBeUndefined();
+    expect(batch[1]).toEqual({ scope: "s1", content: p, channel: "ruleset-items" });
+  });
+
   it("K4: without the decisions capability there is no subscription and no throw", async () => {
     const { alloy } = await setup({ withDecisions: false });
     expect(alloy.mock.calls.some(([c]) => c === "subscribeRulesetItems")).toBe(false);

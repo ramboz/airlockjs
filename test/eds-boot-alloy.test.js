@@ -23,9 +23,26 @@ import { join } from "node:path";
 import { boot, bootAlloy } from "../adapters/eds/index.js";
 import { reservePersonalization } from "../adapters/eds/reserve-personalization.js";
 import { shapeAlloyConsent } from "../connectors/alloy/consent.js";
+import { createAlloyConnector } from "../connectors/alloy/connector.js";
 import { createInspectorCollector } from "../core/inspector/collector.js";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
+
+// Delegating spy on the real renderer's `render` (071-13 repair): behavior is unchanged, it only counts the calls
+// so a test can prove the real render path was (or was not) reached.
+const renderSpy = vi.hoisted(() => vi.fn());
+vi.mock("../adapters/eds/personalization-render.js", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    createPropositionRenderer: (...args) => {
+      const renderer = actual.createPropositionRenderer(...args);
+      const original = renderer.render;
+      renderer.render = function (...a) { renderSpy(...a); return original.apply(this, a); };
+      return renderer;
+    },
+  };
+});
 
 const BUNDLE_URL = "https://airlock.example/scripts/airlock/vendor/alloy.js";
 const INTERACT = "https://adobedc.demdex.net/ee/v1/interact";
@@ -2327,6 +2344,7 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
   beforeEach(async () => {
     RecordingWorker.instances = [];
     diag = [];
+    renderSpy.mockClear();
     // Wired only so caps.decisions exists (personalizationConfigured); without it ruleset decisions are a silent no-op.
     onDecisions = vi.fn();
     vi.stubGlobal("Worker", RecordingWorker);
@@ -2432,6 +2450,7 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     sendRaw([marker]);
     await settle();
     expect(onDecisions).not.toHaveBeenCalled();
+    expect(renderSpy).not.toHaveBeenCalled();
   });
 
   it("A8b: a marker-only batch after a non-empty emission gives an active subscriber exactly one { propositions: [] } and never reaches onDecisions", async () => {
@@ -2473,6 +2492,8 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     sendRaw([entry(prop("p1", "s1")), marker]);
     expect(live).toHaveBeenCalledTimes(1);
     expect(ids(live.mock.calls[0])).toEqual(["p1"]);
+    await settle();
+    expect(renderSpy).not.toHaveBeenCalled();
     const late = vi.fn();
     handle.subscribeRulesetItems({ callback: late });
     await tick();
@@ -2620,9 +2641,20 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     expect(second).not.toHaveBeenCalled();
   });
 
-  it("A19: a replay of already-delivered data still happens across a consent transition (no purge)", async () => {
+  it("A19: a replay of already-delivered data still happens across a real granted-to-denied consent transition (no purge)", async () => {
+    // A configured consent vector (the default boot has none, so setConsent would be a no-op there).
+    handle.dispose();
+    RecordingWorker.instances = [];
+    handle = await bootAlloy(alloyEntry({ onDecisions, onDiagnostic: (d) => diag.push(d), consentHold: undefined, consent: { analytics_storage: "granted" } }));
+    w = alloyWorker();
     emitSync(prop("p1", "s1"));
+    const sentBefore = w.messages.filter((m) => m.type === "setConsent").length;
+    const heldBefore = handle.getState().consentHeld;
     handle.setConsent({ analytics_storage: "denied" });
+    const sent = w.messages.filter((m) => m.type === "setConsent");
+    expect(sent).toHaveLength(sentBefore + 1);
+    expect(sent[sent.length - 1].consent).toMatchObject({ analytics_storage: "denied" });
+    expect(handle.getState().consentHeld).toBe(heldBefore);
     const cb = vi.fn();
     handle.subscribeRulesetItems({ callback: cb });
     await tick();
@@ -2661,8 +2693,72 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     const before = diag.filter((d) => d.kind === "decisions").length;
     sendRaw([{ scope: "s1", content: undefined, channel: "ruleset-items" }]);
     await settle();
+    expect(renderSpy).not.toHaveBeenCalled();
     expect(live.mock.calls.filter((c) => c[0].propositions.length === 0)).toHaveLength(0);
     expect(onDecisions).not.toHaveBeenCalled();
+    expect(diag.filter((d) => d.kind === "decisions").length).toBeGreaterThan(before);
+    const late = vi.fn();
+    handle.subscribeRulesetItems({ callback: late });
+    await settle();
+    expect(late.mock.calls.map(ids)).toEqual([["p1"]]);
+  });
+
+  it("A23: the real renderer path runs for a render-eligible decision with no placement, and is never reached by ruleset, marker or rejected batches", async () => {
+    sendRaw([{ scope: "s1", content: prop("d1", "s1"), channel: "decision" }]);
+    await settle();
+    expect(renderSpy).toHaveBeenCalledTimes(1);
+    expect(diag.some((d) => d.kind === "decisions" && d.disposition === "dropped" && /no reserved placement/i.test(d.reason))).toBe(true);
+    renderSpy.mockClear();
+    emitSync(prop("p1", "s1"));
+    sendRaw([marker]);
+    sendRaw([entry(prop("p2", "s1")), marker]);
+    sendRaw([{ scope: "s1", content: undefined, channel: "ruleset-items" }]);
+    await settle();
+    expect(renderSpy).not.toHaveBeenCalled();
+  });
+
+  // A24/A25 drive the real connector callback: its output reaches the real host and adapter through the fake worker's decisions message.
+  const connectorCallback = async () => {
+    let callback = null;
+    const alloy = vi.fn((command, options) => {
+      if (command === "subscribeRulesetItems") callback = options.callback;
+      return Promise.resolve();
+    });
+    const connector = createAlloyConnector({ datastreamId: DATASTREAM_ID, orgId: "ORG@AdobeOrg", alloy });
+    await connector.init({ decisions: { deliver: (decisions) => sendRaw(decisions) } });
+    return callback;
+  };
+
+  it("A24: a producer [null] after a delivered p1 is diagnosed, never an empty emission, and the cache keeps p1", async () => {
+    const fire = await connectorCallback();
+    fire({ propositions: [prop("p1", "s1")] });
+    const live = vi.fn();
+    handle.subscribeRulesetItems({ callback: live });
+    await tick();
+    live.mockClear();
+    const before = diag.filter((d) => d.kind === "decisions").length;
+    fire({ propositions: [null] });
+    await settle();
+    expect(live).not.toHaveBeenCalled();
+    expect(diag.filter((d) => d.kind === "decisions").length).toBeGreaterThan(before);
+    expect(renderSpy).not.toHaveBeenCalled();
+    const late = vi.fn();
+    handle.subscribeRulesetItems({ callback: late });
+    await settle();
+    expect(late.mock.calls.map(ids)).toEqual([["p1"]]);
+  });
+
+  it("A25: a producer [null, p2] after a delivered p1 rejects the whole batch the same way", async () => {
+    const fire = await connectorCallback();
+    fire({ propositions: [prop("p1", "s1")] });
+    const live = vi.fn();
+    handle.subscribeRulesetItems({ callback: live });
+    await tick();
+    live.mockClear();
+    const before = diag.filter((d) => d.kind === "decisions").length;
+    fire({ propositions: [null, prop("p2", "s1")] });
+    await settle();
+    expect(live).not.toHaveBeenCalled();
     expect(diag.filter((d) => d.kind === "decisions").length).toBeGreaterThan(before);
     const late = vi.fn();
     handle.subscribeRulesetItems({ callback: late });
