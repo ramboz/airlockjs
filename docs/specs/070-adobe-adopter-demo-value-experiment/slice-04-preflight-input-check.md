@@ -25,20 +25,21 @@ This command prints fixture metadata. It renders nothing.
 **Requirements and limits (stated as requirements, not premises):**
 - Supported: Linux and macOS with the Node the repository already requires and `git` on a trusted operator `PATH`. Windows is out of scope. No Git minimum is enforced, because nothing here needs a newer feature.
 - The checker and the checkout share a trust root. The operator's `PATH` and the checkout's own local Git config are trusted. Clamping the environment does not contain a hostile local config, and this slice does not claim it does. System and global config, hooks and fsmonitor are still disabled.
-- Untracked files that are not ignored count as dirty. Ignored files are out of scope.
+- Untracked files count as dirty unless the checkout's own `.gitignore` files or the repository-local `.git/info/exclude` ignore them. Only those two sources count. A file hidden solely by the operator's global ignore file (`core.excludesFile`) is reported dirty.
+- The repository must be owned by the operator running the check. No global `safe.directory` exception is honored.
 
 **Acceptance Criteria:**
 
 1. **Imports and calls.** The file imports only `node:child_process`, `node:crypto`, `node:fs`, `node:path`, `node:url`, and from the unchanged runner the existing `checkGit`, `checkFixture` and `FIXTURE_SHA256`. It has no dynamic import, no SDK, browser, network or build call, and never calls the runner's `main`. A source-scan test pins this list. The existing runner source-scan test is not edited and still passes.
-2. **Own Git calls.** Every Git call uses `execFileSync("git", [fixed args])`: no shell, a timeout, and `-c core.fsmonitor=false -c core.hooksPath=<null device>`. The child environment is an allowlist built from scratch (`PATH`, `HOME` set to the null device or an empty directory, `LC_ALL=C`, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=<null device>`, `GIT_OPTIONAL_LOCKS=0`). Nothing else is inherited, so hostile `GIT_*` values in the parent have no effect. Git stderr is never parsed.
+2. **Own Git calls.** Every Git call uses `execFileSync("git", [fixed args])`: no shell, a timeout, and `-c core.fsmonitor=false -c core.hooksPath=<null device> -c core.excludesFile=<null device>`. The child environment is an allowlist built from scratch (`PATH`, `HOME` set to the null device or an empty directory, `LC_ALL=C`, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=<null device>`, `GIT_OPTIONAL_LOCKS=0`). Nothing else is inherited, so hostile `GIT_*` values in the parent have no effect. Because global config is the null device, no global `safe.directory` exception applies. Git stderr is never parsed.
 3. **Argument handling.** Exactly `--expect-commit <40 lowercase hex>`. A missing, repeated, abbreviated, uppercase or non-hex value, a positional argument or an unknown flag prints the same single JSON receipt with `ok: false` and reason `bad-argument`, exits 1 and runs nothing else.
-4. **Root binding.** The root is the directory above `rig/` that holds this CLI file. `realpath(cwd)` and the realpath of `git rev-parse --show-toplevel` must both equal it. A different or nested working directory, a missing or unusable working tree, or a different Git top level fails with `wrong-root`. Tests copy both tool files into a temporary repository under `rig/` and commit them there. They never run against the live checkout.
+4. **Root binding.** The root is the directory above `rig/` that holds this CLI file. `realpath(cwd)` and the realpath of `git rev-parse --show-toplevel` must both equal it. A different or nested working directory, a missing or unusable working tree (including a repository Git refuses for unsafe ownership, decided by the failed root query alone), or a different Git top level fails with `wrong-root`. Tests copy both tool files into a temporary repository under `rig/` and commit them there. They never run against the live checkout.
 5. **Ordered checks, one reason.** Checks run in this order and stop at the first miss:
    1. arguments (`bad-argument`);
    2. root (`wrong-root`), including a missing or unusable working tree;
-   3. HEAD equals the expected commit (`commit-mismatch`);
+   3. HEAD equals the expected commit (`commit-mismatch`), compared by the CLI itself before and apart from `checkGit`, so the revision mismatch is mapped by this check and `checkGit`'s stable result only ever means clean or dirty (the CLI passes it the verified HEAD as both revision and runner revision);
    4. one `git status --porcelain=v1 --untracked-files=all` covers tracked changes and non-ignored untracked files; any output is `tree-dirty`, through the existing `checkGit`;
-   5. the fixture blob at the expected commit (`fixture-missing` on a Git object query's explicit `missing` response or a non-blob object);
+   5. the fixture blob `test/fixtures/adobe-capture/s10-base.json` at the expected commit (`fixture-missing` on a Git object query's explicit `missing` response or a non-blob object);
    6. the file on disk equals the committed bytes (`disk-differs`);
    7. SHA-256 of the whole committed file equals the frozen `FIXTURE_SHA256` (`hash-differs`);
    8. `.manifest` from those same bytes through the existing `checkFixture` (`shape-invalid`).
@@ -54,7 +55,8 @@ This command prints fixture metadata. It renders nothing.
 - Unit and source-scan cases: `AIRLOCK_REAL_CHROMIUM= npm test -- test/adobe-demo-preflight.test.js`, covering the argument rules, the import list, and that no output holds a planted marker (in fixture content, Git stderr or a path).
 - Real child-process cases, each in a temporary repository built by the test with copies of the CLI, the runner and the committed fixture:
   - Pass: clean commit, matching bytes and hash, run with hostile inherited `GIT_*` values set. Expect exit 0, `ok: true`, both dimensions and `launchAuthority: false`.
-  - Fail, one case per reachable reason: `bad-argument`, `wrong-root` (nested working directory), `commit-mismatch`, `tree-dirty` (tracked change, modified on-disk fixture, and an untracked file), `fixture-missing`, `hash-differs` (clean commit with changed fixture bytes), `disk-differs` (only if reachable with a clean tree, for example a change hidden from status; otherwise covered by a unit case on the pure comparison), `git-error`.
+  - Pass with an in-repo ignored file (listed in the temporary repository's `.gitignore` or `.git/info/exclude`): still `ok: true`.
+  - Fail, one case per reachable reason: `bad-argument`, `wrong-root` (nested working directory), `commit-mismatch`, `tree-dirty` (tracked change, modified on-disk fixture, an untracked file, and an untracked file hidden only by a global ignore file named in the parent's Git config, which the check must still report dirty), `fixture-missing`, `hash-differs` (clean commit with changed fixture bytes), `disk-differs` (only if reachable with a clean tree, for example a change hidden from status; otherwise covered by a unit case on the pure comparison), `git-error`. An unsafe-ownership `wrong-root` case is tested only if the test environment can create one without privileges; otherwise it is not claimed.
   - The no-argument runner still exits 2 with blocked evidence (existing test, unchanged).
 - Structural: `node --check` on both files, `git diff --check`.
 
