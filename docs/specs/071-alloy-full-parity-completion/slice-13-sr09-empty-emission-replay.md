@@ -127,6 +127,7 @@ Attempt 1 of the fix, `f0ab1095` (preserved, never rewritten), split activation 
 - Owner-approved single exception (summary record, not a reset): red `c769c43f` (A19 rewire, A23-A25, K5/K6, additive renderer negatives, file-wide delegating renderer mock) and connector-only fix `6541248c` (a `null` element of a non-empty array crosses as `content: undefined`, so the adapter's existing route diagnoses and rejects the batch before any cache write). This supersedes 071-11 deviation 4 only for `content === null`. No adapter or renderer behavior change in the repair.
 - Accounting: the original rule was three consecutive non-improving attempts on one issue; the earlier stop counted three related review gates, a stricter coordinator judgment. History kept (see the addendum in Repair outcome and review).
 - Retained difference: stock `emit` has no try/catch; Airlock keeps per-callback isolation. Dispose semantics are Airlock behavior, not stock parity.
+- Heading dates corrected at `4f0bd608`: "Bounded repair epoch", "Wiring answers" and "Repair outcome and review" were first written as 2026-12-10, a date after the host date. They now read 2026-12-09, the actual date. Only those three headings changed; review timestamps and recorded envelopes were not touched. This entry was added after the `bfa708f6` recheck asked for the disclosure.
 
 ### Status at the stop frontier (docs-only, 2026-12-09)
 
@@ -163,6 +164,10 @@ Completed as preparation on 2026-12-09, for the fresh reconciliation review, tog
 | Deferred / held | C4 explicit `[]`, C5 public API shape, 304 required / 0 accepted, the adobe-b4 control (neither changed nor run, any replay it sees is reasoned), live and stock comparison. |
 | Test-authority errors, disclosed | A13 per-await cadence (self-authored, not an independent-control change); A19 vacuous consent wiring (self-authored test gap, not a runtime bug); producer `[null]` aliasing the marker (design gap fixed by the connector-only change). Failed reds `cd19fab7` -> `d0f9b64f` correction and attempt `f0ab1095` are preserved. |
 | New test seam | File-wide delegating mock of `personalization-render.js` (behavior-preserving; the spec's named fallback file was not needed). |
+
+### Docs reconciliation corrections (2026-12-09)
+
+Both docs reconciliation passes failed and stay on record in `reviews/slice-12-reconciliation.md` and `reviews/slice-13-reconciliation.md`: `4f0bd608` (NEEDS-CHANGES), then the one authorized recheck at `bfa708f6` (NEEDS-CHANGES), stopped at `430c4f7c`. The owner then approved one more documentation-only correction by a fresh writer and one independent recheck (summary sha256 `a47a2ab3448535a97a710e7d33985cac47e6e42ad661caed3b5ae9f8435e300e`, a faithful summary, not a native event export, not a reset). That correction fixes the `bfa708f6` findings: `status.md:70` no longer counts explicit `[]` semantics (C4) as implemented (only truly empty producer emissions are); the manifest no longer lists shared item objects as held; the options note no longer calls stock-retained sharing a remaining difference; the SR-09.1 status cell in `docs/delivery/gap-register.md` is back to its single original text; the 071-13 heading-date correction is disclosed in its deviation log. Product and test bytes are unchanged from `6541248c`. The recheck is PENDING. If it fails, the lane stops again. Still REVIEWED, not RECONCILED or DONE; C4, C5 and 304 required / 0 accepted unchanged.
 
 ## Frame attempt 4 disposition (docs-only)
 

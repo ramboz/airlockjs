@@ -94,12 +94,16 @@ Completed as preparation on 2026-12-09, for the fresh reconciliation review. The
 |---|---|
 | Slice ACs and tests | Updated: Z1-Z8 in place; R1-R4 and the C1 Z describe are byte-identical at `c695c3d8` and `6541248c` (coordinator custody artifact `c2-c3-final-custody-6541248c.md`). |
 | Delivery docs (manifest rows, status, frontier) | Updated: REVIEWED at `6541248c`, reconciliation and publication pending. |
-| Options note (`function-value-contract-options.md`) | Updated: SR-09 zero-survivor, empty-emission and replay differences marked superseded by 071-12/13. |
+| Options note (`function-value-contract-options.md`) | Updated: SR-09 zero-survivor, empty producer emission and replay differences marked superseded by 071-12/13. Explicit `[]` filters (C4) stay held. |
 | Campaign gap register (`docs/delivery/gap-register.md`) | Updated: SR-09.1 and SR-09.4 carry dated source-fact notes (zero-survivor call, empty marker, replay), no acceptance credit, 304 / 0 unchanged. An earlier sweep named `slice-01-gap-register.md`, which holds no SR-09 row; that was the wrong file (reconciliation finding at `4f0bd608`). |
 | Inbox, refinement-todo, architecture, conventions, glossary, learnings | No-op: no new term, convention, ADR or deferred decision arose. No new policy. |
 | Closed 071-11 record | Untouched; its AC2 clause is superseded prospectively here. |
 | Coverage / memory-sync helpers | Run: no new learnings or terms to record. |
 | Deferred | C4 explicit `[]` filters, C5 public API shape (held), 304 required / 0 accepted, the b4 control neither changed nor run, live and stock comparison. |
+
+### Docs reconciliation corrections (2026-12-09)
+
+Both docs reconciliation passes failed and stay on record in `reviews/slice-12-reconciliation.md` and `reviews/slice-13-reconciliation.md`: `4f0bd608` (NEEDS-CHANGES), then the one authorized recheck at `bfa708f6` (NEEDS-CHANGES), stopped at `430c4f7c`. The owner then approved one more documentation-only correction by a fresh writer and one independent recheck (summary sha256 `a47a2ab3448535a97a710e7d33985cac47e6e42ad661caed3b5ae9f8435e300e`, a faithful summary, not a native event export, not a reset). That correction fixes the `bfa708f6` findings: `status.md:70` no longer counts explicit `[]` semantics (C4) as implemented (only truly empty producer emissions are); the manifest no longer lists shared item objects as held; the options note no longer calls stock-retained sharing a remaining difference; the SR-09.1 status cell in `docs/delivery/gap-register.md` is back to its single original text; the 071-13 heading-date correction is disclosed in its deviation log. Product and test bytes are unchanged from `6541248c`. The recheck is PENDING. If it fails, the lane stops again. Still REVIEWED, not RECONCILED or DONE; C4, C5 and 304 required / 0 accepted unchanged.
 
 ## Review outcome (2026-12-09)
 
