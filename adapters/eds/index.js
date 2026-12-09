@@ -1956,15 +1956,15 @@ export async function bootAlloy(opts = {}) {
     if (!COLLECT_TYPES.includes(type) || !Array.isArray(propositions)) return Promise.resolve();
     const inCall = new Set();
     const meta = [];
-    for (const p of propositions) {
-      if (!p || typeof p !== "object") continue;
-      const key = `${type}-${p.id}`;
+    // Stock destructures every element (a null one throws synchronously) and keys with join, so undefined, null and "" share a key.
+    for (const { id, scope, scopeDetails } of propositions) {
+      const key = [type, id].join("-");
       const dupCall = inCall.has(key);
       const dupSession = collectSeen.has(key);
       inCall.add(key);
       collectSeen.add(key);
       if (dupCall || (dupSession && type !== "interact" && type !== "dismiss")) continue;
-      meta.push({ id: p.id, scope: p.scope, scopeDetails: p.scopeDetails });
+      meta.push({ id, scope, scopeDetails });
     }
     if (!meta.length) return Promise.resolve();
     if (disposed) return Promise.resolve({});
