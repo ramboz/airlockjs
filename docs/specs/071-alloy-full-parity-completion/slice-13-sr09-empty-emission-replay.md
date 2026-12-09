@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: IN_PROGRESS
 frame_review: true
 dependencies: [071-12, 071-11, 064-20]
 last_verified: 2026-12-09
