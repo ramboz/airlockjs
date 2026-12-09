@@ -77,6 +77,7 @@ import { createSyncCookieCache } from "./sync-cookie-cache.js";
 import { applyEgressConfinement } from "../../core/egress-confinement.js";
 import { shapeAlloyBoot } from "./consent.js";
 import { createSyncStorage } from "./sync-storage.js";
+import { createElementLoads, LOAD_REASONS } from "./chamber-element-loads.js";
 import { COMMAND_MESSAGE, COMMAND_RESULT_MESSAGE, errorEnvelope, isAllowedCommand, plainDataProblem, refusalMessage } from "./host-commands.js";
 
 const summary = {
@@ -189,24 +190,14 @@ function buildCaps(seedCookie, apex = "") {
 const makeStorage = () => createSyncStorage();
 
 /* ---- element / node stub — R-004 ---- */
-// 064-18 (AC2): a worker has no network element, so an IMG / SCRIPT / IFRAME `src` can never load
-// here. It is not swallowed: the load is reported to the seam as a tagged, visible diagnostic (ID-sync
-// and URL-destination pixels, the Advertising iframe, message iframes; the bridge for them is 064-22),
-// and the element's `onerror` fires so the tag treats it as a failed load, never a silent success.
-const LOAD_REASONS = {
-  IMG: "pixel-not-bridged: ID-sync / URL-destination pixels do not leave the chamber (064-22)",
-  SCRIPT: "script-not-bridged: a script load does not leave the chamber (064-22)",
-  IFRAME: "iframe-not-bridged: an iframe load does not leave the chamber (064-22)",
-};
-function reportLoad(el, url) {
-  const u = String(url);
-  if (!u || u.startsWith("about:") || u.startsWith("javascript:")) return;
-  post("unbridged-load", { tag: el.tagName, url: u, reason: LOAD_REASONS[el.tagName] });
-  setTimeout(() => { if (typeof el.onerror === "function") el.onerror(new Error("not bridged")); }, 0);
-}
+// 064-18 (AC2): a worker has no network element, so a SCRIPT / IFRAME `src` can never load here. It is
+// reported to the seam as a tagged, visible diagnostic and `onerror` fires, never a silent success.
+// DS-12: an IMG load is not tagged any more; it is a governed GET through the intercepted fetch, so the
+// seam's consent, ceiling, diagnostics and timeout decide it and onload/onerror reflect the outcome.
+const { reportLoad } = createElementLoads({ post, fetch: (u, o) => self.fetch(u, o) });
 function makeEl(tag) {
   const el = makeElBase(tag);
-  if (LOAD_REASONS[el.tagName]) {
+  if (el.tagName === "IMG" || LOAD_REASONS[el.tagName]) {
     let src = "";
     Object.defineProperty(el, "src", { get: () => src, set: (v) => { src = String(v); reportLoad(el, src); }, enumerable: true });
     const setAttr = el.setAttribute;

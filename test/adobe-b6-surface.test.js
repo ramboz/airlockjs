@@ -88,15 +88,17 @@ describe.runIf(real)("064-22 out-of-default-surface dispositions (real Chromium)
     }, T);
   });
 
-  describe("Audiences activation pixels: tagged, not bridged", () => {
-    it("a URL destination does not leave the chamber; the tag says so", async () => {
+  // DS-12: an IMG load is no longer tagged `pixel-not-bridged`; it is a governed GET through the seam, and
+  // every address off the ceiling is held with the `endpoint-ceiling` diagnostic and never sent.
+  describe("Audiences activation pixels: governed by the seam, held off the ceiling", () => {
+    it("a URL destination is held at the endpoint ceiling and never leaves the chamber", async () => {
       const f = await loadFixture("s1-base");
       const origin = new URL(f.manifest.input_state.url).origin;
       const body = JSON.stringify({ requestId: "fake", handle: [{ type: "activation:push", payload: [{ type: "url", spec: { url: "https://pixel.example.invalid/p?x=1", hideReferrer: false } }] }] });
       const respond = (_req, i) => (i === 0 ? { status: 200, headers: { "content-type": "application/json", "access-control-allow-origin": origin, "access-control-allow-credentials": "true" }, body } : null);
       const r = await replayFixture(browser, "s1-base", { respond });
-      const tagged = kinds(r, "unbridged-load");
-      expect(tagged.some((d) => d.tag === "IMG" && /pixel-not-bridged/.test(d.reason))).toBe(true);
+      expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("pixel.example.invalid"))).toBe(true);
+      expect(kinds(r, "unbridged-load").some((d) => d.tag === "IMG")).toBe(false);
       expect(r.network.some((n) => n.url.includes("pixel.example.invalid"))).toBe(false);
     }, T);
 

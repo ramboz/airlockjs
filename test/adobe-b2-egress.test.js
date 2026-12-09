@@ -143,7 +143,15 @@ describe.runIf(real)("064-18 egress bridge (real Chromium)", () => {
       expect(r.network.some((n) => n.url.includes("tracker.example"))).toBe(false);
     }, T);
 
-    for (const [tag, url] of [["IMG", "https://cm.everesttech.net/cm/dd?d_uuid=x"], ["IFRAME", "https://pixel.everesttech.net/1/gr?x=1"], ["SCRIPT", "https://cdn.example/x.js"]]) {
+    // DS-12: an IMG is a governed GET through the seam (held off the ceiling); SCRIPT and IFRAME stay tagged.
+    it("an IMG load in the chamber is held at the endpoint ceiling, not tagged and not sent", async () => {
+      const r = await replayFixture(browser, "s1-base", { commands: [{ command: "rig:loadElement", options: { tag: "IMG", url: "https://cm.everesttech.net/cm/dd?d_uuid=x" } }] });
+      expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("cm.everesttech.net"))).toBe(true);
+      expect(kinds(r, "unbridged-load").some((d) => d.tag === "IMG")).toBe(false);
+      expect(r.network.some((n) => n.url.includes("cm.everesttech.net"))).toBe(false);
+    }, T);
+
+    for (const [tag, url] of [["IFRAME", "https://pixel.everesttech.net/1/gr?x=1"], ["SCRIPT", "https://cdn.example/x.js"]]) {
       it(`a ${tag} load in the chamber is tagged with its reason, not swallowed`, async () => {
         const r = await replayFixture(browser, "s1-base", { commands: [{ command: "rig:loadElement", options: { tag, url } }] });
         const d = kinds(r, "unbridged-load").find((x) => x.tag === tag);
@@ -215,8 +223,9 @@ describe.runIf(real)("064-18 egress bridge (real Chromium)", () => {
     it("the recorded corpus raises none: every observed type is on the known list", async () => {
       const r = await replayFixture(browser, "s9-05");
       expect(kinds(r, "unknown-handle")).toEqual([]);
-      // The recorded identity:exchange asks for ID-sync pixels; they are tagged, not silently dropped.
-      expect(kinds(r, "unbridged-load").some((d) => d.tag === "IMG" && d.destination === "cm.everesttech.net")).toBe(true);
+      // The recorded identity:exchange asks for ID-sync pixels (DS-12): the IMG load goes through the seam and is held, off the ceiling.
+      expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("cm.everesttech.net"))).toBe(true);
+      expect(kinds(r, "unbridged-load").some((d) => d.tag === "IMG")).toBe(false);
     }, T);
   });
 });

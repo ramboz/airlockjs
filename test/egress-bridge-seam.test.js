@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 import { createWrappedSdkHost } from "../core/wrapped-sdk-host.js";
 import { sanitizeFetchInit } from "../core/egress.js";
 import { checkEndpointCeiling } from "../core/endpoint-ceiling.js";
+import { createElementLoads } from "../connectors/alloy/chamber-element-loads.js";
 import { ALLOY_STOCK_ENDPOINTS, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain } from "../connectors/alloy/connector.js";
 
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
@@ -209,5 +210,119 @@ describe("a throwing unknown-handle diagnostic does not turn a response into a n
     expect(err.mock.calls).toEqual([[ "airlock:", { level: "error", kind: "diagnostic-sink", disposition: "ignored", reason: "unknown-handle diagnostic callback threw" } ]]);
     expect(JSON.stringify(err.mock.calls)).not.toContain(SECRET);
     err.mockRestore();
+  });
+});
+
+// DS-12 / SR-40: an IMG load in the chamber crosses the same seam gate as a chamber fetch.
+// Real createWrappedSdkHost, real ceiling matcher, real ALLOY_STOCK_ENDPOINTS and the real chamber
+// element-load module. Only the chamber's fetch shim is modelled (it posts `intercepted-fetch` and
+// settles on `intercepted-fetch-response` as the worker's self.fetch / resolveInterceptedFetch do).
+// SYNTHETIC addresses: the in-ceiling one is invented for this test; the off-ceiling one has the
+// recorded ID-sync shape (s9-05).
+describe("DS-12: IMG loads cross the governed seam", () => {
+  const IN_CEILING = `https://edge.adobedc.net/ee/or2/v1/collect?configId=${DS}&synthetic=pixel`; // SYNTHETIC
+  const ID_SYNC = "https://cm.everesttech.net/cm/dd?d_uuid=synthetic"; // recorded host, synthetic query
+
+  function rig({ consent, egressPurposes, flushOnGrant, dispatch }) {
+    const chamber = fakeChamber();
+    const diag = [];
+    const seen = [];
+    const posts = [];
+    let seq = 0;
+    const pending = new Map();
+    const origPost = chamber.postMessage;
+    chamber.postMessage = (m) => {
+      origPost(m);
+      if (m.type !== "intercepted-fetch-response") return;
+      const p = pending.get(m.id);
+      pending.delete(m.id);
+      if (m.status === 0) p.reject(m.networkError ? new TypeError(m.statusText) : new Error(m.statusText));
+      else p.resolve({ ok: m.status >= 200 && m.status < 300, status: m.status });
+    };
+    const caps = { egress: { dispatch: async (req) => { seen.push(req); return dispatch ? dispatch(req) : { status: 200, statusText: "OK", headers: {}, body: "" }; } } };
+    const host = createWrappedSdkHost({
+      chamber, caps, onDiagnostic: (d) => diag.push(d),
+      endpointCeiling: [...ALLOY_STOCK_ENDPOINTS],
+      knownHandleTypes: ALLOY_KNOWN_HANDLE_TYPES,
+      configIntegrity: { pinnedHost: "adobedc.demdex.net", extraHosts: ["edge.adobedc.net"], tenantKey: "configId", pinnedTenant: DS },
+      ...(consent ? { consent, egressPurposes, flushOnGrant } : {}),
+    });
+    const fetchShim = (url, init) => new Promise((resolve, reject) => {
+      const id = `img-${++seq}`;
+      pending.set(id, { resolve, reject });
+      chamber.emit({ type: "intercepted-fetch", id, url, method: init.method, headers: {}, body: undefined, init: {} });
+    });
+    const { reportLoad } = createElementLoads({ post: (type, body) => posts.push({ type, ...body }), fetch: fetchShim });
+    const load = (tag, url) => {
+      const events = [];
+      const el = { tagName: tag, onload: () => events.push("load"), onerror: () => events.push("error") };
+      reportLoad(el, url);
+      return { events };
+    };
+    return { load, seen, diag, posts, host };
+  }
+
+  it("dispatches an in-ceiling image as a GET and fires onload", async () => {
+    const { load, seen, posts } = rig({});
+    const { events } = load("IMG", IN_CEILING);
+    await tick(); await tick();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ url: IN_CEILING, method: "GET" });
+    expect(events).toEqual(["load"]);
+    expect(posts).toEqual([]);
+  });
+
+  it("holds an off-ceiling ID-sync image with the endpoint-ceiling diagnostic: no dispatch, onerror", async () => {
+    const { load, seen, diag } = rig({});
+    const { events } = load("IMG", ID_SYNC);
+    await tick(); await tick();
+    expect(seen).toEqual([]);
+    expect(events).toEqual(["error"]);
+    expect(diag.filter((d) => d.kind === "endpoint-ceiling" && d.disposition === "held" && d.destination === "https://cm.everesttech.net/cm/dd")).toHaveLength(1);
+  });
+
+  it("parks the image while consent is pending (flushOnGrant): no dispatch, neither callback fires", async () => {
+    const { load, seen, host } = rig({ consent: { analytics_storage: "pending" }, egressPurposes: ["analytics_storage"], flushOnGrant: true });
+    const { events } = load("IMG", IN_CEILING);
+    await tick(); await tick();
+    expect(seen).toEqual([]);
+    expect(events).toEqual([]);
+    expect(host.getState().consentHeld).toBe(1);
+  });
+
+  it("without flushOnGrant a pending image is held and refused: no dispatch, onerror", async () => {
+    const { load, seen, host } = rig({ consent: { analytics_storage: "pending" }, egressPurposes: ["analytics_storage"] });
+    const { events } = load("IMG", IN_CEILING);
+    await tick(); await tick();
+    expect(seen).toEqual([]);
+    expect(events).toEqual(["error"]);
+    expect(host.getState().consentHeld).toBe(1);
+  });
+
+  it("sends nothing after an explicit denial and fires onerror", async () => {
+    const { load, seen } = rig({ consent: { analytics_storage: "denied" }, egressPurposes: ["analytics_storage"] });
+    const { events } = load("IMG", IN_CEILING);
+    await tick(); await tick();
+    expect(seen).toEqual([]);
+    expect(events).toEqual(["error"]);
+  });
+
+  it("fires onerror when the dispatch fails", async () => {
+    const { load, seen } = rig({ dispatch: async () => { throw new TypeError("Failed to fetch"); } });
+    const { events } = load("IMG", IN_CEILING);
+    await tick(); await tick();
+    expect(seen).toHaveLength(1);
+    expect(events).toEqual(["error"]);
+  });
+
+  it("keeps SCRIPT and IFRAME tagged, never dispatched", async () => {
+    const { load, seen, posts } = rig({});
+    const s = load("SCRIPT", "https://cdn.example/x.js");
+    const f = load("IFRAME", "https://pixel.everesttech.net/1/gr?x=1");
+    await tick(); await tick();
+    expect(seen).toEqual([]);
+    expect(posts.map((p) => [p.type, p.tag, p.reason.split(":")[0]])).toEqual([["unbridged-load", "SCRIPT", "script-not-bridged"], ["unbridged-load", "IFRAME", "iframe-not-bridged"]]);
+    expect(s.events).toEqual(["error"]);
+    expect(f.events).toEqual(["error"]);
   });
 });
