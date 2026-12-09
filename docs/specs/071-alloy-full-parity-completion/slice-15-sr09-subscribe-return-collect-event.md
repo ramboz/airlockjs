@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: REVIEWED
 frame_review: true
 dependencies: [071-13, 071-14, 069-01, 064-20]
 last_verified: 2026-12-10
@@ -80,4 +80,24 @@ A18a (dispose cancels a pending activation) stays as the guard. The expected red
 
 **Stop conditions:** a fix needing a new capability, bridge message, consent or ordering boundary; any need to run the b4 control or a real SDK.
 
-**Reconciliation (later):** review records, deviation log, and live-doc corrections (`gap-register.md` SR-09 rows, `remaining-frontier.md`, `status.md`, `function-value-contract-options.md`).
+
+## Outcome and reviews (2026-12-09)
+
+**Commits.** Red `20d96778` (tests, slice record, `spec.md` bullet, board row; `adapters/` and `connectors/` byte-identical to `42a0394b`). Fix `d7d79ad4` (`adapters/eds/index.js` plus the SuppressDisplay regex in `connectors/alloy/connector.js`). Test correction `6fea2a08` (D1) then product `66cebb43`. Review fixes: test-only `758786b3` (D2) then product `5f3e0196` (`adapters/eds/index.js` only). Product commits never edited tests.
+
+**Witnessed by the coordinator.** Red at `20d96778`: 37 failed / 190 passed across eds-boot-alloy, alloy-connector and adobe-071-15. Green at `d7d79ad4`: 236 of 237 (the one failure was the D1 RED test error). Red at `6fea2a08`: 2 of 18 failed for the right reasons. Red at `758786b3`: 1 of 185 failed (the hole test). Green at `5f3e0196`: focused 241/241; full SDK-free suite shows only the same 2 failures that reproduce at base (`adobe-compat-report`, `dom-chamber-host-prism`); eslint and build OK. The b4 control was neither changed nor run (its `__unsub` is assigned and never called).
+
+**Independent reviews (claude-opus-5.5, read-only, UNINDEXED).** Frame review NEEDS-CHANGES, amendments folded in before RED (`reviews/slice-15-frame-critique.md`). Final-source review of `42a0394b..5f3e0196`: Compliance PASS and Craft PASS (`reviews/slice-15-compliance.md`, `reviews/slice-15-craft.md`). Attempt 1 at `66cebb43` returned NEEDS-CHANGES (A3 assertion swallowed; sparse holes) and is kept as history in those records.
+
+### Deviation log
+
+- Frame amendments C-A (both SuppressDisplay regexes, classification-only connector change), A4 inverted, A13 option (a), d6 and extra K1 tests: ratified before RED (see the frame-critique record).
+- D1 and D2: recorded above under the earlier deviation entries.
+- Retained differences d1-d6 are unchanged from the list above.
+- Prospective supersession only: 071-13 AC4 ("synchronous closure") and 071-14 AC7 ("sync closure return, one-argument callback") are historical records and are not rewritten; 071-11 to 071-14 are untouched.
+
+### Reconciliation sweep
+
+- Live docs corrected: `docs/delivery/gap-register.md` (SR-09.1 and SR-09.2 dated source-fact notes plus a changelog line), `docs/delivery/remaining-frontier.md` (open-differences list, C5 row, publication line), `docs/delivery/status.md` (C5 mentions in the SR-09 rows plus a changelog row), `function-value-contract-options.md` (SR-09 bullets: stale "Held" sentence removed, dated 071-15 update).
+- Not edited: DONE slices 071-11 to 071-14 and their reviews, `campaign-manifest.md` (no stale C5 claim; its line 61 is the NET-01 namespace), historical records.
+- Parity claim: none. 304 required, 0 accepted; publication, live and stock-comparison holds unchanged.
