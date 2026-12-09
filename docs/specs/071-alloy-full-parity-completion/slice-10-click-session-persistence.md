@@ -1,6 +1,7 @@
 ---
 status: DONE
 frame_review: true
+owner_review: false  # skipped by coordinator 7965a661 on frontdoor instruction to keep automated scope; not an owner answer or acceptance waiver
 dependencies: [071-08, 071-09, 064-25]
 last_verified: 2026-12-08
 ---
@@ -108,6 +109,8 @@ No parity credit.
 - The implementation commit `03ba0ae2` also edited tests: the `initMartech` storage-only diagnostic now asserts the existing generic `clickCollection` message (martech.js:367, pre-existing behavior) instead of naming `sessionStorageEnabled`; the post-recall overwrite expectation uses the snapshot's own `{pageName, pageIDType}` (stock `:39`); the revoke test gained an explicit consent seam. The red commit also split the earlier 071-07 `mixed` case into `storageOnly` and `loose`.
 - Stricter than stock: writes and reads need consent open (stock has no consent check); revocation removes the key (stock never removes it); malformed or invalid stored values are removed; a page-only `{pageName, pageIDType}` value recalls nothing.
 - Purpose denial is subsumed by the `analytics_storage`-granted consent gate rather than a separate purpose check.
+
+- Optional hands-on check: skipped by the coordinator (frontdoor instruction, 2026-12-08) to keep the automated scope. This is not a direct owner answer and not an acceptance waiver.
 
 ### Reconciliation sweep
 
