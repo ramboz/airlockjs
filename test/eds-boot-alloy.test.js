@@ -1619,6 +1619,19 @@ describe("071-08 transient same-page click grouping (real configured adapter, fa
     s.handle.dispose();
   });
 
+  it("a plain page_view without xdm keeps the connector's default pageViews xdm (type, name, URL) beside the recalled link", async () => {
+    const s = await start();
+    await s.clickOn(el());
+    s.handle.push({ event: "page_view", page_title: "N", page_location: "https://site.example/next" });
+    await s.settle();
+    expect(s.events()).toHaveLength(1);
+    const e = s.events()[0];
+    expect(e).toContain('"eventType":"web.webpagedetails.pageViews"');
+    expect(e).toContain('"webPageDetails":{"URL":"https://site.example/next","name":"N"}');
+    expect(e).toContain('"webInteraction":{"name":"Go"');
+    s.handle.dispose();
+  });
+
   it("the latest eligible click wins, page-supplied fields win, and an unnamed event does not consume the snapshot", async () => {
     const s = await start();
     await s.clickOn(el("https://site.example/a"));

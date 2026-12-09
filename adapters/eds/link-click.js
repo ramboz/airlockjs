@@ -249,7 +249,13 @@ export function installLinkClickCollection({ document: doc, window: win = global
     const wi = buildXdm(p).web.webInteraction;
     const am = buildData(p).__adobe.analytics.contextData.a.activitymap;
     const prm = event.params;
-    const xdm = prm.xdm || {};
+    // Without a site xdm the connector builds the default pageViews xdm itself (connectors/alloy toXdm);
+    // an object xdm would replace it, so seed the same base here.
+    const own = prm.xdm && typeof prm.xdm === "object" && !Array.isArray(prm.xdm);
+    const url = prm.page_location || prm.URL;
+    const nm = prm.page_title || prm.name;
+    const details = { ...(url ? { URL: url } : {}), ...(nm ? { name: nm } : {}) };
+    const xdm = own ? prm.xdm : { eventType: "web.webpagedetails.pageViews", ...(Object.keys(details).length ? { web: { webPageDetails: details } } : {}) };
     const web = xdm.web || {};
     const d = prm.data || {};
     const an = (d.__adobe && d.__adobe.analytics) || {};

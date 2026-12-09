@@ -150,7 +150,9 @@ review, update the adopter click guidance, and record the remaining open gaps
 | 3ea79d20 (green) | 171 passed, 88 browser-gated skips; scoped eslint clean |
 
 Command: `AIRLOCK_REAL_CHROMIUM= npm test -- test/eds-boot-alloy.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-069-03-martech.test.js`.
-No SDK, browser or live call was run.
+Review fix: a named event without `params.xdm` now keeps the connector's default
+`web.webpagedetails.pageViews` xdm (name, URL) when the link is recalled; covered by
+a dedicated test. No SDK, browser or live call was run.
 
 ### Deviation log
 
@@ -162,6 +164,8 @@ No SDK, browser or live call was run.
 - A link is saved only when consent is open at click time. With consent pending or
   denied the click follows the existing composition (sent, held by the seam).
   Revoking `analytics_storage` clears the snapshot.
+- The recall mirrors the connector's default-xdm builder (`toXdm`) rather than
+  importing it, to leave the connector untouched; the test pins the same output.
 - Same host is judged by `hostname` equality.
 - The grouped-mode warning and the 071-07 AC3 grouped guard are replaced: both
   filters now run in grouped mode.
