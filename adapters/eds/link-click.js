@@ -92,7 +92,8 @@ function dataOnly(v, nodes, seen, depth = 0) {
   if (seen.includes(v)) throw new Error("replacement contains a cycle");
   if (Array.isArray(v)) {
     seen.push(v);
-    const arr = v.map((x) => { const c = dataOnly(x, nodes, seen, depth + 1); return c === OMIT ? null : c; });
+    const arr = [];
+    for (let i = 0; i < v.length; i++) { const c = dataOnly(v[i], nodes, seen, depth + 1); arr.push(c === OMIT ? null : c); }
     seen.pop();
     return arr;
   }
@@ -151,8 +152,13 @@ export function installLinkClickCollection({ document: doc, window: win = global
         if (link === FILTER_THREW) return;
       }
       if (link && interact) {
-        const { web: interactWeb, ...rest } = interact;
-        enqueue({ event: "page_view", xdm: { ...link.xdm, ...rest, web: { ...link.xdm.web, ...(interactWeb || {}) } }, data: link.data });
+        const { web: iw, _experience: ie, ...rest } = interact;
+        const lw = link.xdm.web || {};
+        const le = link.xdm._experience || {};
+        // Target's event type and notification fields stay authoritative; nonconflicting legacy siblings survive.
+        const web = { ...lw, ...(iw || {}), ...(iw?.webPageDetails ? { webPageDetails: { ...lw.webPageDetails, ...iw.webPageDetails } } : {}) };
+        const _experience = { ...le, ...ie, decisioning: { ...le.decisioning, ...ie.decisioning } };
+        enqueue({ event: "page_view", xdm: { ...link.xdm, ...rest, web, _experience }, data: link.data });
       } else if (link) enqueue({ event: "page_view", ...link });
       else if (interact) enqueue({ event: "page_view", xdm: interact });
     } catch (e) { /* click collection must never break the page */ }
@@ -162,9 +168,9 @@ export function installLinkClickCollection({ document: doc, window: win = global
     if (!el) return null;
     const url = (() => { try { return new URL(el.href || "", win.location.href).href; } catch (e) { return win.location.href; } })();
     const remembered = getPageName && getPageName();
-    let props = { pageName: remembered || win.location.href, pageIDType: remembered ? 1 : 0, linkUrl: url, linkType: linkType(win, qualifier, url, el), linkRegion: linkRegion(el), linkName: linkName(el) };
-    const buildXdm = () => ({ eventType: "web.webinteraction.linkClicks", web: { webInteraction: { name: props.linkName, region: props.linkRegion, type: props.linkType, URL: props.linkUrl, linkClicks: { value: 1 } } } });
-    const buildData = () => ({ __adobe: { analytics: { contextData: { a: { activitymap: { page: props.pageName, link: props.linkName, region: props.linkRegion, pageIDType: props.pageIDType } } } } } });
+    const props = { pageName: remembered || win.location.href, pageIDType: remembered ? 1 : 0, linkUrl: url, linkType: linkType(win, qualifier, url, el), linkRegion: linkRegion(el), linkName: linkName(el) };
+    const buildXdm = (props) => ({ eventType: "web.webinteraction.linkClicks", web: { webInteraction: { name: props.linkName, region: props.linkRegion, type: props.linkType, URL: props.linkUrl, linkClicks: { value: 1 } } } });
+    const buildData = (props) => ({ __adobe: { analytics: { contextData: { a: { activitymap: { page: props.pageName, link: props.linkName, region: props.linkRegion, pageIDType: props.pageIDType } } } } } });
     let xdm; let data; let effective = props;
     if (filtering) {
       const option = modernFilter ? "filterClickDetails" : "onBeforeLinkClickSend";
@@ -183,8 +189,8 @@ export function installLinkClickCollection({ document: doc, window: win = global
         for (const k of Object.keys(props)) effective[k] = f[k];
       } else {
         const opts = { clickedElement: target };
-        if (valid(props)) opts.xdm = buildXdm();
-        if (mapValid(props)) opts.data = buildData();
+        if (valid(props)) opts.xdm = buildXdm(props);
+        if (mapValid(props)) opts.data = buildData(props);
         if (opts.xdm || opts.data) {
           const r = call(legacyFilter, opts);
           if (!r) return FILTER_THREW;
@@ -199,9 +205,9 @@ export function installLinkClickCollection({ document: doc, window: win = global
           }
           // Stock rebuilds the properties from the filtered xdm/data alone (pageName only from data).
           effective = {};
-          const wi = obj(obj(xdm && xdm.web) && xdm.web.webInteraction);
+          const wi = obj(xdm?.web?.webInteraction);
           if (wi) { effective.linkName = wi.name; effective.linkRegion = wi.region; effective.linkType = wi.type; effective.linkUrl = wi.URL; }
-          const am = obj(obj(obj(obj(obj(data && data.__adobe) && data.__adobe.analytics) && data.__adobe.analytics.contextData) && data.__adobe.analytics.contextData.a) && data.__adobe.analytics.contextData.a.activitymap);
+          const am = obj(data?.__adobe?.analytics?.contextData?.a?.activitymap);
           if (am) {
             effective.pageName = am.page || effective.pageName;
             effective.linkName = am.link || effective.linkName;
@@ -213,8 +219,8 @@ export function installLinkClickCollection({ document: doc, window: win = global
     }
     if (!valid(effective) || !enabled(effective.linkType)) return null;
     // Stock falls back to the properties-built xdm/data when the filter left none.
-    const built = (fn) => { const keep = props; props = effective; try { return fn(); } finally { props = keep; } };
-    return { xdm: xdm || built(buildXdm), ...(filtering && !mapValid(effective) ? {} : { data: data || built(buildData) }) };
+    const builtData = data || (filtering && !mapValid(effective) ? undefined : buildData(effective));
+    return { xdm: xdm || buildXdm(effective), ...(builtData ? { data: builtData } : {}) };
   };
   doc.addEventListener("click", listener, true);
   return () => doc.removeEventListener("click", listener, true);
