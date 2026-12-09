@@ -223,7 +223,7 @@ describe.runIf(real)("064-18 egress bridge (real Chromium)", () => {
     it("the recorded corpus raises none: every observed type is on the known list", async () => {
       const r = await replayFixture(browser, "s9-05");
       expect(kinds(r, "unknown-handle")).toEqual([]);
-      // The recorded identity:exchange asks for ID-sync pixels (DS-12): the IMG load goes through the seam and is held, off the ceiling.
+      // The recorded identity:exchange asks for ID-sync pixels (DS-30, recorded s9-05 ID-sync, not a URL destination): the IMG load goes through the seam and is held, off the ceiling.
       expect(kinds(r, "endpoint-ceiling").some((d) => d.disposition === "held" && d.destination?.includes("cm.everesttech.net"))).toBe(true);
       expect(kinds(r, "unbridged-load").some((d) => d.tag === "IMG")).toBe(false);
     }, T);
