@@ -1956,16 +1956,16 @@ export async function bootAlloy(opts = {}) {
     if (!COLLECT_TYPES.includes(type) || !Array.isArray(propositions)) return Promise.resolve();
     const inCall = new Set();
     const meta = [];
-    // Stock destructures every element (a null one throws synchronously) and keys with join, so undefined, null and "" share a key.
-    for (const { id, scope, scopeDetails } of propositions) {
+    // Stock's forEach destructures every present element (a null one throws synchronously, a hole is skipped) and keys with join, so undefined, null and "" share a key.
+    propositions.forEach(({ id, scope, scopeDetails }) => {
       const key = [type, id].join("-");
       const dupCall = inCall.has(key);
       const dupSession = collectSeen.has(key);
       inCall.add(key);
       collectSeen.add(key);
-      if (dupCall || (dupSession && type !== "interact" && type !== "dismiss")) continue;
+      if (dupCall || (dupSession && type !== "interact" && type !== "dismiss")) return;
       meta.push({ id, scope, scopeDetails });
-    }
+    });
     if (!meta.length) return Promise.resolve();
     if (disposed) return Promise.resolve({});
     return sendOne({
