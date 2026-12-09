@@ -89,5 +89,5 @@ guidance updated. No parity credit.
 
 | Revision | Result |
 |---|---|
-| 76c48184 (red) | 3 failed, 3 guard cases passed in the 071-09 block |
+| uncommitted tests (red) | 3 failed, 3 guard cases passed in the 071-09 block, witnessed before any code. A parallel tool call committed the first implementation with the tests in 76c48184, so no red-only commit exists |
 | green (this slice's code commit) | 8 SDK-free suites: 238 passed, 120 browser-gated skips; scoped eslint clean |
