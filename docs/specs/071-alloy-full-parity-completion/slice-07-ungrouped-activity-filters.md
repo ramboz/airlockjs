@@ -1,9 +1,8 @@
 ---
-status: RECONCILED
+status: DONE
 frame_review: true
 dependencies: [071-01, 064-25]
 last_verified: 2026-12-08
-claimed_by: airlock-delivery-continuation
 ---
 
 ## Slice 071-07 — Ungrouped Activity Collector filters
