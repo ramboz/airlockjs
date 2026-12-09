@@ -1,9 +1,9 @@
 ---
-status: REVIEWED
+status: RECONCILED
 frame_review: true
 dependencies: [071-11, 064-20]
 last_verified: 2026-12-09
-claimed_by: alloy-zero-survivor-correction
+claimed_by: sr09-docs-closeout
 ---
 
 ## Slice 071-12 — SR-09 zero-survivor callback

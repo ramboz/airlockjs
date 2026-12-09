@@ -1,9 +1,9 @@
 ---
-status: REVIEWED
+status: RECONCILED
 frame_review: true
 dependencies: [071-12, 071-11, 064-20]
 last_verified: 2026-12-09
-claimed_by: alloy-zero-survivor-correction
+claimed_by: sr09-docs-closeout
 owner_review: false  # owner skipped the personal trial of 071-13 (artifact sr09-owner-trial-disposition.json, sha256 b12a1c68729f20378ad84e8da06b67d32cf97b95b35535db7d7dc4c5edc51889, a faithful ask_user summary, not a native event export); not an acceptance or review waiver
 ---
 

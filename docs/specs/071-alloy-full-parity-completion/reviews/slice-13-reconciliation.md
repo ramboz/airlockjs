@@ -1,13 +1,29 @@
 ---
 slice: 071-13 — SR-09 empty emission, same-handle replay and snapshot fan-out
 pass: reconciliation
-verdict: needs-changes
-reviewer: independent fresh combined reviewer (071-12 and 071-13)
-reviewed_at: 2026-12-09T19:20:35Z
-prompt_source: review.py reconciliation ...; docs recheck at bfa708f6 (prior at 4f0bd608 kept below)
+verdict: pass
+reviewer: independent fresh combined reviewer (Sol; 071-12 and 071-13)
+reviewed_at: 2026-12-09T19:45:26Z
+prompt_source: review.py reconciliation docs/specs/071-alloy-full-parity-completion/spec.md 071-13 (scope bounded by coordinator to 430c4f7c..6033f982); docs closeout recheck at 6033f982 (failed bfa708f6 and 4f0bd608 kept below)
 ---
 
-## Current: recheck at bfa708f6 (needs-changes, 2026-12-09)
+## Current: docs closeout recheck at 6033f982 (pass, 2026-12-09)
+
+One fresh independent reviewer, one envelope covering both 071-12 and 071-13. Recorded verbatim from coordinator artifact `c2-c3-docs-closeout-sol-6033f982.md` (sha256 `fee82e432db94aeeb7274d2374e05179d9f338ac2636308ba519fe0538f9aa2e`). This was the single recheck allowed by the owner-authorized docs closeout (summary sha256 `a47a2ab3`); the earlier failed records below stay as history.
+
+VERDICT: pass
+
+REASONING:
+Both 071-12 and 071-13 pass this documentation reconciliation review at `6033f982`. The docs distinguish empty producer emissions from C4 subscriber filters, describe nested-item sharing as intentional stock-retained behavior, and match the frozen implementation and scoped validation evidence. They preserve 304 required / 0 accepted, C4/C5 and all evidence, contract, live and release holds without claiming full-suite or stock acceptance. Failed reviews remain recorded, exceptions do not reset attempts, and REVIEWED/recheck-PENDING correctly reflects the pre-verdict state.
+
+RECONCILIATION NOTES:
+- Earlier findings: all RESOLVED. Both sweeps name the canonical delivery register; dated SR-09.1/.4 source notes remain; snapshot iteration and nested sharing are removed from open-difference lists; the status header, 071-11 pointer and test-wiring wording are corrected.
+- The `bfa708f6` findings are RESOLVED: `status.md:70` keeps C4 held; manifest/options/frontier agree on sharing; `gap-register.md:717` has one status text; 071-13 discloses the heading-date corrections. Historical envelopes remain intact.
+- Owner trial skip remains limited to 071-13; no 071-12 human verdict is inferred. No additional undocumented deviation or scope expansion found.
+- Own reads were UNINDEXED because Scout tools were unavailable here. Parent-reported freshness through `6033f982` is separate evidence; derived graph, impact and affected-test analyses remain UNKNOWN. Source/test custody relies on the supplied coordinator evidence. No tests or implementation re-review performed.
+
+
+## History: recheck at bfa708f6 (needs-changes, 2026-12-09), preserved verbatim
 
 VERDICT: needs-changes  (one envelope, covering both 071-12 and 071-13)
 
