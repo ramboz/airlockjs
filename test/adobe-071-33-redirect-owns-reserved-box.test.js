@@ -4,8 +4,7 @@ import { bootAlloy } from "../adapters/eds/index.js";
 // Slice 071-33: stock treats a redirect with content as "render only this" (createProcessRedirect.js:17-22,:53;
 // createProcessPropositions.js:83-106). A page-wide proposition on a reserved placement holding BOTH an html item and a redirect filled
 // the box and never navigated. SYNTHETIC answers through the real bootAlloy path: no capture, no real-SDK run, no acceptance credit.
-// R33-* are RED at 91c6ffa8's tip; G33-* are green before and after.
-const INTERACT = "https://adobedc.demdex.net/ee/v1/interact";
+// R33-* are RED at a632363c; G33-* are green before and after.
 const DS = "12345678-1234-1234-1234-123456789012";
 const NS = "https://ns.adobe.com/personalization/";
 const OPEN = { analytics_storage: "granted", personalization: "granted" };

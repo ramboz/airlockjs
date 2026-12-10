@@ -1,5 +1,5 @@
 ---
-status: FRAME
+status: DONE
 frame_review: false
 dependencies: [071-27, 071-31]
 last_verified: 2026-12-10
@@ -7,19 +7,19 @@ last_verified: 2026-12-10
 
 ## Slice 071-33 — a selected redirect that shares a proposition with an html item renders alone instead of filling the reserved box (071-27 residual "still fills it")
 
-**Goal:** (Status: FRAME; base `96e4f23aded1b2656c6cad60cfc9e9ae05b17c38`.) In `deliverBody` (`adapters/eds/index.js:1553`), when the selected redirect decision (`redirectDecision`, `:1567-1571`) also owns a reserved placement and carries an html item, the reserved-box fill is skipped and the redirect takes the renderer path (`redirectOnly`, `:1593`): no box fill, no `proposition_display` exposure, the redirect navigates (or is refused alone, 071-31).
+**Goal:** (Status: DONE; base `96e4f23aded1b2656c6cad60cfc9e9ae05b17c38`.) In `deliverBody` (`adapters/eds/index.js:1553`), when the selected redirect decision (`redirectDecision`, `:1567-1571`) also owns a reserved placement and carries an html item, the reserved-box fill is skipped and the redirect takes the renderer path (`redirectOnly`, `:1593`): no box fill, no `proposition_display` exposure, the redirect navigates (or is refused alone, 071-31).
 
 **Plain summary.** Stock treats a redirect as "render only this". Airlock already does so for every path except one: a proposition on a reserved scope that holds both an html item and a redirect. There the html fills the box and the page never navigates. Intended: the redirect wins, as in stock. Only changes what is rendered; no new egress.
 
 ## Stock vs airlock
 
 - Stock (carried from 071-27, pinned alloy a175b806; not re-verifiable offline): `createProcessRedirect.js:17-22, :53` content gives `onlyRenderThis:true`; `createProcessPropositions.js:83-106, :163-178` keeps only that item and stops the loop.
-- Airlock today: `htmlOfDecision` returns the first html item of any item in the proposition (`connectors/alloy/decisions.js:88-99`). On a configured boot the placement exists (`placements.js:54`, `connectors/alloy/connector.js:473`) and `redirectEligible` holds for a page-wide scope (`index.js:1567`). The guard `!handlePromise || !htmlOfDecision(decision)` (`:1584`) is false, so the `redirectOnly` branch (`:1593`) is skipped and `handle.fill(html)` plus `exposureReporter.report` run (`:1612-1619`). Nothing navigates. 071-27 recorded this as "still fills it (unchanged)" (`slice-27:60`).
+- Airlock today: `htmlOfDecision` returns the first html item of any item in the proposition (`connectors/alloy/decisions.js:88-99`). On a configured boot the placement exists (`placements.js:54`, `connectors/alloy/connector.js:473`) and `redirectEligible` holds for a page-wide scope (`index.js:1567`). The guard `!handlePromise || !htmlOfDecision(decision)` (`:1584`) is false, so the `redirectOnly` branch (`:1593`) is skipped and `handle.fill(html)` plus `exposureReporter.report` run (`:1618-1620`). Nothing navigates. 071-27 recorded this as "still fills it (unchanged)" (`slice-27:60`).
 - Reachable on a rendering event: direct `sendEvent`/push with `renderDecisions:true` and automatic capture (all through `deliverBody`). `applyResponse` is not affected: `host-command.js:54-59` calls `renderer.render` directly and never reaches `handle.fill`.
 
 ## Intended behavior
 
-Take the reserved-fill path unless the decision is the selected redirect AND page-wide (`decision === redirectDecision && isPageWideScope(decision.scope)` skips it, `:1522`); that case goes to the renderer with `redirectOnly`. The narrowing is deliberate: `redirectEligible` (`:1567`) also accepts a current-view proposition on a reserved named scope (`:1581`). At base that box fills (`:1618`) and the view loop still navigates (`:1628-1635`), `renderAttempted` true. Widening the fix to it would navigate at `:1593`, and the view loop's `render([redirectOnly])` would then return `renderAttempted:false` (`personalization-render.js:411`, `redirecting` set), which `noteAttempts` (`:1481`) and `marked`/`collected` (`:1645-1647`) would report for a redirect that navigated (the 071-27 O2 double render). So that case is left as a residual.
+Take the reserved-fill path unless the decision is the selected redirect AND page-wide (`decision === redirectDecision && isPageWideScope(decision.scope)` skips it, `:1522`); that case goes to the renderer with `redirectOnly`. The narrowing is deliberate: `redirectEligible` (`:1567`) also accepts a current-view proposition on a reserved named scope (`:1581`). At base that box fills (`:1618`) and the view loop still navigates (`:1628-1635`), `renderAttempted` true. Widening the fix to it would navigate at `:1593`, and the view loop's `render([redirectOnly])` would then return `renderAttempted:false` (`personalization-render.js:412`, `redirecting` set), which `noteAttempts` (`:1481`) and `marked`/`collected` (`:1645-1647`) would report for a redirect that navigated (the 071-27 O2 double render). So that case is left as a residual.
 
 - R33-1: configured boot, page-wide reserved placement, proposition items `[html, http redirect]`, rendering push (boot without `renderDecisions:false`): the box stays unfilled, no exposure, `replace`/navigation called (`redirectDisplayTimeoutMs:10`).
 - R33-2: same via automatic capture on a boot without `renderDecisions:false` (auto capture uses `opts.renderDecisions !== false`, `:2368`).
@@ -46,3 +46,14 @@ R-G bridge clone; R-D(b); R-E; configured-boot default render beyond 071-28; 071
 
 - Stock citations unverified offline. The current-view reserved-scope redirect-plus-html case stays as today (guard above). With boot-level `renderDecisions:false`, auto capture still fills the box; that is the configured-boot default-render HOLD. R-A, R-B, R-D, 069-01, `#fragment` scopes, bridge items.
 - 304 required / 0 accepted unchanged, no acceptance credit; no live, b4, browser or real-SDK claim; no capability, egress, consent or allowlist change. No DONE doc is edited.
+
+## Tests and results
+
+- RED `test/adobe-071-33-redirect-owns-reserved-box.test.js`: R33-1, R33-2, R33-3 failed at base by assertion (`fill` called once each); G33-a..d (7 tests total) passed.
+- FIX: `adapters/eds/index.js:1584` also takes the renderer path when `decision === redirectDecision && isPageWideScope(scope)`. `probes/eds-testbed/scripts/airlock/eds.js` is generated build output and is not edited.
+- Not written: the current-view reserved-scope guard promised above (needs a reserved named scope plus a cold view fetch); that case is untouched by the condition (`isPageWideScope` gate), left as residual.
+- Focused (33, 27, 31, 28, 23, b4 personalization): all pass. SDK-free suite failure identities equal baseline; eslint 0 errors, build ok, oracle 1.0.
+
+## Review chain
+
+- Frame v2 `a632363c`: fresh Opus PASS. Final source review: pending (C17).
