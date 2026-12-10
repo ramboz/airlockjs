@@ -1482,6 +1482,15 @@ function noteAttempts(ctx, rendered) {
   }
 }
 
+// 071-19: the ruleset-items half of a decisions message, shared by the personalization sink and the unconfigured-boot splitter.
+function deliverRulesetEntries(decisions, held, { personalization, diagnose }) {
+  const rulesetBatch = (decisions || []).filter((d) => d && d.channel === "ruleset-items");
+  if (rulesetBatch.some((d) => d.content === undefined)) {
+    // An undefined proposition can never be a valid emission: reject the batch before the replay cache or any subscriber sees it.
+    diagnose({ level: "warn", kind: "decisions", disposition: "dropped", reason: "a ruleset-items entry carried no content; the batch was not delivered to subscribers" });
+  } else if (rulesetBatch.length) Object.assign(held, personalization.rulesetItems(rulesetBatch.filter((d) => d.content !== null).map((d) => d.content)));
+}
+
 /**
  * Wire alloy's decisions-as-data delivery (spec 033-03) onto `caps.decisions` — the sink
  * the wrapped-SDK host calls with the chamber's `{type:"decisions"}` payload. Called by
@@ -1551,11 +1560,7 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     const redirectDecision = render ? (decisions || []).find((d) => d && d.content && renderer.hasRedirect(d.content)) : undefined;
     // 064-20 M3 / 071-11: ruleset items arrive as data; one emission fans out once, grouped, to the site's main-thread subscribers.
     // A null-content entry is the connector's empty-emission marker (071-13): marker-only is the emission [], and a marker beside real entries is ignored.
-    const rulesetBatch = (decisions || []).filter((d) => d && d.channel === "ruleset-items");
-    if (rulesetBatch.some((d) => d.content === undefined)) {
-      // An undefined proposition can never be a valid emission: reject the batch before the replay cache or any subscriber sees it.
-      diagnose({ level: "warn", kind: "decisions", disposition: "dropped", reason: "a ruleset-items entry carried no content; the batch was not delivered to subscribers" });
-    } else if (rulesetBatch.length) Object.assign(held, personalization.rulesetItems(rulesetBatch.filter((d) => d.content !== null).map((d) => d.content)));
+    deliverRulesetEntries(decisions, held, { personalization, diagnose });
     for (const decision of decisions || []) {
       const scope = decision && decision.scope;
       if (decision && decision.channel === "ruleset-items") continue;
@@ -2139,7 +2144,15 @@ export async function bootAlloy(opts = {}) {
           if (!isDestination(e)) rest.push(e);
           else if (destSlot) destSlot.items.push(e.content);
         }
-        if (!rest.length || !decisionsSink) return Promise.resolve();
+        if (!decisionsSink) {
+          // 071-19: ruleset items need no placements; a callback throw surfaces asynchronously (never a sync throw into the caller).
+          const held = {};
+          try { deliverRulesetEntries(rest, held, { personalization, diagnose }); } finally {
+            if (held.threw) Promise.reject(held.error);
+          }
+          return Promise.resolve();
+        }
+        if (!rest.length) return Promise.resolve();
         return decisionsSink.deliver(rest);
       },
     };
