@@ -164,7 +164,7 @@ describe("071-20 R1-hold guards (data-only on unconfigured boots; owner Open dec
 });
 
 describe("071-20 guards that hold before and after the change", () => {
-  it("G1: a configured boot with a placement fills the box path and resolves its propositions as today", async () => {
+  it("G1: a configured boot resolves its propositions and feeds onDecisions as today", async () => {
     const { handle, worker, sunk } = await boot({ configured: true });
     worker.answers.push({ decisions: [real(json("a1", "a"))] });
     const r = await handle.sendEvent({ xdm: {} });

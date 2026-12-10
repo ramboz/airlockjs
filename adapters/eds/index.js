@@ -1482,7 +1482,7 @@ function noteAttempts(ctx, rendered) {
   }
 }
 
-// 071-19: the ruleset-items half of a decisions message, shared by the personalization sink and the unconfigured-boot splitter.
+// 071-19: the ruleset-items half of a decisions message, run first by `deliverBody` on every boot (071-20).
 function deliverRulesetEntries(decisions, held, { personalization, diagnose }) {
   const rulesetBatch = (decisions || []).filter((d) => d && d.channel === "ruleset-items");
   if (rulesetBatch.some((d) => d.content === undefined)) {
@@ -2139,7 +2139,7 @@ export async function bootAlloy(opts = {}) {
     const isDestination = (e) => !!e && typeof e === "object" && e.channel === "destinations";
     caps.decisions = {
       deliver: (entries) => {
-        // A non-array payload must never reach deliverBody (deliverRulesetEntries would throw); unconfigured boots ignore it.
+        // Unconfigured boots ignore a non-array payload so it never reaches deliverBody (deliverRulesetEntries would throw); configured boots keep the base routing (a tracked, handled rejection).
         if (!Array.isArray(entries)) return personalizationConfigured ? decisionsSink.deliver(entries) : undefined;
         const rest = [];
         for (const e of entries) {

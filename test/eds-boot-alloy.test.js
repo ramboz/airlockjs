@@ -936,11 +936,11 @@ describe("boot(config) — AC3: bootAlloy fills the eagerly-reserved box + repor
     expect(String(h)).toBeTruthy(); // did not throw
   });
 
-  it("analytics-only alloy (NO placements) IGNORES {type:decisions} — NO diagnostic (033-02 byte-parity, arch #3)", async () => {
+  it("analytics-only alloy (NO placements) raises NO decisions diagnostic (data-only since 071-20; was 033-02 arch #3)", async () => {
     const diags = [];
-    // No placements AND no reservedPlacements: personalization is not configured, so the host
-    // must IGNORE {type:decisions} exactly as 033-02 did — NOT wire caps.decisions and emit a
-    // per-decision drop warn (which would break the "analytics-only alloy byte-unchanged" claim).
+    // No placements AND no reservedPlacements: personalization is not configured. Since 071-20 the
+    // sink is wired data-only (decisions reach the sendEvent result) but must stay silent: no
+    // per-decision drop warn on an analytics-only page.
     const h = await bootAlloy(alloyEntry({ onDiagnostic: (r) => diags.push(r) }));
     h.push({ event: "page_view", page_location: "https://site/x" });
 
