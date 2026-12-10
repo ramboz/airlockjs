@@ -39,8 +39,11 @@ class Worker {
 }
 // What the chamber's real Alloy would send: a call with array decisionScopes or without `defaultPersonalizationEnabled:false` fetches personalization
 // (stock createPersonalizationDetails.js:120-135, a cold cache queries by default); a string decisionScopes is rejected by validation before any request.
+// Authoring mode (stock createComponent.js:58-64) still sends `query.personalization:{enabled:false}` but never starts the cache.
+let authoringNames = new Set();
 Worker.body = (event) => {
   const p = event.params || {};
+  if (authoringNames.has(p.xdm.web.webPageDetails.name)) return JSON.stringify({ events: [{ query: { personalization: { enabled: false } } }] });
   if (p.decisionScopes !== undefined && !Array.isArray(p.decisionScopes)) return null;
   const fetches = Array.isArray(p.decisionScopes) || !(p.personalization && p.personalization.defaultPersonalizationEnabled === false);
   return fetches ? JSON.stringify({ events: [{ query: { personalization: { decisionScopes: p.decisionScopes || ["__view__"] } } }] }) : "{}";
@@ -58,11 +61,12 @@ const NOFETCH = { personalization: { defaultPersonalizationEnabled: false } };
 beforeEach(() => {
   fetchFails = false;
   failStatus = null;
+  authoringNames = new Set();
   vi.stubGlobal("Worker", Worker);
   vi.stubGlobal("window", { location: { replace() {} } });
   vi.stubGlobal("document", { cookie: "", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }) });
   vi.stubGlobal("fetch", vi.fn(() => (failStatus
-    ? Promise.resolve({ status: failStatus, statusText: "ERR", headers: { get: () => "text/html" }, text: async () => "<html>" })
+    ? Promise.resolve({ ok: false, status: failStatus, statusText: "ERR", headers: { get: () => "text/html" }, text: async () => "<html>" })
     : fetchFails
     ? Promise.reject(new TypeError("network down"))
     : Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => JSON.stringify({ handle: [] }) }))));
@@ -139,6 +143,7 @@ describe("071-25 a failed first query still initializes the cache (hermetic)", (
     handle.setConsent(GRANTED);
     await tick(300);
     expect(byName(worker).p2.viewCacheCold).not.toBe(true);
+    expect(byName(worker).p2.viewCacheWarm).not.toBe(true);
   });
 
   it("G25-a (064-32 kept): with no earlier query, an apply issued after a plain call still makes that call cold", async () => {
@@ -174,6 +179,7 @@ describe("071-25 a failed first query still initializes the cache (hermetic)", (
     await applyAfter(handle, worker);
     handle.setConsent(GRANTED);
     await tick(300);
+    expect(byName(worker).q2).toBeDefined();
     expect(byName(worker).p1.viewCacheCold).toBe(true);
   });
 
@@ -186,7 +192,24 @@ describe("071-25 a failed first query still initializes the cache (hermetic)", (
     await applyAfter(handle, worker);
     handle.setConsent(GRANTED);
     await tick(300);
+    expect(byName(worker).q1).toBeDefined();
     expect(byName(worker).p2.viewCacheCold).toBe(true);
+  });
+
+  it("G25-f: authoring mode sends query.personalization {enabled:false} but never starts the cache, so it does not count", async () => {
+    // The request fails, so nothing is stored: only the failed-request observation could (wrongly) warm p1.
+    fetchFails = true;
+    authoringNames = new Set(["p0"]);
+    const { handle, worker } = await boot();
+    handle.push(page("p0"));
+    handle.push(page("p1"));
+    await tick(20);
+    await applyAfter(handle, worker);
+    handle.setConsent(GRANTED);
+    await tick(300);
+    const sent = byName(worker);
+    expect(sent.p0).toBeDefined();
+    expect(sent.p1.viewCacheCold).toBe(true);
   });
 
   it("G25-c: after a successful first query a plain event is warm and not cold, apply after or not", async () => {

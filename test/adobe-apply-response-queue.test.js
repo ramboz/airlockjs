@@ -223,7 +223,7 @@ describe("064-32 call order decides whether a push sees the applied cache (herme
     await applied;
     handle.setConsent(GRANTED);
     await tick(300);
-    // The fake worker answers no fetch, so p1 stays cold; with a real Edge, p0's fetch would warm p1 (the rule is `fetchCount() > 0`).
+    // p1 is cold because p0 opted out of the default query (stock starts no cache); a fetched p0 response would warm p1 (the rule is `fetchCount() > 0`).
     const warm = Object.fromEntries(sentEvents(worker).filter((e) => !isDisplay(e)).map((e) => [e.params.xdm.web.webPageDetails.name, e.params.viewCacheWarm === true]));
     expect(warm).toEqual({ p0: false, p1: false, p2: true });
     const cold = Object.fromEntries(sentEvents(worker).filter((e) => !isDisplay(e)).map((e) => [e.params.xdm.web.webPageDetails.name, e.params.viewCacheCold === true]));
