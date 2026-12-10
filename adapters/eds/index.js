@@ -2406,7 +2406,7 @@ export async function bootAlloy(opts = {}) {
   // An apply issued after this call warmed the chamber's Alloy cache, but stock runs this call first, on a cold cache: the connector is told to query as that cold cache does.
   // 071-25: unless an earlier call's request already started the chamber Alloy's cache (stock sets `cacheUpdateCreatedAtLeastOnce` before the request, so a failed one still counts).
   const cacheColdFor = (warm, appliedAfterCall) => !warm && !cacheStartedByCall && !!(appliedAfterCall && appliedAfterCall());
-  // 071-25: stock createComponent.js:58-85 starts the cache for any call whose request asks for personalization (createViewCacheManager.js:50-52), failed or not; authoring mode (:58-64) sends `enabled:false` and never does.
+  // 071-25: stock createComponent.js:58-85 starts the cache for any call whose request asks for personalization (`createViewCacheManager.js:51` sets the flag before the request), failed or not; authoring mode (:58-64) sends `enabled:false` and never does.
   // Read-only observation of the chamber's own request, before the seal; it can only suppress a cold hint, never warm the cache. A request seen with no page event running (a display, or none) is ignored.
   let cacheStartedByCall = false;
   let runningCall = null;
@@ -2630,6 +2630,7 @@ export async function bootAlloy(opts = {}) {
   let consentCallId = 0;
   const consentOutcomes = new Map();
   // The chamber's answer is untrusted data: it can only settle the page's promise for a call id still waiting; it never touches the consent ref or the seal.
+  // Also the chamber-request observer's host: a second worker listener would change the listener count that 069-01 AC5 pins at dispose.
   const onConsentOutcome = (e) => {
     onChamberRequest(e);
     const m = e && e.data;
