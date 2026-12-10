@@ -1283,7 +1283,7 @@ Unknown option fields reject with the standard shape error; folded to the E-04 f
 | SR-41.4 | `renderDecisions` false (default) returns the propositions unrendered | same | unexecuted |
 | SR-41.5 | `personalization.decisionContext` is merged over the default edge context for client-side rule evaluation, caller keys win | `RulesEngine/index.js:98-113`; `RulesEngine/createOnResponseHandler.js:24-27` (not in the Edge request); airlock forwards the option to the chamber's Alloy (071-24, claim stops at the `sendEvent` options; real-SDK evaluation unexecuted) | unexecuted |
 | SR-41.6 | In authoring mode, a warning is logged, personalization is disabled in the request (`query.enabled: false`) and no personalization work runs | `Personalization/createComponent.js` | unexecuted |
-| SR-41.7 | When the request fails, the pre-hidden containers are shown again and the pending view cache update is cancelled | same (`onRequestFailure`) | unexecuted; counts with E-11/E-12 as the failure family, one outcome per effect; the pending view-cache flag after a failed first query is addressed by 071-25 (cold hint only; chamber-boundary claim, IN_PROGRESS) |
+| SR-41.7 | When the request fails, the pre-hidden containers are shown again and the pending view cache update is cancelled | same (`onRequestFailure`) | unexecuted; counts with E-11/E-12 as the failure family, one outcome per effect; the pending view-cache flag after a failed first query is addressed by 071-25 (cold hint only; chamber-boundary claim, DONE) |
 
 SR-41.2 (`decisionScopes` in the request) and SR-41.3 (`personalization` fields such as surfaces in the request) stay as written; their request-side field names are carried by the wire contract, not read again here.
 

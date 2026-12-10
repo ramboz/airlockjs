@@ -60,4 +60,4 @@ The claim ends at the chamber boundary: the hints on the `event` messages the ad
 
 ## Review history
 
-Frame v1 CHANGES (RC1-RC4), v2 PASS with conditions (F1-F6), RED witnessed (`9cda29ef`), FIX witnessed (`07c4d419`, 29/29), final-source Opus review PASS (no RC; N1 and N3 (i)-(iii) folded, the rest carried; see Deviation log). Reconciliation review CHANGES (D1-D4) folded at `e32eb22a`; re-review D1 (baseline wording) folded at `3a009371`; reconciliation PASS.
+Frame v1 CHANGES (RC1-RC4), v2 PASS with conditions (F1-F6), RED witnessed (`9cda29ef`), FIX witnessed (`07c4d419`, 29/29), final-source Opus review PASS (no RC; N1 and N3 (i)-(iii) folded, the rest carried; see Deviation log). Reconciliation review CHANGES (D1-D4) folded at `e32eb22a`; re-review D1 (baseline wording) folded at `3a009371`; a second docs re-review found the gap-register SR-41.7 row still saying IN_PROGRESS after the DONE commit `d96cb312`, folded in the next docs commit; reconciliation PASS.
