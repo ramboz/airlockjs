@@ -58,6 +58,11 @@ describe("071-24 SR-41.5 per-call personalization.decisionContext crosses to All
     expect(o.personalization).toEqual({ decisionContext: "nope" });
   });
 
+  it("R24-6: a null decisionContext is forwarded as given (only undefined is absent); Alloy's own validation decides", async () => {
+    const [o] = await send({}, fetchEvent({ personalization: { decisionContext: null } }));
+    expect(o.personalization).toEqual({ decisionContext: null });
+  });
+
   it("R24-5: a notification-shaped push that passes surfaces is a query and keeps decisionContext, with no scopes key", async () => {
     const [o] = await send({}, event("decisioning.propositionDisplay", { personalization: { decisionContext: { k: "v" }, surfaces: ["web://a"] } }));
     expect(o.personalization).toEqual({ surfaces: ["web://a"], decisionContext: { k: "v" }, sendDisplayEvent: false });
