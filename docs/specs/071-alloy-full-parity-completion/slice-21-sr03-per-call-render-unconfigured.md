@@ -11,7 +11,7 @@ last_verified: 2026-12-10
 
 **Plain summary.** Slice 071-20 delivered the answer's propositions as data on analytics-only pages and left rendering off, pending an owner ruling (its D2/R1, Open decision 7). The owner ruled: "On an unconfigured analytics-only boot, honor an explicit per-call renderDecisions:true. Omitted or false does not render." This slice implements exactly that. It does not turn on boot-default rendering, and configured boots behave as before. Host-only (`adapters/eds/index.js`); no new capability, egress or ADR.
 
-**Owner decision (record).** `/Users/ramboz/.copilot/session-state/96fe1bfb-d0f9-42f5-9699-126e459c263d/files/unconfigured-per-call-render-owner-decision.json`, sha256 `f1b2884e625c607ade6caa310fc6698ddce08f22a8163e617cb92e78393d218f`: a faithful scoped record of the native ask_user response ("Match stock: honor per-call renderDecisions:true; otherwise do not render"), not a byte-exact event export; no event ID is inferred. It resolves Open decision 7 for the per-call rendering behavior only. It does not authorize boot-default rendering or any change to configured boots, and the holds below stay.
+**Owner decision (record).** `unconfigured-per-call-render-owner-decision.json`, sha256 `f1b2884e625c607ade6caa310fc6698ddce08f22a8163e617cb92e78393d218f`: a faithful scoped record of the native ask_user response ("Match stock: honor per-call renderDecisions:true; otherwise do not render"), not a byte-exact event export; no event ID is inferred. It resolves Open decision 7 for the per-call rendering behavior only. It does not authorize boot-default rendering or any change to configured boots, and the holds below stay.
 
 ## Behavior (unconfigured boots)
 
@@ -25,7 +25,7 @@ last_verified: 2026-12-10
 
 ## Ordinary corrections and declared differences
 
-- Declared ordinary correction: the fetch-path view-cache fill (`cacheViewPropositions`, `adapters/eds/index.js:1968`) is no longer gated on `personalizationConfigured`. It is needed so a named view can render from the fetch answer; `applyResponse` already warmed the same cache on every boot. Consequence: after a fetch, later events on an unconfigured boot carry the `viewCacheWarm` request hint (RED6) instead of a cold one.
+- Declared ordinary correction: the fetch-path view-cache fill (`cacheViewPropositions`, `adapters/eds/index.js:1968` at base `f2fe24c5`, `:1974` after FIX `69a7da06`) is no longer gated on `personalizationConfigured`. It is needed so a named view can render from the fetch answer; `applyResponse` already warmed the same cache on every boot. Consequence: after a fetch, later events on an unconfigured boot carry the `viewCacheWarm` request hint (RED6) instead of a cold one.
 - Declared widening of the 069-01 recorded owner-approved difference: a bare `applyPropositions({ viewName })` is not stock (stock rejects it: `validateApplyPropositionsOptions.js:22-54`); on unconfigured boots it now reaches views fetched by the answer, as it already did on configured boots. This is a widening of that difference, not parity (RED9 / C2).
 - Inherited divergence kept (not fixed here, it touches configured boots): `sendDisplayEvent: false` still sends the display (stock `createNotificationHandler.js:23-27` does not). Pinned as a documented difference by RED8 (unconfigured) and C1 (configured).
 
@@ -38,7 +38,7 @@ Slice 071-20 D2 option A ("data-only; explicit `renderDecisions: true` is non-pa
 New `test/adobe-071-21-per-call-render-unconfigured.test.js`, through the real boot path (`bootAlloy` + stub `Worker`, real renderer delegated through the per-file `vi.mock`, stubbed `document`/`window`; no static or helper proxies).
 
 - RED (10, behavioral failures at `f2fe24c5` / `69a7da06`): RED1 page-wide dom-action; RED2 cold named view (fetch after the event, one separate view-named display); RED3 warm named view (display folded, none separate); RED4 page-wide plus named-scope redirect (no navigation, redirect as data); RED5 `applyPropositions({propositions, viewName})`; RED6 `viewCacheWarm` hint after a fetch; RED7 `push` with the flag; RED8 `sendDisplayEvent:false` pin; RED9 bare `{viewName}`; RED10 current-view redirect wins over a page-wide proposition (added after final review 1).
-- Guards (green before and after, 12): U1 named scope silent; U2 page-wide JSON silent; U3 omitted / false / boot-option true / push without flag never render; U4 fragment scopes stay data; U5 real connector `viewCacheWarm` no-op for an unconfigured config; U6 R2 pin (no cached-view data on a later omitted view event); U7 isolation; U8 dedupe; U9 other-view redirect never wins; C1-C3 configured boots.
+- Guards (12; all green after FIX `69a7da06`; U9 was added with RED10 in `2272c2d4` and is green from FIX onward, the other 11 are green at base `f2fe24c5` too): U1 named scope silent; U2 page-wide JSON silent; U3 omitted / false / boot-option true / push without flag never render; U4 fragment scopes stay data; U5 real connector `viewCacheWarm` no-op for an unconfigured config; U6 R2 pin (no cached-view data on a later omitted view event); U7 isolation; U8 dedupe; U9 other-view redirect never wins; C1-C3 configured boots.
 
 ## Validation
 
