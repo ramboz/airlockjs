@@ -32,12 +32,13 @@ The claim stops at the options the connector hands to Alloy's `sendEvent`. Not c
 
 ## Re-review notes folded
 
-- Note 1: the fake validator follows stock `isObject` exactly (null and undefined skipped, a Date accepted); R26-6 pins the Date case and asserts nothing about the value after validation.
-- Note 4: the FIX copies the `:504` object gate and the `:511` `!== undefined` test into the notification branch instead of reusing `perCallPersonalization(...)?.decisionContext`, which returns `undefined` when nothing else is set and would risk the G26-a shapes.
+- Note 1: at the connector boundary the fake validator follows stock `isObject` exactly (null and undefined skipped, a Date accepted); R26-6 pins the Date case there and asserts nothing about the value after validation. The claim does not extend past the host bridge (see R-G).
+- Note 4: the FIX copies the `:510` object gate and the `:517` `!== undefined` test (`perCallPersonalization`, `connectors/alloy/connector.js:509-519`) into the notification branch instead of reusing `perCallPersonalization(...)?.decisionContext`, which returns `undefined` when nothing else is set and would risk the G26-a shapes.
 - Note 5: byte identity of a valid or absent value rests on "same options in, same request out"; the byte-level 064-20 replay and `adobe-b5-martech` are real-Chromium-only and held.
 
 ## Residuals (left open)
 
+- R-G: the stock-shaped `alloy("sendEvent")` bridge JSON-clones `personalization` (`adapters/eds/alloy-bridge.js:75`, `:120`; host-wide, also noted in 071-24 `:56`). On a notification a `Date` `decisionContext` therefore reaches Alloy as a string, so the call now rejects where stock accepts a Date (before this slice the call resolved). `NaN` and `Infinity` become `null` and pass, and functions vanish and pass, while stock rejects all of them. Connector-level parity only; not fixed here (the clone is host-wide).
 - R-D(b): a cold display-notification query (stock queries; Airlock sends no query).
 - R-E: a grouped click is consumed at enqueue (`adapters/eds/index.js:2516-2519`, `link-click.js:286-289`), while stock consumes it only after validation (`ActivityCollector/index.js:99-105`).
 - R-F: a non-boolean `sendDisplayEvent`, `includeRenderedPropositions` or `defaultPersonalizationEnabled` is not forwarded for validation; a non-object `personalization` and unknown top-level options are likewise not checked.

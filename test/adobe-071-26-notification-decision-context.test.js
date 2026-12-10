@@ -106,7 +106,7 @@ describe("071-26 guards (green before and after)", () => {
     for (const t of TYPES) {
       const { options } = await run({}, notification(t), notification(t, { personalization: { decisionContext: undefined } }), notification(t, { personalization: { sendDisplayEvent: true } }));
       expect(options).toHaveLength(3);
-      for (const o of options) expect(o.personalization).toEqual(NOTIFICATION_OPTIONS);
+      for (const o of options) expect(o.personalization).toStrictEqual(NOTIFICATION_OPTIONS);
     }
   });
 
