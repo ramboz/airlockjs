@@ -1,13 +1,13 @@
 ---
-status: FRAME
-frame_review: false
+status: DONE
+frame_review: true
 dependencies: [071-21, 071-24, 071-28, 071-30]
 last_verified: 2026-12-10
 ---
 
 ## Slice 071-32 — `sendDisplayEvent:false` holds the display back and a later `includeRenderedPropositions:true` sends it, as in stock (071-21 inherited difference; owner option (c))
 
-**Goal:** (Status: FRAME, frame v4; base `d2783a50f852d72f4adf41f08b230255a3a66d04` on `vendor-adobe`. Supersedes frame v2 `96cd1b44` on `hold/071-32-frame` (not reused as-is) and v3 `76902902`.) Two linked behaviors on direct `sendEvent` calls:
+**Goal:** (Status: DONE; frame v4 PASS; base `d2783a50f852d72f4adf41f08b230255a3a66d04` on `vendor-adobe`. Supersedes frame v2 `96cd1b44` on `hold/071-32-frame` (not reused as-is) and v3 `76902902`.) Two linked behaviors on direct `sendEvent` calls:
 
 1. A rendering direct call with `personalization.sendDisplayEvent === false` sends no `decisioning.propositionDisplay` for what it rendered, and keeps those display propositions in a host-side held store.
 2. A later direct, non-notification `sendEvent` with `personalization.includeRenderedPropositions === true` (never a top-level key) attaches the held propositions to its own xdm (display shape) and empties the store. That sends the display once, on the later event, as stock does.
@@ -46,6 +46,14 @@ last_verified: 2026-12-10
 - R32-6: order hold → an event without the flag (store stays held, carries nothing) → first `includeRenderedPropositions:true` event carries it → second `includeRenderedPropositions:true` event carries nothing (fails at base by assertion: nothing is ever attached).
 - R32-7: a later event rejected before anything is sent (non-boolean `sendDisplayEvent` alongside `includeRenderedPropositions:true`) restores the store: the next valid attach still carries it. The fake Worker must answer `result.summary.dropped` for non-boolean flags (the 071-29 fake rule, `test/adobe-071-29-*.test.js:19`; the 071-31 fake never rejects, `:38-49`), so the claim stops at that fake, not the real connector. Also pinned: a call whose `intercepted-fetch` was seen then fails does NOT restore.
 - Guards G32 (green before and after): `sendDisplayEvent` omitted or `true` still sends the display; `renderDecisions:false` unaffected; `renderAttempted` and `onDecisions` delivery unchanged; a followable redirect still sends its own display and navigates (the redirect-exemption stays under the stock-citation residual); (fake-only: on the real path Alloy rejects first, `connector.js:521`) a non-boolean `sendDisplayEvent` does not suppress the display (`=== false` gate); `includeRenderedPropositions:true` with an empty store sends the event unchanged and adds no query (`carriesPersonalizationQuery` false, no `decisionScopes`); `includeRenderedPropositions:false`/omitted attaches nothing; automatic capture neither holds nor attaches; 071-24 `decisionContext` calls are unaffected.
+
+## Result
+
+- RED `test/adobe-071-32-send-display-event-false.test.js` at the frame base: R32-1..R32-7 failed by assertion (7 fail, 8 pass: all G32 green). FIX `adapters/eds/index.js`: 15/15 pass.
+- G32 written and checked: a (omitted/true sends), b (`renderDecisions:false` holds nothing), c (followable redirect navigates and sends its own display), d (fake-only non-boolean), e (empty store, no query), f (false/omitted attaches nothing), g (auto capture), h (071-24 `decisionContext`).
+- Implementation: `heldDisplays` store in the EDS adapter closure; `eventContext` gains strict `holdDisplay` / `attachHeld` (direct only); the three display paths route to `holdDisplayed`; `foldDisplayed` (shared with the warm-view fold, deduped by `id|scope`) attaches in `runEntryBody` before `driveEvent`; restore in its `finally` when nothing was sent (`runningCall.requested` set by `onChamberRequest`).
+- 071-21 RED8 and C1 changed from "one display" to "zero displays": they pinned the documented `sendDisplayEvent:false` difference this slice removes (the display is now held, not sent); nothing else in them changed.
+- Checks: focused (071-21/24/29/30/31/32/33, b5-martech) 102 pass; SDK-free suite failure identities equal baseline (adobe-compat-report x2, dom-chamber-host-prism); eslint, build clean.
 
 ## Acceptance criteria
 
