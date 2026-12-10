@@ -275,6 +275,7 @@ describe("071-17 C: a live callback throw skips later subscribers and surfaces a
   const live = async (setup, { expectCount = 1 } = {}) => {
     const ctx = await boot();
     setup(ctx);
+    await tick(0);
     const reasons = await captureUnhandled(async () => { emit(ctx.worker, prop("p1")); await tick(0); }, { expectCount });
     return { ...ctx, reasons };
   };
@@ -286,6 +287,7 @@ describe("071-17 C: a live callback throw skips later subscribers and surfaces a
     const ctx = await boot();
     ctx.handle.subscribeRulesetItems({ callback: () => { if (first) { first = false; throw boom; } } });
     ctx.handle.subscribeRulesetItems({ callback: later });
+    await tick(0);
     const r1 = await captureUnhandled(async () => { emit(ctx.worker, prop("p1")); await tick(0); }, { expectCount: 1 });
     expect(r1).toHaveLength(1);
     expect(later).not.toHaveBeenCalled();
@@ -345,6 +347,7 @@ describe("071-17 C: a live callback throw skips later subscribers and surfaces a
     const boom = new Error("boom");
     const ctx = await boot({ onDecisions });
     ctx.handle.subscribeRulesetItems({ callback: throwing(boom) });
+    await tick(0);
     const banner = prop("d1", "banner");
     let decidedAtSurface = null;
     const reasons = await captureUnhandled(async () => {
@@ -360,6 +363,7 @@ describe("071-17 C: a live callback throw skips later subscribers and surfaces a
     const boom = new Error("boom");
     const ctx = await boot();
     ctx.handle.subscribeRulesetItems({ callback: throwing(boom) });
+    await tick(0);
     // The {...proposition} copy in the renderer reads every enumerable field; nothing else reads `trap`.
     const trapped = { id: "d2", scope: "banner", scopeDetails: { decisionProvider: "TGT" }, items: [], get trap() { throw new Error("render"); } };
     const reasons = await captureUnhandled(async () => {
@@ -374,7 +378,7 @@ describe("071-17 C: a live callback throw skips later subscribers and surfaces a
     const answer = [{ scope: "s1", content: prop("p1"), channel: "ruleset-items" }];
     const run = async (subscriber) => {
       const ctx = await boot();
-      if (subscriber) ctx.handle.subscribeRulesetItems({ callback: subscriber });
+      if (subscriber) { ctx.handle.subscribeRulesetItems({ callback: subscriber }); await tick(0); }
       ctx.worker.answers.push({ decisions: answer });
       let result;
       await captureUnhandled(async () => { result = await ctx.handle.sendEvent({ xdm: {}, renderDecisions: false }); });

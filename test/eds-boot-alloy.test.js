@@ -2123,6 +2123,7 @@ describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter,
     const boom = new Error("boom");
     handle.subscribeRulesetItems({ callback: () => { throw boom; } });
     handle.subscribeRulesetItems({ callback: later });
+    await new Promise((r) => setTimeout(r, 0));
     const reasons = await captureUnhandled(() => emit(prop("p1", "s1"), prop("p2", "s1")), { expectCount: 1 });
     expect(diag.filter((d) => d.kind === "decisions" && d.disposition === "sink-threw")).toHaveLength(1);
     expect(later).not.toHaveBeenCalled();
@@ -2276,6 +2277,7 @@ describe("SR-09 zero-survivor callback (real configured adapter, fake worker, no
     const boom = new Error("boom");
     handle.subscribeRulesetItems({ surfaces: ["nope"], callback: () => { throw boom; } });
     handle.subscribeRulesetItems({ callback: later });
+    await new Promise((r) => setTimeout(r, 0));
     const reasons = await captureUnhandled(() => emit(prop("p1", "s1")), { expectCount: 1 });
     expect(diag.filter((d) => d.kind === "decisions" && d.disposition === "sink-threw")).toHaveLength(1);
     expect(later).not.toHaveBeenCalled();
