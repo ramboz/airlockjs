@@ -1660,33 +1660,40 @@ function probeApexDomain(granted) {
 // (RulesEngine/createSubscribeRulesetItems.js) and wraps a failure as below (validateCommandOptions.js, injectHandleError.js).
 const SUBSCRIBE_OPTION_KEYS = { surfaces: true, schemas: true, callback: true };
 const stockOptionValue = (v) => JSON.stringify(v);
+// Stock's string() is null-safe, so null and undefined elements pass; uniqueness compares string-coerced keys (utils/isUnique.js).
+const isUniqueList = (values) => {
+  const stored = Object.create(null);
+  for (const item of values) {
+    if (item in stored) return false;
+    stored[item] = true;
+  }
+  return true;
+};
 const subscribeFilterErrors = (key, value) => {
   if (value == null) return [];
   if (!Array.isArray(value)) return [`'${key}': Expected an array, but got ${stockOptionValue(value)}.`];
   const bad = [];
-  value.forEach((item, i) => { if (typeof item !== "string") bad.push(`'${key}[${i}]': Expected a string, but got ${stockOptionValue(item)}.`); });
+  value.forEach((item, i) => { if (item != null && typeof item !== "string") bad.push(`'${key}[${i}]': Expected a string, but got ${stockOptionValue(item)}.`); });
   if (bad.length) return bad;
-  if (new Set(value).size !== value.length) return [`'${key}': Expected array values to be unique, but got ${stockOptionValue(value)}.`];
+  if (!isUniqueList(value)) return [`'${key}': Expected array values to be unique, but got ${stockOptionValue(value)}.`];
   return [];
 };
 function validateSubscribeRulesetOptions(options) {
   // Stock skips validation for null and then fails destructuring it; the result is a rejection either way.
-  if (options === null) throw new TypeError("Cannot destructure property 'surfaces' of 'options' as it is null.");
+  if (options === null) throw new TypeError("[alloy] Cannot destructure property 'surfaces' of 'options' as it is null.");
   const fail = (inner) => new Error(`[alloy] Invalid subscribeRulesetItems command options:\n\t - Error: ${inner} For command documentation see: https://adobe.ly/3sHgQHb`);
   if (typeof options !== "object" || Array.isArray(options)) throw fail(`'undefined': Expected an object, but got ${stockOptionValue(options)}.`);
-  const errors = [...subscribeFilterErrors("surfaces", options.surfaces), ...subscribeFilterErrors("schemas", options.schemas)];
-  if (options.callback == null) errors.push("'callback' is a required option");
-  else if (typeof options.callback !== "function") errors.push(`'callback': Expected a function, but got ${stockOptionValue(options.callback)}.`);
+  // Each known key is read once, as stock's objectOf does, and the registration uses those values.
+  const { surfaces, schemas, callback } = options;
+  const errors = [...subscribeFilterErrors("surfaces", surfaces), ...subscribeFilterErrors("schemas", schemas)];
+  if (callback == null) errors.push("'callback' is a required option");
+  else if (typeof callback !== "function") errors.push(`'callback': Expected a function, but got ${stockOptionValue(callback)}.`);
   if (errors.length) throw fail(errors.join("\n"));
   // Stock looks keys up on a plain object, so inherited names such as `constructor` are not reported.
   const unknown = Object.keys(options).filter((k) => !SUBSCRIBE_OPTION_KEYS[k]).map((k) => `'${k}': Unknown field.`);
   if (unknown.length) throw fail(unknown.join("\n"));
   // Only an array filters (an explicit empty one matches nothing); the validated copy is registered, as stock does.
-  return {
-    surfaces: Array.isArray(options.surfaces) ? options.surfaces.slice() : null,
-    schemas: Array.isArray(options.schemas) ? options.schemas.slice() : null,
-    callback: options.callback,
-  };
+  return { surfaces: Array.isArray(surfaces) ? surfaces.slice() : null, schemas: Array.isArray(schemas) ? schemas.slice() : null, callback };
 }
 
 /**
