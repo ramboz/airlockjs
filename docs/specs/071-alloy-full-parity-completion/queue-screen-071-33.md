@@ -4,7 +4,7 @@ last_verified: 2026-12-10
 base: 96e4f23aded1b2656c6cad60cfc9e9ae05b17c38
 ---
 
-# Queue screen after 071-31 (for 071-33): nothing bounded and real outside HOLD
+# Queue screen after 071-31 (for 071-33): one real item reopened (071-33); the rest closed or held
 
 Result (revised): one real item was reopened and framed as 071-33; every other remaining non-HOLD item is a test-coverage gap, not a stock divergence, or needs bridge/result-shape work or egress. Stock source is not available offline; stock claims are carried from the slice docs (pinned alloy a175b806) and are not re-verified here. No DONE doc (071-11 to 071-31) is edited. 304 required / 0 accepted unchanged, no acceptance credit.
 
@@ -20,7 +20,7 @@ R-G bridge clone posture (`alloy-bridge.js:75,:120`); R-D(b) cold display query 
 | R-A boolean `includeRenderedPropositions` result shape | `connectors/alloy/connector.js:432,521`; `adapters/eds/index.js` (no reader) | Bridge/result-shape plus held-display replay; unbounded; also blocks 071-32. |
 | R-B SR-08.3 `evaluateRulesets` | `connectors/alloy/host-commands.js:6`; slice-24:52 | Not site-callable (crosswalk C-11); a decision, not a divergence. |
 | 071-28 B: renderless notification falls to boot default | `adapters/eds/index.js:2359`, `:2448`, `:2584`; `connectors/alloy/connector.js:423` | A notification is sent with `defaultPersonalizationEnabled:false`, so its answer carries no decisions; no reachable render. |
-| 071-28: reserved boxes hidden until prehide timeout on a flagless direct call | `adapters/eds/index.js:1596` | Deliberate 071-28 contract (decisions still reach `onDecisions`); not a stock divergence. |
+| 071-28: reserved boxes hidden until prehide timeout on a flagless direct call | `adapters/eds/index.js:1583` | Deliberate 071-28 contract (decisions still reach `onDecisions`); not a stock divergence. |
 | Selected redirect that owns a reserved html box | `connectors/alloy/decisions.js:88-99`; `adapters/eds/index.js:1584,1593,1612-1619` | REOPENED: reachable (`htmlOfDecision` scans every item), a real divergence. Framed as 071-33 (`slice-33-redirect-owns-reserved-box.md`). |
 | 071-25 "stays cold" cases (consent held/out, `onBeforeEventSend` false/throw, failed `applyResponse`, consent-ring drop) | slice-25 Residuals | Stock-aligned cold-state pins; no divergence, test coverage only. |
 | 071-27 refused URLs are not followed | 071-27 doc | Security posture: HOLD / owner decision. |
