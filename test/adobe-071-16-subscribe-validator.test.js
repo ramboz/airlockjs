@@ -109,6 +109,48 @@ describe("071-16 V1: options validation matches stock", () => {
     const { error, value } = await outcome(() => handle.subscribeRulesetItems(null));
     expect(value).toBeUndefined();
     expect(error).toBeInstanceOf(Error);
+    expect(error.message.startsWith("[alloy] ")).toBe(true);
+    handle.dispose();
+  });
+
+  // Stock's string() is null-safe, so null and undefined elements pass; uniqueness compares string-coerced keys (isUnique.js).
+  it("null and undefined array elements are accepted, as stock's null-safe string() does", async () => {
+    const { handle } = await boot();
+    for (const surfaces of [[null], ["a", undefined]]) {
+      const r = await handle.subscribeRulesetItems({ surfaces, callback: cb() });
+      expect(Object.keys(r)).toEqual(["unsubscribe"]);
+    }
+    handle.dispose();
+  });
+
+  it("uniqueness compares string-coerced values, so null collides with \"null\" and a second null", async () => {
+    const { handle } = await boot();
+    await rejectsWith(() => handle.subscribeRulesetItems({ surfaces: [null, "null"], callback: cb() }), `'surfaces': Expected array values to be unique, but got [null,"null"].`);
+    await rejectsWith(() => handle.subscribeRulesetItems({ surfaces: [null, null], callback: cb() }), `'surfaces': Expected array values to be unique, but got [null,null].`);
+    handle.dispose();
+  });
+
+  it("a number element is still rejected, not coerced to match a string", async () => {
+    const { handle } = await boot();
+    await rejectsWith(() => handle.subscribeRulesetItems({ surfaces: [1, "1"], callback: cb() }), `'surfaces[0]': Expected a string, but got 1.`);
+    handle.dispose();
+  });
+
+  it("reads each known key exactly once and registers from the values it read", async () => {
+    const { handle, worker } = await boot();
+    const reads = { surfaces: 0, schemas: 0, callback: 0 };
+    const seen = [];
+    const cbk = (r) => seen.push(r.propositions.map((p) => p.scope));
+    const options = {
+      get surfaces() { reads.surfaces += 1; return reads.surfaces === 1 ? ["s1"] : ["s2"]; },
+      get schemas() { reads.schemas += 1; return null; },
+      get callback() { reads.callback += 1; return reads.callback === 1 ? cbk : () => seen.push("second read"); },
+    };
+    await handle.subscribeRulesetItems(options);
+    expect(reads).toEqual({ surfaces: 1, schemas: 1, callback: 1 });
+    emit(worker, prop("p1", "s1"), prop("p2", "s2"));
+    await tick();
+    expect(seen).toEqual([["s1"]]);
     handle.dispose();
   });
 
