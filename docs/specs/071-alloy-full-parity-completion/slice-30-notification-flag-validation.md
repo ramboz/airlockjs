@@ -29,16 +29,15 @@ last_verified: 2026-12-10
 ## Acceptance criteria (proposed)
 
 - R30-1: a pure `propositionDisplay` notification with `sendDisplayEvent:"yes"` rejects; the fake Alloy sees the string and nothing is sent.
-- R30-2: same for `defaultPersonalizationEnabled:"yes"` (the call stays a notification, no query is added).
+- R30-2: same for `defaultPersonalizationEnabled:"yes"`; asserts explicitly that no query is added: `carriesPersonalizationQuery(params)` is false and `decisionScopes` is absent from the options handed to Alloy.
 - R30-3: same for a non-boolean `includeRenderedPropositions`.
-- R30-4: same for interact, dismiss, trigger and suppressDisplay event types (one table-driven case).
+- R30-4: same for interact, dismiss, trigger and suppressDisplay event types (one table-driven case). Asserts only the connector's rejection; it does not change grouped-click consumption (stays under R-E).
 - R30-5: an invalid flag beside a valid `decisionContext` still rejects.
-- R30-6: reachable through `bootAlloy` with a fake Worker (the string reaches the chamber event message).
-- Guards G30 (green before and after): boolean flags still yield exactly `{defaultPersonalizationEnabled:false, sendDisplayEvent:false}` (G30-a); `null`/absent flags (G30-b); `decisionContext` forwarding (G30-c); a boolean `includeRenderedPropositions` not forwarded (G30-d); a non-notification path unchanged (G30-e).
+- Guards G30 (green before and after): reachability G30-f: a `propositionDisplay` event with a non-boolean flag reaches the chamber event message through `bootAlloy` with a fake Worker (the host already passes `params.personalization` through, as G29-e in `test/adobe-071-29-personalization-flag-validation.test.js:164-170`; the fake Worker never runs the connector, so this is green at base); boolean flags still yield exactly `{defaultPersonalizationEnabled:false, sendDisplayEvent:false}` (G30-a); `null`/absent flags (G30-b); `decisionContext` forwarding (G30-c); a boolean `includeRenderedPropositions` not forwarded (G30-d); a non-notification path unchanged (G30-e).
 
 ## RED plan
 
-New `test/adobe-071-30-notification-flag-validation.test.js` (hermetic, SDK-free), modelled on `test/adobe-071-29-personalization-flag-validation.test.js` (same fake Alloy validating the three keys as booleans). R30 cases must fail at base because the options handed to Alloy lack the bad flag. FIX: in the `:419-423` branch, forward non-boolean non-null flags via a small shared helper with `perCallPersonalization`'s loop (`:517`).
+New `test/adobe-071-30-notification-flag-validation.test.js` (hermetic, SDK-free), modelled on `test/adobe-071-29-personalization-flag-validation.test.js` (same fake Alloy validating the three keys as booleans). Every R30 case (R30-1 to R30-5) must fail at base because the options handed to Alloy lack the bad flag. FIX: in the `:419-423` branch, forward non-boolean non-null flags via a small shared helper with `perCallPersonalization`'s loop (`:517`).
 
 ## Screen of other candidates
 
@@ -48,6 +47,7 @@ New `test/adobe-071-30-notification-flag-validation.test.js` (hermetic, SDK-free
 
 ## Holds (not taken)
 
+- R30-4 does not touch grouped-click consumption after validation (R-E, slice-29 holds).
 - R-G decisionContext bridge clone posture; R-D(b) cold display-notification query (egress, recorded 064-20 S4 fixture); R-E grouped clicks after validation (worker protocol); configured-boot default render beyond 071-28.
 - A non-object `personalization` and unknown top-level options never reach the connector (bridge change); stays residual.
 
