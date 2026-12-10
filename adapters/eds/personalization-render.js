@@ -344,8 +344,6 @@ export function createPropositionRenderer(deps = {}) {
     const url = item && item.schema === SCHEMA.REDIRECT && item.data ? item.data.content : undefined;
     return typeof url === "string" && /^https?:\/\//i.test(url) && !isDangerousUrl(url) ? url : null;
   };
-  /** True when this proposition carries a redirect item the renderer will follow (stock's `onlyRenderThis`). */
-  const hasRedirect = (proposition) => !!proposition && Array.isArray(proposition.items) && proposition.items.some((i) => redirectUrl(i));
   let redirecting = false;
   function redirect(url, proposition) {
     if (!redirectUrl({ schema: SCHEMA.REDIRECT, data: { content: url } })) {
@@ -405,18 +403,21 @@ export function createPropositionRenderer(deps = {}) {
     let redirected = false;
     // Stock marks a redirect `onlyRenderThis`: nothing else in the response renders. Only the first redirect proposition does.
     const list = Array.isArray(propositions) ? propositions : [];
-    const only = redirecting ? null : list.find((p) => isObject(p) && hasRedirect(p));
-    for (const proposition of list) {
-      if (!isObject(proposition)) continue;
-      if (redirecting || (only && proposition !== only)) { out.push({ ...proposition, renderAttempted: false }); continue; }
+    // 071-31: selected by content (071-27's rule), whatever its URL: a refused redirect still renders alone, and only its first redirect item is processed.
+    const onlyProposition = redirecting ? null : list.find((p) => selectsRedirect(p));
+    const only = onlyProposition ? redirectOnly(onlyProposition) : null;
+    for (const original of list) {
+      if (!isObject(original)) continue;
+      const proposition = original === onlyProposition ? only : original;
+      if (redirecting || (only && proposition !== only)) { out.push({ ...original, renderAttempted: false }); continue; }
       // Stock skips a `__view__` proposition that was already rendered (applyPropositions re-run).
-      if (proposition.scope === VIEW_SCOPE && proposition.renderAttempted) { out.push(proposition); continue; }
+      if (proposition.scope === VIEW_SCOPE && proposition.renderAttempted) { out.push(original); continue; }
       const items = Array.isArray(proposition.items) ? proposition.items : [];
       const renderedItems = [];
       let notified = false;
       for (const item of items) {
         const schema = item && item.schema;
-        if (redirecting || (proposition === only && !redirectUrl(item))) continue;
+        if (redirecting) continue;
         let ok = false;
         try {
           if (schema === SCHEMA.DEFAULT) ok = true;
@@ -431,7 +432,7 @@ export function createPropositionRenderer(deps = {}) {
         if (ok) { renderedItems.push(item); if (ok !== "click") notified = true; }
       }
       const attempted = renderedItems.length > 0;
-      out.push({ ...proposition, renderAttempted: attempted });
+      out.push({ ...original, renderAttempted: attempted });
       if (notified && !(redirected && proposition === only)) {
         displayed.push({ id: proposition.id, scope: proposition.scope, scopeDetails: proposition.scopeDetails });
       }
@@ -501,7 +502,7 @@ export function createPropositionRenderer(deps = {}) {
     return out;
   }
 
-  return { render, collectInteraction, hasRedirect: (p) => hasRedirect(p), isRedirecting: () => redirecting };
+  return { render, collectInteraction, isRedirecting: () => redirecting };
 }
 
 /** The display notification XDM Alloy sends after rendering (recorded, S4); `viewName` is the view the event names. */

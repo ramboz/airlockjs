@@ -13,15 +13,11 @@ const OPEN = { analytics_storage: "granted", personalization: "granted" };
 const entry = (extra = {}) => ({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: DS, orgId: "ORG@AdobeOrg", ...extra });
 const domAction = (selector, text) => ({ id: `${selector}-i`, schema: `${NS}dom-action`, data: { type: "setText", selector, content: text } });
 const redirectItem = (id, url) => ({ id: `${id}-i`, schema: `${NS}redirect-item`, data: { content: url } });
-const htmlItem = (id, html) => ({ id: `${id}-h`, schema: `${NS}html-content-item`, data: { content: html } });
 const details = (id, characteristics) => ({ decisionProvider: "TGT", activity: { id: `act-${id}` }, ...(characteristics ? { characteristics } : {}) });
 const pageWide = (id, selector, text) => ({ id, scope: "__view__", scopeDetails: details(id, { eventToken: "t" }), items: [domAction(selector, text)] });
 const pageRedirect = (id, url) => ({ id, scope: "__view__", scopeDetails: details(id, { eventToken: "t" }), items: [redirectItem(id, url)] });
 const pageItems = (id, items) => ({ id, scope: "__view__", scopeDetails: details(id, { eventToken: "t" }), items });
-const viewRedirect = (id, scope, url) => ({ id, scope, scopeDetails: details(id, { scopeType: "view" }), items: [redirectItem(id, url)] });
 const viewDom = (id, scope, selector, text) => ({ id, scope, scopeDetails: details(id, { scopeType: "view" }), items: [domAction(selector, text)] });
-const namedItems = (id, scope, items) => ({ id, scope, scopeDetails: details(id), items });
-const real = (p) => ({ scope: p.scope, content: p });
 const handleBody = (...props) => JSON.stringify({ handle: [{ type: "personalization:decisions", payload: props }] });
 const DISPLAY_TYPE = "decisioning.propositionDisplay";
 const named_view = (name) => ({ xdm: { web: { webPageDetails: { viewName: name } } } });
@@ -91,15 +87,9 @@ const boot = async ({ configured = true, ...extra } = {}) => {
   const handle = await bootAlloy(entry({ consent: OPEN, renderDecisions: false, onDiagnostic: (rec) => diag.push(rec), ...base, ...extra }));
   return { handle, worker: Worker.last };
 };
-const ids = (list) => list.map((p) => p.id).sort();
 const attempted = (r) => Object.fromEntries(r.propositions.map((p) => [p.id, p.renderAttempted]));
-const sentEvents = (worker) => worker.messages.filter((m) => m.type === "event").map((m) => m.event);
-const isDisplay = (e) => !!(e.params && e.params.xdm && e.params.xdm.eventType === DISPLAY_TYPE);
-const displays = (worker) => sentEvents(worker).filter(isDisplay);
 const records = () => diag.map((d) => JSON.stringify(d));
 const refusals = () => records().filter((s) => /redirect refused/.test(s));
-const misleading = () => records().filter((s) => /reserved placement|dropped/.test(s));
-const send = (handle, extra = {}) => handle.sendEvent({ xdm: {}, renderDecisions: true, ...extra });
 const sendHome = (handle) => handle.sendEvent({ ...named_view("home"), renderDecisions: true });
 
 

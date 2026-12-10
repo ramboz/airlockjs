@@ -77,10 +77,10 @@ describe("064-20 the renderer (hermetic)", () => {
     const seen = [];
     const calls = [];
     const r = createPropositionRenderer({ document: { querySelectorAll: () => [], documentElement: {}, createElement: () => ({}) }, window: { location: { replace: (u) => calls.push(u) } }, diagnose: (d) => seen.push(d) });
-    const out = await r.render([
-      { id: "1", scope: "s", items: [{ id: "i", schema: "https://ns.adobe.com/personalization/dom-action", data: { type: "customCode", selector: "#x", content: "alert(1)" } }] },
-      { id: "2", scope: "t", items: [{ id: "j", schema: "https://ns.adobe.com/personalization/redirect-item", data: { content: "javascript:alert(1)" } }] },
-    ]);
+    // 071-31: a refused redirect is still selected (renders alone), so each refusal is exercised in its own render call.
+    const custom = await r.render([{ id: "1", scope: "s", items: [{ id: "i", schema: "https://ns.adobe.com/personalization/dom-action", data: { type: "customCode", selector: "#x", content: "alert(1)" } }] }]);
+    const redirect = await r.render([{ id: "2", scope: "t", items: [{ id: "j", schema: "https://ns.adobe.com/personalization/redirect-item", data: { content: "javascript:alert(1)" } }] }]);
+    const out = { propositions: [...custom.propositions, ...redirect.propositions], displayed: [...custom.displayed, ...redirect.displayed] };
     expect(out.propositions.map((p) => p.renderAttempted)).toEqual([false, false]);
     expect(out.displayed).toEqual([]);
     expect(calls).toEqual([]);
