@@ -4,12 +4,14 @@
   "installed_tier": "tier-0",
   "signals": {
     "tests": true,
-    "lint": false,
+    "lint": true,
     "ci": true,
     "language": "javascript"
   },
   "components": [
     "vitest",
+    "eslint",
     "ga4_mp_conformance"
-  ]
+  ],
+  "servo_line": "servo-v1"
 }

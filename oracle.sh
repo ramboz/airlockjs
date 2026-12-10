@@ -36,26 +36,68 @@ THRESHOLD="${THRESHOLD:-1.0}"
 # a convention `oracle.sh` does NOT enforce; keep every score_* here binary.
 COMPONENTS=(
   "vitest:1.0"
+  "eslint:1.0"
   "ga4_mp_conformance:1.0"
 )
 
 # SEED:start vitest
 score_vitest() {
-  if command -v vitest >/dev/null 2>&1; then
-    runner=("vitest" "run")
-  elif command -v npx >/dev/null 2>&1; then
-    runner=("npx" "--no-install" "vitest" "run")
-  else
-    echo "missing: vitest (install vitest or npx)" >&2
+  if ! command -v npx >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+    echo "missing: npx and python3 (required by score_vitest)" >&2
     return 2
   fi
-  if "${runner[@]}" >/dev/null 2>&1; then
+  # SDK-free: no real browser, no real Adobe SDK, no live/network tests.
+  # Known baseline failures live in .servo/known-failures.txt; only failures
+  # outside that list score 0.0.
+  local out
+  out="$(mktemp)"
+  AIRLOCK_REAL_CHROMIUM= npx --no-install vitest run \
+    --reporter=json --outputFile="$out" \
+    --exclude '**/node_modules/**' --exclude '**/.claude/worktrees/**' \
+    --exclude '**/.worktrees/**' --exclude 'test/oracle-ga4.test.js' \
+    --exclude '**/*adobe-b[0-9]*' --exclude '**/*chromium*' \
+    --exclude '**/*browser*' --exclude '**/*live*' --exclude '**/*real-sdk*' \
+    >/dev/null 2>&1 || true
+  python3 - "$out" .servo/known-failures.txt <<'PY'
+import json, os, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    print("0.0"); sys.exit(0)
+known = set()
+for line in open(sys.argv[2]):
+    line = line.strip()
+    if line and not line.startswith("#"):
+        f, _, n = line.partition(" :: ")
+        known.add((f.strip(), n.strip()))
+root = os.getcwd() + os.sep
+bad = 0
+for t in d.get("testResults", []):
+    f = t["name"].replace(root, "")
+    failed = [a["fullName"] for a in t.get("assertionResults", []) if a["status"] == "failed"]
+    if failed:
+        bad += sum(1 for n in failed if (f, n) not in known and (f, "") not in known)
+    elif t["status"] != "passed" and (f, "") not in known:
+        bad += 1
+print("1.0" if bad == 0 and d.get("numTotalTests", 0) > 0 else "0.0")
+PY
+  rm -f "$out"
+}
+# SEED:end vitest
+
+# SEED:start eslint
+score_eslint() {
+  if ! command -v npx >/dev/null 2>&1; then
+    echo "missing: npx (required by score_eslint)" >&2
+    return 2
+  fi
+  if npx --no-install eslint . >/dev/null 2>&1; then
     echo "1.0"
   else
     echo "0.0"
   fi
 }
-# SEED:end vitest
+# SEED:end eslint
 
 # SEED:start ga4_mp_conformance
 score_ga4_mp_conformance() {

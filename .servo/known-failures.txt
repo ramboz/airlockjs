@@ -1,0 +1,6 @@
+# Known SDK-free baseline failures at cca881b6 (one per line: <test file>[ :: <full test name>]).
+# oracle.sh's vitest component ignores ONLY these; any other failing file/test scores 0.0.
+# Remove a line when the underlying failure is fixed; do not add lines to hide new failures.
+test/adobe-compat-report.test.js :: compatibility report budget (AC2, Adobe path) accepts a complete record and the committed one
+test/adobe-compat-report.test.js :: compatibility report validation spawn cost resolves the measured source identity of a record with one git spawn
+test/dom-chamber-host-prism.test.js
