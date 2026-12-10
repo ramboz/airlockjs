@@ -427,6 +427,10 @@ export function createAlloyConnector(config = {}) {
       if (pagePzn && typeof pagePzn === "object" && !Array.isArray(pagePzn) && pagePzn.decisionContext !== undefined) {
         options.personalization.decisionContext = pagePzn.decisionContext;
       }
+      // 071-30: a non-boolean flag goes to Alloy as given so its validation rejects the call (stock `boolean()`); `null` is skipped.
+      if (pagePzn && typeof pagePzn === "object" && !Array.isArray(pagePzn)) {
+        for (const k of ["defaultPersonalizationEnabled", "sendDisplayEvent", "includeRenderedPropositions"]) if (pagePzn[k] != null && typeof pagePzn[k] !== "boolean") options.personalization[k] = pagePzn[k];
+      }
     } else {
       // 064-21 / 064-32: stock `sendEvent` options the page passes per call (aem-martech's propositionFetch), as plain data:
       // `decisionScopes` (top-level and `personalization.decisionScopes`), `personalization.surfaces` and the booleans.

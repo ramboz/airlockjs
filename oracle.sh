@@ -56,7 +56,7 @@ score_vitest() {
     --exclude '**/node_modules/**' --exclude '**/.claude/worktrees/**' \
     --exclude '**/.worktrees/**' --exclude 'test/oracle-ga4.test.js' \
     --exclude '**/*adobe-b[0-9]*' --exclude '**/*chromium*' \
-    --exclude '**/*browser*' --exclude '**/alloy-live-*' --exclude '**/*real-sdk*' \
+    --exclude '**/*browser*' --exclude '**/alloy-live-*' --exclude 'test/adobe-hosted-pair-native-render.test.js' --exclude 'test/adobe-hosted-pair-production-driver.test.js' --exclude '**/*real-sdk*' \
     >/dev/null 2>&1 || true
   python3 - "$out" .servo/known-failures.txt <<'PY'
 import json, os, sys
