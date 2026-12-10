@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-25 — SR-41.7: a failed first personalization query still starts the cache, so a later plain call is not marked cold (C14)
 
-**Goal:** (Status: IN_PROGRESS; base `9005e8aadbf71c331cae2a7fc99cc60af33cc433`, where 071-24 is published; RED `bed7d038`/`f60c4cd8`/`9cda29ef`, FIX `07c4d419`.) After a first `sendEvent` whose request asks for personalization and fails, a later plain `sendEvent` (called before a later `applyResponse`) is no longer given the `viewCacheCold` hint, so the connector does not force `defaultPersonalizationEnabled:true` and sends no extra `__view__` query. This supersedes residual R-C (SR-41.7) of slice 071-24 (that DONE doc is untouched).
+**Goal:** (Status: IN_PROGRESS; base `9005e8aadbf71c331cae2a7fc99cc60af33cc433`, where 071-24 is published; RED `bed7d038`/`f60c4cd8`/`9cda29ef`, FIX `07c4d419`.) After a first `sendEvent` whose personalization request reaches the chamber while that call is the running page event and then fails, a later plain `sendEvent` (called before a later `applyResponse`) is no longer given the `viewCacheCold` hint. By reading `connectors/alloy/connector.js:451` (unchanged, not pinned by a test), the connector then does not force `defaultPersonalizationEnabled:true`, so no extra `__view__` query is expected. This supersedes residual R-C (SR-41.7) of slice 071-24 (that DONE doc is untouched).
 
 **Plain summary.** Stock Alloy marks its view cache as started before the request goes out, so a failed query still counts. Airlock's host only counted answers that came back, so after a failed query plus a later apply it told the connector the cache was cold and the connector added a default `__view__` query that stock does not send. The adapter now watches the chamber's own request (read-only) and, if an earlier call's request asked for personalization, stops marking later calls cold. Main trade-off: it only removes the cold hint; it never claims the cache is warm, and the claim stops at the `event` messages posted to the worker.
 
@@ -34,17 +34,17 @@ The claim ends at the chamber boundary: the hints on the `event` messages the ad
 - Frame v2 to v3 (re-review F1-F6): added authoring guard G25-f and a true HTTP-error stub; the observer is adapter-only and read-only; the decision is taken when the later call runs (`runningCall`), not at enqueue.
 - Deviation from F1: the observer lives inside the existing `onConsentOutcome` listener rather than a second `addEventListener`, because `test/adobe-069-01-handle-results.test.js:277-288` pins the listener count at dispose. A comment says so.
 - Deviation from F3: a host-level boolean instead of a per-entry sequence; the pump is serial, so only one non-display entry runs at a time and the two are equivalent here.
-- Final review N1 to N3: comment-only fold and four guards (G25-g..j) in this reconciliation.
+- Final review: N1 comment fold and N3 (i)-(iii) as G25-g..j in this reconciliation; N2, N3 (iv), N4, N5 and N6 are carried as residuals.
 
 ## Residuals (left open)
 
 - Stock starts the cache but airlock stays cold (conservative): consent held or out (no request is posted), `onBeforeEventSend` returns false or throws (`core/createEventManager.js:73-97`), a failed `applyResponse` (`:107-139`); a consent-ring drop (`adapters/eds/index.js:2542-2555`) never reaches the chamber.
 - A forged chamber body can only suppress a cold hint; it can never grant warmth.
 - One extra `JSON.parse` of each request body on the main thread while a page event runs (perf note; the core already parses the same bodies). Optional skips: stop once the flag is set, skip bodies without `"personalization"`.
-- No connector-level pin of the `connectors/alloy/connector.js:451` mapping; the `personalizationConfigured=false` and no-`onDecisions` variants are untested; configured scopes re-sent after a failure (frame N5).
+- No connector-level pin of the `connectors/alloy/connector.js:451` mapping; the `personalizationConfigured=false` and no-`onDecisions` variants are untested; a personalization request seen while only a display entry runs is not driven by a test (G25-i covers no running entry only); a non-string body is guarded in code but not driven by a test; configured scopes re-sent after a failure (frame N5).
 - Carried from 071-24: R-A `includeRenderedPropositions`; R-B SR-08.3 `evaluateRulesets`; R-D notification branch (`connectors/alloy/connector.js:419-423`); 069-01 bare `{viewName}` widening stays OPEN; configured boots default render from the boot option; `web://…#fragment` view scopes stay data; `sendDisplayEvent:false` still displays.
 - Queued ordinary corrections: redirect N2/N3/N4, other-view propositions in the fetch result where stock only caches them, configured-boot default render, 069-01 bare `{viewName}`.
-- Scout was degraded (see below); callers and affected tests were found by grep (UNINDEXED).
+- Scout was degraded (see below; the final-review N4 re-run is deferred until `graph_repair_pending` clears); callers and affected tests were found by grep (UNINDEXED).
 - No live, b4, browser or real-SDK claim. 304 required / 0 accepted unchanged; consent `{}` edge Q2 held; no capability, egress, ADR-allowlist, download, deployment or infrastructure change.
 
 ## Scout
@@ -53,8 +53,8 @@ The claim ends at the chamber boundary: the hints on the `event` messages the ad
 
 ## Validation
 
-- Focused 071-25 file: 14 of 14 pass; with apply-response-queue and the 071-1x/2x, 064-2x/3x files: all green at `07c4d419`.
-- SDK-free suite at `07c4d419`: 3934 pass / 2 fail / 42 skip (baseline 3924 plus 10 new); failures are the baseline `test/adobe-compat-report.test.js` (two tests) plus the worktree `test/dom-chamber-host-prism.test.js` load error. eslint clean; `node build.mjs` succeeds.
+- Focused at HEAD (product = `07c4d419` plus comments): 071-25 file 14/14; with apply-response-queue and 069-01-handle-results 82/82. The wider 071-1x/2x and 064-2x/3x set was green at `07c4d419` (10 tests in the 071-25 file then).
+- SDK-free suite at `07c4d419`: 3934 pass / 2 fail / 42 skip (baseline 3924 plus 10 new); failures are the baseline `test/adobe-compat-report.test.js` (two tests) plus the worktree `test/dom-chamber-host-prism.test.js` load error. eslint clean; `node build.mjs` succeeds. The command was `AIRLOCK_REAL_CHROMIUM= npx vitest run --exclude '**/node_modules/**' --exclude '**/*{adobe-b[0-9],chromium,browser,live,real-sdk}*'`. Counts are environment-dependent: the final-source reviewer's different run (3984 pass / 2 fail / 241 skip) used a different skip set with the same two failure identities, and no same-environment baseline at `9005e8aa` was run; the authoritative filtered numbers are the coordinator's, published in the fast-forward receipt (final review N6, carried).
 - Product diff: `adapters/eds/index.js` only.
 
 ## Review history
