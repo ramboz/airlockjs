@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-16, 071-15, 071-11]
 last_verified: 2026-12-09
@@ -7,9 +7,11 @@ last_verified: 2026-12-09
 
 ## Slice 071-17 — SR-09 callback-throw parity and validator residuals (C7)
 
-**Goal:** a page callback that throws in `subscribeRulesetItems` behaves like pinned Alloy 2.31.1: validation wraps every throw like stock, a replay throw rejects the subscribe promise, and a live throw skips the later subscribers and surfaces as a deferred unhandled rejection. Status: IN_PROGRESS, reconciled, awaiting review.
+**Goal:** a page callback that throws in `subscribeRulesetItems` behaves like pinned Alloy 2.31.1: validation wraps every throw like stock, a replay throw rejects the subscribe promise, and a live throw skips the later subscribers and surfaces as a deferred unhandled rejection. Status: DONE (local and unpublished).
 
 **Owner decision:** Q1/Q2 decided in favor of stock behavior. Record `sr09-live-callback-error-owner-decision.json`, sha256 `cba397f7d487cdd71d5c4151acb24a8a5a874fb99a4212245f3ded85d5d255b8`. It makes parts A, B and C required scope. This slice supersedes the A16 expectation in `test/eds-boot-alloy.test.js`, the R3/Z4 "does not stop the next subscriber" expectations, and the d1 entry at slice-15:66. Those DONE docs are not edited.
+
+**Boundary:** rendering and same-message consumers finish before the raw error surfaces; page listeners may observe it; there is no new capability or egress path; broader callback-policy changes are not authorized.
 
 **Evidence (pinned stock `a175b806`, read only, `packages/core/src`):**
 
@@ -34,7 +36,7 @@ last_verified: 2026-12-09
 
 **Commits (on `663490f7`):** `1f432250` RED, `40c434cc` test-race amendment, `16043773` FIX, `96b1b980` RED r2, `860610f2` FIX r2, `fdfebfc2` RED r3, `b21452e7` FIX r3, `04084496` RED r4, `ac8b516c` FIX r4, plus this reconciliation commit. Only `adapters/eds/index.js` changed in product code.
 
-**Witnessed counts:** RED `1f432250`: 21 red / 9 green in the new file, plus A16/R3/Z4 red. After amendment `40c434cc` against the old product: 24 red / 172 green across the focused set. FIX `16043773`: 30/30. r2 RED 3 red, FIX 33/33. r3 RED 4 red, FIX 37/37. r4 RED 1 red (R4-1; only the first failing copy, the number case, was witnessed), FIX 38/38.
+**Witnessed counts:** RED `1f432250`: 21 red / 9 green in the new file, plus A16/R3/Z4 red. After amendment `40c434cc` against the old product: 24 red / 172 green across the 071-17 file plus `eds-boot-alloy` only (not the four-file focused set). FIX `16043773`: 30/30. r2 RED 3 red, FIX 33/33. r3 RED 4 red, FIX 37/37. r4 RED 1 red (R4-1; only the first failing copy, the number case, was witnessed), FIX 38/38.
 
 **Amendment `40c434cc`:** an unawaited `subscribeRulesetItems` followed by a synchronous emission made the pending subscribe job replay the callback. The replay rejection was captured, so the original reds failed for the wrong reason. The amendment settles the subscribe (`tick`/`setTimeout(0)`) in `live()`, C1, C7-C9 and R3/Z4, and was re-witnessed red for the intended reasons.
 
