@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { URL } from "node:url";
 
 // Matches any PEM private-key BEGIN line (RSA, EC, OPENSSH, DSA, ENCRYPTED, plain) written as one literal.
 const MARKER = /-----BEGIN (?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED|PGP) )?PRIVATE KEY(?: BLOCK)?-----/;

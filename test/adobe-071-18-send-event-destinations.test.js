@@ -182,7 +182,7 @@ describe("071-18 SR-03.4: handle.sendEvent resolves stock's `destinations`", () 
     const shown = { id: "pw", scope: "__view__", scopeDetails: { decisionProvider: "TGT", activity: { id: "act-pw" }, characteristics: { eventToken: "t" } }, items: [{ id: "pw-i", schema: `${NS}dom-action`, data: { type: "setText", selector: "#t", content: "personalized" } }] };
     // The outer answer renders a proposition, which queues its display notification behind it; the notification's own answer carries other destinations.
     worker.answers.push({ decisions: [{ scope: "__view__", content: shown }, dest(A)] }, { decisions: [dest(B)] });
-    const r = await handle.sendEvent({ xdm: {} });
+    const r = await handle.sendEvent({ xdm: {}, renderDecisions: true });
     expect(el.textContent).toBe("personalized");
     await tick(30);
     expect(worker.messages.filter((m) => m.type === "event")).toHaveLength(2);

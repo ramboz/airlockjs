@@ -904,7 +904,7 @@ describe("boot(config) — AC3: bootAlloy fills the eagerly-reserved box + repor
     const compositeEmit = emitRef(); // a wired composite-emit ref that accepts the exposure
 
     const h = await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, compositeEmit }));
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     await waitFor(() => fillSpy.mock.calls.length >= 1);
     expect(fillSpy).toHaveBeenCalledWith(DECISION_HTML); // the pre-reserved box, filled with the decision html
@@ -916,7 +916,7 @@ describe("boot(config) — AC3: bootAlloy fills the eagerly-reserved box + repor
     const emit = vi.fn();
     const compositeEmit = emitRef({ emit });
 
-    await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, compositeEmit })).then((h) => h.push({ event: "page_view", page_location: "https://site/x" }));
+    await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, compositeEmit })).then((h) => h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true }));
 
     await waitFor(() => emit.mock.calls.length >= 1);
     expect(emit.mock.calls[0][0]).toMatchObject({ event: "proposition_display", scope: "__view__", proposition_id: "AT:airlock-1", activity_id: "act-1", experience_id: "exp-0" });
@@ -928,7 +928,7 @@ describe("boot(config) — AC3: bootAlloy fills the eagerly-reserved box + repor
     // eager reservePersonalization — so decisions are expected, yet no handle was handed off.
     // (The decision is dropped BEFORE the exposure reporter runs, so no composite-emit ref needed.)
     const h = await bootAlloy(alloyEntryWithPlacement({ onDiagnostic: (r) => diags.push(r) }));
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     await waitFor(() => diags.some((d) => d.kind === "decisions" && d.disposition === "dropped"));
     const drop = diags.find((d) => d.kind === "decisions" && d.disposition === "dropped");
@@ -942,7 +942,7 @@ describe("boot(config) — AC3: bootAlloy fills the eagerly-reserved box + repor
     // sink is wired data-only (decisions reach the sendEvent result) but must stay silent: no
     // per-decision drop warn on an analytics-only page.
     const h = await bootAlloy(alloyEntry({ onDiagnostic: (r) => diags.push(r) }));
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     await waitFor(() => globalThis.fetch.mock.calls.length >= 1); // interact 200 -> chamber posts {type:decisions}
     await new Promise((r) => setTimeout(r, 30)); // let the decisions message settle
@@ -954,7 +954,7 @@ describe("boot(config) — AC3: bootAlloy fills the eagerly-reserved box + repor
     const reservedPlacements = { __view__: Promise.reject(new Error("reserveSpace: selector matched nothing: #hero")) };
     reservedPlacements.__view__.catch(() => {}); // pre-handle so the test env sees no unhandled rejection
     const h = await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, onDiagnostic: (r) => diags.push(r) }));
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     await waitFor(() => diags.some((d) => d.kind === "decisions" && d.disposition === "dropped"));
     expect(diags.find((d) => d.kind === "decisions").reason).toMatch(/matched nothing|rejected/i);
@@ -981,7 +981,7 @@ describe("boot(config) — AC4: exposure routes to the analytics sink, NOT alloy
     // 037-01 1.0 API pin removes that method from the installed handle, ADR-0017): page_view
     // crosses to the alloy chamber; a proposition_display does NOT (gated out of alloy's
     // ["page_view"] vocab — no second interact / no proposition loop).
-    window.airlock.push({ event: "page_view", page_location: "https://site/x" });
+    window.airlock.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
     window.airlock.push({ event: "proposition_display", scope: "__view__", proposition_id: "p1" });
 
     await waitFor(() => eventsOf(w).length >= 1);
@@ -997,7 +997,7 @@ describe("boot(config) — AC4: exposure routes to the analytics sink, NOT alloy
     // No compositeEmit opt (standalone bootAlloy is never wired into a composite) — the exposure
     // reporter sees no ref to route through, so it drops + diagnoses (the display already happened).
     const h = await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, onDiagnostic: (r) => diags.push(r) }));
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     await waitFor(() => fillSpy.mock.calls.length >= 1); // the DISPLAY still works
     await waitFor(() => diags.some((d) => d.disposition === "exposure-dropped"));
@@ -1011,7 +1011,7 @@ describe("boot(config) — AC4: exposure routes to the analytics sink, NOT alloy
     // A wired composite with NO analytics ["*"] sink — accepts("proposition_display") is false.
     const compositeEmit = emitRef({ accepts: () => false, emit: vi.fn() });
     const h = await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, onDiagnostic: (r) => diags.push(r), compositeEmit }));
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     await waitFor(() => diags.some((d) => d.disposition === "exposure-dropped"));
     expect(diags.find((d) => d.disposition === "exposure-dropped").reason).toMatch(/no analytics.*sink|alloy-only/i);
@@ -1032,7 +1032,7 @@ describe("boot(config) — AC4: exposure routes to the analytics sink, NOT alloy
     const rebootedGlobalPush = vi.fn();
     window.airlock = { push: rebootedGlobalPush };
 
-    h.push({ event: "page_view", page_location: "https://site/x" }); // -> interact -> decisions -> exposure
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true }); // -> interact -> decisions -> exposure
 
     await waitFor(() => capturedByBootComposite.length >= 1);
     // The exposure went to the composite alloy booted under (the wired ref) ...
@@ -1074,7 +1074,7 @@ describe("boot(config) — AC5 (spec 034-01): coarse-consent split end-to-end vi
 
     const h = await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, consent: { analytics_storage: "granted", personalization: "granted" }, compositeEmit }));
     const w = CoarseSplitAlloyWorker.instances[0];
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     await waitFor(() => globalThis.fetch.mock.calls.length >= 1);
     expect(w.collectVal).toBe("y"); // the REAL delegate kept alloy live
@@ -1093,7 +1093,7 @@ describe("boot(config) — AC5 (spec 034-01): coarse-consent split end-to-end vi
 
     const h = await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, consent: { analytics_storage: "granted", personalization: "denied" }, compositeEmit }));
     const w = CoarseSplitAlloyWorker.instances[0];
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     // The KEY assertion — the interact ACTUALLY FIRED (delegate liveness collect:"y"),
     // NOT suppressed. This is what a final-body-only check can't distinguish.
@@ -1118,7 +1118,7 @@ describe("boot(config) — AC5 (spec 034-01): coarse-consent split end-to-end vi
 
     const h = await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, consent: { analytics_storage: "denied", personalization: "granted" }, compositeEmit }));
     const w = CoarseSplitAlloyWorker.instances[0];
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     // The event reached the chamber, but the REAL delegate (collect:"n") suppressed
     // it BEFORE any interact — so no intercepted-fetch, and thus fetch is never called.
@@ -1136,7 +1136,7 @@ describe("boot(config) — AC5 (spec 034-01): coarse-consent split end-to-end vi
 
     const h = await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, consent: { analytics_storage: "denied", personalization: "denied" }, compositeEmit }));
     const w = CoarseSplitAlloyWorker.instances[0];
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     await waitFor(() => w.messages.some((m) => m.type === "event"));
     expect(w.collectVal).toBe("n");
@@ -1186,7 +1186,7 @@ describe("boot(config) — AC7: end-to-end two-phase (eager reserve -> lazy fill
     const filled = [];
     reservedPlacements.__view__ = reservedPlacements.__view__.then((hnd) => ({ ...hnd, fill: (html) => filled.push(html) }));
     const h = await bootAlloy(alloyEntryWithPlacement({ reservedPlacements, compositeEmit }));
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     await waitFor(() => filled.length >= 1);
     expect(filled[0]).toBe(DECISION_HTML); // the box filled with the decision (reserve -> fill, same box)
@@ -1272,7 +1272,7 @@ describe("boot(config) — AC5 (spec 034-02): 2 placements → both scopes fetch
     const h = await bootAlloy(twoPlacementEntry({ reservedPlacements, compositeEmit }));
     // The connector learned BOTH scopes from the config (derived from placements[].scope).
     expect(initOf(MultiScopeAlloyWorker.instances[0]).config.decisionScopes).toEqual(["__view__", "products"]);
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     // Each box is filled by ITS scope's decision html (mapped host-side by scope).
     await waitFor(() => viewFill.mock.calls.length >= 1 && productsFill.mock.calls.length >= 1);
@@ -1300,7 +1300,7 @@ describe("boot(config) — AC5 (spec 034-02): 2 placements → both scopes fetch
     const compositeEmit = emitRef(); // the exposure fires but this test asserts the box fills
     // PHASE 2 (lazy): bootAlloy with the handed-off reservedPlacements, drive page_view.
     const h = await bootAlloy(twoPlacementEntry({ reservedPlacements, compositeEmit }));
-    h.push({ event: "page_view", page_location: "https://site/x" });
+    h.push({ event: "page_view", page_location: "https://site/x", renderDecisions: true });
 
     await waitFor(() => heroEl.getAttribute("data-airlock-filled") === "1" && recsEl.getAttribute("data-airlock-filled") === "1");
     expect(heroEl.getAttribute("data-airlock-filled")).toBe("1"); // both pre-reserved boxes filled (reserve -> fill, same boxes)

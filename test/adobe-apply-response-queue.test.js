@@ -143,7 +143,7 @@ describe("064-29 redirect display: track and the consent ring (hermetic)", () =>
     Worker.holdDisplays = true;
     Worker.decide = [{ scope: "__view__", content: REDIRECT }];
     const { handle, worker } = await boot({ consent: GRANTED, prehidingStyle: "body{opacity:0}" });
-    handle.push(view("a"));
+    handle.push({ ...view("a"), renderDecisions: true });
     await tick(150);
     expect(worker.held).toHaveLength(1);
     // The event is answered, but its delivery (the redirect's display) has not left, so the pump has not finished it.

@@ -168,7 +168,7 @@ describe("069-01 AC1: a grant inside stock's eager timeout renders the propositi
     const { handle, worker } = await boot({ onDecisions: () => {} });
     const pageWide = { id: "pw", scope: "__view__", scopeDetails: { decisionProvider: "TGT", activity: { id: "act-pw" }, characteristics: { eventToken: "t" } }, items: [{ id: "pw-i", schema: `${NS}dom-action`, data: { type: "setText", selector: "#t", content: "personalized" } }] };
     worker.answers.push({ gate: true, decisions: [{ scope: "__view__", content: pageWide }] });
-    const p = handle.sendEvent({ xdm: {} });
+    const p = handle.sendEvent({ xdm: {}, renderDecisions: true });
     await tick(60); // well inside the 1000 ms stock waits
     expect(fetch).not.toHaveBeenCalled();
     expect(el.textContent).toBe("orig");

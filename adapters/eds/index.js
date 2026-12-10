@@ -1579,6 +1579,8 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
       const handlePromise = scope != null ? reserved[scope] : undefined;
       // 064-23: a view-scoped proposition goes to the view cache; only the view the event names is rendered (below).
       if (!handlePromise && decision && isViewProposition(decision.content)) continue; // cached from the response; rendered only for the named view
+      // 071-28: a direct call without an explicit `renderDecisions:true` makes no reserved fill and no exposure (the decision already reached onDecisions).
+      if (ctx && ctx.direct && !ctx.render) continue;
       if (!handlePromise || !htmlOfDecision(decision)) {
         // `renderDecisions:false` (stock default): the site gets the propositions through onDecisions and renders them with applyPropositions.
         if (!render) continue;
@@ -1835,7 +1837,8 @@ function validateSubscribeRulesetOptions(options) {
  *                                         scope -> the EAGERLY-reserved box's handle promise,
  *                                         handed off from `reservePersonalization` (loadEager,
  *                                         pre-paint). `caps.decisions.deliver` awaits + fills
- *                                         these; a decision with NO handed-off handle is dropped
+ *                                         these on rendering calls (a direct call with explicit `renderDecisions:true`),
+ *                                         automatic capture and deliveries outside an event (071-28; deliveries answering a direct renderless notification also fall back to the boot default, residual B); a decision with NO handed-off handle is dropped
  *                                         + diagnosed (NEVER lazily reserved — the flicker
  *                                         invariant). Absent -> personalization is inert (the
  *                                         033-02 analytics path is byte-unchanged).
@@ -1844,20 +1847,17 @@ function validateSubscribeRulesetOptions(options) {
  *                                         console-backed sink.
  * @param {Array}    [opts.placements]    The scopes it names are fetched on the first push only. An earlier `applyResponse` call spends them
  *                                         (stock declares no scopes, so the first push after it sends no personalization query unless it passes some), 064-32.
- * @param {boolean}  [opts.renderDecisions] 064-20: render delivered propositions on the main thread and
- *                                         send their display notification. Default `true`, which matches the
- *                                         recorded corpus (the stock rig that replays S4/S7 sends `renderDecisions:true`)
- *                                         and a site that declares `placements`/`reservedPlacements` and expects
- *                                         Airlock to fill them. It differs from Alloy's per-call default of
- *                                         `false` (the renderer then stays idle): a stock-style headless site sets `false`, receives the
- *                                         propositions through `onDecisions` and renders with `applyPropositions`,
- *                                         so the main-thread renderer neither renders nor sends a display twice. A scope with an eagerly
- *                                         reserved box (`reservedPlacements`, spec 033-03) is still filled and
- *                                         still emits `proposition_display`, regardless of this option. The connector itself always
- *                                         sends `renderDecisions:false` to the chamber; rendering is host-side.
+ * @param {boolean}  [opts.renderDecisions] 064-20: boot default for rendering delivered propositions on the main thread and
+ *                                         sending their display notification. Default `true`. 071-28: on a configured boot a DIRECT
+ *                                         `handle.sendEvent` / `push` / `pushCritical` (and composite fan-out) renders, fills reserved boxes and
+ *                                         reports exposure ONLY with an explicit per-call `renderDecisions:true`, as stock does; omitted or
+ *                                         `false` makes no DOM mutation (the propositions still reach `onDecisions`; use `applyPropositions` to render them).
+ *                                         This option governs only automatic-capture enqueues (link click) and deliveries with no rendering
+ *                                         event context (outside an event, or during a renderless notification), which still fill reserved
+ *                                         boxes. The connector itself always sends `renderDecisions:false` to the chamber; rendering is host-side.
  * @param {(propositions: object[]) => void} [opts.onDecisions] 064-20: sink called with the propositions
  *                                         the chamber delivered through the `decisions` capability, before
- *                                         any rendering (`renderDecisions:false` skips only the renderer). Data only; a throw is diagnosed (`sink-threw`).
+ *                                         any rendering (a direct call without explicit `renderDecisions:true` also skips reserved fill and exposure, 071-28). Data only; a throw is diagnosed (`sink-threw`).
  * @returns {Promise<{ push: Function, pushCritical: Function, setConsent: Function, getState: Function, stats: Function, dispose: Function, applyPropositions: Function, subscribeRulesetItems: Function, command: Function }>}
  */
 export async function bootAlloy(opts = {}) {
@@ -2025,11 +2025,11 @@ export async function bootAlloy(opts = {}) {
   const diagnose = typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic;
   const reserved = reservedPlacements && typeof reservedPlacements === "object" ? reservedPlacements : {};
   // Personalization is CONFIGURED when the alloy entry declared `placements`, reserve handles were
-  // handed off, or `onDecisions` was supplied. Configured boots render, fill and report exposure.
+  // handed off, or `onDecisions` was supplied. Configured boots render, fill and report exposure on rendering calls (explicit per-call `renderDecisions:true`), automatic capture and out-of-event deliveries (071-28). Residual B: deliveries answering a direct renderless notification (no event context) fall back to the boot default.
   // 071-20 (supersedes 033-03 arch #3): an analytics-only boot also wires caps.decisions, data-only
   // (no reserved handles, never renders, no per-decision diagnostics), so the real decisions reach
   // the `sendEvent` result as stock's do. Rendering there is an owner Open decision (gap-register).
-  // The mis-wire case (placements CONFIGURED but the eager reserve skipped) still drops+diagnoses (AC3).
+  // The mis-wire case (placements CONFIGURED but the eager reserve skipped) still drops+diagnoses (AC3) when the call renders.
   const personalizationConfigured =
     (Array.isArray(opts.placements) && opts.placements.length > 0) || Object.keys(reserved).length > 0 || typeof opts.onDecisions === "function";
   // 064-20 (B4): the host-side personalization surface. Rendering, prehiding and click collection run on
@@ -2355,14 +2355,17 @@ export async function bootAlloy(opts = {}) {
   const waiting = [];
   let running = false;
   /** Per-event personalization context (064-23): the view it names, whether it renders, and the cache state when it started. */
-  const eventContext = (event, cacheWarm) => {
+  const eventContext = (event, cacheWarm, origin) => {
     if (isRenderlessNotification(event)) return null;
     const prm = (event && event.params) || {};
     const xdm = prm.xdm || {};
     const name = xdm.web && xdm.web.webPageDetails && xdm.web.webPageDetails.viewName;
+    const direct = origin === "direct";
     return {
       viewName: typeof name === "string" && name ? name : undefined,
-      render: typeof prm.renderDecisions === "boolean" ? prm.renderDecisions : opts.renderDecisions !== false,
+      // 071-28: a direct call renders (and fills reserved boxes) only on an explicit per-call `true`; automatic capture keeps the boot default.
+      direct,
+      render: direct ? prm.renderDecisions === true : typeof prm.renderDecisions === "boolean" ? prm.renderDecisions : opts.renderDecisions !== false,
       // A push that carries a personalization query fetches, and stock answers its named view from that fetch alone (064-29).
       warm: cacheWarm && !carriesQuery(prm),
       fetches: viewCache.fetchCount(),
@@ -2433,28 +2436,28 @@ export async function bootAlloy(opts = {}) {
     } catch (err) { /* not a personalization request */ }
   };
   const runEntry = async (entry) => {
-    const { event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall } = entry;
+    const { event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin } = entry;
     const outerCall = runningCall;
     runningCall = entry.display ? null : entry;
-    try { await runEntryBody({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall }); } finally {
+    try { await runEntryBody({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin }); } finally {
       runningCall = outerCall;
       if (entry.markIssued) entry.markIssued();
     }
   };
-  const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall }) => {
+  const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin }) => {
     const notification = isRenderlessNotification(event);
     if (gate) await drainDisplaysUntil(gate);
     const outerSlot = destSlot;
     const slot = { items: [] };
     destSlot = slot;
     const warm = cacheWarmFor(calledWarm);
-    if (personalizationConfigured) currentEvent = eventContext(event, warm);
+    if (personalizationConfigured) currentEvent = eventContext(event, warm, origin);
     else {
       // 071-20: data-only context so the answer's decisions are collected; never renders and never reads the view cache.
       // 071-21: only an explicit per-call `renderDecisions:true` renders here; omitted, false and the boot option stay data-only.
       // 071-22: the real `warm` still applies so a warm view event returns the cached view as data (stock createViewChangeHandler.js:46-49).
       const explicit = !!event && !!event.params && event.params.renderDecisions === true;
-      const base = eventContext(event, warm);
+      const base = eventContext(event, warm, origin);
       currentEvent = base ? (explicit ? base : { ...base, render: false }) : null;
     }
     const ctx = currentEvent;
@@ -2524,7 +2527,7 @@ export async function bootAlloy(opts = {}) {
       });
     }
   };
-  const enqueue = (event, { front = false, onDrop, onSettled } = {}) => {
+  const enqueue = (event, { front = false, onDrop, onSettled, origin } = {}) => {
     const prm = event && event.params;
     const nm = prm && ((prm.xdm && prm.xdm.web && prm.xdm.web.webPageDetails && prm.xdm.web.webPageDetails.name) || prm.page_title);
     if (nm && !(prm.xdm && /^web\.webinteraction\./.test(prm.xdm.eventType || ""))) {
@@ -2539,7 +2542,7 @@ export async function bootAlloy(opts = {}) {
       const appliesAtCall = appliesIssued;
       const gated = !front && (!isNotificationDescriptor(event) || carriesQuery(event.params)) && applies.length;
       const entry = {
-        event, resolve, reject, display: front, onDrop, onSettled,
+        event, resolve, reject, display: front, onDrop, onSettled, origin,
         calledWarm: () => initializedAtCall || applies.some((a) => a.ok),
         // Decided from the call order alone: an apply issued after this call has warmed the chamber's Alloy cache, but stock runs this push first, cold.
         appliedAfterCall: () => appliesIssued > appliesAtCall,
@@ -2666,6 +2669,7 @@ export async function bootAlloy(opts = {}) {
     const descriptor = toDescriptor({ event: "page_view", ...prm });
     if (prm.datasetId !== undefined) descriptor.params.datasetId = prm.datasetId;
     enqueue(descriptor, {
+      origin: "direct",
       onDrop: () => finish(() => resolve({})),
       onSettled: (failure, driven, ctx, slot) => finish(() => {
         try {
@@ -2682,7 +2686,7 @@ export async function bootAlloy(opts = {}) {
      * 069-01: stock `sendEvent` — the same queue, order, seal and consent hold as `push`; resolves with the interact
      * result `{ propositions, decisions, destinations }` once the event's deliveries settle. The propositions are collected
      * on the main thread from what the event delivered (so `renderAttempted` is the host's). Without personalization
-     * configured (`placements`, `reservedPlacements` or `onDecisions`) they are data only: nothing renders (071-20).
+     * configured (`placements`, `reservedPlacements` or `onDecisions`) they are data only: nothing renders (071-20). On a configured boot (071-28) the call likewise renders, fills reserved boxes and reports exposure only with an explicit `renderDecisions:true`; omitted or `false` makes no DOM mutation, and the answer still reaches `onDecisions`.
      * `destinations` (stock's `activation:pull` payloads) never need it.
      */
     sendEvent: (options) => (disposed ? Promise.resolve({}) : sendOne(options)),
@@ -2751,11 +2755,11 @@ export async function bootAlloy(opts = {}) {
         return { unsubscribe };
       });
     },
-    push: (evt) => { enqueue(toDescriptor(evt)); },
+    push: (evt) => { enqueue(toDescriptor(evt), { origin: "direct" }); },
     // alloy's interact is a synchronous vendor round-trip (not a sync sendBeacon), so
     // pushCritical rides the SAME queued driveEvent — best-effort on unload; a true
     // unload fast path for the wrapped-SDK interact is a named follow-on.
-    pushCritical: (evt) => { enqueue(toDescriptor(evt)); },
+    pushCritical: (evt) => { enqueue(toDescriptor(evt), { origin: "direct" }); },
     // spec 045-02 (ADR-0023): a mid-session consent update does BOTH halves, so a
     // grant that releases a pending hold is honored end-to-end:
     //   (a) mutate the TRUSTED seam's LIVE consent ref (the object the host reads

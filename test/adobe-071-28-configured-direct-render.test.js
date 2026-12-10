@@ -195,19 +195,21 @@ describe("071-28 RED: a configured direct call without renderDecisions:true make
       }
     }
 
-    it("composite push and pushCritical, flag omitted: no fill and no exposure attempt", async () => {
-      for (const name of ["push", "pushCritical"]) {
-        diag = [];
-        const fill = vi.fn();
-        await boot({ connectors: [entry({ consent: OPEN, onDecisions: () => {} })] }, { reservedPlacements: { __view__: handleFor(fill) }, onDiagnostic: (rec) => diag.push(rec) });
-        Worker.last.answers.push({ decisions: [real(pageHtml("rb", HTML))] });
-        window.airlock[name]({ event: "page_view", xdm: {} });
-        await tick(80);
-        expect(fill).not.toHaveBeenCalled();
-        expect(exposures()).toBe(0);
-        window.airlock.dispose();
-      }
-    });
+    for (const flag of [undefined, false]) {
+      it(`composite push and pushCritical, renderDecisions ${flag === undefined ? "omitted" : "false"}: no fill and no exposure attempt`, async () => {
+        for (const name of ["push", "pushCritical"]) {
+          diag = [];
+          const fill = vi.fn();
+          await boot({ connectors: [entry({ consent: OPEN, onDecisions: () => {} })] }, { reservedPlacements: { __view__: handleFor(fill) }, onDiagnostic: (rec) => diag.push(rec) });
+          Worker.last.answers.push({ decisions: [real(pageHtml("rb", HTML))] });
+          window.airlock[name]({ event: "page_view", xdm: {}, ...(flag === undefined ? {} : { renderDecisions: flag }) });
+          await tick(80);
+          expect(fill, name).not.toHaveBeenCalled();
+          expect(exposures(), name).toBe(0);
+          window.airlock.dispose();
+        }
+      });
+    }
 
     it("the command bridge (explicit renderDecisions:false) neither fills nor reports", async () => {
       const fill = vi.fn();
@@ -271,19 +273,30 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
     handle.dispose();
   });
 
-  it("G28-c: explicit true fills the reserved box once and reports exposure once; so does the bridge with true", async () => {
-    for (const via of ["sendEvent", "bridge"]) {
+  it("G28-c: explicit true fills the reserved box once and reports exposure once; so do push, pushCritical, the composite and the bridge with true", async () => {
+    for (const via of ["sendEvent", "push", "pushCritical", "bridge"]) {
       const fill = vi.fn();
       const emit = vi.fn();
       const { handle, worker } = await boot1({ fill, emit });
       worker.answers.push({ decisions: [real(pageHtml("rb", HTML))] });
       if (via === "bridge") await createAlloyCommandBridge(handle, { onDiagnostic: () => {} })("sendEvent", { xdm: {}, renderDecisions: true });
-      else await handle.sendEvent({ xdm: {}, renderDecisions: true });
+      else await run(via, handle, { renderDecisions: true });
       await tick(70);
       expect(fill, via).toHaveBeenCalledTimes(1);
       expect(fill).toHaveBeenCalledWith(HTML);
       expect(emit, via).toHaveBeenCalledTimes(1);
       handle.dispose();
+    }
+    for (const name of ["push", "pushCritical"]) {
+      diag = [];
+      const fill = vi.fn();
+      await boot({ connectors: [entry({ consent: OPEN, onDecisions: () => {} })] }, { reservedPlacements: { __view__: handleFor(fill) }, onDiagnostic: (rec) => diag.push(rec) });
+      Worker.last.answers.push({ decisions: [real(pageHtml("rb", HTML))] });
+      window.airlock[name]({ event: "page_view", xdm: {}, renderDecisions: true });
+      await tick(80);
+      expect(fill, `composite ${name}`).toHaveBeenCalledTimes(1);
+      expect(exposures(), `composite ${name}`).toBe(1);
+      window.airlock.dispose();
     }
   });
 
@@ -306,12 +319,15 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
     }
   });
 
-  it("G28-e: a renderless notification, applyPropositions and the unconfigured per-call rule are unchanged", async () => {
-    const { handle, worker } = await boot1();
-    worker.answers.push({ decisions: [real(pageWide("pw", "#t", "personalized"))] });
-    await handle.sendEvent({ xdm: { eventType: DISPLAY_TYPE, _experience: { decisioning: { propositions: [{ id: "x", scope: "__view__", scopeDetails: details("x") }], propositionEventType: { display: 1 } } } } });
+  it("G28-e: a renderless notification and the unconfigured per-call rule keep their behavior", async () => {
+    const note = { xdm: { eventType: DISPLAY_TYPE, _experience: { decisioning: { propositions: [{ id: "x", scope: "__view__", scopeDetails: details("x") }], propositionEventType: { display: 1 } } } } };
+    let r = await boot1();
+    r.worker.answers.push({ onDisplay: true, decisions: [real(pageWide("pw", "#t", "personalized"))] });
+    await r.handle.sendEvent(note);
     await tick(60);
-    handle.dispose();
+    expect(dom.els["#t"].textContent).toBe("personalized"); // renderless notification follows the boot default (residual B)
+    r.handle.dispose();
+    dom.els["#t"].textContent = "orig";
     const u = await bootUnconfigured();
     u.worker.answers.push({ decisions: [real(pageWide("pw", "#t", "personalized"))] });
     await u.handle.sendEvent({ xdm: {} });
@@ -322,6 +338,14 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
     await tick(60);
     expect(dom.els["#t"].textContent).toBe("personalized");
     u.handle.dispose();
+  });
+
+  it("G28-e2: applyPropositions on a configured boot still renders the passed proposition", async () => {
+    const r = await boot1();
+    await r.handle.applyPropositions({ propositions: [pageWide("pw", "#t", "applied")] });
+    await tick(60);
+    expect(dom.els["#t"].textContent).toBe("applied");
+    r.handle.dispose();
   });
 
   it("G28-f: boot renderDecisions:false plus explicit per-call true renders, and the descriptor posted to the chamber carries no extra field", async () => {
