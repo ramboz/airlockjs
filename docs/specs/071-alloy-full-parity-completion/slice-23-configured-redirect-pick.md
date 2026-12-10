@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-21, 071-22]
 last_verified: 2026-12-10
@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-23 — configured-boot redirect pick: only page-wide or current-view propositions, page-wide first (C12)
 
-**Goal:** (Status: IN_PROGRESS, unpublished, pending recon review; base `3965904eec597cf590cb8b5fe65a65ab680d64c2`; RED `41d64b79`, FIX `d65ae4df`.) On a configured boot an explicit render only lets a page-wide or current-view redirect win, as stock does; a named-scope or other-view redirect stays data.
+**Goal:** (Status: DONE; published to `vendor-adobe` by the guarded fast-forward that carries this commit; base `3965904eec597cf590cb8b5fe65a65ab680d64c2`; RED `41d64b79`, FIX `d65ae4df`, docs `1998eb7b`, recon PASS after RC1-RC3 fold.) On a configured boot an explicit render only lets a page-wide or current-view redirect win, as stock does; a named-scope or other-view redirect stays data.
 
 **Plain summary.** On configured boots Airlock picked the first redirect in the answer whatever its scope or view. A redirect for another view or a named scope therefore suppressed the page-wide offer (and, for another view, rendered nothing), or navigated. Stock only considers page-wide plus current-view propositions and returns the rest as data. The fix limits the pick the same way, page-wide first. Host-only (`adapters/eds/index.js`); no capability, egress or ADR change.
 
@@ -51,4 +51,4 @@ A non-eligible redirect stays data (Option A) rather than only fixing the pick (
 
 ## Review history
 
-- Frame v1 CHANGES (RC1-RC5), v2 re-review PASS; RED witnessed; final-source Opus review PASS. Recon review pending.
+- Frame v1 CHANGES (RC1-RC5), v2 re-review PASS; RED witnessed; final-source Opus review PASS. Recon review PASS (after RC1-RC3 fold).
