@@ -1262,8 +1262,8 @@ Read: `core/createEventManager.js`, `core/edgeNetwork/mergeLifecycleResponses.js
 
 | ID | Assertion | Anchor | Proof |
 |---|---|---|---|
-| SR-03.1 | The result always carries a `propositions` array, `[]` when nothing was returned | `Personalization/createComponent.js` (`onResponse(() => ({propositions: []}))`) | executed by 069-01 (`test/adobe-069-01-handle-results.test.js:69`; source fact; no acceptance) |
-| SR-03.2 | Visible proposition items for which rendering was not attempted also appear in `decisions`; render-attempted items do not | `Personalization/handlers/injectCreateProposition.js:99-117` | executed by 069-01 (`test/adobe-069-01-handle-results.test.js:107`; source fact; no acceptance) |
+| SR-03.1 | The result always carries a `propositions` array, `[]` when nothing was returned | `Personalization/createComponent.js` (`onResponse(() => ({propositions: []}))`) | executed by 069-01 (`test/adobe-069-01-handle-results.test.js:107`; source fact; no acceptance) |
+| SR-03.2 | Visible proposition items for which rendering was not attempted also appear in `decisions`; render-attempted items do not | `Personalization/handlers/injectCreateProposition.js:99-117` | executed by 069-01 (`test/adobe-069-01-handle-results.test.js:69`; source fact; no acceptance) |
 | SR-03.3 | Return values merge across components: array values concatenate, other keys are assigned in order (lifecycle, then caller, then pre-request) | `mergeLifecycleResponses.js` | key set guarded by 071-18 (`propositions`, `decisions`, `destinations`); merge order not executed in committed tests (source fact; no acceptance) |
 
 **SR-08 `evaluateRulesets` (retired into three).** Stock registers it as a public command of the RulesEngine component. "Rig-only" describes the Airlock host (ADR-0063), a mechanism, and does not change whether the stock obligation counts; CMD-11 keeps the placement.
