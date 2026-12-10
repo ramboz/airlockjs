@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-20, 069-01]
 last_verified: 2026-12-10
@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-21 — SR-03 residual: an explicit per-call `renderDecisions: true` renders on an unconfigured boot (C10)
 
-**Goal:** (Status: IN_PROGRESS until published; base `f2fe24c5bcd1d4bf5e1b5f7e17955d15288aca0d` = published `vendor-adobe`; RED `1e874400`, FIX `69a7da06`, RED10 `2272c2d4`, FIX2 `1f5d640e`; published at 60448f931e2154648c45936a37d22a89d59d8878 (docs-fix commit 60448f93); lifecycle IN_PROGRESS pending reconciliation re-review.) On an analytics-only Alloy boot (no `placements`, no `reservedPlacements`, no `onDecisions`), a `sendEvent` (or `push`) that carries an explicit `renderDecisions: true` renders the page-wide and current-view propositions the Edge answer carried, as stock does. Omitted and `false` never render.
+**Goal:** (Status: DONE; base `f2fe24c5bcd1d4bf5e1b5f7e17955d15288aca0d` = published `vendor-adobe` before this slice; RED `1e874400`, FIX `69a7da06`, RED10 `2272c2d4`, FIX2 `1f5d640e`, recon `55c53a30`, docs-fix `60448f93`; code and reconciliation docs published at `60448f931e2154648c45936a37d22a89d59d8878`.) On an analytics-only Alloy boot (no `placements`, no `reservedPlacements`, no `onDecisions`), a `sendEvent` (or `push`) that carries an explicit `renderDecisions: true` renders the page-wide and current-view propositions the Edge answer carried, as stock does. Omitted and `false` never render.
 
 **Plain summary.** Slice 071-20 delivered the answer's propositions as data on analytics-only pages and left rendering off, pending an owner ruling (its D2/R1, Open decision 7). The owner ruled: "On an unconfigured analytics-only boot, honor an explicit per-call renderDecisions:true. Omitted or false does not render." This slice implements exactly that. It does not turn on boot-default rendering, and configured boots behave as before. Host-only (`adapters/eds/index.js`); no new capability, egress or ADR.
 
@@ -44,7 +44,7 @@ New `test/adobe-071-21-per-call-render-unconfigured.test.js`, through the real b
 
 - RED commit `1e874400`: 9 failed | 11 passed (behavioral assertion failures only); RED10 commit `2272c2d4`: 1 failed | 21 passed.
 - FIX `69a7da06` and FIX2 `1f5d640e`: 071-21 and 071-20 files 35/35; `npx eslint .` exit 0; `node build.mjs` exit 0; SDK-free suite (`AIRLOCK_REAL_CHROMIUM= npx vitest run --exclude '**/*{adobe-b[0-9],chromium,browser,live,real-sdk}*'`) 3903 passed, 2 failed (the baseline `adobe-compat-report` pair), 42 skipped. The earlier-recorded `dom-chamber-host-prism` load failure did not occur on this machine.
-- Review history (preserved): frame reviews v1-v4 CHANGES, v5 PASS; final-source review 1 CHANGES (RC1: current-view redirect, fixed test-first by RED10 + FIX2), review 2 PASS.
+- Review history (preserved): frame reviews v1-v4 CHANGES, v5 PASS; final-source review 1 CHANGES (RC1: current-view redirect, fixed test-first by RED10 + FIX2), review 2 PASS; reconciliation review 1 CHANGES (RC1 private path, RC2 stale line cite, RC3 guard history; fixed in `60448f93`), reconciliation re-review PASS.
 
 ## Retained limits and open residuals
 
