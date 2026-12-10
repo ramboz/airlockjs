@@ -49,20 +49,25 @@ score_vitest() {
   # SDK-free: no real browser, no real Adobe SDK, no live/network tests.
   # Known baseline failures live in .servo/known-failures.txt; only failures
   # outside that list score 0.0.
-  local out
+  local out log
   out="$(mktemp)"
+  log="$(mktemp)"
   AIRLOCK_REAL_CHROMIUM= npx --no-install vitest run \
-    --reporter=json --outputFile="$out" \
+    --reporter=json --reporter=dot --outputFile.json="$out" \
     --exclude '**/node_modules/**' --exclude '**/.claude/worktrees/**' \
     --exclude '**/.worktrees/**' --exclude 'test/oracle-ga4.test.js' \
     --exclude '**/*adobe-b[0-9]*' --exclude '**/*chromium*' \
     --exclude '**/*browser*' --exclude '**/alloy-live-*' --exclude 'test/adobe-hosted-pair-native-render.test.js' --exclude 'test/adobe-hosted-pair-production-driver.test.js' --exclude '**/*real-sdk*' \
-    >/dev/null 2>&1 || true
-  python3 - "$out" .servo/known-failures.txt <<'PY'
+    >"$log" 2>&1 || true
+  # The JSON report omits run-level unhandled errors (success stays true), so read them from the dot reporter's output.
+  python3 - "$out" .servo/known-failures.txt "$log" <<'PY'
 import json, os, sys
 try:
     d = json.load(open(sys.argv[1]))
 except Exception:
+    print("0.0"); sys.exit(0)
+import re
+if re.search(r"caught \d+ unhandled error", open(sys.argv[3], errors="replace").read()):
     print("0.0"); sys.exit(0)
 known = set()
 for line in open(sys.argv[2]):
@@ -84,7 +89,7 @@ for t in d.get("testResults", []):
         bad += 1
 print("1.0" if bad == 0 and d.get("numTotalTests", 0) > 0 else "0.0")
 PY
-  rm -f "$out"
+  rm -f "$out" "$log"
 }
 # SEED:end vitest
 
