@@ -67,7 +67,7 @@ describe("064-32 follow-up: a query-bearing notification-shaped push delivers it
     const { handle, worker } = await boot();
     worker.answers.push({ decisions: [{ scope: "x", content: json("n1", "x") }] });
     const r = await handle.sendEvent({ xdm: DISPLAY });
-    expect(r).toEqual({ propositions: [], decisions: [] });
+    expect(r).toEqual({ propositions: [], decisions: [], destinations: [] });
     expect(worker.messages.filter((m) => m.type === "event")).toHaveLength(1);
   });
 });

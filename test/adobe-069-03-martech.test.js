@@ -492,13 +492,13 @@ describe("069-03 AC4: every export", () => {
     expect(handle.sendEvent.mock.calls[0][0]).toMatchObject({ decisionScopes: ["s"], renderDecisions: true, xdm: { eventType: "x" } });
   });
 
-  it("(b) sendEvent resolves the handle's result unchanged: exactly propositions and decisions (the 069-01 handle carries nothing else), {} for a dropped event", async () => {
-    const result = { propositions: [{ id: "p", items: [] }], decisions: [{ id: "p" }] };
+  it("(b) sendEvent resolves the handle's result unchanged: exactly propositions, decisions and destinations (071-18, SR-03.3), {} for a dropped event", async () => {
+    const result = { propositions: [{ id: "p", items: [] }], decisions: [{ id: "p" }], destinations: [{ url: "https://dest.example/a" }] };
     const a = setup({ handle: mockHandle({ sendEvent: vi.fn(async () => result) }) });
     await a.init();
     const resolved = await a.m.sendEvent({ xdm: { eventType: "x" } });
     expect(resolved).toBe(result);
-    expect(Object.keys(resolved).sort()).toEqual(["decisions", "propositions"]);
+    expect(Object.keys(resolved).sort()).toEqual(["decisions", "destinations", "propositions"]);
     const dropped = setup();
     await dropped.init({ onBeforeEventSend: () => false });
     expect(await dropped.m.sendEvent({ xdm: { eventType: "x" } })).toEqual({});

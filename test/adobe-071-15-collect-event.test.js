@@ -175,10 +175,10 @@ describe("071-15 K1: collectEvent is the callback's second argument and rides ha
     handle.dispose();
   });
 
-  it("a display collect resolves { propositions: [], decisions: [] } and carries no view-cache hint", async () => {
+  it("a display collect resolves { propositions: [], decisions: [], destinations: [] } and carries no view-cache hint", async () => {
     const { handle, worker } = await boot();
     const { collect } = await collectOf(handle, worker, prop("p1"));
-    expect(await collect("display", [prop("p1")])).toEqual({ propositions: [], decisions: [] });
+    expect(await collect("display", [prop("p1")])).toEqual({ propositions: [], decisions: [], destinations: [] });
     const [e] = sent(worker);
     expect(e.params).not.toHaveProperty("viewCacheWarm");
     expect(e.params).not.toHaveProperty("viewCacheCold");
@@ -286,10 +286,10 @@ describe("071-15 C-A: a suppressDisplay page push is a renderless notification",
     handle.dispose();
   });
 
-  it("resolves { propositions: [], decisions: [] } through handle.sendEvent", async () => {
+  it("resolves { propositions: [], decisions: [], destinations: [] } through handle.sendEvent", async () => {
     const { handle } = await boot();
     const r = await handle.sendEvent({ xdm: { eventType: "decisioning.propositionSuppressDisplay" } });
-    expect(r).toEqual({ propositions: [], decisions: [] });
+    expect(r).toEqual({ propositions: [], decisions: [], destinations: [] });
     handle.dispose();
   });
 });

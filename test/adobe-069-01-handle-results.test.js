@@ -78,7 +78,7 @@ describe("069-01 AC1: handle.sendEvent resolves the interact result", () => {
     const { handle, worker } = await boot({ consent: OPEN, ...BOX, onDecisions: () => {} });
     worker.answers.push({ dropped: [] });
     const r = await handle.sendEvent({ xdm: {} });
-    expect(r).toEqual({ propositions: [], decisions: [] });
+    expect(r).toEqual({ propositions: [], decisions: [], destinations: [] });
   });
 
   it("datasetId is carried by sendEvent only: push and pushCritical never forward it, and their other fields are unchanged", async () => {
@@ -107,7 +107,7 @@ describe("069-01 AC1: handle.sendEvent resolves the interact result", () => {
   it("resolves empty arrays when personalization is not configured (no caps.decisions to collect from)", async () => {
     const { handle, worker, diags } = await boot({ consent: OPEN });
     worker.answers.push({ decisions: [{ scope: "a", content: json("a1", "a") }] });
-    expect(await handle.sendEvent({ xdm: {} })).toEqual({ propositions: [], decisions: [] });
+    expect(await handle.sendEvent({ xdm: {} })).toEqual({ propositions: [], decisions: [], destinations: [] });
     expect(diags.filter((d) => d.kind === "decisions")).toEqual([]);
   });
 
