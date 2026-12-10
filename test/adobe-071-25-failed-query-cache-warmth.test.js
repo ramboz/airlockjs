@@ -7,7 +7,7 @@ import { bootAlloy } from "../adapters/eds/index.js";
 // responses, so it marks that plain event `viewCacheCold`, and the connector then forces `defaultPersonalizationEnabled:true`
 // (`connectors/alloy/connector.js:451`). The observable that crosses the airlock is the `event` message posted to the worker.
 // Same harness pattern as test/adobe-apply-response-queue.test.js (fake Worker, public host handle). SYNTHETIC: no capture, no
-// real-SDK run, no acceptance credit. Each R25 test is a RED at 9005e8aa; each guard is green both ways.
+// real-SDK run, no acceptance credit. Each R25 test is a RED at 9005e8aa; each guard is green both ways. A call counts as starting the cache when stock would fetch (createComponent.js:81-85).
 const INTERACT = "https://adobedc.demdex.net/ee/v1/interact";
 const DS = "12345678-1234-1234-1234-123456789012";
 const entry = (extra = {}) => ({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: DS, orgId: "ORG@AdobeOrg", onDecisions: () => {}, ...extra });
@@ -29,16 +29,22 @@ class Worker {
       this.consented = m.consent && m.consent.personalization === "granted";
       setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0);
     } else if (m.type === "event") {
-      setTimeout(() => this.fire(Worker.body(m.event)), 0);
+      const body = Worker.body(m.event);
+      if (body === null) setTimeout(() => this.emit({ type: "result", summary: { booted: true }, ready: [] }), 0);
+      else setTimeout(() => this.fire(body), 0);
     } else if (m.type === "intercepted-fetch-response") {
       setTimeout(() => this.emit({ type: "result", summary: { booted: true }, ready: [] }), 0);
     }
   }
 }
-// A query event carries decisionScopes; its request body is a personalization exchange, which the host caches on success.
-Worker.body = (event) => (event.params && event.params.decisionScopes
-  ? JSON.stringify({ events: [{ query: { personalization: { decisionScopes: event.params.decisionScopes } } }] })
-  : "{}");
+// What the chamber's real Alloy would send: a call with array decisionScopes or without `defaultPersonalizationEnabled:false` fetches personalization
+// (stock createPersonalizationDetails.js:120-135, a cold cache queries by default); a string decisionScopes is rejected by validation before any request.
+Worker.body = (event) => {
+  const p = event.params || {};
+  if (p.decisionScopes !== undefined && !Array.isArray(p.decisionScopes)) return null;
+  const fetches = Array.isArray(p.decisionScopes) || !(p.personalization && p.personalization.defaultPersonalizationEnabled === false);
+  return fetches ? JSON.stringify({ events: [{ query: { personalization: { decisionScopes: p.decisionScopes || ["__view__"] } } }] }) : "{}";
+};
 
 const tick = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 const page = (name, extra = {}) => ({ event: "page_view", page_location: "https://site/p", xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name, viewName: name } } }, ...extra });
@@ -46,13 +52,18 @@ const query = (name) => page(name, { decisionScopes: ["s1"] });
 const sentEvents = (worker) => worker.messages.filter((m) => m.type === "event").map((m) => m.event);
 const byName = (worker) => Object.fromEntries(sentEvents(worker).map((e) => [e.params.xdm.web.webPageDetails.name, e.params]));
 let fetchFails;
+let failStatus;
+const NOFETCH = { personalization: { defaultPersonalizationEnabled: false } };
 
 beforeEach(() => {
   fetchFails = false;
+  failStatus = null;
   vi.stubGlobal("Worker", Worker);
   vi.stubGlobal("window", { location: { replace() {} } });
   vi.stubGlobal("document", { cookie: "", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }) });
-  vi.stubGlobal("fetch", vi.fn(() => (fetchFails
+  vi.stubGlobal("fetch", vi.fn(() => (failStatus
+    ? Promise.resolve({ status: failStatus, statusText: "ERR", headers: { get: () => "text/html" }, text: async () => "<html>" })
+    : fetchFails
     ? Promise.reject(new TypeError("network down"))
     : Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => JSON.stringify({ handle: [] }) }))));
 });
@@ -84,6 +95,8 @@ describe("071-25 a failed first query still initializes the cache (hermetic)", (
     expect(sent.q1.decisionScopes).toEqual(["s1"]);
     expect(sent.p2).toBeDefined();
     expect(sent.p2.viewCacheCold).not.toBe(true);
+    // Suppress cold only: the host cache holds nothing from the failed query, so it must not claim warm.
+    expect(sent.p2.viewCacheWarm).not.toBe(true);
   });
 
   it("R25-2: every plain event called between the failed query and the apply stays not cold", async () => {
@@ -98,11 +111,39 @@ describe("071-25 a failed first query still initializes the cache (hermetic)", (
     await tick(300);
     const sent = byName(worker);
     expect([sent.p2, sent.p3].map((p) => p && p.viewCacheCold === true)).toEqual([false, false]);
+    expect([sent.p2, sent.p3].map((p) => p && p.viewCacheWarm === true)).toEqual([false, false]);
+  });
+
+  it("R25-3: a plain first event (stock's implicit default query) whose request fails also starts the cache for the plain event after it", async () => {
+    fetchFails = true;
+    const { handle, worker } = await boot();
+    handle.push(page("p0"));
+    handle.push(page("p1"));
+    await tick(20);
+    await applyAfter(handle, worker);
+    handle.setConsent(GRANTED);
+    await tick(300);
+    const sent = byName(worker);
+    expect(sent.p1).toBeDefined();
+    expect(sent.p1.viewCacheCold).not.toBe(true);
+    expect(sent.p1.viewCacheWarm).not.toBe(true);
+  });
+
+  it("R25-4: an HTTP error on the first query counts the same as a network failure", async () => {
+    failStatus = 500;
+    const { handle, worker } = await boot();
+    handle.push(query("q1"));
+    handle.push(page("p2"));
+    await tick(20);
+    await applyAfter(handle, worker);
+    handle.setConsent(GRANTED);
+    await tick(300);
+    expect(byName(worker).p2.viewCacheCold).not.toBe(true);
   });
 
   it("G25-a (064-32 kept): with no earlier query, an apply issued after a plain call still makes that call cold", async () => {
     const { handle, worker } = await boot();
-    handle.push(page("p0"));
+    handle.push(page("p0", NOFETCH));
     handle.push(page("p1"));
     await tick(20);
     await applyAfter(handle, worker);
@@ -113,7 +154,7 @@ describe("071-25 a failed first query still initializes the cache (hermetic)", (
 
   it("G25-b: with no earlier query, an apply that is issued but never answered still makes the earlier call cold", async () => {
     const { handle, worker } = await boot();
-    handle.push(page("p0"));
+    handle.push(page("p0", NOFETCH));
     handle.push(page("p1"));
     await tick(20);
     handle.command("applyResponse", { responseBody: { handle: [] }, renderDecisions: false }).catch(() => {});
@@ -121,6 +162,31 @@ describe("071-25 a failed first query still initializes the cache (hermetic)", (
     handle.setConsent(GRANTED);
     await tick(300);
     expect(byName(worker).p1.viewCacheCold).toBe(true);
+  });
+
+  it("G25-d: a query called after the plain event does not count for it (call order)", async () => {
+    fetchFails = true;
+    const { handle, worker } = await boot();
+    handle.push(page("p0", NOFETCH));
+    handle.push(page("p1"));
+    handle.push(query("q2"));
+    await tick(20);
+    await applyAfter(handle, worker);
+    handle.setConsent(GRANTED);
+    await tick(300);
+    expect(byName(worker).p1.viewCacheCold).toBe(true);
+  });
+
+  it("G25-e: a call stock rejects in validation (string decisionScopes) sends no request and does not start the cache", async () => {
+    const { handle, worker } = await boot();
+    handle.push(page("p0", NOFETCH));
+    handle.push(page("q1", { decisionScopes: "s1" }));
+    handle.push(page("p2"));
+    await tick(20);
+    await applyAfter(handle, worker);
+    handle.setConsent(GRANTED);
+    await tick(300);
+    expect(byName(worker).p2.viewCacheCold).toBe(true);
   });
 
   it("G25-c: after a successful first query a plain event is warm and not cold, apply after or not", async () => {

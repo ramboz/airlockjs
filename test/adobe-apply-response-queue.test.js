@@ -211,7 +211,8 @@ describe("064-29 redirect display: track and the consent ring (hermetic)", () =>
 describe("064-32 call order decides whether a push sees the applied cache (hermetic)", () => {
   it("AC5: a push queued before an applyResponse call runs cold even after the apply finished; one queued after runs warm", async () => {
     const { handle, worker } = await boot();
-    handle.push(view("p0"));
+    // p0 opts out of the default query (stock createComponent.js:81-85 starts the cache for any call that would fetch), so it is the faithful "no earlier fetch-capable call" case.
+    handle.push({ ...view("p0"), personalization: { defaultPersonalizationEnabled: false } });
     handle.push(view("p1"));
     await tick(20);
     const applied = handle.command("applyResponse", { responseBody: { handle: [] }, renderDecisions: false });
