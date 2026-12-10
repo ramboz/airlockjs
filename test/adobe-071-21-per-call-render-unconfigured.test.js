@@ -212,13 +212,13 @@ describe("071-21 RED: an explicit per-call renderDecisions:true renders on an un
     handle.dispose();
   });
 
-  it("RED8: sendDisplayEvent:false still sends the display on a rendered unconfigured call (documented difference from stock createNotificationHandler.js:23-27)", async () => {
+  it("RED8: sendDisplayEvent:false renders but sends no display on an unconfigured call (stock createNotificationHandler.js:23-27; 071-32 held it for a later includeRenderedPropositions:true event)", async () => {
     const { handle, worker } = await boot();
     worker.answers.push({ decisions: [real(pageWide("pw", "#t", "personalized"))] });
     await handle.sendEvent({ xdm: {}, renderDecisions: true, personalization: { sendDisplayEvent: false } });
     await tick(60);
     expect(dom.els["#t"].textContent).toBe("personalized");
-    expect(displays(worker)).toHaveLength(1);
+    expect(displays(worker)).toHaveLength(0);
     handle.dispose();
   });
 
@@ -347,14 +347,14 @@ describe("071-21 guards (green before and after the change)", () => {
     handle.dispose();
   });
 
-  it("C1: a configured boot honors a per-call true and sends the display even with sendDisplayEvent:false (inherited difference)", async () => {
+  it("C1: a configured boot honors a per-call true and, with sendDisplayEvent:false, renders but sends no display (071-32)", async () => {
     const { handle, worker } = await boot({ configured: true });
     worker.answers.push({ decisions: [real(pageWide("pw", "#t", "personalized"))] });
     const r = await handle.sendEvent({ xdm: {}, renderDecisions: true, personalization: { sendDisplayEvent: false } });
     await tick(60);
     expect(dom.els["#t"].textContent).toBe("personalized");
     expect(r.propositions.map((p) => [p.id, p.renderAttempted])).toEqual([["pw", true]]);
-    expect(displays(worker)).toHaveLength(1);
+    expect(displays(worker)).toHaveLength(0);
     handle.dispose();
   });
 

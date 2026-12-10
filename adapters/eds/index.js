@@ -1646,7 +1646,7 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     const marked = sink.map((p) => (viewAttempt(p) ? { ...p, renderAttempted: attempted.get(p.scope.toLowerCase()) } : p));
     // 069-01: what this event's sendEvent promise carries, built from the same deliveries (never from the chamber's word).
     if (ctx) ctx.collected = [...(ctx.collected || []), ...marked.map((p, i) => (viewAttempt(sink[i]) ? p : { ...p, renderAttempted: rendered.has(p.id) }))];
-    personalization.decided(marked, displayed, ctx && ctx.render ? ctx.viewName : undefined);
+    personalization.decided(marked, displayed, ctx && ctx.render ? ctx.viewName : undefined, ctx);
   };
   // A page callback's live throw is surfaced as an unhandled rejection with the raw reason (stock createLifecycle.js:43), only after the
   // renderer, onDecisions and the display notification for this message have run, and even when a later step rejects.
@@ -2043,6 +2043,13 @@ export async function bootAlloy(opts = {}) {
   // 064-23: the SPA view cache and the event in flight (events run one at a time through the pump below).
   const viewCache = createViewCache();
   let currentEvent = null;
+  // 071-32: display propositions a direct `sendDisplayEvent:false` call held back; the next direct `includeRenderedPropositions:true` event carries them once.
+  let heldDisplays = [];
+  const displayKey = (p) => `${p && p.id}|${p && p.scope}`;
+  const holdDisplayed = (displayed) => {
+    const keys = new Set(displayed.map(displayKey));
+    heldDisplays = [...heldDisplays.filter((p) => !keys.has(displayKey(p))), ...displayed];
+  };
   // 071-18: the in-flight event's `activation:pull` payloads (stock's `destinations`), folded as data before any render path.
   let destSlot = null;
   // The Edge answer carries every view's propositions, but the chamber's Alloy hands back only the page-wide
@@ -2137,13 +2144,13 @@ export async function bootAlloy(opts = {}) {
   let notifyDisplayed = () => {};
   const personalization = {
     track: (run) => { deliveries.track(run); },
-    decided: (propositions, displayed, viewName) => {
+    decided: (propositions, displayed, viewName, ctx) => {
       if (typeof opts.onDecisions === "function" && propositions.length) {
         try { opts.onDecisions(propositions); } catch (e) { let reason;
       try { reason = String(e && e.message || e); } catch (_) { reason = "a subscriber threw a value that cannot be stringified"; }
       diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason }); }
       }
-      if (displayed.length) notifyDisplayed(displayed, viewName);
+      if (displayed.length) { if (ctx && ctx.holdDisplay) holdDisplayed(displayed); else notifyDisplayed(displayed, viewName); }
     },
     rulesetItems: (propositions) => {
       if (rulesetDisposed) return { threw: false };
@@ -2371,6 +2378,9 @@ export async function bootAlloy(opts = {}) {
       warm: cacheWarm && !carriesQuery(prm),
       fetches: viewCache.fetchCount(),
       viewHandled: false,
+      // 071-32: strict booleans on the call's own `personalization`; automatic capture never holds or attaches.
+      holdDisplay: direct && !!prm.personalization && typeof prm.personalization === "object" && prm.personalization.sendDisplayEvent === false,
+      attachHeld: direct && !!prm.personalization && typeof prm.personalization === "object" && prm.personalization.includeRenderedPropositions === true,
     };
   };
   /** Would stock's `sendEvent` for these params send a personalization query on a warm cache? The same rule the chamber applies (064-32). */
@@ -2382,9 +2392,15 @@ export async function bootAlloy(opts = {}) {
     // A cached redirect leaves the page, so stock never sends the event that named the view (only the redirect's display).
     if (out.redirected) return null;
     if (!out.displayed.length) return event;
+    if (currentEvent && currentEvent.holdDisplay) { holdDisplayed(out.displayed); return event; }
+    return foldDisplayed(event, out.displayed);
+  };
+  /** Folds display propositions into the event's xdm (display = 1), skipping any already there by id and scope. */
+  const foldDisplayed = (event, displayed) => {
     const xdm = event.params.xdm ? { ...event.params.xdm } : {};
     const have = (xdm._experience && xdm._experience.decisioning) || {};
-    xdm._experience = { ...(xdm._experience || {}), decisioning: { ...have, propositions: [...(have.propositions || []), ...out.displayed], propositionEventType: { ...(have.propositionEventType || {}), display: 1 } } };
+    const present = new Set((have.propositions || []).map(displayKey));
+    xdm._experience = { ...(xdm._experience || {}), decisioning: { ...have, propositions: [...(have.propositions || []), ...displayed.filter((p) => !present.has(displayKey(p)))], propositionEventType: { ...(have.propositionEventType || {}), display: 1 } } };
     return { ...event, params: { ...event.params, xdm } };
   };
   /** After an event settles: an answer that carried no decisions still gets the named view's display; a page view warms the cache. */
@@ -2393,7 +2409,7 @@ export async function bootAlloy(opts = {}) {
     if (ctx.render && ctx.viewName && !ctx.warm && !ctx.viewHandled && viewCache.fetchCount() > ctx.fetches) {
       const out = await renderer.render(viewCache.getLatest(ctx.viewName));
       ctx.collected = [...(ctx.collected || []), ...out.propositions];
-      if (out.displayed.length) notifyDisplayed(out.displayed, ctx.viewName);
+      if (out.displayed.length) { if (ctx.holdDisplay) holdDisplayed(out.displayed); else notifyDisplayed(out.displayed, ctx.viewName); }
     }
   };
   /** 069-01: stock's sendEvent value for one settled event, from what its deliveries and the view cache produced on this thread. */
@@ -2430,6 +2446,7 @@ export async function bootAlloy(opts = {}) {
   let runningCall = null;
   const onChamberRequest = (e) => {
     const m = e && e.data;
+    if (m && m.type === "intercepted-fetch" && runningCall) runningCall.requested = true;
     if (!m || m.type !== "intercepted-fetch" || !runningCall || typeof m.body !== "string") return;
     try {
       const asked = JSON.parse(m.body);
@@ -2462,6 +2479,8 @@ export async function bootAlloy(opts = {}) {
       currentEvent = base ? (explicit ? base : { ...base, render: false }) : null;
     }
     const ctx = currentEvent;
+    const self = runningCall;
+    let attached = [];
     let failure;
     let driven;
     try {
@@ -2470,12 +2489,15 @@ export async function bootAlloy(opts = {}) {
       // A warm view cache answers a push naming a view without a request: render it and fold its display
       // notification into this event, as stock does.
       if (ctx && ctx.warm && ctx.viewName && ctx.render) toSend = await withViewDisplay(toSend, ctx.viewName);
+      if (toSend && ctx && ctx.attachHeld && heldDisplays.length) { attached = heldDisplays; heldDisplays = []; toSend = foldDisplayed(toSend, attached); }
       driven = toSend ? await host.driveEvent(toSend) : undefined;
       resolve(driven);
     } catch (e) {
       failure = e;
       reject(e);
     } finally {
+      // 071-32: held displays go back when nothing was sent for this call (rejected, dropped, or a redirect); once a request left they are spent.
+      if (attached.length && !(self && self.requested) && (failure || !driven || (driven.summary && Array.isArray(driven.summary.dropped) && driven.summary.dropped.length))) heldDisplays = [...attached, ...heldDisplays];
       // The page's sendEvent promise must settle even when finishing the event throws.
       try {
         if (!notification) { await settleDeliveries(ctx); await finishEvent(ctx); endPrehiding(); }

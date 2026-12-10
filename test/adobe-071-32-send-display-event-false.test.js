@@ -15,11 +15,8 @@ const domAction = (selector, text) => ({ id: `${selector}-i`, schema: `${NS}dom-
 const pageWide = (id, selector, text) => ({ id, scope: "__view__", scopeDetails: { decisionProvider: "TGT", activity: { id: `act-${id}` }, characteristics: { eventToken: "t" } }, items: [domAction(selector, text)] });
 // A view proposition for a named view (stock's `scopeType: "view"`).
 const viewProp = (id, scope, text, selector = "#t") => ({ id, scope, scopeDetails: { decisionProvider: "TGT", activity: { id: `act-${id}` }, characteristics: { scopeType: "view" } }, items: [domAction(selector, text)] });
-const named = (id, scope, selector = "#t") => ({ id, scope, scopeDetails: { decisionProvider: "TGT", activity: { id: `act-${id}` } }, items: [domAction(selector, "named")] });
-const jsonOffer = (id, scope) => ({ id, scope, scopeDetails: { decisionProvider: "TGT", activity: { id: `act-${id}` } }, items: [{ id: `${id}-i`, schema: `${NS}json-content-item`, data: { content: { a: 1 } } }] });
 const redirect = (id, scope) => ({ id, scope, scopeDetails: { decisionProvider: "TGT", activity: { id: `act-${id}` } }, items: [{ id: `${id}-i`, schema: `${NS}redirect-item`, data: { content: "https://redirect.example/dest" } }] });
 const real = (p) => ({ scope: p.scope, content: p });
-const viewRedirect = (id, scope) => ({ id, scope, scopeDetails: { decisionProvider: "TGT", activity: { id: `act-${id}` }, characteristics: { scopeType: "view" } }, items: [{ id: `${id}-i`, schema: `${NS}redirect-item`, data: { content: "https://redirect.example/dest" } }] });
 const handleBody = (...props) => JSON.stringify({ handle: [{ type: "personalization:decisions", payload: props }] });
 const DISPLAY_TYPE = "decisioning.propositionDisplay";
 const named_view = (name) => ({ xdm: { web: { webPageDetails: { viewName: name } } } });
