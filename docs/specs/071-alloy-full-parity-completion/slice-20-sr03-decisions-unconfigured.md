@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-19, 071-18, 069-01]
 last_verified: 2026-12-10
@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-20 — SR-03.1/.2 and SR-09.6 residual: real decisions reach the `sendEvent` result on an unconfigured boot (C9)
 
-**Goal:** (Status: IN_PROGRESS; base `66945368`, RED pending SHA.) an analytics-only Alloy boot (no `placements`, no `reservedPlacements`, no `onDecisions`) resolves `sendEvent` with the Target propositions and decisions the **fetched Edge answer** carried, as stock does for fetched answers, as data, with no diagnostics. Rendering on such boots is unchanged (none); that is a scope choice pending an owner ruling (D2/R1), not parity.
+**Goal:** (Status: DONE; base `66945368`, RED `78931522`, FIX `d95ee736`, comments/G1 naming `d0ff8cda`, recon `9bf6acb4`; local and unpublished.) an analytics-only Alloy boot (no `placements`, no `reservedPlacements`, no `onDecisions`) resolves `sendEvent` with the Target propositions and decisions the **fetched Edge answer** carried, as stock does for fetched answers, as data, with no diagnostics. Rendering on such boots is unchanged (none); that is a scope choice pending an owner ruling (D2/R1), not parity.
 
 **Plain summary.** Stock's `sendEvent` result carries what the Edge returned. Today an analytics-only Airlock page gets `propositions: []`, `decisions: []` even when Target answered, because the host drops every non-ruleset, non-destination entry unless personalization is "configured". That gate is a 033-03 slice choice, not a law. The fix wires the existing decisions sink on every boot, with rendering off where nothing is configured, so the result carries the data. Host-only (`adapters/eds/index.js`); no new capability, egress or ADR. Two things stay open for the owner: explicit-render on unconfigured boots (R1) and warm-view-cache data (R2).
 
@@ -64,7 +64,7 @@ New `test/adobe-071-20-decisions-unconfigured.test.js`, driven through the real 
 ## Retained limits and open residuals
 
 - R1 (owner decision): explicit `renderDecisions: true` on an unconfigured boot renders nothing. Not a law; a scope choice (D2), registered as a new Open decision in the gap-register with alternatives A/B/C.
-- R2 (open data residual, ordinary correction deferred): a later `sendEvent` naming a cached view returns its cached propositions as data on configured boots (S6, `index.js:2381`) but not on unconfigured boots, because the unconfigured context forces `warm: false`. Enabling it touches request-side `viewCacheCold` (S9) on analytics-only pages, so it is split out. Recorded on SR-03.2.
+- R2 (open data residual, ordinary correction deferred, not guaranteed): a later `sendEvent` naming a cached view returns its cached propositions as data on configured boots (S6, `index.js:2381`) but is not guaranteed to on unconfigured boots, because the unconfigured context forces `warm: false`. Enabling it touches request-side `viewCacheCold` (S9) on analytics-only pages, so it is split out. Recorded on SR-03.2.
 - R3: whether a real server answers an analytics-only datastream with Target propositions is live-only; not claimed. d3 async callback timing unchanged.
 
 ## FIX file list
