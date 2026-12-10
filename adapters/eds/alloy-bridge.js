@@ -15,6 +15,8 @@
 //   applyPropositions -> handle.applyPropositions when `propositions` is a non-empty array (with or without `viewName`);
 //                        otherwise nothing is rendered or sent and it resolves `{ propositions: [] }`, as stock 2.31.1 does for
 //                        the bare `{ viewName }` (the handle and the library render that cached view; the wrapper matches stock)
+//   subscribeRulesetItems -> handle.subscribeRulesetItems (main thread; the callback never crosses the airlock; the handle validates
+//                        the options like stock and rejects)
 //   anything else     -> handle.command   (it rejects a name outside the allowlist with a plain Error)
 
 import { plainDataProblem } from "../../connectors/alloy/host-commands.js";
@@ -141,6 +143,7 @@ export function createAlloyCommandBridge(handle, opts = {}) {
       case "applyPropositions":
         if (!options || !Array.isArray(options.propositions) || options.propositions.length === 0) return Promise.resolve({ propositions: [] });
         return handle.applyPropositions(options);
+      case "subscribeRulesetItems": return handle.subscribeRulesetItems(options);
       default: return handle.command(command, options);
     }
   };

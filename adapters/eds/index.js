@@ -1656,6 +1656,39 @@ function probeApexDomain(granted) {
   return "";
 }
 
+// Stock Alloy 2.31.1 validates subscribeRulesetItems options with objectOf({ surfaces, schemas, callback }).noUnknownFields()
+// (RulesEngine/createSubscribeRulesetItems.js) and wraps a failure as below (validateCommandOptions.js, injectHandleError.js).
+const SUBSCRIBE_OPTION_KEYS = { surfaces: true, schemas: true, callback: true };
+const stockOptionValue = (v) => JSON.stringify(v);
+const subscribeFilterErrors = (key, value) => {
+  if (value == null) return [];
+  if (!Array.isArray(value)) return [`'${key}': Expected an array, but got ${stockOptionValue(value)}.`];
+  const bad = [];
+  value.forEach((item, i) => { if (typeof item !== "string") bad.push(`'${key}[${i}]': Expected a string, but got ${stockOptionValue(item)}.`); });
+  if (bad.length) return bad;
+  if (new Set(value).size !== value.length) return [`'${key}': Expected array values to be unique, but got ${stockOptionValue(value)}.`];
+  return [];
+};
+function validateSubscribeRulesetOptions(options) {
+  // Stock skips validation for null and then fails destructuring it; the result is a rejection either way.
+  if (options === null) throw new TypeError("Cannot destructure property 'surfaces' of 'options' as it is null.");
+  const fail = (inner) => new Error(`[alloy] Invalid subscribeRulesetItems command options:\n\t - Error: ${inner} For command documentation see: https://adobe.ly/3sHgQHb`);
+  if (typeof options !== "object" || Array.isArray(options)) throw fail(`'undefined': Expected an object, but got ${stockOptionValue(options)}.`);
+  const errors = [...subscribeFilterErrors("surfaces", options.surfaces), ...subscribeFilterErrors("schemas", options.schemas)];
+  if (options.callback == null) errors.push("'callback' is a required option");
+  else if (typeof options.callback !== "function") errors.push(`'callback': Expected a function, but got ${stockOptionValue(options.callback)}.`);
+  if (errors.length) throw fail(errors.join("\n"));
+  // Stock looks keys up on a plain object, so inherited names such as `constructor` are not reported.
+  const unknown = Object.keys(options).filter((k) => !SUBSCRIBE_OPTION_KEYS[k]).map((k) => `'${k}': Unknown field.`);
+  if (unknown.length) throw fail(unknown.join("\n"));
+  // Only an array filters (an explicit empty one matches nothing); the validated copy is registered, as stock does.
+  return {
+    surfaces: Array.isArray(options.surfaces) ? options.surfaces.slice() : null,
+    schemas: Array.isArray(options.schemas) ? options.schemas.slice() : null,
+    callback: options.callback,
+  };
+}
+
 /**
  * Boot Adobe/alloy through the wrapped-SDK path (spec 033-02 — the analytics
  * vertical). Unlike the `createAirlock`-shaped boots (GA4/pixel/helix-rum), alloy is
@@ -2542,14 +2575,15 @@ export async function bootAlloy(opts = {}) {
       return run;
     },
     /** 064-20 M3: ruleset items arrive as data through `decisions`; returns the unsubscribe. */
-    subscribeRulesetItems: ({ surfaces, schemas, callback } = {}) => {
-      if (typeof callback !== "function") return Promise.reject(new Error("airlock bootAlloy: subscribeRulesetItems needs a callback function"));
-      // Stock: only an array filters (an explicit empty one matches nothing); anything else means no filter.
-      const sub = { surfaces: Array.isArray(surfaces) ? surfaces : null, schemas: Array.isArray(schemas) ? schemas : null, callback, cancelled: false };
+    subscribeRulesetItems: (options = {}) => {
+      const sub = { surfaces: null, schemas: null, callback: null, cancelled: false };
       const unsubscribe = () => { sub.cancelled = true; rulesetSubscribers.delete(sub); };
-      // Stock registers inside a promise chain (configure, then the command), so activation is deferred a microtask. Activation and the one
-      // replay of the latest emission happen together in that job, before the promise resolves; an unsubscribe or dispose before it cancels both.
+      // Stock validates and registers inside a promise chain (configure, then the command), so validation and activation are deferred a
+      // microtask and every failure rejects. Activation and the one replay of the latest emission happen together in that job, before the
+      // promise resolves; an unsubscribe or dispose before it cancels both.
       return Promise.resolve().then(() => {
+        const valid = validateSubscribeRulesetOptions(options);
+        Object.assign(sub, valid);
         if (!sub.cancelled && !rulesetDisposed) {
           rulesetSubscribers.add(sub);
           if (rulesetLatest) callRulesetSubscriber(sub, rulesetLatest);
