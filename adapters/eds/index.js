@@ -1581,7 +1581,8 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
       if (!handlePromise && decision && isViewProposition(decision.content)) continue; // cached from the response; rendered only for the named view
       // 071-28: a direct call without an explicit `renderDecisions:true` makes no reserved fill and no exposure (the decision already reached onDecisions).
       if (ctx && ctx.direct && !ctx.render) continue;
-      if (!handlePromise || !htmlOfDecision(decision)) {
+      // 071-33: a selected page-wide redirect renders alone (stock onlyRenderThis), so it never fills the box its html item would.
+      if (!handlePromise || !htmlOfDecision(decision) || (decision === redirectDecision && isPageWideScope(scope))) {
         // `renderDecisions:false` (stock default): the site gets the propositions through onDecisions and renders them with applyPropositions.
         if (!render) continue;
         // 071-23: a non-eligible redirect stays data (stock createProcessPropositions.js:196-202), it never navigates.
