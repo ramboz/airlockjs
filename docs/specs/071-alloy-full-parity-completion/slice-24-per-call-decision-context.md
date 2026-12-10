@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-21, 071-23]
 last_verified: 2026-12-10
@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-24 — SR-41.5: per-call `personalization.decisionContext` reaches the chamber's Alloy (C13)
 
-**Goal:** (Status: IN_PROGRESS; base `91e864576983b2641e724dee284ef6c9c8313f49`, which is where 071-23 is published; RED `2a54ef8f`, RED+R24-6 `6f4a07ee`, FIX `43490c9d`.) A page's per-call `sendEvent({ personalization: { decisionContext } })` is handed to the chamber's real Alloy `sendEvent` instead of being dropped by the connector's allow-list (outside the pure-notification branch, R-D).
+**Goal:** (Status: DONE; published to `vendor-adobe` by the guarded fast-forward that carries this commit; base `91e864576983b2641e724dee284ef6c9c8313f49`, which is where 071-23 is published; RED `2a54ef8f`, RED+R24-6 `6f4a07ee`, FIX `43490c9d`.) A page's per-call `sendEvent({ personalization: { decisionContext } })` is handed to the chamber's real Alloy `sendEvent` instead of being dropped by the connector's allow-list (outside the pure-notification branch, R-D).
 
 **Plain summary.** Airlock's Alloy connector copied only a few per-call `personalization` fields, so `decisionContext` never reached Alloy. Stock uses it to evaluate rulesets in the browser, over the default edge context, and not in the Edge request. Outside the pure-notification branch (R-D), the fix forwards it whenever it is not `undefined`, so real Alloy sees it and validates it. Main trade-off: the claim stops at the options handed to Alloy's `sendEvent`; real-SDK rule evaluation is not claimed.
 
@@ -62,4 +62,4 @@ Redirect N2/N3/N4 (a configured named proposition renders dom-actions only witho
 
 ## Review history
 
-- Frame v1 CHANGES (RC1-RC3), v2/v3 CHANGES (RC4), v4 PASS; RED witnessed (`2a54ef8f`, then `6f4a07ee`); FIX witnessed (`43490c9d`); final-source Opus review CHANGES, docs only (F1), folded in v7 and this document. Reconciliation review pending.
+- Frame v1 CHANGES (RC1-RC3), v2/v3 CHANGES (RC4), v4 PASS; RED witnessed (`2a54ef8f`, then `6f4a07ee`); FIX witnessed (`43490c9d`); final-source Opus review CHANGES, docs only (F1), folded in v7 and this document. Reconciliation review PASS after the D1-D3 fold (frame v10 verified).
