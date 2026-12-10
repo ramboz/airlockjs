@@ -76,8 +76,11 @@ for t in d.get("testResults", []):
     f = t["name"].replace(root, "")
     failed = [a["fullName"] for a in t.get("assertionResults", []) if a["status"] == "failed"]
     if failed:
-        bad += sum(1 for n in failed if (f, n) not in known and (f, "") not in known)
+        # A bare-file waiver covers only a file that failed to load (no assertion results), never an assertion failure.
+        bad += sum(1 for n in failed if (f, n) not in known)
     elif t["status"] != "passed" and (f, "") not in known:
+        bad += 1
+    elif t["status"] != "passed" and t.get("assertionResults"):
         bad += 1
 print("1.0" if bad == 0 and d.get("numTotalTests", 0) > 0 else "0.0")
 PY

@@ -18,7 +18,7 @@ last_verified: 2026-12-10
 ## Airlock before
 
 - `connectors/alloy/connector.js:419-423` (the `notification` branch of `handle`) sets `options.personalization = { defaultPersonalizationEnabled:false, sendDisplayEvent:false }` and adds only `decisionContext` (071-26). The page's flags are never read, so a non-boolean flag is dropped and the call succeeds. 071-29 recorded this as a residual (slice-29 "Interaction checks", "Residuals").
-- `notification` is true when the XDM is a proposition notification and `carriesPersonalizationQuery(params)` is false (`:419`). That function treats only `defaultPersonalizationEnabled === true` as a query (`:536-539`), so a non-boolean flag leaves the call on the notification branch.
+- `notification` is true when the XDM is a proposition notification and `carriesPersonalizationQuery(params)` is false (`:419`). That function treats only `defaultPersonalizationEnabled === true` as a query (`:537-541`, the check at `:541`), so a non-boolean flag leaves the call on the notification branch.
 
 ## Intended behavior
 
@@ -37,7 +37,7 @@ last_verified: 2026-12-10
 
 ## RED plan
 
-New `test/adobe-071-30-notification-flag-validation.test.js` (hermetic, SDK-free), modelled on `test/adobe-071-29-personalization-flag-validation.test.js` (same fake Alloy validating the three keys as booleans). Every R30 case (R30-1 to R30-5) must fail at base because the options handed to Alloy lack the bad flag. FIX: in the `:419-423` branch, forward non-boolean non-null flags via a small shared helper with `perCallPersonalization`'s loop (`:517`).
+New `test/adobe-071-30-notification-flag-validation.test.js` (hermetic, SDK-free), modelled on `test/adobe-071-29-personalization-flag-validation.test.js` (same fake Alloy validating the three keys as booleans). Every R30 case (R30-1 to R30-5) must fail at base because the options handed to Alloy lack the bad flag. FIX: in the `:419-423` branch, forward non-boolean non-null flags with an inline loop (`:432`) that applies the same rule as `perCallPersonalization`'s loop.
 
 ## Screen of other candidates
 
@@ -65,4 +65,4 @@ New `test/adobe-071-30-notification-flag-validation.test.js` (hermetic, SDK-free
 
 ## Review chain
 
-- Frame v1 CHANGES; v2 PASS (G30-f, N2/N3 folded). Final source review: pending.
+- Frame v1 CHANGES; v2 PASS (G30-f, N2/N3 folded). Final source review: fresh Opus PASS on tree `301cb1b7` (RED 5F/6P witnessed, GREEN 202/202 across 12 files, oracle 1.0 offline); a code-review subagent also passed that tree.
