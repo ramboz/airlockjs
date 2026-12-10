@@ -1684,13 +1684,16 @@ const isUniqueList = (values) => {
 const subscribeFilter = (key, value) => {
   if (value == null) return { errors: [], copy: null };
   if (!Array.isArray(value)) return { errors: [`'${key}': Expected an array, but got ${stockOptionValue(value)}.`], copy: null };
-  const copy = Array.prototype.map.call(value, (item) => item);
   const bad = [];
-  copy.forEach((item, i) => {
-    try { if (item != null && typeof item !== "string") bad.push(`'${key}[${i}]': Expected a string, but got ${stockOptionValue(item)}.`); } catch (e) { bad.push(e.message); }
+  // Stock's arrayOf validates each element inside value.map (the array's own method) and keeps the returned array.
+  const copy = value.map((item, i) => {
+    try {
+      if (item != null && typeof item !== "string") bad.push(`'${key}[${i}]': Expected a string, but got ${stockOptionValue(item)}.`);
+      return item;
+    } catch (e) { bad.push(e.message); return undefined; }
   });
   if (bad.length) return { errors: bad, copy: null };
-  if (!isUniqueList(copy)) return { errors: [`'${key}': Expected array values to be unique, but got ${stockOptionValue(value)}.`], copy: null };
+  if (!isUniqueList(copy)) return { errors: [`'${key}': Expected array values to be unique, but got ${stockOptionValue(copy)}.`], copy: null };
   return { errors: [], copy };
 };
 // Stock's handleError prefix (utils/toError.js, updateErrorMessage.js): a non-Error becomes an Error, and a read-only message is left alone.
@@ -2069,7 +2072,9 @@ export async function bootAlloy(opts = {}) {
     }
     // A zero-survivor call is intentional (071-12): stock calls the callback with an empty list.
     try { sub.callback({ propositions: matched }, collectEvent); } catch (e) {
-      diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) });
+      let reason;
+      try { reason = String(e && e.message || e); } catch (_) { reason = "a subscriber threw a value that cannot be stringified"; }
+      diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason });
       return { threw: true, error: e };
     }
     return { threw: false };
@@ -2095,7 +2100,9 @@ export async function bootAlloy(opts = {}) {
     track: (run) => { deliveries.track(run); },
     decided: (propositions, displayed, viewName) => {
       if (typeof opts.onDecisions === "function" && propositions.length) {
-        try { opts.onDecisions(propositions); } catch (e) { diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) }); }
+        try { opts.onDecisions(propositions); } catch (e) { let reason;
+      try { reason = String(e && e.message || e); } catch (_) { reason = "a subscriber threw a value that cannot be stringified"; }
+      diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason }); }
       }
       if (displayed.length) notifyDisplayed(displayed, viewName);
     },
