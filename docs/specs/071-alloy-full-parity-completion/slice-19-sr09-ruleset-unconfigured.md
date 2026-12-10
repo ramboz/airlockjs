@@ -55,6 +55,16 @@ New `test/adobe-071-19-ruleset-unconfigured.test.js` (14 tests): 10 red, 4 green
 
 **Non-goals / holds:** 304 required / 0 accepted, no acceptance credit; no browser, real-SDK, live, deployment or download work; no new capability or egress; push destinations (DS-12) and the consent `{}` edge (owner Q2, HELD) stay out.
 
-## Reconciliation docs (later commit)
+## Reconciliation record
 
-Correct "local and unpublished" in `docs/delivery/remaining-frontier.md` (:487, :504-:506), `docs/delivery/status.md:110` and `spec.md:46`; name `2b4ecc99` (071-16) and `ac8b516c` (071-17) directly for :504/:505; update SR-09.6 (and an optional dated SR-03.2 note) in the gap register.
+**Commits (on `b53aedd4`):** `119518dc` RED (test and docs only), `d458205b` FIX (`adapters/eds/index.js` only, +19/-6), plus this reconciliation commit. Status stays IN_PROGRESS until the DONE commit.
+
+**Witnessed counts:** RED: 11 red / 4 green new (10 red + 4 green in the new 14-test file, plus the edited eds-boot-alloy assertion red); coordinator witness 11 red, 169 green. FIX: focused 8 files (071-19, 071-18, eds-boot-alloy, 069-01, 069-03, 071-15, notification-delivery, alloy-connector) 390/390; SDK-free suite (excluding `adobe-b[0-9]|chromium|browser|live|real-sdk`) 3860 pass = 3846 baseline + 14 new, with only the three allowed failures (adobe-compat-report x2, dom-chamber-host-prism load). eslint and build clean. Opus final-source review: PASS.
+
+**Statements carried from the frame:** (N3) `personalization.defaultPersonalizationEnabled: false` with no scopes or surfaces sends no query, so there is no emission, as in stock. (N4) The `decisions/dropped` diagnostic for a malformed (`content: undefined`) ruleset batch narrows the 071-18 G1 "silent" claim for malformed ruleset batches only; real decisions stay silent on unconfigured boots. The rethrow of a callback throw is asynchronous (`Promise.reject` with the raw reason), because the host `try/catch` at `wrapped-sdk-host.js:745` would swallow a synchronous throw.
+
+**Supersession (DONE docs not edited):** the `test/eds-boot-alloy.test.js` "SR-09 without personalization wiring" assertion now expects one delivered call. The d4 wording in 071-11..18 and `remaining-frontier.md:487` is updated at this reconciliation.
+
+**Docs updated:** `docs/delivery/gap-register.md` SR-09.6 (residual stays on that row, no new ID) and a dated SR-03.2 note; `docs/delivery/remaining-frontier.md` d4 text, a C8 071-19 row, and "published on `vendor-adobe`" for 071-16 (`2b4ecc99`), 071-17 (`ac8b516c`) and 071-18 (`ccacc8a5`, `b53aedd4`); `docs/delivery/status.md` rows; spec bullets.
+
+**Holds:** 304 required / 0 accepted, no acceptance credit; no new capability or egress; ADR-0063 allowlist unchanged.
