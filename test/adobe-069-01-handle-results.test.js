@@ -104,10 +104,18 @@ describe("069-01 AC1: handle.sendEvent resolves the interact result", () => {
     expect(second.propositions.map((p) => p.id)).toEqual(["b1"]);
   });
 
-  it("resolves empty arrays when personalization is not configured (no caps.decisions to collect from)", async () => {
+  it("resolves empty arrays when personalization is not configured and the answer carries no decisions", async () => {
+    const { handle, diags } = await boot({ consent: OPEN });
+    expect(await handle.sendEvent({ xdm: {} })).toEqual({ propositions: [], decisions: [], destinations: [] });
+    expect(diags.filter((d) => d.kind === "decisions")).toEqual([]);
+  });
+
+  it("resolves the answer's real decisions as data when personalization is not configured (071-20)", async () => {
     const { handle, worker, diags } = await boot({ consent: OPEN });
     worker.answers.push({ decisions: [{ scope: "a", content: json("a1", "a") }] });
-    expect(await handle.sendEvent({ xdm: {} })).toEqual({ propositions: [], decisions: [], destinations: [] });
+    const r = await handle.sendEvent({ xdm: {} });
+    expect(r.propositions.map((p) => p.id)).toEqual(["a1"]);
+    expect(r.decisions.map((p) => p.id)).toEqual(["a1"]);
     expect(diags.filter((d) => d.kind === "decisions")).toEqual([]);
   });
 

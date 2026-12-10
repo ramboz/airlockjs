@@ -278,12 +278,13 @@ describe("071-18 SR-03.4: destinations are data for the result only, never decis
 });
 
 describe("071-18 guards that hold before and after the change", () => {
-  it("G1: an analytics-only boot still ignores real decisions silently: no propositions, no decisions, no diagnostics", async () => {
+  it("G1 (flipped by 071-20): an analytics-only boot resolves the real decision as data, with no diagnostics", async () => {
     const { handle, worker, diags } = await boot({ configured: false });
     worker.answers.push({ decisions: [{ scope: "a", content: json("a1", "a") }] });
     const r = await handle.sendEvent({ xdm: {} });
-    expect(r.propositions).toEqual([]);
-    expect(r.decisions).toEqual([]);
+    expect(r.propositions.map((p) => p.id)).toEqual(["a1"]);
+    expect(r.propositions[0].renderAttempted).toBe(false);
+    expect(r.decisions.map((p) => p.id)).toEqual(["a1"]);
     expect(decisionDiags(diags)).toEqual([]);
   });
 

@@ -169,7 +169,7 @@ describe("071-19 SR-09.6: ruleset items reach page subscribers on an unconfigure
     handle.dispose();
   });
 
-  it("R9: a mixed message delivers the ruleset item and the destinations and silently drops the real view decision", async () => {
+  it("R9 (flipped by 071-20): a mixed message delivers the ruleset item and the destinations, and the real view decision resolves as data", async () => {
     const { handle, worker, diags } = await boot();
     const cb = vi.fn();
     await handle.subscribeRulesetItems({ callback: cb });
@@ -177,7 +177,9 @@ describe("071-19 SR-09.6: ruleset items reach page subscribers on an unconfigure
     const r = await handle.sendEvent({ xdm: {} });
     expect(cb).toHaveBeenCalledTimes(1);
     expect(ids(cb.mock.calls[0])).toEqual(["p1"]);
-    expect(r).toEqual({ propositions: [], decisions: [], destinations: [A] });
+    expect(r.propositions.map((p) => p.id)).toEqual(["v1"]);
+    expect(r.decisions.map((p) => p.id)).toEqual(["v1"]);
+    expect(r.destinations).toEqual([A]);
     expect(decisionDiags(diags)).toEqual([]);
     handle.dispose();
   });
@@ -194,13 +196,15 @@ describe("071-19 guards that hold before and after the change", () => {
     expect(unhandled).toEqual([]);
   });
 
-  it("G2: real decisions alone on an unconfigured boot stay silent (071-18 G1): no result data, no diagnostics, no subscriber call", async () => {
+  it("G2 (flipped by 071-20): real decisions alone on an unconfigured boot resolve as result data: no diagnostics, no subscriber call", async () => {
     const { handle, worker, diags } = await boot();
     const cb = vi.fn();
     await handle.subscribeRulesetItems({ callback: cb });
     worker.answers.push({ decisions: [VIEW] });
     const r = await handle.sendEvent({ xdm: {} });
-    expect(r).toEqual({ propositions: [], decisions: [], destinations: [] });
+    expect(r.propositions.map((p) => p.id)).toEqual(["v1"]);
+    expect(r.decisions.map((p) => p.id)).toEqual(["v1"]);
+    expect(r.destinations).toEqual([]);
     expect(decisionDiags(diags)).toEqual([]);
     expect(cb).not.toHaveBeenCalled();
     handle.dispose();
