@@ -35,6 +35,7 @@ const named = (id, scope, selector = "#t") => ({ id, scope, scopeDetails: { deci
 const jsonOffer = (id, scope) => ({ id, scope, scopeDetails: { decisionProvider: "TGT", activity: { id: `act-${id}` } }, items: [{ id: `${id}-i`, schema: `${NS}json-content-item`, data: { content: { a: 1 } } }] });
 const redirect = (id, scope) => ({ id, scope, scopeDetails: { decisionProvider: "TGT", activity: { id: `act-${id}` } }, items: [{ id: `${id}-i`, schema: `${NS}redirect-item`, data: { content: "https://redirect.example/dest" } }] });
 const real = (p) => ({ scope: p.scope, content: p });
+const viewRedirect = (id, scope) => ({ id, scope, scopeDetails: { decisionProvider: "TGT", activity: { id: `act-${id}` }, characteristics: { scopeType: "view" } }, items: [{ id: `${id}-i`, schema: `${NS}redirect-item`, data: { content: "https://redirect.example/dest" } }] });
 const handleBody = (...props) => JSON.stringify({ handle: [{ type: "personalization:decisions", payload: props }] });
 const DISPLAY_TYPE = "decisioning.propositionDisplay";
 const named_view = (name) => ({ xdm: { web: { webPageDetails: { viewName: name } } } });
@@ -221,6 +222,18 @@ describe("071-21 RED: an explicit per-call renderDecisions:true renders on an un
     handle.dispose();
   });
 
+  it("RED10: a COLD true event naming a view renders only that view's redirect, not the page-wide proposition (stock onlyRenderThis)", async () => {
+    const rd = viewRedirect("rd-home", "home");
+    responseBody = handleBody(rd);
+    const { handle, worker } = await boot();
+    worker.answers.push({ fetch: true, decisions: [real(pageWide("pw", "#t", "personalized")), real(rd)] });
+    await handle.sendEvent({ ...named_view("home"), renderDecisions: true });
+    await tick(80);
+    expect(dom.els["#t"].textContent).toBe("orig");
+    expect(replace).toHaveBeenCalledTimes(1);
+    handle.dispose();
+  });
+
   it("RED9: the bare applyPropositions({ viewName }) renders a fetched view on an unconfigured boot (the widened 069-01 difference)", async () => {
     const { handle, worker } = await boot();
     await cached(worker, viewProp("v-home", "home", "fetched", "#v"));
@@ -328,6 +341,18 @@ describe("071-21 guards (green before and after the change)", () => {
     worker.answers.push({ decisions: [real(jsonOffer("a1", "a")), real(jsonOffer("a1", "a")), real(jsonOffer("a1", "c"))] });
     const r = await handle.sendEvent({ xdm: {} });
     expect(r.propositions.map((p) => `${p.id}|${p.scope}`)).toEqual(["a1|a", "a1|c"]);
+    handle.dispose();
+  });
+
+  it("U9: a redirect for a view the event does not name never wins; the page-wide proposition still renders", async () => {
+    const rd = viewRedirect("rd-other", "other");
+    responseBody = handleBody(rd);
+    const { handle, worker } = await boot();
+    worker.answers.push({ fetch: true, decisions: [real(pageWide("pw", "#t", "personalized")), real(rd)] });
+    await handle.sendEvent({ ...named_view("home"), renderDecisions: true });
+    await tick(80);
+    expect(dom.els["#t"].textContent).toBe("personalized");
+    expect(replace).not.toHaveBeenCalled();
     handle.dispose();
   });
 
