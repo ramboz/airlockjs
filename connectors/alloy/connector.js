@@ -421,6 +421,12 @@ export function createAlloyConnector(config = {}) {
     if (notification) {
       // 064-20: a display/interact notification is not a personalization query (recorded S4 2nd POST).
       options.personalization = { defaultPersonalizationEnabled: false, sendDisplayEvent: false };
+      // 071-26: the page's `decisionContext` goes to Alloy as given so its own validation rejects an invalid one, as stock does
+      // (a valid one is unused without a query). Same object gate as `perCallPersonalization`.
+      const pagePzn = params.personalization;
+      if (pagePzn && typeof pagePzn === "object" && !Array.isArray(pagePzn) && pagePzn.decisionContext !== undefined) {
+        options.personalization.decisionContext = pagePzn.decisionContext;
+      }
     } else {
       // 064-21 / 064-32: stock `sendEvent` options the page passes per call (aem-martech's propositionFetch), as plain data:
       // `decisionScopes` (top-level and `personalization.decisionScopes`), `personalization.surfaces` and the booleans.
