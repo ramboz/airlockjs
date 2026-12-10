@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-19 — SR-09.6 / d4: ruleset items reach `subscribeRulesetItems` on an unconfigured boot (C8)
 
-**Goal:** a page that boots Alloy without personalization placements or `onDecisions` (analytics-only) still gets stock's `subscribeRulesetItems` emissions: grouped, filtered, replayed, with the empty marker, the `collectEvent` helper and callback-throw surfacing, exactly as on a configured boot. Status: IN_PROGRESS. SHA chain: RED (this commit, base `b53aedd4`, published as `vendor-adobe`).
+**Goal:** a page that boots Alloy without personalization placements or `onDecisions` (analytics-only) still gets stock's `subscribeRulesetItems` emissions: grouped, filtered, replayed, with the empty marker, the `collectEvent` helper and callback-throw surfacing, exactly as on a configured boot. Status: IN_PROGRESS. SHA chain: RED `119518dc` (base `b53aedd4`, published as `vendor-adobe`), FIX `d458205b`, recon `2d32a2fc`.
 
 **Plain summary.** Stock builds the rules engine in the default bundle and delivers ruleset items to subscribers whenever an event carries a personalization query. An analytics-only page's first event carries the default `__view__` query. Since 071-18 the chamber already subscribes and ships `ruleset-items` entries to the host on every boot, but the host drops them when personalization is unconfigured. The fix is host-only: route those entries to the existing subscriber fan-out. No new capability, egress or ADR; no connector or contract change. It is a slice, not a hold.
 
@@ -63,7 +63,7 @@ New `test/adobe-071-19-ruleset-unconfigured.test.js` (14 tests): 10 red, 4 green
 
 **Statements carried from the frame:** (N3) `personalization.defaultPersonalizationEnabled: false` with no scopes or surfaces sends no query, so there is no emission, as in stock. (N4) The `decisions/dropped` diagnostic for a malformed (`content: undefined`) ruleset batch narrows the 071-18 G1 "silent" claim for malformed ruleset batches only; real decisions stay silent on unconfigured boots. The rethrow of a callback throw is asynchronous (`Promise.reject` with the raw reason), because the host `try/catch` at `wrapped-sdk-host.js:745` would swallow a synchronous throw.
 
-**Supersession (DONE docs not edited):** the `test/eds-boot-alloy.test.js` "SR-09 without personalization wiring" assertion now expects one delivered call. The d4 wording in 071-11..18 and `remaining-frontier.md:487` is updated at this reconciliation.
+**Supersession (DONE docs not edited):** the `test/eds-boot-alloy.test.js` "SR-09 without personalization wiring" assertion now expects one delivered call. The d4 wording in 071-11..18 is superseded by this slice and not edited; only `remaining-frontier.md:487` changed.
 
 **Docs updated:** `docs/delivery/gap-register.md` SR-09.6 (residual stays on that row, no new ID) and a dated SR-03.2 note; `docs/delivery/remaining-frontier.md` d4 text, a C8 071-19 row, and "published on `vendor-adobe`" for 071-16 (`2b4ecc99`), 071-17 (`ac8b516c`) and 071-18 (`ccacc8a5`, `b53aedd4`); `docs/delivery/status.md` rows; spec bullets.
 
