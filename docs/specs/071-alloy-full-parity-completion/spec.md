@@ -43,4 +43,4 @@ Rules and Paths: 071-01 makes the register, 071-02 closes the first shared gap. 
 - [071-15 — SR-09 stock Promise return and collectEvent](slice-15-sr09-subscribe-return-collect-event.md)
 - [071-16 — SR-09 subscribe options validator and bridge route](slice-16-sr09-subscribe-validator-bridge.md) (DONE, local and unpublished)
 - [071-17 — SR-09 callback-throw parity and validator residuals](slice-17-sr09-subscribe-throw-parity.md) (DONE, local and unpublished)
-- [071-18 — SR-03.4 sendEvent `destinations` and SR-03.3 key-set guard](slice-18-sr03-send-event-destinations.md) (FIX landed and reconciled, local and unpublished)
+- [071-18 — SR-03.4 sendEvent `destinations` and SR-03.3 key-set guard](slice-18-sr03-send-event-destinations.md) (DONE; RED `0885031a`, FIX `ccacc8a5`, recon `e1d141e9`/`ec42cd4f`/`00a6763d`; local and unpublished)

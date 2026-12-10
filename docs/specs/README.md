@@ -259,7 +259,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-15 — SR-09 stock `Promise<{unsubscribe}>` return and `collectEvent` (C5) | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-16 — SR-09 subscribe options validator and bridge route (C6) | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-17 — SR-09 callback-throw parity and validator residuals (C7) | **DONE** |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-18 — SR-03.4 `sendEvent` `destinations` and SR-03.3 key-set guard (C8) | **IN_PROGRESS** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-18 — SR-03.4 `sendEvent` `destinations` and SR-03.3 key-set guard (C8) | **DONE** |  |
 
 ## Deferred slices
 

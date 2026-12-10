@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-17, 071-15, 069-01]
 last_verified: 2026-12-10
@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-18 — SR-03.4 `sendEvent` result `destinations` and SR-03.3 key-set guard (C8)
 
-**Goal:** `handle.sendEvent` (and `collectEvent` and notifications, which ride it) resolves `{ propositions, decisions, destinations }` like pinned Alloy 2.31.1, where `destinations` is the `activation:pull` payloads (`[]` when none). Status: IN_PROGRESS, FIX landed and reconciled (local and unpublished).
+**Goal:** `handle.sendEvent` (and `collectEvent` and notifications, which ride it) resolves `{ propositions, decisions, destinations }` like pinned Alloy 2.31.1, where `destinations` is the `activation:pull` payloads (`[]` when none). Status: DONE. SHA chain: RED `0885031a`, FIX `ccacc8a5`, reconciliation `e1d141e9`, `ec42cd4f`, `00a6763d` (local and unpublished).
 
 **Plain summary.** Stock resolves `destinations` on every `sendEvent`; Airlock's result has no such key and the chamber drops the data. The fix sends the payloads chamber to host as data over the existing `decisions.deliver` capability on a `destinations` channel, folds them on the host before any render path, and adds the key to the result. It works for every event kind and on boots without personalization. No new capability, no egress, ADR-0063 allowlist unchanged. No retained difference is claimed.
 
