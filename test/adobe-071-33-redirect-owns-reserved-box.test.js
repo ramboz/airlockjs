@@ -15,17 +15,22 @@ const domAction = (selector, text) => ({ id: `${selector}-d`, schema: `${NS}dom-
 const details = (id, characteristics) => ({ decisionProvider: "TGT", activity: { id: `act-${id}` }, ...(characteristics ? { characteristics } : {}) });
 const pageItems = (id, items) => ({ id, scope: "__view__", scopeDetails: details(id, { eventToken: "t" }), items });
 const real = (p) => ({ scope: p.scope, content: p });
+const INTERACT = "https://adobedc.demdex.net/ee/v1/interact";
 const DISPLAY_TYPE = "decisioning.propositionDisplay";
 const HTML = "<b>box</b>";
 const URL_A = "https://redirect.example/a";
 const REL = "/relative/path";
 
 class Worker {
-  constructor() { this.handlers = []; this.messages = []; this.answers = []; this.n = 0; Worker.last = this; }
+  constructor() { this.handlers = []; this.messages = []; this.answers = []; this.pending = null; this.n = 0; Worker.last = this; }
   addEventListener(t, fn) { if (t === "message") this.handlers.push(fn); }
   removeEventListener(t, fn) { this.handlers = this.handlers.filter((h) => h !== fn); }
   terminate() {}
   emit(msg) { for (const h of this.handlers.slice()) h({ data: msg }); }
+  fire() {
+    this.n += 1;
+    this.emit({ type: "intercepted-fetch", id: `f${this.n}`, url: `${INTERACT}?configId=${DS}`, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ events: [{ query: { personalization: { decisionScopes: [] } } }] }) });
+  }
   postMessage(m) {
     this.messages.push(m);
     if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0);
@@ -33,10 +38,14 @@ class Worker {
       const xdm = (m.event.params && m.event.params.xdm) || {};
       if (xdm.eventType === DISPLAY_TYPE) { setTimeout(() => this.emit({ type: "result", summary: { booted: true, dropped: [] }, ready: [] }), 0); return; }
       const a = this.answers.length ? this.answers.shift() : (this.sticky || {});
-      setTimeout(() => {
+      const answer = () => {
         if (a.decisions) this.emit({ type: "decisions", decisions: a.decisions });
         this.emit({ type: "result", summary: { booted: true, dropped: [] }, ready: [] });
-      }, 0);
+      };
+      if (a.fetch) { this.pending = answer; this.fire(); } else setTimeout(answer, 0);
+    }
+    if (m.type === "intercepted-fetch-response" && m.status !== 0 && this.pending) {
+      const f = this.pending; this.pending = null; setTimeout(f, 0);
     }
   }
 }
@@ -62,17 +71,19 @@ let unhandled;
 let replace;
 let dom;
 let diag;
+let responseBody;
 const onUnhandled = (e) => { unhandled.push(e); };
 beforeEach(() => {
   unhandled = [];
   diag = [];
+  responseBody = "{}";
   replace = vi.fn();
   dom = fakeDom();
   process.on("unhandledRejection", onUnhandled);
   vi.stubGlobal("Worker", Worker);
   vi.stubGlobal("window", { location: { replace, href: "https://site.example/p", hostname: "site.example" } });
   vi.stubGlobal("document", dom.document);
-  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => "{}" })));
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200, statusText: "OK", headers: { get: () => "application/json" }, text: async () => responseBody })));
 });
 afterEach(() => { process.off("unhandledRejection", onUnhandled); vi.unstubAllGlobals(); });
 
@@ -172,6 +183,32 @@ describe("071-33 guards: unchanged behavior", () => {
     await tick();
     expect(dom.els["#t"].textContent).toBe("personalized");
     expect(fill).not.toHaveBeenCalled();
+    handle.dispose();
+  });
+
+  it("G33-e: a cold current-view reserved scope with html + followable redirect keeps today's behavior (box fills, navigates, renderAttempted true)", async () => {
+    const vp = { id: "hv", scope: "home", scopeDetails: details("hv", { scopeType: "view" }), items: [htmlItem("hv", HTML), redirectItem("hv", URL_A)] };
+    responseBody = JSON.stringify({ handle: [{ type: "personalization:decisions", payload: [vp] }] });
+    const fill = vi.fn();
+    const { handle, worker } = await boot({ reservedPlacements: { home: Promise.resolve({ id: "r2", fill, release() {} }) } });
+    worker.answers.push({ fetch: true, decisions: [real(vp)] });
+    const r = await handle.sendEvent({ xdm: { web: { webPageDetails: { viewName: "home" } } }, renderDecisions: true });
+    await tick(120);
+    expect(fill).toHaveBeenCalledWith(HTML);
+    expect(replace).toHaveBeenCalledWith(URL_A);
+    expect(attempted(r)).toEqual({ hv: true });
+    handle.dispose();
+  });
+
+  it("G33-f: a named-scope (non-eligible) redirect plus html on a reserved box still fills and does not navigate", async () => {
+    const np = { id: "nh", scope: "named", scopeDetails: details("nh"), items: [htmlItem("nh", HTML), redirectItem("nh", URL_A)] };
+    const fill = vi.fn();
+    const { handle, worker } = await boot({ reservedPlacements: { named: Promise.resolve({ id: "r3", fill, release() {} }) } });
+    worker.answers.push({ decisions: [real(np)] });
+    await handle.sendEvent({ xdm: {}, renderDecisions: true });
+    await tick();
+    expect(fill).toHaveBeenCalledWith(HTML);
+    expect(replace).not.toHaveBeenCalled();
     handle.dispose();
   });
 });

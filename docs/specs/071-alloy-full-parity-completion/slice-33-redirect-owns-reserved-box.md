@@ -19,7 +19,7 @@ last_verified: 2026-12-10
 
 ## Intended behavior
 
-Take the reserved-fill path unless the decision is the selected redirect AND page-wide (`decision === redirectDecision && isPageWideScope(decision.scope)` skips it, `:1522`); that case goes to the renderer with `redirectOnly`. The narrowing is deliberate: `redirectEligible` (`:1567`) also accepts a current-view proposition on a reserved named scope (`:1581`). At base that box fills (`:1618`) and the view loop still navigates (`:1628-1635`), `renderAttempted` true. Widening the fix to it would navigate at `:1593`, and the view loop's `render([redirectOnly])` would then return `renderAttempted:false` (`personalization-render.js:412`, `redirecting` set), which `noteAttempts` (`:1481`) and `marked`/`collected` (`:1645-1647`) would report for a redirect that navigated (the 071-27 O2 double render). So that case is left as a residual.
+Take the reserved-fill path unless the decision is the selected redirect AND page-wide (`decision === redirectDecision && isPageWideScope(decision.scope)` skips it, condition at `:1585`; `isPageWideScope` is defined at `:1522`); that case goes to the renderer with `redirectOnly`. The narrowing is deliberate: `redirectEligible` (`:1567`) also accepts a current-view proposition on a reserved named scope (`:1581`). At base that box fills (`:1618`) and the view loop still navigates (`:1628-1635`), `renderAttempted` true. Widening the fix to it would navigate at `:1593`, and the view loop's `render([redirectOnly])` would then return `renderAttempted:false` (`personalization-render.js:412`, `redirecting` set), which `noteAttempts` (`:1481`) and `marked`/`collected` (`:1645-1647`) would report for a redirect that navigated (the 071-27 O2 double render). So that case is left as a residual.
 
 - R33-1: configured boot, page-wide reserved placement, proposition items `[html, http redirect]`, rendering push (boot without `renderDecisions:false`): the box stays unfilled, no exposure, `replace`/navigation called (`redirectDisplayTimeoutMs:10`).
 - R33-2: same via automatic capture on a boot without `renderDecisions:false` (auto capture uses `opts.renderDecisions !== false`, `:2368`).
@@ -49,9 +49,9 @@ R-G bridge clone; R-D(b); R-E; configured-boot default render beyond 071-28; 071
 
 ## Tests and results
 
-- RED `test/adobe-071-33-redirect-owns-reserved-box.test.js`: R33-1, R33-2, R33-3 failed at base by assertion (`fill` called once each); G33-a..d (7 tests total) passed.
+- RED `test/adobe-071-33-redirect-owns-reserved-box.test.js`: R33-1, R33-2, R33-3 failed at base by assertion (`fill` called once each); G33-a..d (9 tests total with G33-e/f) passed.
 - FIX: `adapters/eds/index.js:1584` also takes the renderer path when `decision === redirectDecision && isPageWideScope(scope)`. `probes/eds-testbed/scripts/airlock/eds.js` is generated build output and is not edited.
-- Not written: the current-view reserved-scope guard promised above (needs a reserved named scope plus a cold view fetch); that case is untouched by the condition (`isPageWideScope` gate), left as residual.
+- Guards G33-e (cold current-view reserved scope with html + redirect keeps filling, navigating, `renderAttempted` true) and G33-f (a named-scope, non-eligible redirect plus html still fills, no navigation) are written and pass at base and after the fix; verified by running the file against the base `adapters/eds/index.js` (3 fail, 6 pass).
 - Focused (33, 27, 31, 28, 23, b4 personalization): all pass. SDK-free suite failure identities equal baseline; eslint 0 errors, build ok, oracle 1.0.
 
 ## Review chain
