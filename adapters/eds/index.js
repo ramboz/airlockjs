@@ -2416,9 +2416,10 @@ export async function bootAlloy(opts = {}) {
     else {
       // 071-20: data-only context so the answer's decisions are collected; never renders and never reads the view cache.
       // 071-21: only an explicit per-call `renderDecisions:true` renders here; omitted, false and the boot option stay data-only.
+      // 071-22: the real `warm` still applies so a warm view event returns the cached view as data (stock createViewChangeHandler.js:46-49).
       const explicit = !!event && !!event.params && event.params.renderDecisions === true;
-      const base = eventContext(event, explicit ? warm : false);
-      currentEvent = base ? (explicit ? base : { ...base, render: false, warm: false }) : null;
+      const base = eventContext(event, warm);
+      currentEvent = base ? (explicit ? base : { ...base, render: false }) : null;
     }
     const ctx = currentEvent;
     let failure;
