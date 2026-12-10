@@ -314,16 +314,7 @@ describe("071-21 guards (green before and after the change)", () => {
     expect(call[1].personalization).toBeUndefined();
   });
 
-  it("U6: a later omitted view event after a fetch carries only its own deliveries, not the cached view (R2, still open)", async () => {
-    const { handle, worker } = await boot();
-    await cached(worker, viewProp("v-home", "home", "home view"));
-    worker.answers.push({});
-    const r = await handle.sendEvent(named_view("home"));
-    expect(r.propositions).toEqual([]);
-    expect(r.decisions).toEqual([]);
-    expect(dom.els["#t"].textContent).toBe("orig");
-    handle.dispose();
-  });
+  // U6 (a later omitted view event returned no cached view) is superseded by 071-22 R22-1: stock returns it as data (createViewChangeHandler.js:46-49).
 
   it("U7: per-event isolation: a false event and a later omitted event each return only their own data", async () => {
     const { handle, worker } = await boot();
