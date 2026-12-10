@@ -492,7 +492,9 @@ function isPropositionNotification(xdm) {
 
 /**
  * The per-call stock `personalization` options a page may pass, kept to the plain-data ones: the two booleans, `surfaces`
- * as given (Alloy validates it) and a malformed `decisionScopes` as given. Well-formed scopes are merged separately;
+ * as given (Alloy validates it), a malformed `decisionScopes` as given and `decisionContext` as given when not undefined.
+ * Stock uses `decisionContext` only for client-side rule evaluation (RulesEngine/index.js:98-113, createOnResponseHandler.js:24-27),
+ * not in the Edge request; Alloy's own validation decides whether a value is valid. Well-formed scopes are merged separately;
  * nothing else (no overrides, no callbacks) crosses.
  * @param {unknown} pzn
  * @returns {Record<string, unknown> | undefined}
@@ -505,6 +507,7 @@ function perCallPersonalization(pzn) {
   // Well-formed lists as before (the scopes are merged into the top level elsewhere); anything else goes to Alloy as given (064-32).
   if (pzn.decisionScopes !== undefined && !clean(pzn.decisionScopes)) out.decisionScopes = pzn.decisionScopes;
   if (pzn.surfaces != null) out.surfaces = pzn.surfaces;
+  if (pzn.decisionContext !== undefined) out.decisionContext = pzn.decisionContext;
   return Object.keys(out).length ? out : undefined;
 }
 
