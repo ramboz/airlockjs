@@ -1519,7 +1519,8 @@ function deliverRulesetEntries(decisions, held, { personalization, diagnose }) {
  *   it, not the mutable `window.airlock` global (fixing the reachable re-boot misroute). Absent
  *   on a standalone bootAlloy (never wired into a composite) -> the exposure is dropped+diagnosed.
  */
-function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer, personalization, renderDecisions = true, viewCache, getContext = () => null }) {
+const isPageWideScope = (scope) => typeof scope === "string" && (scope === "__view__" || (scope.startsWith("web://") && !scope.includes("#")));
+function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer, personalization, renderDecisions = true, unconfigured = false, viewCache, getContext = () => null }) {
   const exposureReporter = createPropositionExposureReporter(
     {
       // The exposure routes through the WIRED composite-emit ref (034-03 AC2/AC3) — `{ accepts,
@@ -1558,7 +1559,9 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     const ctx = getContext();
     const render = ctx ? ctx.render : renderDecisions !== false;
     // Stock renders only the redirect when the answer has one (`onlyRenderThis`); a redirect already under way blocks the rest too.
-    const redirectDecision = render ? (decisions || []).find((d) => d && d.content && renderer.hasRedirect(d.content)) : undefined;
+    // 071-21: an unconfigured boot has no placements, so a per-call render covers only page-wide propositions (stock's `__view__` scope or a web:// page scope without a fragment); named scopes stay data.
+    const renderable = (d) => !unconfigured || isPageWideScope(d && d.scope);
+    const redirectDecision = render ? (decisions || []).find((d) => d && d.content && renderable(d) && renderer.hasRedirect(d.content)) : undefined;
     // 064-20 M3 / 071-11: ruleset items arrive as data; one emission fans out once, grouped, to the site's main-thread subscribers.
     // A null-content entry is the connector's empty-emission marker (071-13): marker-only is the emission [], and a marker beside real entries is ignored.
     deliverRulesetEntries(decisions, held, { personalization, diagnose });
@@ -1566,6 +1569,7 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
       const scope = decision && decision.scope;
       if (decision && decision.channel === "ruleset-items") continue;
       if (decision && decision.content) sink.push(decision.content);
+      if (render && !renderable(decision)) continue;
       if (render && (redirectDecision ? decision !== redirectDecision : renderer.isRedirecting())) continue;
       const handlePromise = scope != null ? reserved[scope] : undefined;
       // 064-23: a view-scoped proposition goes to the view cache; only the view the event names is rendered (below).
@@ -1583,6 +1587,7 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
           diagnose({ level: "warn", kind: "decisions", disposition: "dropped", reason: "the decision carried no renderable html-content-item (a JSON offer / redirect)", scope });
           continue;
         }
+        if (unconfigured) continue; // 071-21: data-only boot, a page-wide offer nothing can show is not a wiring fault
         diagnose({ level: "warn", kind: "decisions", disposition: "dropped", reason: "no reserved placement for this scope — the eager reservePersonalization was skipped/mis-wired, or the scope is unconfigured (NOT lazily reserved — that would reintroduce the flicker AC2 fixes)", scope });
         continue;
       }
@@ -1965,7 +1970,7 @@ export async function bootAlloy(opts = {}) {
           const headers = {};
           if (res.headers && typeof res.headers.forEach === "function") res.headers.forEach((v, k) => { headers[k] = v; });
           if (!headers["content-type"]) headers["content-type"] = "application/json";
-          if (personalizationConfigured && res.ok !== false) cacheViewPropositions(req.body, body);
+          if (res.ok !== false) cacheViewPropositions(req.body, body);
           return { status: res.status, statusText: res.statusText, headers, body };
         } catch (e) {
           restoreOnce();
@@ -2131,7 +2136,7 @@ export async function bootAlloy(opts = {}) {
       return { threw: false };
     },
   };
-  wireAlloyDecisions({ caps, reserved: personalizationConfigured ? reserved : {}, diagnose, compositeEmit, renderer, personalization, renderDecisions: personalizationConfigured ? opts.renderDecisions : false, viewCache, getContext: () => currentEvent });
+  wireAlloyDecisions({ caps, reserved: personalizationConfigured ? reserved : {}, diagnose, compositeEmit, renderer, personalization, renderDecisions: personalizationConfigured ? opts.renderDecisions : false, unconfigured: !personalizationConfigured, viewCache, getContext: () => currentEvent });
   // 071-18: `destinations` entries are result data, never decisions: fold them into the event's slot synchronously and
   // hand everything else to the decisions sink (071-20: wired on every boot; data-only when personalization is unconfigured).
   {
@@ -2409,8 +2414,10 @@ export async function bootAlloy(opts = {}) {
     if (personalizationConfigured) currentEvent = eventContext(event, warm);
     else {
       // 071-20: data-only context so the answer's decisions are collected; never renders and never reads the view cache.
-      const base = eventContext(event, false);
-      currentEvent = base ? { ...base, render: false, warm: false } : null;
+      // 071-21: only an explicit per-call `renderDecisions:true` renders here; omitted, false and the boot option stay data-only.
+      const explicit = !!event && !!event.params && event.params.renderDecisions === true;
+      const base = eventContext(event, explicit ? warm : false);
+      currentEvent = base ? (explicit ? base : { ...base, render: false, warm: false }) : null;
     }
     const ctx = currentEvent;
     let failure;
