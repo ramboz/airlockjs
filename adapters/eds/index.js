@@ -1560,7 +1560,8 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     const render = ctx ? ctx.render : renderDecisions !== false;
     // Stock renders only the redirect when the answer has one (`onlyRenderThis`); a redirect already under way blocks the rest too.
     // 071-21: an unconfigured boot has no placements, so a per-call render covers only page-wide propositions (stock's `__view__` scope or a web:// page scope without a fragment); named scopes stay data.
-    const renderable = (d) => !unconfigured || isPageWideScope(d && d.scope);
+    const currentView = ctx && ctx.viewName ? ctx.viewName.toLowerCase() : undefined;
+    const renderable = (d) => !unconfigured || isPageWideScope(d && d.scope) || (!!currentView && isViewProposition(d && d.content) && String(d.scope).toLowerCase() === currentView);
     const redirectDecision = render ? (decisions || []).find((d) => d && d.content && renderable(d) && renderer.hasRedirect(d.content)) : undefined;
     // 064-20 M3 / 071-11: ruleset items arrive as data; one emission fans out once, grouped, to the site's main-thread subscribers.
     // A null-content entry is the connector's empty-emission marker (071-13): marker-only is the emission [], and a marker beside real entries is ignored.
