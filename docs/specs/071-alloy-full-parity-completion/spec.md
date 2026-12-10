@@ -42,3 +42,4 @@ Rules and Paths: 071-01 makes the register, 071-02 closes the first shared gap. 
 - [071-14 — SR-09 explicit-empty subscription filters](slice-14-sr09-explicit-empty-filters.md)
 - [071-15 — SR-09 stock Promise return and collectEvent](slice-15-sr09-subscribe-return-collect-event.md)
 - [071-16 — SR-09 subscribe options validator and bridge route](slice-16-sr09-subscribe-validator-bridge.md) (DONE, local and unpublished)
+- [071-17 — SR-09 callback-throw parity and validator residuals](slice-17-sr09-subscribe-throw-parity.md) (IN_PROGRESS, RED committed, local and unpublished)

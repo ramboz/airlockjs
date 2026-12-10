@@ -24,6 +24,7 @@ import { boot, bootAlloy } from "../adapters/eds/index.js";
 import { reservePersonalization } from "../adapters/eds/reserve-personalization.js";
 import { shapeAlloyConsent } from "../connectors/alloy/consent.js";
 import { createAlloyConnector } from "../connectors/alloy/connector.js";
+import { captureUnhandled } from "./helpers/capture-unhandled.js";
 import { createInspectorCollector } from "../core/inspector/collector.js";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
@@ -2116,14 +2117,16 @@ describe("SR-09 subscribeRulesetItems grouped emission (real configured adapter,
     expect(ids(cb.mock.calls[0])).toEqual(["p1", "p3"]);
   });
 
-  it("R3: a throwing subscriber is diagnosed once per emission and does not stop the next subscriber", async () => {
+  // 071-17 (owner decision sr09-live-callback-error-owner-decision.json): supersedes the earlier "does not stop the next subscriber" pin.
+  it("R3: a throwing subscriber is diagnosed once per emission, stops the later subscribers for that emission, and surfaces the raw error as an unhandled rejection", async () => {
     const later = vi.fn();
-    handle.subscribeRulesetItems({ callback: () => { throw new Error("boom"); } });
+    const boom = new Error("boom");
+    handle.subscribeRulesetItems({ callback: () => { throw boom; } });
     handle.subscribeRulesetItems({ callback: later });
-    await emit(prop("p1", "s1"), prop("p2", "s1"));
+    const reasons = await captureUnhandled(() => emit(prop("p1", "s1"), prop("p2", "s1")), { expectCount: 1 });
     expect(diag.filter((d) => d.kind === "decisions" && d.disposition === "sink-threw")).toHaveLength(1);
-    expect(later).toHaveBeenCalledTimes(1);
-    expect(ids(later.mock.calls[0])).toEqual(["p1", "p2"]);
+    expect(later).not.toHaveBeenCalled();
+    expect(reasons).toEqual([boom]);
   });
 
   it("R4: schemas trims items per proposition and drops a proposition left empty, in one call", async () => {
@@ -2268,14 +2271,15 @@ describe("SR-09 zero-survivor callback (real configured adapter, fake worker, no
     expect(miss.mock.calls[0][0]).toEqual({ propositions: [] });
   });
 
-  it("Z4: a throwing zero-survivor subscriber is diagnosed once and does not stop the next subscriber", async () => {
+  it("Z4: a throwing zero-survivor subscriber is diagnosed once, stops the later subscribers, and surfaces the raw error as an unhandled rejection (071-17)", async () => {
     const later = vi.fn();
-    handle.subscribeRulesetItems({ surfaces: ["nope"], callback: () => { throw new Error("boom"); } });
+    const boom = new Error("boom");
+    handle.subscribeRulesetItems({ surfaces: ["nope"], callback: () => { throw boom; } });
     handle.subscribeRulesetItems({ callback: later });
-    await emit(prop("p1", "s1"));
+    const reasons = await captureUnhandled(() => emit(prop("p1", "s1")), { expectCount: 1 });
     expect(diag.filter((d) => d.kind === "decisions" && d.disposition === "sink-threw")).toHaveLength(1);
-    expect(later).toHaveBeenCalledTimes(1);
-    expect(ids(later.mock.calls[0])).toEqual(["p1"]);
+    expect(later).not.toHaveBeenCalled();
+    expect(reasons).toEqual([boom]);
   });
 
   it("Z5: unsubscribe stops the empty callback (positive control first)", async () => {
@@ -2588,12 +2592,16 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     expect(late.mock.calls[0][0].propositions[0].marker).toBeUndefined();
   });
 
-  it("A16: a throwing replay callback is diagnosed once and the unsubscribe is still usable", async () => {
+  // 071-17 supersedes the earlier "unsubscribe is still usable" pin: stock rejects the subscribe promise with [alloy] <msg> and keeps the subscription.
+  it("A16: a throwing replay callback is diagnosed once, rejects the subscribe promise with [alloy] <message>, and stays registered", async () => {
     emitSync(prop("p1", "s1"));
-    const { unsubscribe } = await handle.subscribeRulesetItems({ callback: () => { throw new Error("boom"); } });
+    let calls = 0;
+    const err = await handle.subscribeRulesetItems({ callback: () => { calls += 1; throw new Error("boom"); } }).then(() => undefined, (e) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(err.message).toBe("[alloy] boom");
     expect(diag.filter((d) => d.kind === "decisions" && d.disposition === "sink-threw")).toHaveLength(1);
-    expect(typeof unsubscribe).toBe("function");
-    expect(() => unsubscribe()).not.toThrow();
+    await captureUnhandled(async () => { emitSync(prop("p2", "s1")); await tick(); });
+    expect(calls).toBe(2);
   });
 
   it("A17: handles are isolated: one handle's emission is not replayed to another handle's subscriber", async () => {
