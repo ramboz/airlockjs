@@ -39,7 +39,7 @@ describe("064-03 credential check: rejects (positive cases)", () => {
     ["VPN password field", JSON.stringify({ vpn: { vpn_password: "x" } }), "proxy_or_vpn_credential"],
     ["WireGuard private key (non-JSON text)", `[Interface]\nPrivate${"Key"} = ${b64("helloworldhelloworldhelloworld12")}\n`, "vpn_config_secret"],
     ["OpenVPN credentials file reference", "client\nauth-user-pass creds.txt\n", "vpn_config_secret"],
-    ["private key block", "-----BEGIN PRIVATE KEY-----\nabc", "private_key"],
+    ["private key block", `-----BEGIN PRIVATE${" KEY"}-----\nfixture-rotated-key-material`, "private_key"],
     ["raw Cookie line in a non-JSON dump", "GET /x\nCookie: a=1; SID=abc\n", "google_session_cookie"],
   ])("rejects %s", (_name, text, rule) => {
     expect(rules(text)).toContain(rule);
