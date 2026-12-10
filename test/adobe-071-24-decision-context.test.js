@@ -3,7 +3,7 @@
 // createOnResponseHandler.js:24-27); it is not part of the Edge request. The claim here stops at the options the
 // connector hands to Alloy's sendEvent; real-SDK rule evaluation stays a held, deferred check.
 import { describe, it, expect, vi } from "vitest";
-import { createAlloyConnector, carriesPersonalizationQuery } from "../connectors/alloy/connector.js";
+import { createAlloyConnector } from "../connectors/alloy/connector.js";
 
 function fakeAlloy() {
   const calls = [];
@@ -57,6 +57,12 @@ describe("071-24 SR-41.5 per-call personalization.decisionContext crosses to All
     const [o] = await send({}, fetchEvent({ personalization: { decisionContext: "nope" } }));
     expect(o.personalization).toEqual({ decisionContext: "nope" });
   });
+
+  it("R24-5: a notification-shaped push that passes surfaces is a query and keeps decisionContext, with no scopes key", async () => {
+    const [o] = await send({}, event("decisioning.propositionDisplay", { personalization: { decisionContext: { k: "v" }, surfaces: ["web://a"] } }));
+    expect(o.personalization).toEqual({ surfaces: ["web://a"], decisionContext: { k: "v" }, sendDisplayEvent: false });
+    expect(o.decisionScopes).toBeUndefined();
+  });
 });
 
 describe("071-24 SR-41.5 guards (green before and after)", () => {
@@ -76,11 +82,6 @@ describe("071-24 SR-41.5 guards (green before and after)", () => {
     const os = await send({ decisionScopes: ["scope-a"] }, event("decisioning.propositionDisplay", { personalization: { decisionContext: { k: "v" } } }));
     expect(os[0].decisionScopes).toBeUndefined();
     expect(os[0].personalization).toEqual({ defaultPersonalizationEnabled: false, sendDisplayEvent: false });
-  });
-
-  it("G24-d: a decisionContext alone does not make a call a personalization query", () => {
-    expect(carriesPersonalizationQuery({ personalization: { decisionContext: { k: "v" } } })).toBe(false);
-    expect(carriesPersonalizationQuery({ personalization: { decisionContext: { k: "v" }, surfaces: ["web://a"] } })).toBe(true);
   });
 
   it("G24-e: callbacks and unknown keys inside personalization still do not cross", async () => {
