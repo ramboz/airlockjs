@@ -2321,7 +2321,7 @@ describe("SR-09 zero-survivor callback (real configured adapter, fake worker, no
 });
 
 describe("SR-09 without personalization wiring (real configured adapter, fake worker, no SDK)", () => {
-  it("current page contract: ruleset decisions are a silent no-op", async () => {
+  it("071-19: on an unconfigured boot a ruleset emission reaches the page subscriber (supersedes the 033-03 silent no-op)", async () => {
     RecordingWorker.instances = [];
     vi.stubGlobal("Worker", RecordingWorker);
     vi.stubGlobal("window", {});
@@ -2332,7 +2332,8 @@ describe("SR-09 without personalization wiring (real configured adapter, fake wo
     handle.subscribeRulesetItems({ callback: cb });
     alloyWorker().emit({ type: "decisions", decisions: [{ scope: "s1", channel: "ruleset-items", content: { id: "p1", scope: "s1", items: [{ id: "i", schema: "x" }] } }] });
     await new Promise((r) => setTimeout(r, 0));
-    expect(cb).not.toHaveBeenCalled();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0][0].propositions.map((p) => p.id)).toEqual(["p1"]);
     expect(diag.filter((d) => d.kind === "decisions")).toHaveLength(0);
     handle.dispose();
     vi.unstubAllGlobals();
@@ -2353,7 +2354,7 @@ describe("SR-09 empty emission, same-handle replay and snapshot fan-out (real co
     RecordingWorker.instances = [];
     diag = [];
     renderSpy.mockClear();
-    // Wired only so caps.decisions exists (personalizationConfigured); without it ruleset decisions are a silent no-op.
+    // Wired only so caps.decisions exists (personalizationConfigured); this block predates 071-19, which also delivers ruleset items without it.
     onDecisions = vi.fn();
     vi.stubGlobal("Worker", RecordingWorker);
     vi.stubGlobal("window", {});
@@ -2805,7 +2806,7 @@ describe("SR-09 explicit-empty filters (real configured adapter, fake worker, no
 
   beforeEach(async () => {
     RecordingWorker.instances = [];
-    // Wired only so caps.decisions exists (personalizationConfigured); without it ruleset decisions are a silent no-op.
+    // Wired only so caps.decisions exists (personalizationConfigured); this block predates 071-19, which also delivers ruleset items without it.
     const onDecisions = vi.fn();
     vi.stubGlobal("Worker", RecordingWorker);
     vi.stubGlobal("window", {});
