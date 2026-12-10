@@ -5,7 +5,7 @@ dependencies: [071-21, 071-22]
 last_verified: 2026-12-10
 ---
 
-## Slice 071-23 — configured-boot redirect pick: only page-wide or current-view propositions, page-wide first (C11)
+## Slice 071-23 — configured-boot redirect pick: only page-wide or current-view propositions, page-wide first (C12)
 
 **Goal:** (Status: IN_PROGRESS, unpublished, pending recon review; base `3965904eec597cf590cb8b5fe65a65ab680d64c2`; RED `41d64b79`, FIX `d65ae4df`.) On a configured boot an explicit render only lets a page-wide or current-view redirect win, as stock does; a named-scope or other-view redirect stays data.
 
@@ -13,7 +13,7 @@ last_verified: 2026-12-10
 
 ## Stock behavior (pinned alloy a175b806, `packages/core/src/components/Personalization/`)
 
-- `createFetchDataHandler.js:67-74` groups propositions by scope type (`injectCreateProposition.js:72-80`: page-wide first, then `scopeType:"view"`, else named); `:76` caches all views and returns the event's view only.
+- `createFetchDataHandler.js:67-74` groups propositions by scope type (`handlers/injectCreateProposition.js:72-80`: page-wide first, then `scopeType:"view"`, else named); `:76` caches all views and returns the event's view only.
 - `createFetchDataHandler.js:82-87`: `processPropositions([...pagePropositions, ...currentViewPropositions], nonRenderedPropositions)`.
 - `handlers/createProcessPropositions.js:92-106` the first redirect item sets `onlyRenderThis` (`handlers/createProcessRedirect.js:53`); `:163-178` the loop runs page-wide first, then current view; `:180-194` other candidates come back as data; `:196-202` non-render propositions come back as data.
 - `handlers/injectCreateProposition.js:99-117`: such items are returned with `renderAttempted:false` and also in `decisions`.
