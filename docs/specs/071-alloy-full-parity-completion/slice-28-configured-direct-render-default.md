@@ -1,5 +1,5 @@
 ---
-status: REVIEW
+status: DONE
 frame_review: true
 dependencies: [071-21, 071-27]
 last_verified: 2026-12-10
@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-28 (C16) — on a configured boot a direct call renders only with an explicit per-call `renderDecisions:true`
 
-**Goal:** (Status: REVIEW; base `cca881b60f4b4eefeaeb0fc31e865169f8da65fd`; RED `65c205a3`, G28-g `f1a5f6ee`.) On a configured boot (`placements`, `reservedPlacements` or `onDecisions`), `handle.sendEvent`, `push`, `pushCritical` and the composite `window.airlock.push` / `pushCritical` render, fill a reserved box and report exposure only when the call itself says `renderDecisions:true`. Omitted or `false` makes **zero DOM mutations**: no render, no reserved-box fill, no exposure report. The decisions still reach `onDecisions` and the `sendEvent` result. Automatic capture (link clicks) keeps its separately governed boot default.
+**Goal:** (Status: DONE; base `cca881b60f4b4eefeaeb0fc31e865169f8da65fd`; RED `65c205a3`, G28-g `f1a5f6ee`.) On a configured boot (`placements`, `reservedPlacements` or `onDecisions`), `handle.sendEvent`, `push`, `pushCritical` and the composite `window.airlock.push` / `pushCritical` render, fill a reserved box and report exposure only when the call itself says `renderDecisions:true`. Omitted or `false` makes **zero DOM mutations**: no render, no reserved-box fill, no exposure report. The decisions still reach `onDecisions` and the `sendEvent` result. Automatic capture (link clicks) keeps its separately governed boot default.
 
 **Plain summary.** Stock's per-call default is "do not render". Airlock's configured boots rendered anyway unless the boot option said otherwise. Now a direct call must opt in, as on unconfigured boots (071-21). Automatic capture is unchanged. This is a behavior change for sites that relied on the old default; it is not byte-identical.
 
@@ -44,7 +44,7 @@ RED at `cca881b6` with this test file: 15 R28 cases fail on the property; all G2
 
 - **B:** a renderless notification (`eventContext` returns null, `adapters/eds/index.js` ~`:2359` into `:1560`) and deliveries that answer it fall back to the boot default.
 - Reserved boxes stay hidden until the prehide timeout when a direct call does not opt in.
-- The bridge `sendEvent` without `true` and the martech `applyPropositions` path no longer fill reserved boxes or report exposure.
+- The bridge `sendEvent` without `true` and the martech `applyPropositions` path (which goes through the bridge `sendEvent`) no longer fill reserved boxes or report exposure.
 - Diagnostics stay silent on a flagless direct call (nothing is dropped or mis-wired; the data went to `onDecisions`).
 - A raw `bootAlloy` handle counts as a direct caller.
 - `adobe-b4-*`, `rig/` and hosted-pair tests encode the old default; not run and not edited here (browser / rig, out of scope).
@@ -55,7 +55,7 @@ RED at `cca881b6` with this test file: 15 R28 cases fail on the property; all G2
 ## Review chain
 
 - Frame v8: independent PASS `d664a1cb`.
-- RED `65c205a3`; G28-g `f1a5f6ee`; secret-fix `41720c72` (PASS, fresh Opus); FIX `1d1d7810` (first source review CHANGES, folded; re-review pending).
+- RED `65c205a3`; G28-g `f1a5f6ee`; secret-fix `41720c72` (PASS, fresh Opus); FIX `84ee2006` (reworded from `1d1d7810`, tree `48d769a2` unchanged) (first source review CHANGES, folded; re-review #2 PASS, fresh Opus, tree `48d769a2`); recon doc review PASS (tree `ba5a65e2`).
 
 ## Validation
 
