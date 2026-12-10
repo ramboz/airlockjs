@@ -456,7 +456,8 @@ export function createAlloyConnector(config = {}) {
       // 064-32: the host says this call is cold in stock's call order although this chamber's Alloy cache was warmed by an apply that ran after it: ask for the default query stock's cold call sends, also when the call passes its own scopes. An explicit page boolean wins.
       if (params.viewCacheCold === true && !calledNotification && !(callPzn && callPzn.defaultPersonalizationEnabled !== undefined)) callPzn = { ...callPzn, defaultPersonalizationEnabled: true };
       if (callPzn) options.personalization = callPzn;
-      if (calledNotification) options.personalization = { ...options.personalization, sendDisplayEvent: false };
+      // 071-29: a non-boolean `sendDisplayEvent` stays so Alloy rejects it, as stock does.
+      if (calledNotification && (!options.personalization || options.personalization.sendDisplayEvent === undefined || typeof options.personalization.sendDisplayEvent === "boolean")) options.personalization = { ...options.personalization, sendDisplayEvent: false };
       if (bootScopes.length) {
         sendsScopes = true;
         // Live-Alloy caveat (the analogue of 034-01's split): on a cache-uninitialized
@@ -512,6 +513,8 @@ function perCallPersonalization(pzn) {
   for (const k of ["defaultPersonalizationEnabled", "sendDisplayEvent"]) if (typeof pzn[k] === "boolean") out[k] = pzn[k];
   const clean = (list) => list == null || (Array.isArray(list) && list.every((x) => typeof x === "string" && x) && new Set(list).size === list.length);
   // Well-formed lists as before (the scopes are merged into the top level elsewhere); anything else goes to Alloy as given (064-32).
+  // 071-29: a non-boolean flag goes to Alloy as given so its validation rejects the call (stock `boolean()`); `null` is skipped.
+  for (const k of ["defaultPersonalizationEnabled", "sendDisplayEvent", "includeRenderedPropositions"]) if (pzn[k] != null && typeof pzn[k] !== "boolean") out[k] = pzn[k];
   if (pzn.decisionScopes !== undefined && !clean(pzn.decisionScopes)) out.decisionScopes = pzn.decisionScopes;
   if (pzn.surfaces != null) out.surfaces = pzn.surfaces;
   if (pzn.decisionContext !== undefined) out.decisionContext = pzn.decisionContext;
