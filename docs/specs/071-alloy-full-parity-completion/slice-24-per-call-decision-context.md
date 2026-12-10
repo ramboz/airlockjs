@@ -5,11 +5,11 @@ dependencies: [071-21, 071-23]
 last_verified: 2026-12-10
 ---
 
-## Slice 071-24 — SR-41.5: per-call `personalization.decisionContext` reaches the chamber's Alloy (C12)
+## Slice 071-24 — SR-41.5: per-call `personalization.decisionContext` reaches the chamber's Alloy (C13)
 
-**Goal:** (Status: IN_PROGRESS; base `91e864576983b2641e724dee284ef6c9c8313f49`, which is where 071-23 is published; RED `2a54ef8f`, RED+R24-6 `6f4a07ee`, FIX `43490c9d`.) A page's per-call `sendEvent({ personalization: { decisionContext } })` is handed to the chamber's real Alloy `sendEvent` instead of being dropped by the connector's allow-list.
+**Goal:** (Status: IN_PROGRESS; base `91e864576983b2641e724dee284ef6c9c8313f49`, which is where 071-23 is published; RED `2a54ef8f`, RED+R24-6 `6f4a07ee`, FIX `43490c9d`.) A page's per-call `sendEvent({ personalization: { decisionContext } })` is handed to the chamber's real Alloy `sendEvent` instead of being dropped by the connector's allow-list (outside the pure-notification branch, R-D).
 
-**Plain summary.** Airlock's Alloy connector copied only a few per-call `personalization` fields, so `decisionContext` never reached Alloy. Stock uses it to evaluate rulesets in the browser, over the default edge context, and not in the Edge request. The fix forwards it whenever it is not `undefined`, so real Alloy sees it and validates it. Main trade-off: the claim stops at the options handed to Alloy's `sendEvent`; real-SDK rule evaluation is not claimed.
+**Plain summary.** Airlock's Alloy connector copied only a few per-call `personalization` fields, so `decisionContext` never reached Alloy. Stock uses it to evaluate rulesets in the browser, over the default edge context, and not in the Edge request. Outside the pure-notification branch (R-D), the fix forwards it whenever it is not `undefined`, so real Alloy sees it and validates it. Main trade-off: the claim stops at the options handed to Alloy's `sendEvent`; real-SDK rule evaluation is not claimed.
 
 ## Stock behavior (pinned alloy a175b806, `packages/core/src/`)
 
@@ -19,7 +19,7 @@ last_verified: 2026-12-10
 
 ## Root cause and fix
 
-- Root cause: `perCallPersonalization` (`connectors/alloy/connector.js:502-512` at HEAD) is an allow-list written for query fields (064-21/064-32); `decisionContext` was never added.
+- Root cause: `perCallPersonalization` (`connectors/alloy/connector.js:503-513` at HEAD) is an allow-list written for query fields (064-21/064-32); `decisionContext` was never added.
 - Fix (`43490c9d`): `if (pzn.decisionContext !== undefined) out.decisionContext = pzn.decisionContext;` plus the doc comment. null and non-objects go to Alloy as given and its own validation decides (outside the notification branch, see R-D). No host, capability, egress, serializer or network change. Not a `carriesPersonalizationQuery` input, as stock `shouldFetchData` does not read it (`components/Personalization/createPersonalizationDetails.js:120-126`), so warm/cold hints are unchanged.
 
 ## Tests (`test/adobe-071-24-decision-context.test.js`; connector-level, no helper or import proxies)
