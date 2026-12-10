@@ -51,7 +51,7 @@ import { htmlOfDecision } from "../../connectors/alloy/decisions.js";
 import { createPropositionExposureReporter, PROPOSITION_EXPOSURE_EVENT } from "./decisions-exposure.js";
 import { VIEW_SCOPE, firstDuplicateScope } from "./placements.js";
 import { createHostCommandEntry } from "./host-command.js";
-import { REDIRECT_DISPLAY_WAIT_MS, createPropositionRenderer, createViewCache, createDeliveryTracker, isViewProposition, displayNotificationXdm, applyPrehidingStyle } from "./personalization-render.js";
+import { REDIRECT_DISPLAY_WAIT_MS, createPropositionRenderer, createViewCache, createDeliveryTracker, isViewProposition, selectsRedirect, redirectOnly, displayNotificationXdm, applyPrehidingStyle } from "./personalization-render.js";
 import { installLinkClickCollection } from "./link-click.js";
 import { sourceGa4Ctx, writeGa4SessionState } from "../../connectors/ga4/cookies.js";
 import { shapeMpConsent } from "../../connectors/ga4/consent.js";
@@ -1565,7 +1565,7 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     // 071-23: stock only considers page-wide and current-view propositions for the redirect, page-wide first
     // (createFetchDataHandler.js:82-87, createProcessPropositions.js:163-178); a named-scope or other-view redirect never wins, on any boot.
     const redirectEligible = (d) => isPageWideScope(d && d.scope) || (!!currentView && isViewProposition(d && d.content) && String(d.scope).toLowerCase() === currentView);
-    const redirectCandidates = (decisions || []).filter((d) => d && d.content && renderable(d) && redirectEligible(d) && renderer.hasRedirect(d.content));
+    const redirectCandidates = (decisions || []).filter((d) => d && d.content && renderable(d) && redirectEligible(d) && selectsRedirect(d.content));
     const redirectDecision = render ? redirectCandidates.find((d) => isPageWideScope(d.scope)) || redirectCandidates[0] : undefined;
     // 064-20 M3 / 071-11: ruleset items arrive as data; one emission fans out once, grouped, to the site's main-thread subscribers.
     // A null-content entry is the connector's empty-emission marker (071-13): marker-only is the emission [], and a marker beside real entries is ignored.
@@ -1583,11 +1583,14 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
         // `renderDecisions:false` (stock default): the site gets the propositions through onDecisions and renders them with applyPropositions.
         if (!render) continue;
         // 071-23: a non-eligible redirect stays data (stock createProcessPropositions.js:196-202), it never navigates.
-        if (!redirectEligible(decision) && renderer.hasRedirect(decision && decision.content)) continue;
+        if (!redirectEligible(decision) && selectsRedirect(decision && decision.content)) continue;
         // 064-20: no reserved box to fill (or nothing html for it) -> the main-thread renderer
         // (default-content, dom-action, redirect).
-        const out = await renderer.render([decision && decision.content]);
+        // 071-27: the selected redirect renders alone (a refused one is refused, and nothing else in its proposition renders).
+        const selected = decision === redirectDecision;
+        const out = await renderer.render([selected ? redirectOnly(decision.content) : decision && decision.content]);
         for (const q of out.propositions) if (q && q.renderAttempted) rendered.add(q.id);
+        if (selected && !out.displayed.length && !out.redirected) continue;
         if (out.displayed.length) { displayed.push(...out.displayed); continue; }
         if (out.redirected) continue; // the redirect sends its own display notification and navigates
         if (handlePromise) {
@@ -1619,9 +1622,20 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     // The fetch answer renders the named view too (stock's first request); a warm cache was handled before the send.
     if (render && ctx && ctx.viewName && !ctx.warm && !ctx.viewHandled) {
       ctx.viewHandled = true;
-      const out = await renderer.render(viewCache.getLatest(ctx.viewName));
-      noteAttempts(ctx, out.propositions);
-      displayed.push(...out.displayed);
+      const latest = viewCache.getLatest(ctx.viewName);
+      if (redirectDecision) {
+        // 071-27: the selected redirect wins the whole answer; a page-wide one renders no view, a current-view one only itself.
+        const winner = isPageWideScope(redirectDecision.scope) ? undefined : redirectDecision.content;
+        for (const p of latest) {
+          const out = winner && p.id === winner.id ? await renderer.render([redirectOnly(p)]) : { propositions: [{ ...p, renderAttempted: false }], displayed: [] };
+          noteAttempts(ctx, out.propositions);
+          displayed.push(...out.displayed);
+        }
+      } else {
+        const out = await renderer.render(latest);
+        noteAttempts(ctx, out.propositions);
+        displayed.push(...out.displayed);
+      }
     }
     // 064-28: stock's returned view propositions say whether a render was attempted; the sink's headless copies do too.
     const attempted = (ctx && ctx.attempts) || new Map();

@@ -42,6 +42,18 @@ export function isViewProposition(p) {
   return isObject(details.characteristics) && details.characteristics.scopeType === "view";
 }
 
+const isRedirectSelection = (item) => !!item && item.schema === SCHEMA.REDIRECT && !!item.data && !!item.data.content;
+
+/** Stock `createProcessRedirect`: a redirect item with truthy content is `onlyRenderThis`, whether or not its URL may be followed. */
+export function selectsRedirect(proposition) {
+  return isObject(proposition) && Array.isArray(proposition.items) && proposition.items.some(isRedirectSelection);
+}
+
+/** The proposition reduced to its first selected redirect item (stock keeps only that item). */
+export function redirectOnly(proposition) {
+  return { ...proposition, items: [proposition.items.find(isRedirectSelection)] };
+}
+
 /**
  * The SPA view cache (064-23), as stock Alloy 2.31.1 keeps it: view-scoped propositions from every response,
  * keyed by lower-cased view name and replaced per name, so a later push naming the view renders them without a
