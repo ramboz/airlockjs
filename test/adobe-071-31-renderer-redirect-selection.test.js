@@ -99,12 +99,14 @@ const applyP = (handle, ...props) => handle.applyPropositions({ propositions: pr
 describe("071-31 RED: the renderer selects a redirect by content, so a refused redirect renders alone", () => {
   it("R31-1: applyPropositions, a refused page-wide redirect suppresses a later dom-action proposition; one refusal; both unattempted", async () => {
     const { handle } = await boot();
-    const r = await applyP(handle, pageRedirect("rd", REL), pageWide("pw", "#t", "personalized"));
+    const rdp = pageItems("rd", [redirectItem("rd", REL), domAction("#v", "kept")]);
+    const r = await applyP(handle, rdp, pageWide("pw", "#t", "personalized"));
     await tick(60);
     expect(dom.els["#t"].textContent).toBe("orig");
     expect(replace).not.toHaveBeenCalled();
     expect(refusals()).toHaveLength(1);
     expect(attempted(r)).toEqual({ rd: false, pw: false });
+    expect(r.propositions.find((p) => p.id === "rd").items).toEqual(rdp.items);
     handle.dispose();
   });
 
@@ -143,12 +145,14 @@ describe("071-31 RED: the renderer selects a redirect by content, so a refused r
     const { command } = createHostCommandEntry({ worker, renderer });
     emit({ type: "phase", name: "configured", configureSettled: "resolved" });
     const done = command("applyResponse", { responseBody: {}, renderDecisions: true });
-    emit({ type: "command-result", id: sent[0].id, result: { propositions: [pageRedirect("rd", REL), pageWide("pw", "#t", "personalized")] } });
+    const rdp = pageItems("rd", [redirectItem("rd", REL), domAction("#v", "kept")]);
+    emit({ type: "command-result", id: sent[0].id, result: { propositions: [rdp, pageWide("pw", "#t", "personalized")] } });
     const out = await done;
     await tick(60);
     expect(dom.els["#t"].textContent).toBe("orig");
     expect(replace).not.toHaveBeenCalled();
     expect(out.propositions.map((p) => p.renderAttempted)).toEqual([false, false]);
+    expect(out.propositions[0].items).toEqual(rdp.items);
   });
 
   it("R31-6: warm named-view display (withViewDisplay) leaves siblings unrendered beside a refused view redirect", async () => {
