@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-24]
 last_verified: 2026-12-10
@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-25 — SR-41.7: a failed first personalization query still starts the cache, so a later plain call is not marked cold (C14)
 
-**Goal:** (Status: IN_PROGRESS; base `9005e8aadbf71c331cae2a7fc99cc60af33cc433`, where 071-24 is published; RED `bed7d038`/`f60c4cd8`/`9cda29ef`, FIX `07c4d419`.) After a first `sendEvent` whose personalization request reaches the chamber while that call is the running page event and then fails, a later plain `sendEvent` (called before a later `applyResponse`) is no longer given the `viewCacheCold` hint. By reading `connectors/alloy/connector.js:451` (unchanged, not pinned by a test), the connector then does not force `defaultPersonalizationEnabled:true`, so no extra `__view__` query is expected. This supersedes residual R-C (SR-41.7) of slice 071-24 (that DONE doc is untouched).
+**Goal:** (Status: DONE; published to `vendor-adobe` by the guarded fast-forward that carries this commit; base `9005e8aadbf71c331cae2a7fc99cc60af33cc433`, where 071-24 is published; RED `bed7d038`/`f60c4cd8`/`9cda29ef`, FIX `07c4d419`.) After a first `sendEvent` whose personalization request reaches the chamber while that call is the running page event and then fails, a later plain `sendEvent` (called before a later `applyResponse`) is no longer given the `viewCacheCold` hint. By reading `connectors/alloy/connector.js:451` (unchanged, not pinned by a test), the connector then does not force `defaultPersonalizationEnabled:true`, so no extra `__view__` query is expected. This supersedes residual R-C (SR-41.7) of slice 071-24 (that DONE doc is untouched).
 
 **Plain summary.** Stock Alloy marks its view cache as started before the request goes out, so a failed query still counts. Airlock's host only counted answers that came back, so after a failed query plus a later apply it told the connector the cache was cold and the connector added a default `__view__` query that stock does not send. The adapter now watches the chamber's own request (read-only) and, if an earlier call's personalization request reached the chamber while that call ran, stops marking later calls cold. Main trade-off: it only removes the cold hint; it never claims the cache is warm, and the claim stops at the `event` messages posted to the worker.
 
@@ -60,4 +60,4 @@ The claim ends at the chamber boundary: the hints on the `event` messages the ad
 
 ## Review history
 
-Frame v1 CHANGES (RC1-RC4), v2 PASS with conditions (F1-F6), RED witnessed (`9cda29ef`), FIX witnessed (`07c4d419`, 29/29), final-source Opus review PASS (no RC; N1 and N3 (i)-(iii) folded, the rest carried; see Deviation log). Reconciliation review CHANGES (D1-D4) folded at `e32eb22a`; re-review D1 (baseline wording) folded; re-review pending.
+Frame v1 CHANGES (RC1-RC4), v2 PASS with conditions (F1-F6), RED witnessed (`9cda29ef`), FIX witnessed (`07c4d419`, 29/29), final-source Opus review PASS (no RC; N1 and N3 (i)-(iii) folded, the rest carried; see Deviation log). Reconciliation review CHANGES (D1-D4) folded at `e32eb22a`; re-review D1 (baseline wording) folded at `3a009371`; reconciliation PASS.
