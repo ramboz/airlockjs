@@ -107,6 +107,30 @@ describe("071-17 A: non-validation throws during validation are wrapped like sto
     handle.dispose();
   });
 
+  it("R2-1: the uniqueness message stringifies the validated copy, not the caller's array", async () => {
+    const { handle } = await boot();
+    let reads = 0;
+    const dup = ["a", "a"];
+    Object.defineProperty(dup, 0, { get() { reads += 1; if (reads > 1) throw new Error("again"); return "a"; } });
+    await rejectsWith(() => handle.subscribeRulesetItems({ surfaces: dup, callback: cb() }), `Error: 'surfaces': Expected array values to be unique, but got ["a","a"].`);
+    const withJson = ["a", "a"];
+    withJson.toJSON = () => "X";
+    await rejectsWith(() => handle.subscribeRulesetItems({ surfaces: withJson, callback: cb() }), `Error: 'surfaces': Expected array values to be unique, but got ["a","a"].`);
+    handle.dispose();
+  });
+
+  it("R2-2: the array is copied with its own map method, as stock's arrayOf does", async () => {
+    const { handle, worker } = await boot();
+    const seen = [];
+    const surfaces = ["a"];
+    surfaces.map = () => ["z"];
+    await handle.subscribeRulesetItems({ surfaces, callback: (r) => seen.push(r.propositions.map((p) => p.scope)) });
+    emit(worker, prop("p1", "z"), prop("p2", "a"));
+    await tick();
+    expect(seen).toEqual([["z"]]);
+    handle.dispose();
+  });
+
   it("A5: a known-key getter that throws is wrapped with the thrown error's own name (the read is outside the per-key try)", async () => {
     const { handle } = await boot();
     await rejectsWith(() => handle.subscribeRulesetItems({ get surfaces() { throw new Error("g"); }, callback: cb() }), "Error: g");
@@ -325,6 +349,14 @@ describe("071-17 C: a live callback throw skips later subscribers and surfaces a
     });
     expect(second).not.toHaveBeenCalled();
     expect(reasons).toEqual([e1]);
+    handle.dispose();
+  });
+
+  it("R2-3: a thrown value that cannot be stringified is still held and surfaced as the raw reason", async () => {
+    const odd = Object.create(null);
+    const { reasons, handle } = await live(({ handle: h }) => h.subscribeRulesetItems({ callback: throwing(odd) }));
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0]).toBe(odd);
     handle.dispose();
   });
 
