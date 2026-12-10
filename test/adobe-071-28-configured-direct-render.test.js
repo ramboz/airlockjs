@@ -336,6 +336,42 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
     handle.dispose();
   });
 
+  it("G28-g: collectEvent from a real ruleset subscriber callback keeps stock descriptor and result on configured boot", async () => {
+    const { handle, worker } = await boot1();
+    const sentMeta = [{ id: "rs1", scope: "__view__", scopeDetails: details("rs1") }];
+    let collect;
+    await handle.subscribeRulesetItems({
+      callback: (_r, collectEvent) => { collect = collectEvent("display", sentMeta); },
+    });
+    worker.emit({
+      type: "decisions",
+      decisions: [{
+        channel: "ruleset-items",
+        scope: "__view__",
+        content: { id: "rs-seed", scope: "__view__", scopeDetails: details("rs-seed"), items: [htmlItem("rs-seed", HTML)] },
+      }],
+    });
+    await tick(70);
+    expect(collect).toBeDefined();
+    const result = await collect;
+    await tick(70);
+    expect(result).toEqual({ propositions: [], decisions: [], destinations: [] });
+    const sent = sentEvents(worker).filter((e) => e.params && e.params.xdm && e.params.xdm.eventType === DISPLAY_TYPE);
+    expect(sent).toHaveLength(1);
+    expect(Object.keys(sent[0]).sort()).toEqual(["params", "type"]);
+    expect(sent[0]).toEqual({
+      type: "page_view",
+      params: {
+        documentUnloading: true,
+        xdm: {
+          eventType: DISPLAY_TYPE,
+          _experience: { decisioning: { propositions: sentMeta, propositionEventType: { display: 1 } } },
+        },
+      },
+    });
+    handle.dispose();
+  });
+
   it("G28-h: a decisions message with no event in flight keeps the boot default, reserved fill included", async () => {
     const fill = vi.fn();
     const { handle, worker } = await boot1({ fill });
