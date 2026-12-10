@@ -2404,10 +2404,26 @@ export async function bootAlloy(opts = {}) {
   // `calledWarm` is a function of the call's own history: the cache was initialized when it was called, or an apply that was in flight then has since succeeded. A failed apply warms nothing.
   const cacheWarmFor = (calledWarm) => (!!(calledWarm && calledWarm()) && viewCache.isInitialized()) || viewCache.fetchCount() > 0;
   // An apply issued after this call warmed the chamber's Alloy cache, but stock runs this call first, on a cold cache: the connector is told to query as that cold cache does.
-  const cacheColdFor = (warm, appliedAfterCall) => !warm && !!(appliedAfterCall && appliedAfterCall());
+  // 071-25: unless an earlier call's request already started the chamber Alloy's cache (stock sets `cacheUpdateCreatedAtLeastOnce` before the request, so a failed one still counts).
+  const cacheColdFor = (warm, appliedAfterCall) => !warm && !cacheStartedByCall && !!(appliedAfterCall && appliedAfterCall());
+  // 071-25: stock createComponent.js:58-85 starts the cache for any call whose request asks for personalization (createViewCacheManager.js:50-52), failed or not; authoring mode (:58-64) sends `enabled:false` and never does.
+  // Read-only observation of the chamber's own request, before the seal; it can only suppress a cold hint, never warm the cache. A request seen with no page event running (a display, or none) is ignored.
+  let cacheStartedByCall = false;
+  let runningCall = null;
+  const onChamberRequest = (e) => {
+    const m = e && e.data;
+    if (!m || m.type !== "intercepted-fetch" || !runningCall || typeof m.body !== "string") return;
+    try {
+      const asked = JSON.parse(m.body);
+      if (asked && Array.isArray(asked.events) && asked.events.some((ev) => ev && ev.query && ev.query.personalization && typeof ev.query.personalization === "object" && ev.query.personalization.enabled !== false)) cacheStartedByCall = true;
+    } catch (err) { /* not a personalization request */ }
+  };
   const runEntry = async (entry) => {
     const { event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall } = entry;
+    const outerCall = runningCall;
+    runningCall = entry.display ? null : entry;
     try { await runEntryBody({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall }); } finally {
+      runningCall = outerCall;
       if (entry.markIssued) entry.markIssued();
     }
   };
@@ -2615,6 +2631,7 @@ export async function bootAlloy(opts = {}) {
   const consentOutcomes = new Map();
   // The chamber's answer is untrusted data: it can only settle the page's promise for a call id still waiting; it never touches the consent ref or the seal.
   const onConsentOutcome = (e) => {
+    onChamberRequest(e);
     const m = e && e.data;
     if (!m || m.type !== "consent-outcome" || typeof m.id !== "number") return;
     const o = consentOutcomes.get(m.id);
