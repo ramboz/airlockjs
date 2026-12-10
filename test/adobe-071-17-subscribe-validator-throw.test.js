@@ -131,6 +131,46 @@ describe("071-17 A: non-validation throws during validation are wrapped like sto
     handle.dispose();
   });
 
+  it("R3-1: an own map returning null or undefined is accepted like stock (null registers no filter; undefined registers the raw array)", async () => {
+    const { handle, worker } = await boot();
+    const seen = [];
+    const withMap = (ret) => { const surfaces = ["a"]; surfaces.map = () => ret; return surfaces; };
+    await handle.subscribeRulesetItems({ surfaces: withMap(null), callback: (r) => seen.push(["null", r.propositions.map((p) => p.scope)]) });
+    await handle.subscribeRulesetItems({ surfaces: withMap(undefined), callback: (r) => seen.push(["undef", r.propositions.map((p) => p.scope)]) });
+    emit(worker, prop("p1", "a"), prop("p2", "b"));
+    await tick();
+    expect(seen).toEqual([["null", ["a", "b"]], ["undef", ["a"]]]);
+    handle.dispose();
+  });
+
+  it("R3-2: an own map returning a number is accepted like stock", async () => {
+    const { handle } = await boot();
+    for (const ret of [5, 0]) {
+      const surfaces = ["a"];
+      surfaces.map = () => ret;
+      const { error, value } = await outcome(() => handle.subscribeRulesetItems({ surfaces, callback: cb() }));
+      expect(error).toBeUndefined();
+      expect(value && typeof value.unsubscribe).toBe("function");
+    }
+    handle.dispose();
+  });
+
+  it("R3-3: an own map returning an array-like is uniqueness-checked by index, like stock", async () => {
+    const { handle } = await boot();
+    const surfaces = ["a"];
+    surfaces.map = () => ({ length: 2, 0: "q", 1: "q" });
+    await rejectsWith(() => handle.subscribeRulesetItems({ surfaces, callback: cb() }), `Error: 'surfaces': Expected array values to be unique, but got {"0":"q","1":"q","length":2}.`);
+    handle.dispose();
+  });
+
+  it("R3-4: uniqueness ignores a patched Symbol.iterator on the copy", async () => {
+    const { handle } = await boot();
+    const surfaces = ["a"];
+    surfaces.map = () => { const r = ["q", "q"]; r[Symbol.iterator] = function* () { yield "x"; }; return r; };
+    await rejectsWith(() => handle.subscribeRulesetItems({ surfaces, callback: cb() }), `Error: 'surfaces': Expected array values to be unique, but got ["q","q"].`);
+    handle.dispose();
+  });
+
   it("A5: a known-key getter that throws is wrapped with the thrown error's own name (the read is outside the per-key try)", async () => {
     const { handle } = await boot();
     await rejectsWith(() => handle.subscribeRulesetItems({ get surfaces() { throw new Error("g"); }, callback: cb() }), "Error: g");
