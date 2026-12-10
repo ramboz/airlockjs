@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-18, 071-17, 071-15]
 last_verified: 2026-12-10
@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-19 — SR-09.6 / d4: ruleset items reach `subscribeRulesetItems` on an unconfigured boot (C8)
 
-**Goal:** a page that boots Alloy without personalization placements or `onDecisions` (analytics-only) still gets stock's `subscribeRulesetItems` emissions: grouped, filtered, replayed, with the empty marker, the `collectEvent` helper and callback-throw surfacing, exactly as on a configured boot. Status: IN_PROGRESS. SHA chain: RED `119518dc` (base `b53aedd4`, published as `vendor-adobe`), FIX `d458205b`, recon `2d32a2fc`.
+**Goal:** a page that boots Alloy without personalization placements or `onDecisions` (analytics-only) still gets stock's `subscribeRulesetItems` emissions: grouped, filtered, replayed, with the empty marker, the `collectEvent` helper and callback-throw surfacing, exactly as on a configured boot. Status: DONE. SHA chain: RED `119518dc` (base `b53aedd4`, published as `vendor-adobe`), FIX `d458205b`, recon `2d32a2fc` and `016f61d1`, DONE (this commit).
 
 **Plain summary.** Stock builds the rules engine in the default bundle and delivers ruleset items to subscribers whenever an event carries a personalization query. An analytics-only page's first event carries the default `__view__` query. Since 071-18 the chamber already subscribes and ships `ruleset-items` entries to the host on every boot, but the host drops them when personalization is unconfigured. The fix is host-only: route those entries to the existing subscriber fan-out. No new capability, egress or ADR; no connector or contract change. It is a slice, not a hold.
 
@@ -57,7 +57,7 @@ New `test/adobe-071-19-ruleset-unconfigured.test.js` (14 tests): 10 red, 4 green
 
 ## Reconciliation record
 
-**Commits (on `b53aedd4`):** `119518dc` RED (test and docs only), `d458205b` FIX (`adapters/eds/index.js` only, +19/-6), plus this reconciliation commit. Status stays IN_PROGRESS until the DONE commit.
+**Commits (on `b53aedd4`):** `119518dc` RED (test and docs only), `d458205b` FIX (`adapters/eds/index.js` only, +19/-6), recon `2d32a2fc` and `016f61d1`, then the DONE commit.
 
 **Witnessed counts:** RED: 11 red / 4 green new (10 red + 4 green in the new 14-test file, plus the edited eds-boot-alloy assertion red); coordinator witness 11 red, 169 green. FIX: focused 8 files (071-19, 071-18, eds-boot-alloy, 069-01, 069-03, 071-15, notification-delivery, alloy-connector) 390/390; SDK-free suite (excluding `adobe-b[0-9]|chromium|browser|live|real-sdk`) 3860 pass = 3846 baseline + 14 new, with only the three allowed failures (adobe-compat-report x2, dom-chamber-host-prism load). eslint and build clean. Opus final-source review: PASS.
 

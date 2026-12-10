@@ -44,4 +44,4 @@ Rules and Paths: 071-01 makes the register, 071-02 closes the first shared gap. 
 - [071-16 — SR-09 subscribe options validator and bridge route](slice-16-sr09-subscribe-validator-bridge.md) (DONE; published on `vendor-adobe`)
 - [071-17 — SR-09 callback-throw parity and validator residuals](slice-17-sr09-subscribe-throw-parity.md) (DONE; published on `vendor-adobe`)
 - [071-18 — SR-03.4 sendEvent `destinations` and SR-03.3 key-set guard](slice-18-sr03-send-event-destinations.md) (DONE; RED `0885031a`, FIX `ccacc8a5`, recon `e1d141e9`/`ec42cd4f`/`00a6763d`; published on `vendor-adobe` at `b53aedd4`)
-- [071-19 — SR-09.6 ruleset items on unconfigured boots](slice-19-sr09-ruleset-unconfigured.md) (IN_PROGRESS; RED `119518dc`, FIX `d458205b`; local and unpublished)
+- [071-19 — SR-09.6 ruleset items on unconfigured boots](slice-19-sr09-ruleset-unconfigured.md) (DONE; RED `119518dc`, FIX `d458205b`, recon `2d32a2fc`/`016f61d1`; local and unpublished)
