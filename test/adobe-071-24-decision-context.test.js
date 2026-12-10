@@ -83,7 +83,7 @@ describe("071-24 SR-41.5 guards (green before and after)", () => {
     expect(o.personalization).toEqual({ defaultPersonalizationEnabled: false, sendDisplayEvent: false });
   });
 
-  it("G24-c: a pure notification keeps exactly the notification options, decisionContext or not (stock evaluates only events with a query)", async () => {
+  it("G24-c: a pure notification with a valid decisionContext on a warm cache keeps exactly the notification options (stock evaluates only events with a query)", async () => {
     const os = await send({ decisionScopes: ["scope-a"] }, event("decisioning.propositionDisplay", { personalization: { decisionContext: { k: "v" } } }));
     expect(os[0].decisionScopes).toBeUndefined();
     expect(os[0].personalization).toEqual({ defaultPersonalizationEnabled: false, sendDisplayEvent: false });
