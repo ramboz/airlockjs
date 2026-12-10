@@ -470,8 +470,11 @@ export function createAlloyConnector(config = {}) {
     // filtered scope. In the single-`__view__`/analytics-only paths this is unchanged
     // (only `__view__` — or nothing — comes back).
     const decisions = notification ? [] : extractDecisions(result, { scope: null });
-    if (decisions.length && granted && granted.decisions && typeof granted.decisions.deliver === "function") {
-      granted.decisions.deliver(decisions);
+    // 071-18: stock's `destinations` (activation:pull payloads) ride the same capability as data, on their own channel, elements as given.
+    const destinations = result && Array.isArray(result.destinations) ? result.destinations.map((content) => ({ scope: null, content, channel: "destinations" })) : [];
+    const delivered = [...decisions, ...destinations];
+    if (delivered.length && granted && granted.decisions && typeof granted.decisions.deliver === "function") {
+      granted.decisions.deliver(delivered);
     }
     return [];
   }

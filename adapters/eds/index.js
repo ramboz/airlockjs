@@ -2010,6 +2010,8 @@ export async function bootAlloy(opts = {}) {
   // 064-23: the SPA view cache and the event in flight (events run one at a time through the pump below).
   const viewCache = createViewCache();
   let currentEvent = null;
+  // 071-18: the in-flight event's `activation:pull` payloads (stock's `destinations`), folded as data before any render path.
+  let destSlot = null;
   // The Edge answer carries every view's propositions, but the chamber's Alloy hands back only the page-wide
   // and current-view ones; the main thread reads the rest here, off the response it already relays.
   const viewPropositionsOf = (handles) => {
@@ -2124,6 +2126,24 @@ export async function bootAlloy(opts = {}) {
     },
   };
   if (personalizationConfigured) wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer, personalization, renderDecisions: opts.renderDecisions, viewCache, getContext: () => currentEvent });
+  // 071-18: `destinations` entries are result data, never decisions: fold them into the event's slot synchronously and
+  // hand everything else to the personalization sink as today. Without personalization this is a silent destinations-only sink.
+  {
+    const decisionsSink = caps.decisions;
+    const isDestination = (e) => !!e && typeof e === "object" && e.channel === "destinations";
+    caps.decisions = {
+      deliver: (entries) => {
+        if (!Array.isArray(entries)) return decisionsSink ? decisionsSink.deliver(entries) : undefined;
+        const rest = [];
+        for (const e of entries) {
+          if (!isDestination(e)) rest.push(e);
+          else if (destSlot) destSlot.items.push(e.content);
+        }
+        if (!rest.length || !decisionsSink) return Promise.resolve();
+        return decisionsSink.deliver(rest);
+      },
+    };
+  }
   // Stock prehiding: hide before the request, reveal after the first response (or on failure / backstop).
   const removePrehiding = typeof document !== "undefined" ? applyPrehidingStyle(document, opts.prehidingStyle) : () => {};
   let prehidingTimer = null;
@@ -2340,14 +2360,15 @@ export async function bootAlloy(opts = {}) {
     }
   };
   /** 069-01: stock's sendEvent value for one settled event, from what its deliveries and the view cache produced on this thread. */
-  const sendResult = (ctx) => {
-    if (!ctx) return { propositions: [], decisions: [] };
+  const sendResult = (ctx, slot) => {
+    const destinations = [...(slot ? slot.items : [])];
+    if (!ctx) return { propositions: [], decisions: [], destinations };
     const seen = new Set();
     let list = [...(ctx.warmResult || []), ...(ctx.collected || [])];
     if (ctx.warm && ctx.viewName && !ctx.render) list = [...list, ...viewCache.get(ctx.viewName).map((p) => ({ ...p, renderAttempted: false }))];
     const propositions = list.filter((p) => { if (!p.id) return false; const k = `${p.id}|${p.scope}`; if (seen.has(k)) return false; seen.add(k); return true; });
     const decisions = propositions.filter((p) => p.renderAttempted === false).map(({ renderAttempted: _r, ...rest }) => rest);
-    return { propositions, decisions };
+    return { propositions, decisions, destinations };
   };
   const consentOpen = () => resolveConsent(consentRef, "analytics_storage") === "granted";
   /** Tells the connector (in the chamber) the host view cache is warm, so it adds no declared scopes: stock sends none for a call that passes none (064-29). */
@@ -2374,6 +2395,9 @@ export async function bootAlloy(opts = {}) {
   const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall }) => {
     const notification = isRenderlessNotification(event);
     if (gate) await drainDisplaysUntil(gate);
+    const outerSlot = destSlot;
+    const slot = { items: [] };
+    destSlot = slot;
     const warm = cacheWarmFor(calledWarm);
     currentEvent = personalizationConfigured ? eventContext(event, warm) : null;
     const ctx = currentEvent;
@@ -2400,7 +2424,8 @@ export async function bootAlloy(opts = {}) {
         warnDiagnostic({ level: "warn", kind: "settle-failed", reason: `finishing an event failed (${String((e && e.message) || e)})` });
       } finally {
         currentEvent = null;
-        if (onSettled) onSettled(failure, driven, ctx);
+        destSlot = outerSlot;
+        if (onSettled) onSettled(failure, driven, ctx, slot);
       }
     }
   };
@@ -2583,12 +2608,12 @@ export async function bootAlloy(opts = {}) {
     if (prm.datasetId !== undefined) descriptor.params.datasetId = prm.datasetId;
     enqueue(descriptor, {
       onDrop: () => finish(() => resolve({})),
-      onSettled: (failure, driven, ctx) => finish(() => {
+      onSettled: (failure, driven, ctx, slot) => finish(() => {
         try {
           const dropped = driven && driven.summary && Array.isArray(driven.summary.dropped) ? driven.summary.dropped : [];
           if (failure) reject(new Error(String((failure && failure.message) || failure)));
           else if (dropped.length) reject(new Error(String(dropped[0].reason || "sendEvent was dropped")));
-          else resolve(sendResult(ctx));
+          else resolve(sendResult(ctx, slot));
         } catch (e) { reject(new Error(String((e && e.message) || e))); }
       }),
     });
@@ -2596,9 +2621,10 @@ export async function bootAlloy(opts = {}) {
   return {
     /**
      * 069-01: stock `sendEvent` — the same queue, order, seal and consent hold as `push`; resolves with the interact
-     * result `{ propositions, decisions }` once the event's deliveries settle. The propositions are collected on the main
-     * thread from what the event delivered (so `renderAttempted` is the host's), and need personalization configured
-     * (`placements`, `reservedPlacements` or `onDecisions`); otherwise both arrays are empty.
+     * result `{ propositions, decisions, destinations }` once the event's deliveries settle. The propositions are collected
+     * on the main thread from what the event delivered (so `renderAttempted` is the host's), and need personalization
+     * configured (`placements`, `reservedPlacements` or `onDecisions`); otherwise both arrays are empty. `destinations`
+     * (stock's `activation:pull` payloads) never need it.
      */
     sendEvent: (options) => (disposed ? Promise.resolve({}) : sendOne(options)),
     /**
