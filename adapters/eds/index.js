@@ -1673,7 +1673,8 @@ const stockOptionValue = (v) => JSON.stringify(v);
 // Stock's string() is null-safe, so null and undefined elements pass; uniqueness compares string-coerced keys (utils/isUnique.js).
 const isUniqueList = (values) => {
   const stored = Object.create(null);
-  for (const item of values) {
+  for (let i = 0; i < values.length; i += 1) {
+    const item = values[i];
     if (item in stored) return false;
     stored[item] = true;
   }
@@ -1682,7 +1683,7 @@ const isUniqueList = (values) => {
 // Stock reads and copies the elements once (arrayOf), validates the copy, and checks uniqueness only when every element passed.
 // Every throw (BigInt or circular values, throwing getters) propagates to the per-key catch like stock's.
 const subscribeFilter = (key, value) => {
-  if (value == null) return { errors: [], copy: null };
+  if (value == null) return { errors: [], copy: value };
   if (!Array.isArray(value)) return { errors: [`'${key}': Expected an array, but got ${stockOptionValue(value)}.`], copy: null };
   const bad = [];
   // Stock's arrayOf validates each element inside value.map (the array's own method) and keeps the returned array.
@@ -1693,7 +1694,7 @@ const subscribeFilter = (key, value) => {
     } catch (e) { bad.push(e.message); return undefined; }
   });
   if (bad.length) return { errors: bad, copy: null };
-  if (!isUniqueList(copy)) return { errors: [`'${key}': Expected array values to be unique, but got ${stockOptionValue(copy)}.`], copy: null };
+  if (copy != null && !isUniqueList(copy)) return { errors: [`'${key}': Expected array values to be unique, but got ${stockOptionValue(copy)}.`], copy: null };
   return { errors: [], copy };
 };
 // Stock's handleError prefix (utils/toError.js, updateErrorMessage.js): a non-Error becomes an Error, and a read-only message is left alone.
@@ -1722,7 +1723,7 @@ function validateSubscribeRulesetOptions(options) {
       read(key, (value) => {
         const { errors: found, copy } = subscribeFilter(key, value);
         if (found.length) throw new Error(found.join("\n"));
-        return value === undefined ? undefined : copy;
+        return copy;
       });
     }
     read("callback", (value) => {
@@ -1732,12 +1733,15 @@ function validateSubscribeRulesetOptions(options) {
     });
     // Stock re-reads every own key missing from the validated copy (including a key that failed), then reports the errors.
     const keys = Object.keys(options);
-    for (const k of keys) if (!Object.prototype.hasOwnProperty.call(validated, k)) void options[k];
+    const reread = {};
+    for (const k of keys) if (!Object.prototype.hasOwnProperty.call(validated, k)) reread[k] = options[k];
     if (errors.length) throw new Error(errors.join("\n"));
     // Stock looks keys up on a plain object, so inherited names such as `constructor` are not reported.
     const unknown = keys.filter((k) => !SUBSCRIBE_OPTION_KEYS[k]).map((k) => `'${k}': Unknown field.`);
     if (unknown.length) throw new Error(unknown.join("\n"));
-    return { surfaces: validated.surfaces || null, schemas: validated.schemas || null, callback: validated.callback };
+    // A filter the validator dropped (own map returned undefined) is copied back from the raw re-read, as stock's objectOf does.
+    const pick = (k) => (k in validated ? validated[k] : reread[k]) || null;
+    return { surfaces: pick("surfaces"), schemas: pick("schemas"), callback: validated.callback };
   } catch (e) {
     throw new Error(`Invalid subscribeRulesetItems command options:\n\t - ${e} For command documentation see: https://adobe.ly/3sHgQHb`, { cause: e });
   }
