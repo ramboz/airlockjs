@@ -195,6 +195,23 @@ describe("071-32 RED: a later includeRenderedPropositions:true event carries the
   });
 });
 
+describe("071-32 RED: a call's own held display is not attached to itself", () => {
+  it("R32-8: a warm view call with both flags folds nothing of its own; the next attach carries it", async () => {
+    const { handle, worker } = await boot();
+    responseBody = handleBody(viewProp("v-home", "home", "home view"));
+    worker.fire();
+    await tick();
+    await handle.sendEvent({ ...named_view("home"), renderDecisions: true, personalization: { sendDisplayEvent: false, includeRenderedPropositions: true } });
+    await tick();
+    expect(foldedIds(mains(worker)[0])).toEqual([]);
+    await handle.sendEvent(ATTACH);
+    await tick();
+    expect(foldedIds(mains(worker)[1])).toEqual(["v-home"]);
+    expect(displays(worker)).toHaveLength(0);
+    handle.dispose();
+  });
+});
+
 describe("071-32 guards (green before and after)", () => {
   it("G32-a: sendDisplayEvent omitted or true still sends the display", async () => {
     const { handle, worker } = await boot();

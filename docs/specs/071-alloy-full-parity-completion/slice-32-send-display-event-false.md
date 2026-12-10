@@ -49,7 +49,7 @@ last_verified: 2026-12-10
 
 ## Result
 
-- RED `test/adobe-071-32-send-display-event-false.test.js` at the frame base: R32-1..R32-7 failed by assertion (7 fail, 8 pass: all G32 green). FIX `adapters/eds/index.js`: 15/15 pass.
+- RED `test/adobe-071-32-send-display-event-false.test.js` at the frame base: R32-1..R32-7 failed by assertion (7 fail, 8 pass: all G32 green); R32-8 (a warm-view call with both flags attaches only the pre-call store; its own display joins the store afterwards) was added after final review and failed at the prior HEAD. FIX `adapters/eds/index.js`: 16/16 pass (incl. R32-8).
 - G32 written and checked: a (omitted/true sends), b (`renderDecisions:false` holds nothing), c (followable redirect navigates and sends its own display), d (fake-only non-boolean), e (empty store, no query), f (false/omitted attaches nothing), g (auto capture), h (071-24 `decisionContext`).
 - Implementation: `heldDisplays` store in the EDS adapter closure; `eventContext` gains strict `holdDisplay` / `attachHeld` (direct only); the three display paths route to `holdDisplayed`; `foldDisplayed` (shared with the warm-view fold, deduped by `id|scope`) attaches in `runEntryBody` before `driveEvent`; restore in its `finally` when nothing was sent (`runningCall.requested` set by `onChamberRequest`).
 - 071-21 RED8 and C1 changed from "one display" to "zero displays": they pinned the documented `sendDisplayEvent:false` difference this slice removes (the display is now held, not sent); nothing else in them changed.
@@ -77,4 +77,4 @@ New `test/adobe-071-32-send-display-event-false.test.js` on the 071-31 harness (
 - Stock citation and merge shape, clear-on-consume, same-call hold+attach order, and eventType/placement of the attached propositions are unverified offline.
 - After-send failure: propositions attached to an event whose request already left are consumed even if the call then fails (stock clears on use; unverified). A consent/`onBeforeEventSend` drop before any request restores them.
 - R-A (result shape), R-B (`evaluateRulesets`), R-D, 069-01 bare `{viewName}`, `web://…#fragment` scopes, bridge R-F items, 071-27 `renderAttempted` false vs stock true (kept), configured-boot auto-capture fill with `renderDecisions:false`.
-- 304 required / 0 accepted unchanged, no acceptance credit; no live, b4, browser or real-SDK claim; no capability, consent or allowlist change; egress only moves a display later. No DONE doc (071-11 to 071-33) is edited.
+- 304 required / 0 accepted unchanged, no acceptance credit; no live, b4, browser or real-SDK claim; no capability, consent or allowlist change; egress only moves a display later. No DONE slice doc (071-11 to 071-33) is edited; `queue-screen-071-33.md` (a HOLD-list note, not a slice doc) was updated.
