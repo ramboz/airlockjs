@@ -1539,7 +1539,7 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     },
     { seen: new Set() },
   );
-  const deliver = async (decisions) => {
+  const deliverBody = async (decisions, held) => {
     const displayed = [];
     const sink = [];
     const rendered = new Set();
@@ -1555,7 +1555,7 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     if (rulesetBatch.some((d) => d.content === undefined)) {
       // An undefined proposition can never be a valid emission: reject the batch before the replay cache or any subscriber sees it.
       diagnose({ level: "warn", kind: "decisions", disposition: "dropped", reason: "a ruleset-items entry carried no content; the batch was not delivered to subscribers" });
-    } else if (rulesetBatch.length) personalization.rulesetItems(rulesetBatch.filter((d) => d.content !== null).map((d) => d.content));
+    } else if (rulesetBatch.length) Object.assign(held, personalization.rulesetItems(rulesetBatch.filter((d) => d.content !== null).map((d) => d.content)));
     for (const decision of decisions || []) {
       const scope = decision && decision.scope;
       if (decision && decision.channel === "ruleset-items") continue;
@@ -1613,6 +1613,16 @@ function wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer,
     if (ctx) ctx.collected = [...(ctx.collected || []), ...marked.map((p, i) => (viewAttempt(sink[i]) ? p : { ...p, renderAttempted: rendered.has(p.id) }))];
     personalization.decided(marked, displayed, ctx && ctx.render ? ctx.viewName : undefined);
   };
+  // A page callback's live throw is surfaced as an unhandled rejection with the raw reason (stock createLifecycle.js:43), only after the
+  // renderer, onDecisions and the display notification for this message have run, and even when a later step rejects.
+  const deliver = async (decisions) => {
+    const held = {};
+    try {
+      return await deliverBody(decisions, held);
+    } finally {
+      if (held.threw) Promise.reject(held.error);
+    }
+  };
   caps.decisions = {
     deliver: (decisions) => {
       const run = deliver(decisions);
@@ -1669,31 +1679,65 @@ const isUniqueList = (values) => {
   }
   return true;
 };
-const subscribeFilterErrors = (key, value) => {
-  if (value == null) return [];
-  if (!Array.isArray(value)) return [`'${key}': Expected an array, but got ${stockOptionValue(value)}.`];
+// Stock reads and copies the elements once (arrayOf), validates the copy, and checks uniqueness only when every element passed.
+// Every throw (BigInt or circular values, throwing getters) propagates to the per-key catch like stock's.
+const subscribeFilter = (key, value) => {
+  if (value == null) return { errors: [], copy: null };
+  if (!Array.isArray(value)) return { errors: [`'${key}': Expected an array, but got ${stockOptionValue(value)}.`], copy: null };
+  const copy = Array.prototype.map.call(value, (item) => item);
   const bad = [];
-  value.forEach((item, i) => { if (item != null && typeof item !== "string") bad.push(`'${key}[${i}]': Expected a string, but got ${stockOptionValue(item)}.`); });
-  if (bad.length) return bad;
-  if (!isUniqueList(value)) return [`'${key}': Expected array values to be unique, but got ${stockOptionValue(value)}.`];
-  return [];
+  copy.forEach((item, i) => {
+    try { if (item != null && typeof item !== "string") bad.push(`'${key}[${i}]': Expected a string, but got ${stockOptionValue(item)}.`); } catch (e) { bad.push(e.message); }
+  });
+  if (bad.length) return { errors: bad, copy: null };
+  if (!isUniqueList(copy)) return { errors: [`'${key}': Expected array values to be unique, but got ${stockOptionValue(value)}.`], copy: null };
+  return { errors: [], copy };
 };
+// Stock's handleError prefix (utils/toError.js, updateErrorMessage.js): a non-Error becomes an Error, and a read-only message is left alone.
+const toAlloyError = (v) => {
+  const e = v instanceof Error ? v : new Error(v);
+  try { e.message = `[alloy] ${e.message}`; } catch (_) { /* read-only message, e.g. DOMException */ }
+  return e;
+};
+// Mirrors objectOf(...).noUnknownFields() inside validateCommandOptions: the caller prefixes the thrown Error with `[alloy] `.
 function validateSubscribeRulesetOptions(options) {
-  // Stock skips validation for null and then fails destructuring it; the result is a rejection either way.
-  if (options === null) throw new TypeError("[alloy] Cannot destructure property 'surfaces' of 'options' as it is null.");
-  const fail = (inner) => new Error(`[alloy] Invalid subscribeRulesetItems command options:\n\t - Error: ${inner} For command documentation see: https://adobe.ly/3sHgQHb`);
-  if (typeof options !== "object" || Array.isArray(options)) throw fail(`'undefined': Expected an object, but got ${stockOptionValue(options)}.`);
-  // Each known key is read once, as stock's objectOf does, and the registration uses those values.
-  const { surfaces, schemas, callback } = options;
-  const errors = [...subscribeFilterErrors("surfaces", surfaces), ...subscribeFilterErrors("schemas", schemas)];
-  if (callback == null) errors.push("'callback' is a required option");
-  else if (typeof callback !== "function") errors.push(`'callback': Expected a function, but got ${stockOptionValue(callback)}.`);
-  if (errors.length) throw fail(errors.join("\n"));
-  // Stock looks keys up on a plain object, so inherited names such as `constructor` are not reported.
-  const unknown = Object.keys(options).filter((k) => !SUBSCRIBE_OPTION_KEYS[k]).map((k) => `'${k}': Unknown field.`);
-  if (unknown.length) throw fail(unknown.join("\n"));
-  // Only an array filters (an explicit empty one matches nothing); the validated copy is registered, as stock does.
-  return { surfaces: Array.isArray(surfaces) ? surfaces.slice() : null, schemas: Array.isArray(schemas) ? schemas.slice() : null, callback };
+  // Stock skips validation for null and then really destructures it inside run().
+  if (options === null) (({ surfaces, schemas, callback }) => [surfaces, schemas, callback])(options);
+  try {
+    if (typeof options !== "object" || Array.isArray(options)) throw new Error(`'undefined': Expected an object, but got ${stockOptionValue(options)}.`);
+    const errors = [];
+    const validated = {};
+    // The known-key read is outside the per-key try, as in stock; everything after it is inside.
+    const read = (key, check) => {
+      const value = options[key];
+      try {
+        const out = check(value);
+        if (out !== undefined) validated[key] = out;
+      } catch (e) { errors.push(e.message); }
+    };
+    for (const key of ["surfaces", "schemas"]) {
+      read(key, (value) => {
+        const { errors: found, copy } = subscribeFilter(key, value);
+        if (found.length) throw new Error(found.join("\n"));
+        return value === undefined ? undefined : copy;
+      });
+    }
+    read("callback", (value) => {
+      if (value == null) throw new Error("'callback' is a required option");
+      if (typeof value !== "function") throw new Error(`'callback': Expected a function, but got ${stockOptionValue(value)}.`);
+      return value;
+    });
+    // Stock re-reads every own key missing from the validated copy (including a key that failed), then reports the errors.
+    const keys = Object.keys(options);
+    for (const k of keys) if (!Object.prototype.hasOwnProperty.call(validated, k)) void options[k];
+    if (errors.length) throw new Error(errors.join("\n"));
+    // Stock looks keys up on a plain object, so inherited names such as `constructor` are not reported.
+    const unknown = keys.filter((k) => !SUBSCRIBE_OPTION_KEYS[k]).map((k) => `'${k}': Unknown field.`);
+    if (unknown.length) throw new Error(unknown.join("\n"));
+    return { surfaces: validated.surfaces || null, schemas: validated.schemas || null, callback: validated.callback };
+  } catch (e) {
+    throw new Error(`Invalid subscribeRulesetItems command options:\n\t - ${e} For command documentation see: https://adobe.ly/3sHgQHb`, { cause: e });
+  }
 }
 
 /**
@@ -2024,7 +2068,11 @@ export async function bootAlloy(opts = {}) {
       matched.push({ ...proposition, items });
     }
     // A zero-survivor call is intentional (071-12): stock calls the callback with an empty list.
-    try { sub.callback({ propositions: matched }, collectEvent); } catch (e) { diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) }); }
+    try { sub.callback({ propositions: matched }, collectEvent); } catch (e) {
+      diagnose({ level: "warn", kind: "decisions", disposition: "sink-threw", reason: String(e && e.message || e) });
+      return { threw: true, error: e };
+    }
+    return { threw: false };
   };
   const deliveries = createDeliveryTracker();
   // 064-32 (ADR-0066): a redirect navigates after its display is sent. A push the page makes right after awaiting the apply is on its way
@@ -2052,13 +2100,16 @@ export async function bootAlloy(opts = {}) {
       if (displayed.length) notifyDisplayed(displayed, viewName);
     },
     rulesetItems: (propositions) => {
-      if (rulesetDisposed) return;
+      if (rulesetDisposed) return { threw: false };
       rulesetLatest = [...propositions];
       // A snapshot of the ACTIVE subscribers: one removed mid-pass is still called once, one added mid-pass waits for its own deferred replay.
       for (const sub of [...rulesetSubscribers]) {
-        if (rulesetDisposed) return;
-        callRulesetSubscriber(sub, propositions);
+        if (rulesetDisposed) return { threw: false };
+        // Stock's emit has no catch: a throw skips the later subscribers of this emission and is handed back to be surfaced.
+        const result = callRulesetSubscriber(sub, propositions);
+        if (result.threw) return result;
       }
+      return { threw: false };
     },
   };
   if (personalizationConfigured) wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer, personalization, renderDecisions: opts.renderDecisions, viewCache, getContext: () => currentEvent });
@@ -2589,12 +2640,18 @@ export async function bootAlloy(opts = {}) {
       // microtask and every failure rejects. Activation and the one replay of the latest emission happen together in that job, before the
       // promise resolves; an unsubscribe or dispose before it cancels both.
       return Promise.resolve().then(() => {
-        const valid = validateSubscribeRulesetOptions(options);
-        Object.assign(sub, valid);
-        if (!sub.cancelled && !rulesetDisposed) {
-          rulesetSubscribers.add(sub);
-          if (rulesetLatest) callRulesetSubscriber(sub, rulesetLatest);
-        }
+        try {
+          const valid = validateSubscribeRulesetOptions(options);
+          Object.assign(sub, valid);
+          if (!sub.cancelled && !rulesetDisposed) {
+            rulesetSubscribers.add(sub);
+            // Stock adds the subscription, then replays: a replay throw rejects the command and the subscription stays.
+            if (rulesetLatest) {
+              const replay = callRulesetSubscriber(sub, rulesetLatest);
+              if (replay.threw) throw replay.error;
+            }
+          }
+        } catch (e) { throw toAlloyError(e); }
         return { unsubscribe };
       });
     },
