@@ -41,8 +41,10 @@ class Worker {
 // (stock createPersonalizationDetails.js:120-135, a cold cache queries by default); a string decisionScopes is rejected by validation before any request.
 // Authoring mode (stock createComponent.js:58-64) still sends `query.personalization:{enabled:false}` but never starts the cache.
 let authoringNames = new Set();
+let customBodies = new Map();
 Worker.body = (event) => {
   const p = event.params || {};
+  if (customBodies.has(p.xdm.web.webPageDetails.name)) return customBodies.get(p.xdm.web.webPageDetails.name);
   if (authoringNames.has(p.xdm.web.webPageDetails.name)) return JSON.stringify({ events: [{ query: { personalization: { enabled: false } } }] });
   if (p.decisionScopes !== undefined && !Array.isArray(p.decisionScopes)) return null;
   const fetches = Array.isArray(p.decisionScopes) || !(p.personalization && p.personalization.defaultPersonalizationEnabled === false);
@@ -62,6 +64,7 @@ beforeEach(() => {
   fetchFails = false;
   failStatus = null;
   authoringNames = new Set();
+  customBodies = new Map();
   vi.stubGlobal("Worker", Worker);
   vi.stubGlobal("window", { location: { replace() {} } });
   vi.stubGlobal("document", { cookie: "", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }) });
@@ -224,5 +227,46 @@ describe("071-25 a failed first query still initializes the cache (hermetic)", (
     expect(sent.q1.decisionScopes).toEqual(["s1"]);
     expect(sent.p2.viewCacheCold).not.toBe(true);
     expect(sent.p2.viewCacheWarm).toBe(true);
+  });
+
+  const coldAfter = async (setup, { first = NOFETCH } = {}) => {
+    fetchFails = true;
+    const { handle, worker } = await boot();
+    if (setup) await setup(worker);
+    handle.push(page("p0", first));
+    handle.push(page("p1"));
+    await tick(20);
+    await applyAfter(handle, worker);
+    handle.setConsent(GRANTED);
+    await tick(300);
+    return byName(worker);
+  };
+
+  it("G25-g: a malformed request body (not JSON) does not start the cache, so the later call stays cold", async () => {
+    customBodies.set("p0", "{");
+    const sent = await coldAfter();
+    expect(sent.p0).toBeDefined();
+    expect(sent.p1.viewCacheCold).toBe(true);
+  });
+
+  it("G25-h: a body without an events array does not start the cache", async () => {
+    customBodies.set("p0", JSON.stringify({ query: { personalization: { decisionScopes: ["s1"] } } }));
+    const sent = await coldAfter();
+    expect(sent.p0).toBeDefined();
+    expect(sent.p1.viewCacheCold).toBe(true);
+  });
+
+  it("G25-i: a personalization request seen while no page event is running is ignored", async () => {
+    const sent = await coldAfter((worker) => worker.fire(JSON.stringify({ events: [{ query: { personalization: { decisionScopes: ["s1"] } } }] })));
+    expect(sent.p0).toBeDefined();
+    expect(sent.p1.viewCacheCold).toBe(true);
+  });
+
+  it("G25-j: a personalization query in the second event of the request counts", async () => {
+    customBodies.set("p0", JSON.stringify({ events: [{ xdm: {} }, { query: { personalization: { decisionScopes: ["s1"] } } }] }));
+    const sent = await coldAfter();
+    expect(sent.p0).toBeDefined();
+    expect(sent.p1.viewCacheCold).not.toBe(true);
+    expect(sent.p1.viewCacheWarm).not.toBe(true);
   });
 });
