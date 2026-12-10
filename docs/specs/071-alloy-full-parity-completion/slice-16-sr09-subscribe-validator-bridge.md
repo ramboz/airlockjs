@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-15, 069-01, 064-20]
 last_verified: 2026-12-09
@@ -47,7 +47,7 @@ last_verified: 2026-12-09
 - `AIRLOCK_REAL_CHROMIUM= npx vitest run test/adobe-071-16-subscribe-validator.test.js`
 - `AIRLOCK_REAL_CHROMIUM= npx vitest run test/adobe-071-15-collect-event.test.js test/eds-boot-alloy.test.js`
 
-## Reconciliation record (status stays IN_PROGRESS; a separate review precedes DONE)
+## Reconciliation record (DONE after the reconciliation review PASSED at `253baa15`)
 
 **Commits (local, unpublished):** `2b5fb803` (docs: C4/C5 publication receipts), `0b01bef4` (RED), `23a9964b` (FIX), `7259b175` (RED for the review blocker), `2b4ecc99` (FIX for the review blocker).
 
@@ -55,11 +55,11 @@ last_verified: 2026-12-09
 
 **Review blocker (fixed):** stock's element `string()` is null-safe, so `null`/`undefined` elements pass, and uniqueness compares string-coerced keys (`utils/isUnique.js`), so `[null,"null"]` and `[null,null]` are duplicates while `[1,"1"]` still fails on the number. Also fixed: each known key is read once and registration uses those values; null options reject with the `[alloy] ` prefix.
 
-**Validation:** focused trio (071-16, 071-15, `eds-boot-alloy`) 203/203; SDK-free suite 3331 passed, 2 failed, 37 skipped, the only failures being the pre-existing `adobe-compat-report` x2 and `dom-chamber-host-prism`; eslint and `node build.mjs` clean; spec_lint clean. The Opus final-source re-review passed on `2b4ecc99`.
+**Validation:** focused trio (071-16, 071-15, `eds-boot-alloy`) 203/203; SDK-free suite 3331 passed, 2 failed, 37 skipped, the only failures being the pre-existing `adobe-compat-report` x2 and `dom-chamber-host-prism`; eslint and `node build.mjs` clean; spec_lint clean. Reviews: the first Opus final-source review FAILED (one blocker, fixed above); the second-round re-review PASSED on `2b4ecc99` as a 40-input differential against stock; the reconciliation review PASSED at `253baa15`. Commits remain local and unpublished.
 
 **Retained, named, non-blocking differences:**
 
-- (i) null-options TypeError wording: the engine text differs (`'object null'` vs `'options'`); the `[alloy] ` prefix, the type and the asynchronous rejection match.
+- (i) null-options TypeError wording: the engine text differs: stock (V8) says `of 'object null'`, the port says `of 'options'`; the `[alloy] ` prefix, the type and the asynchronous rejection match.
 - (ii) exotic inputs (a BigInt or circular element, throwing getters) reject with the raw error instead of the wrapped stock message; they are still asynchronous and register nothing.
 
 **Closed / unchanged:** d2 validator parity closed here (ordinary correction, no new law); bridge route added with the ADR-0063 chamber allowlist unchanged. d1 boundary not yet determined; reported later. d5 stays the SR-03 alias (no new gap, no credit). d6 `minimalXdm: true` is explicitly non-stock opt-in configuration, not a default-parity blocker. 304 required / 0 accepted unchanged; DONE slices 071-11..15 and their reviews untouched.
