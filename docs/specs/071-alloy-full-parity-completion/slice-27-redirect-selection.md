@@ -1,5 +1,5 @@
 ---
-status: REVIEW
+status: DONE
 frame_review: true
 dependencies: [071-23]
 last_verified: 2026-12-10
@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-27 (C15) — a redirect with content is selected as "render only this" even when its URL is refused (N3 selection-only)
 
-**Goal:** (Status: REVIEW; base `de01667df1fc070831c8744c77520cf8b72b9e39`; RED `675e5876`, FIX `5c737195`.) The adapter now selects a redirect item with truthy `content` as the one thing to render, as stock does, whether or not Airlock may follow its URL. A refused redirect (relative, `javascript:`, non-http) navigates nowhere, and nothing else in the answer renders. The URL policy and the refusal are unchanged. This takes the N3 selection divergence recorded in 071-26 and closes the 071-23 residual "a refused page-wide redirect lets a current-view redirect through".
+**Goal:** (Status: DONE; base `de01667df1fc070831c8744c77520cf8b72b9e39`; RED `675e5876`, FIX `5c737195`.) The adapter now selects a redirect item with truthy `content` as the one thing to render, as stock does, whether or not Airlock may follow its URL. A refused redirect (relative, `javascript:`, non-http) navigates nowhere, and nothing else in the answer renders. The URL policy and the refusal are unchanged. This takes the N3 selection divergence recorded in 071-26 and closes the 071-23 residual "a refused page-wide redirect lets a current-view redirect through".
 
 **Plain summary.** Stock treats any redirect with content as "render only this". Airlock only did so when it would follow the URL, so a refused redirect let the rest of the page render. Now the refused redirect still wins and the rest stays unrendered. The result is less rendering, never more (fail-closed). No new URL is followed.
 
@@ -70,7 +70,7 @@ Final source review (`f8f5ad43`) notes:
 - Frame review: CHANGES `8c824df8`; re-review CHANGES `f74476b8`; re-review 2 CHANGES `243be4ed`; re-review 3 PASS `f1c5e751` (frame v4 approved).
 - RED `675e5876`; FIX `5c737195`.
 - Final source review at `5c737195`: PASS `f8f5ad43`.
-- Recon review at `d639c8cd`: CHANGES `5e7de324` (line cites restated as after-the-fix and at-base, final-review notes relabeled O1/O2, heading C15, CHANGELOG path list); folded in a separate docs commit. Re-review: pending.
+- Recon review at `d639c8cd`: CHANGES `5e7de324` (line cites restated as after-the-fix and at-base, final-review notes relabeled O1/O2, heading C15, CHANGELOG path list); folded in a separate docs commit. Recon re-review: PASS `d4d4089c`, no RCs.
 
 ## Scout
 
