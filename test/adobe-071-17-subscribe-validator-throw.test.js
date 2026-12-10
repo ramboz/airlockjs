@@ -155,6 +155,28 @@ describe("071-17 A: non-validation throws during validation are wrapped like sto
     handle.dispose();
   });
 
+  it("R4-1: a non-array own-map copy registers no filter (stock: surfaces instanceof Array), so delivery is unfiltered and unaffected", async () => {
+    const copies = [5, true, {}, () => {}, "xb"];
+    for (const ret of copies) {
+      const onDecisions = vi.fn();
+      const { handle, worker } = await boot({ onDecisions });
+      const seen = [];
+      const later = vi.fn();
+      emit(worker, prop("p0", "a"));
+      await tick();
+      const surfaces = ["a"];
+      surfaces.map = () => ret;
+      const sub = await handle.subscribeRulesetItems({ surfaces, callback: (r) => seen.push(r.propositions.map((p) => p.scope)) });
+      expect(typeof sub.unsubscribe).toBe("function");
+      await handle.subscribeRulesetItems({ callback: later });
+      emit(worker, prop("p1", "a"), prop("p2", "b"));
+      await tick();
+      expect(seen).toEqual([["a"], ["a", "b"]]);
+      expect(later).toHaveBeenCalledTimes(2);
+      handle.dispose();
+    }
+  });
+
   it("R3-3: an own map returning an array-like is uniqueness-checked by index, like stock", async () => {
     const { handle } = await boot();
     const surfaces = ["a"];
