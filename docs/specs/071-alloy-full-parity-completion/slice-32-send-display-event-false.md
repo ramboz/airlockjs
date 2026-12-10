@@ -1,0 +1,71 @@
+---
+status: FRAME
+frame_review: false
+dependencies: [071-21, 071-24, 071-28, 071-30]
+last_verified: 2026-12-10
+---
+
+## Slice 071-32 — `sendDisplayEvent:false` holds the display back and a later `includeRenderedPropositions:true` sends it, as in stock (071-21 inherited difference; owner option (c))
+
+**Goal:** (Status: FRAME, frame v3; base `d2783a50f852d72f4adf41f08b230255a3a66d04` on `vendor-adobe`. Supersedes frame v2 `96cd1b44` on `hold/071-32-frame`, which is not reused as-is.) Two linked behaviors on direct `sendEvent` calls:
+
+1. A rendering direct call with `personalization.sendDisplayEvent === false` sends no `decisioning.propositionDisplay` for what it rendered, and keeps those display propositions in a host-side held store.
+2. A later direct, non-notification `sendEvent` with `personalization.includeRenderedPropositions === true` attaches the held propositions to its own xdm (display shape) and empties the store. That sends the display once, on the later event, as stock does.
+
+**Plain summary.** Stock lets a caller render now and report the display later. Airlock ignores both flags: it always reports at render time, and a later `includeRenderedPropositions:true` does nothing. The owner chose to build the carry-forward store (decision record: option (c), 2026-12-10, reopening the closed R-A area for this scope only), so the pairing yields one display, on the later event, as in stock. Nothing is sent that was not already sent today; the display moves later or is withheld while the caller holds it.
+
+## Stock vs airlock
+
+- Stock: `createNotificationHandler.js:23-27` (cited by 071-21, `slice-21:30`) skips the display notification when `sendDisplayEvent` is false and keeps the rendered propositions; `includeRenderedPropositions:true` on a later `sendEvent` merges them into that event's xdm as display (`slice-24:51`). No stock source is available offline: the exact lines, the merge shape and the clear-on-consume behavior are unverified residuals, confirmed (or the difference recorded) at RED against pinned alloy a175b806.
+- Airlock today: `eventContext` (`adapters/eds/index.js:2359-2376`) reads neither flag. Display folding/notification happens in `withViewDisplay` (`:2378-2389`, folds `out.displayed` into the event), `finishEvent` (`:2391-2397`, `notifyDisplayed`) and `deliverBody` (starts `:1553`; the display is built near `:1640-1650` and handed to `personalization.decided` `:2139`, which calls `notifyDisplayed` `:2146`; defined `:2630`). Pinned today as documented differences by 071-21 RED8 (unconfigured) and C1 (configured) (`test/adobe-071-21-per-call-render-unconfigured.test.js:215-224`, `:350-358`); those two cases are updated by this slice (intended behavior change).
+- The connector forwards a boolean `sendDisplayEvent` (`connectors/alloy/connector.js:517`) and passes only non-boolean `includeRenderedPropositions` through for Alloy's validation (`:432,:521`, 071-29/30). A boolean `includeRenderedPropositions` is never read by anything under `adapters/` or `connectors/`.
+- `martech.js:301` passes `sendDisplayEvent:false` with `renderDecisions:false`: no render, nothing to hold (G32).
+
+## Intended behavior (to be pinned by tests)
+
+**Held-store design (main thread).**
+
+- Where: a single array in the EDS adapter closure beside `currentEvent`; the worker never sees it. Rendered meta exists only on the main thread (the renderer's `displayed`, already the notification shape).
+- Keyed by `id|scope`: re-holding the same proposition replaces rather than duplicates.
+- What is held: exactly the list that `notifyDisplayed`/`withViewDisplay` would have sent for that call, on every path (delivery, warm-view display, cold finish-event).
+- Consumed once: the next direct, non-notification `sendEvent` whose `personalization.includeRenderedPropositions === true` takes all of it; the store is then empty. If that event is rejected (including 071-29/30 validation rejection of a non-boolean flag) the store is restored, not lost.
+- Not cleared by a view change or by an event without the flag; it lives for the page lifetime and dies on unload (no persistence).
+- Attached shape: `xdm._experience.decisioning = { ...existing, propositions: [...existing, ...held], propositionEventType: { ...existing, display: 1 } }`, the shape `withViewDisplay` already uses, at the same point in `runEntryBody` before `host.driveEvent`. The eventType is not changed.
+- Empty store plus `includeRenderedPropositions:true`: the event is sent unchanged, no error, no query added.
+- Strict gates: `=== false` for hold, `=== true` for attach; anything else is today's behavior. A call that both holds (`false`) and asks for attach (`true`) attaches only what was held before the call; its own held display joins the store afterwards (declared; stock order unverified).
+- Origin: direct calls only, including bridge `alloy("sendEvent")` → push → `origin:"direct"` (`adapters/eds/index.js:2758`; b5-martech `:702-703`). Automatic capture neither holds nor consumes.
+
+**Tests.**
+
+- R32-1: unconfigured boot, direct `sendEvent({renderDecisions:true, personalization:{sendDisplayEvent:false}})` with a page-wide dom-action: renders, zero display events (was one).
+- R32-2: same on a configured boot (071-21 C1 inverted).
+- R32-3: warm named view (`withViewDisplay`): view renders, the event carries no folded display propositions.
+- R32-4: cold named view (`finishEvent`, 071-31 R31-8 sequence): renders, no separate display.
+- R32-5: after R32-1, a later direct `sendEvent({includeRenderedPropositions:true})` carries the held propositions with `propositionEventType.display === 1`: exactly one display in total, on the later event (was: 1 early, 0 later).
+- R32-6: the store is consumed once: a second `includeRenderedPropositions:true` event carries nothing; an event without the flag leaves the store held.
+- R32-7: a rejected later event (non-boolean `sendDisplayEvent` alongside `includeRenderedPropositions:true`, 071-29 rejection) restores the store: the next valid attach still carries it.
+- Guards G32 (green before and after): `sendDisplayEvent` omitted or `true` still sends the display; `renderDecisions:false` unaffected; `renderAttempted` and `onDecisions` delivery unchanged; a followable redirect still sends its own display and navigates (the redirect-exemption stays under the stock-citation residual); a non-boolean `sendDisplayEvent` does not suppress the display (`=== false` gate); `includeRenderedPropositions:true` with an empty store sends the event unchanged and adds no query (`carriesPersonalizationQuery` false, no `decisionScopes`); `includeRenderedPropositions:false`/omitted attaches nothing; automatic capture neither holds nor attaches; 071-24 `decisionContext` calls are unaffected.
+
+## Acceptance criteria
+
+1. R32-1..R32-7 hold and fail at base by assertion (a display is sent early / nothing attached later).
+2. G32 guards pass before and after.
+3. Flags are read from the call's own `personalization` only (never boot options); automatic capture unchanged; no worker, connector or capability change.
+4. 071-21 RED8 and C1 are updated to the new behavior; no other test changes.
+5. SDK-free suite failure identities equal baseline; eslint, build, oracle 1.0.
+
+## RED plan
+
+New `test/adobe-071-32-send-display-event-false.test.js` on the 071-31 harness (fake Worker, fake DOM, `redirectDisplayTimeoutMs`). Every R32 fails at base by assertion on display counts and on the later event's xdm. FIX: `eventContext` gains `holdDisplay` (direct only, `=== false`) and `attachHeld` (direct only, `=== true`); `notifyDisplayed`/folding route to the store when `holdDisplay`; `runEntryBody` attaches and consumes before `driveEvent` and restores on rejection.
+
+## Holds (not taken)
+
+- R-G bridge clone; R-D(b) cold display query (egress); R-E grouped click (unchanged); configured-boot default render beyond 071-28; `applyPropositions` display behavior and reserved-box exposure; the redirect's own display notification.
+- No R-A result-shape change: only the attach-on-next-event scope the owner reopened.
+
+## Residuals (left open)
+
+- Stock citation and merge shape, clear-on-consume, same-call hold+attach order, and eventType/placement of the attached propositions are unverified offline.
+- A held display attached to an event that is later dropped by consent or `onBeforeEventSend` is consumed with it (the store is restored only on rejection); stock behavior unverified.
+- R-A (result shape), R-B (`evaluateRulesets`), R-D, 069-01 bare `{viewName}`, `web://…#fragment` scopes, bridge R-F items, 071-27 `renderAttempted` false vs stock true (kept), configured-boot auto-capture fill with `renderDecisions:false`.
+- 304 required / 0 accepted unchanged, no acceptance credit; no live, b4, browser or real-SDK claim; no capability, consent or allowlist change; egress only moves a display later. No DONE doc (071-11 to 071-33) is edited.

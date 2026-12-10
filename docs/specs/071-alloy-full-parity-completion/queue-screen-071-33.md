@@ -10,7 +10,7 @@ Result (revised): one real item was reopened and framed as 071-33; every other r
 
 ## HOLD list (do not pick)
 
-R-G bridge clone posture (`alloy-bridge.js:75,:120`); R-D(b) cold display query (egress/recorded fixture); R-E grouped click consumed at enqueue; configured-boot default render beyond 071-28; **071-32** `sendDisplayEvent:false` (frame kept on `hold/071-32-frame`, `96cd1b44`): stock sends 1 display (later, via `includeRenderedPropositions:true`), base sends 1 (early), the fix sends 0, because no code under `adapters/` reads a boolean `includeRenderedPropositions` (`connectors/alloy/connector.js:432,521`). It depends on R-A.
+R-G bridge clone posture (`alloy-bridge.js:75,:120`); R-D(b) cold display query (egress/recorded fixture); R-E grouped click consumed at enqueue; configured-boot default render beyond 071-28. **071-32** is no longer HOLD: the owner chose option (c) on 2026-12-10 (build the held-proposition store); reframed as frame v3 in `slice-32-send-display-event-false.md` (supersedes `hold/071-32-frame`, `96cd1b44`).
 
 ## Closed or held items
 
