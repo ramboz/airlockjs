@@ -1494,9 +1494,10 @@ function deliverRulesetEntries(decisions, held, { personalization, diagnose }) {
 /**
  * Wire alloy's decisions-as-data delivery (spec 033-03) onto `caps.decisions` — the sink
  * the wrapped-SDK host calls with the chamber's `{type:"decisions"}` payload. Called by
- * `bootAlloy` ONLY when personalization is CONFIGURED (a `placements` entry OR handed-off
- * `reservedPlacements`); an analytics-only alloy boot never wires it, so the host IGNORES
- * `{type:"decisions"}` exactly as 033-02 did (arch #3 byte-parity). Extracted to module
+ * `bootAlloy` on every boot. When personalization is CONFIGURED (a `placements` entry,
+ * handed-off `reservedPlacements` or `onDecisions`) it fills, renders and reports exposure; on
+ * an analytics-only boot (071-20) it runs data-only (no reserved handles, never renders) so
+ * the real decisions still reach the `sendEvent` result. Extracted to module
  * scope so bootAlloy's body stays flat + this delivery logic reads as one unit.
  *
  * Per decision (spec 034-02: the connector delivers ALL returned scopes —
@@ -1772,7 +1773,7 @@ function validateSubscribeRulesetOptions(options) {
  * in-chamber `setConsent` DELEGATE is driven at boot from the same vector (the
  * chamber's boot glue: configure → setConsent → sendEvent) — defense-in-depth, never
  * the enforcement. Decisions-as-data (Target personalization delivery) is OUT of
- * scope → 033-03; the host already ignores `{type:"decisions"}` (no regression).
+ * scope → 033-03 (wired on every boot since 071-20).
  *
  * @param {object} [opts]
  * @param {string}   opts.bundleUrl        REQUIRED (ADR-0016) — the adopter-supplied
@@ -1994,15 +1995,15 @@ export async function bootAlloy(opts = {}) {
 
   // 033-03: decisions-as-data delivery (Target personalization) — wired onto caps.decisions
   // by wireAlloyDecisions (see its docstring for the fill + exposure + never-lazily-reserve
-  // invariant), but ONLY when personalization is configured (see the gate below, arch #3).
+  // invariant); data-only (071-20) when personalization is not configured (see below).
   const diagnose = typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic;
   const reserved = reservedPlacements && typeof reservedPlacements === "object" ? reservedPlacements : {};
-  // arch #3 — wire caps.decisions ONLY when personalization is CONFIGURED: the alloy entry
-  // declared `placements`, OR reserve handles were handed off. An analytics-only alloy boot
-  // (no placements, no reservedPlacements) leaves caps.decisions UNWIRED, so the host IGNORES
-  // `{type:"decisions"}` exactly as 033-02 did (byte-parity — no spurious per-decision drop
-  // diagnostics on a Target-enabled page). The mis-wire case (placements CONFIGURED but the
-  // eager reserve skipped) still wires + drops+diagnoses, so the adopter SEES the mis-wire (AC3).
+  // Personalization is CONFIGURED when the alloy entry declared `placements`, reserve handles were
+  // handed off, or `onDecisions` was supplied. Configured boots render, fill and report exposure.
+  // 071-20 (supersedes 033-03 arch #3): an analytics-only boot also wires caps.decisions, data-only
+  // (no reserved handles, never renders, no per-decision diagnostics), so the real decisions reach
+  // the `sendEvent` result as stock's do. Rendering there is an owner Open decision (gap-register).
+  // The mis-wire case (placements CONFIGURED but the eager reserve skipped) still drops+diagnoses (AC3).
   const personalizationConfigured =
     (Array.isArray(opts.placements) && opts.placements.length > 0) || Object.keys(reserved).length > 0 || typeof opts.onDecisions === "function";
   // 064-20 (B4): the host-side personalization surface. Rendering, prehiding and click collection run on
@@ -2130,27 +2131,20 @@ export async function bootAlloy(opts = {}) {
       return { threw: false };
     },
   };
-  if (personalizationConfigured) wireAlloyDecisions({ caps, reserved, diagnose, compositeEmit, renderer, personalization, renderDecisions: opts.renderDecisions, viewCache, getContext: () => currentEvent });
+  wireAlloyDecisions({ caps, reserved: personalizationConfigured ? reserved : {}, diagnose, compositeEmit, renderer, personalization, renderDecisions: personalizationConfigured ? opts.renderDecisions : false, viewCache, getContext: () => currentEvent });
   // 071-18: `destinations` entries are result data, never decisions: fold them into the event's slot synchronously and
-  // hand everything else to the personalization sink as today. Without personalization this is a silent destinations-only sink.
+  // hand everything else to the decisions sink (071-20: wired on every boot; data-only when personalization is unconfigured).
   {
     const decisionsSink = caps.decisions;
     const isDestination = (e) => !!e && typeof e === "object" && e.channel === "destinations";
     caps.decisions = {
       deliver: (entries) => {
-        if (!Array.isArray(entries)) return decisionsSink ? decisionsSink.deliver(entries) : undefined;
+        // A non-array payload must never reach deliverBody (deliverRulesetEntries would throw); unconfigured boots ignore it.
+        if (!Array.isArray(entries)) return personalizationConfigured ? decisionsSink.deliver(entries) : undefined;
         const rest = [];
         for (const e of entries) {
           if (!isDestination(e)) rest.push(e);
           else if (destSlot) destSlot.items.push(e.content);
-        }
-        if (!decisionsSink) {
-          // 071-19: ruleset items need no placements; a callback throw surfaces asynchronously (never a sync throw into the caller).
-          const held = {};
-          try { deliverRulesetEntries(rest, held, { personalization, diagnose }); } finally {
-            if (held.threw) Promise.reject(held.error);
-          }
-          return Promise.resolve();
         }
         if (!rest.length) return Promise.resolve();
         return decisionsSink.deliver(rest);
@@ -2412,7 +2406,12 @@ export async function bootAlloy(opts = {}) {
     const slot = { items: [] };
     destSlot = slot;
     const warm = cacheWarmFor(calledWarm);
-    currentEvent = personalizationConfigured ? eventContext(event, warm) : null;
+    if (personalizationConfigured) currentEvent = eventContext(event, warm);
+    else {
+      // 071-20: data-only context so the answer's decisions are collected; never renders and never reads the view cache.
+      const base = eventContext(event, false);
+      currentEvent = base ? { ...base, render: false, warm: false } : null;
+    }
     const ctx = currentEvent;
     let failure;
     let driven;
@@ -2635,9 +2634,9 @@ export async function bootAlloy(opts = {}) {
     /**
      * 069-01: stock `sendEvent` — the same queue, order, seal and consent hold as `push`; resolves with the interact
      * result `{ propositions, decisions, destinations }` once the event's deliveries settle. The propositions are collected
-     * on the main thread from what the event delivered (so `renderAttempted` is the host's), and need personalization
-     * configured (`placements`, `reservedPlacements` or `onDecisions`); otherwise both arrays are empty. `destinations`
-     * (stock's `activation:pull` payloads) never need it.
+     * on the main thread from what the event delivered (so `renderAttempted` is the host's). Without personalization
+     * configured (`placements`, `reservedPlacements` or `onDecisions`) they are data only: nothing renders (071-20).
+     * `destinations` (stock's `activation:pull` payloads) never need it.
      */
     sendEvent: (options) => (disposed ? Promise.resolve({}) : sendOne(options)),
     /**
