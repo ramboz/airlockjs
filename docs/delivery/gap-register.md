@@ -719,7 +719,7 @@ current build's `unsupported-callback` diagnostic is a build state, not an accep
 | SR-09.3 | Explicit empty `surfaces` or `schemas` arrays match nothing | Treated as no filter. **2026-12-09 source-fact update (071-14, source `2b4f6b05`, no acceptance, no stock comparison):** an explicit empty `surfaces` or `schemas` array, or both, now matches nothing; the subscriber is still called once per emission (and once on registration replay) with `{ propositions: [] }`. Omitted and non-empty filters are unchanged. Basis was b4 control-edit authority, resolved by owner approval (sha256 `4f3edde7…c14a9`); it is not a no-filter policy | difference closed in source (071-14); unverified against stock |
 | SR-09.4 | Registration emits cached propositions (`emitPropositions` at registration) | Chamber registers once; replay on page subscribe unverified. **2026-12-09 source-fact update (071-13, `6541248c`, no acceptance):** the adapter caches the latest emission and replays it to a later subscriber on the same handle, in one microtask with activation; unverified against stock | unresolved (source implemented, unverified) |
 | SR-09.5 | Callback runs inside Alloy per emission (timing against the triggering response) | Chamber callback, then `decisions.deliver`, then a later asynchronous main-thread call | difference known; shape |
-| SR-09.6 | Subscription needs no `decisions` wiring | Without `decisions.deliver` the subscription is a no-op | difference known; shape |
+| SR-09.6 | Subscription needs no `decisions` wiring | Without `decisions.deliver` the subscription is a no-op. **2026-12-09 note (071-18):** `caps.decisions` is now wired on every alloy boot (a silent destinations-only sink when personalization is unconfigured), but ruleset items on an unconfigured boot are still ignored by that sink: the precondition is a host wiring choice (`adapters/eds/index.js` arch #3), not a law (ADR-0010:47 and :115 only define `decisions.deliver`) | **OPEN gap (d4):** ruleset items on unconfigured boots; not widened by 071-18 |
 | SR-21.1 | `onBeforeEventSend`: mutation or reassignment of `xdm` on the argument is read back | Not available; function rejected with `unsupported-callback` | shape |
 | SR-21.2 | An emptied `xdm` property is removed from the finalized content | Not available | shape; removing `xdm` alone does not establish that the whole event is dropped |
 | SR-21.3 | Mutation or reassignment of `data` on the argument is read back | Not available | shape |
@@ -1262,9 +1262,9 @@ Read: `core/createEventManager.js`, `core/edgeNetwork/mergeLifecycleResponses.js
 
 | ID | Assertion | Anchor | Proof |
 |---|---|---|---|
-| SR-03.1 | The result always carries a `propositions` array, `[]` when nothing was returned | `Personalization/createComponent.js` (`onResponse(() => ({propositions: []}))`) | unexecuted |
-| SR-03.2 | Visible proposition items for which rendering was not attempted also appear in `decisions`; render-attempted items do not | `Personalization/handlers/injectCreateProposition.js:99-117` | unexecuted |
-| SR-03.3 | Return values merge across components: array values concatenate, other keys are assigned in order (lifecycle, then caller, then pre-request) | `mergeLifecycleResponses.js` | unexecuted |
+| SR-03.1 | The result always carries a `propositions` array, `[]` when nothing was returned | `Personalization/createComponent.js` (`onResponse(() => ({propositions: []}))`) | executed by 069-01 (source fact; no acceptance) |
+| SR-03.2 | Visible proposition items for which rendering was not attempted also appear in `decisions`; render-attempted items do not | `Personalization/handlers/injectCreateProposition.js:99-117` | executed by 069-01 (source fact; no acceptance) |
+| SR-03.3 | Return values merge across components: array values concatenate, other keys are assigned in order (lifecycle, then caller, then pre-request) | `mergeLifecycleResponses.js` | executed by 071-18 as the key-set guard (`propositions`, `decisions`, `destinations`; source fact; no acceptance) |
 
 **SR-08 `evaluateRulesets` (retired into three).** Stock registers it as a public command of the RulesEngine component. "Rig-only" describes the Airlock host (ADR-0063), a mechanism, and does not change whether the stock obligation counts; CMD-11 keeps the placement.
 
@@ -1295,7 +1295,7 @@ and push-destination effects. Streaming errors must distinguish command settleme
 
 | ID | Required outcome | Pinned anchor | Owner / proof |
 |---|---|---|---|
-| SR-03.4 | `sendEvent` returns the `activation:pull` payloads as `destinations` | `components/Audiences/injectProcessResponse.js:19-28` | CMD-03; compare the result using a synthetic recorded-shape fixture |
+| SR-03.4 | `sendEvent` returns the `activation:pull` payloads as `destinations` | `components/Audiences/injectProcessResponse.js:19-28` | executed by 071-18 (RED `0885031a`, FIX `ccacc8a5`; source fact; no acceptance); the synthetic recorded-shape fixture comparison stays CMD-03 |
 | E-31.1 | Event finalization failure invokes `onStreamResponse` with `{error}` and rejects the command | `components/BrandConcierge/createSendConversationEvent.js:96-104` | CONV-01; separate from E-30 transport retry |
 | E-31.2 | A parser-reported error after response head invokes `onStreamResponse` with `{error}` without rejecting the already settled command | `components/BrandConcierge/createSendConversationEvent.js:115-149` | CONV-01, depends on STRM-01 for proof; distinct from E-32 idle timeout |
 
@@ -1671,3 +1671,4 @@ Closure batches 1–3 have no combined range: batch 1 lacks the qualifying fixtu
 - 2026-12-08: proof batching made single-source (16 primary placements, FT-2 as dependencies), stale count labels marked historical, FT-4 schedule feasibility named; membership unchanged (304 active), accepted 0.
 - 2026-12-09: SR-09.1/.2 source-fact note (071-15, `5f3e0196`): `subscribeRulesetItems` resolves `{ unsubscribe }` and the callback's second argument is `collectEvent`; no acceptance, 304 required / 0 accepted unchanged.
 - 2026-12-09: SR-09.3 source-fact note (071-14, `2b4f6b05`): explicit empty `surfaces`/`schemas` arrays now match nothing in the adapter; no acceptance, 304 required / 0 accepted unchanged.
+- 2026-12-10: SR-03.3/.4 source-fact note (071-18, FIX `ccacc8a5`): `sendEvent`, `collectEvent` and notifications resolve `destinations`; ruleset items on unconfigured boots recorded as an open SR-09.6 (d4) gap; no acceptance, 304 required / 0 accepted unchanged.

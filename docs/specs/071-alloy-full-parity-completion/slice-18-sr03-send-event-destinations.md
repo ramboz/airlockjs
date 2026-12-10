@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-18 — SR-03.4 `sendEvent` result `destinations` and SR-03.3 key-set guard (C8)
 
-**Goal:** `handle.sendEvent` (and `collectEvent` and notifications, which ride it) resolves `{ propositions, decisions, destinations }` like pinned Alloy 2.31.1, where `destinations` is the `activation:pull` payloads (`[]` when none). Status: RED (local and unpublished).
+**Goal:** `handle.sendEvent` (and `collectEvent` and notifications, which ride it) resolves `{ propositions, decisions, destinations }` like pinned Alloy 2.31.1, where `destinations` is the `activation:pull` payloads (`[]` when none). Status: IN_PROGRESS, FIX landed and reconciled (local and unpublished).
 
 **Plain summary.** Stock resolves `destinations` on every `sendEvent`; Airlock's result has no such key and the chamber drops the data. The fix sends the payloads chamber to host as data over the existing `decisions.deliver` capability on a `destinations` channel, folds them on the host before any render path, and adds the key to the result. It works for every event kind and on boots without personalization. No new capability, no egress, ADR-0063 allowlist unchanged. No retained difference is claimed.
 
@@ -39,10 +39,24 @@ New `test/adobe-071-18-send-event-destinations.test.js` (28 tests): 21 red, 7 gr
 - 069-03 martech mock result gains `destinations` and its key-set assertion becomes `decisions, destinations, propositions` (green guard on the handle; martech never touches `window.alloy`, so the key-set check lives at the handle level).
 - `test/adobe-069-01-handle-results-chromium.test.js:184` is browser-gated and untouched (stale until a browser run).
 
-**Witnessed (RED, product byte-identical to `2db17371`):** 26 red (21 new + 5 edited), 7 green new guards; each new red fails on the missing `destinations` key, on destinations routed as decisions (T9 `['b1','d1','o1']`, T10 sink, T11 propositions) or on `deliver` never called (C1, C4).
+**Witnessed (RED `0885031a`, product byte-identical to `2db17371`):** 26 red (21 new + 5 edited), 7 green new guards; each new red fails on the missing `destinations` key, on destinations routed as decisions (T9 `['b1','d1','o1']`, T10 sink, T11 propositions) or on `deliver` never called (C1, C4).
 
 ## FIX file list
 
 `adapters/eds/index.js` and `connectors/alloy/connector.js` only.
 
 **Non-goals / holds:** 304 required / 0 accepted, no acceptance credit; no browser, real-SDK, live, deployment or download work; no new capability or egress.
+
+## Reconciliation record
+
+**Commits (on `2db17371`):** `0885031a` RED (test and docs only), `ccacc8a5` FIX (`adapters/eds/index.js` and `connectors/alloy/connector.js` only), plus this reconciliation commit.
+
+**Witnessed counts:** RED: 21 red / 7 green in the new file plus 5 edited assertions red (coordinator witness: 26 red / 138 green over the 5 files; T13/T15 red on the missing-destinations arm). FIX: new file, 069-01, 071-15, notification-delivery, 069-03 and eds-boot-alloy 330/330; alloy-connector 46/46; coordinator's 7-file focused run 376/376. SDK-free suite (writer filter excluding `adobe-b[0-9]|chromium|browser|live|real-sdk`): baseline at `2db17371` 3818 pass, FIX 3846 = 3818 + 28 new; only the three allowed failures (adobe-compat-report x2, dom-chamber-host-prism load). eslint and build clean.
+
+**Stock differential (Opus final-source review, PASS, no blockers):** 56/56 matches: 14 response shapes x configured/analytics-only x sendEvent/notification, running the real stock `injectCreateResponse`, Audiences and `mergeLifecycleResponses` against the real `connector.handle`, a structured clone, `bootAlloy` and `handle.sendEvent`. Key sets identical, no leaks, 0 diagnostics.
+
+**Supersession (DONE docs not edited):** the `{ propositions, decisions }` assertions in `test/adobe-069-01-handle-results.test.js` (:81, :110), `test/adobe-071-15-collect-event.test.js` (:181, :292) and `test/adobe-notification-delivery.test.js` (:70) now expect `destinations: []`; the 069-03 martech contract test's key set is now `decisions, destinations, propositions`. `test/adobe-069-01-handle-results-chromium.test.js:184` is browser-gated, untouched, and stale until a browser run.
+
+**Notes folded:** Q1 was answered by evidence (no law), not by the owner. Late-message wording: a destinations message is dropped when no event is in flight, and messages are ordered before the result (a single worker postMessage order). G3 (the `{}` edges for ring-dropped and disposed sends) is evidenced by `test/adobe-069-01-handle-results.test.js:140`, `:144` and `:228` (strict `{}`). Sparse-array holes in `destinations` are theoretical (`structuredClone` and `Array.map` keep elements as given). Out of scope and untouched: consent `{}` edge (owner Q2, HELD) and `onBeforeEventSend` cancellation. The d4 mislabel at `docs/delivery/remaining-frontier.md:487` is corrected as an ordinary docs fix; ruleset items on unconfigured boots are recorded as an open SR-09.6 (d4) gap in `docs/delivery/gap-register.md`; d5 notes that 071-18 supplies `destinations` to `collectEvent`.
+
+**Holds:** 304 required / 0 accepted, no acceptance credit; no new capability or egress; ADR-0063 allowlist unchanged.
