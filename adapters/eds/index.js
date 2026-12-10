@@ -1740,7 +1740,7 @@ function validateSubscribeRulesetOptions(options) {
     const unknown = keys.filter((k) => !SUBSCRIBE_OPTION_KEYS[k]).map((k) => `'${k}': Unknown field.`);
     if (unknown.length) throw new Error(unknown.join("\n"));
     // A filter the validator dropped (own map returned undefined) is copied back from the raw re-read, as stock's objectOf does.
-    const pick = (k) => (k in validated ? validated[k] : reread[k]) || null;
+    const pick = (k) => { const v = k in validated ? validated[k] : reread[k]; return v instanceof Array ? v : null; };
     return { surfaces: pick("surfaces"), schemas: pick("schemas"), callback: validated.callback };
   } catch (e) {
     throw new Error(`Invalid subscribeRulesetItems command options:\n\t - ${e} For command documentation see: https://adobe.ly/3sHgQHb`, { cause: e });
