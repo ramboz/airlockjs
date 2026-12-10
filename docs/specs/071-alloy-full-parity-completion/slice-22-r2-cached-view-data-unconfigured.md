@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 frame_review: true
 dependencies: [071-20, 071-21]
 last_verified: 2026-12-10
@@ -7,7 +7,7 @@ last_verified: 2026-12-10
 
 ## Slice 071-22 — R2 residual: a warm view-named event returns the cached view as data on an unconfigured boot (C11)
 
-**Goal:** (Status: IN_PROGRESS, unpublished, pending recon review; base `7a41ad2ce611b0c8a94ebbb411e89f066ca55008`; RED `c0d6a714be9c74c849f3bde34448d8a6079bf94d`, FIX `e9f4b8d2b6f8ce633580a02d40f3541f9ee80cff`.) On an analytics-only Alloy boot (no `placements`, no `reservedPlacements`, no `onDecisions`), a later `sendEvent` that names a view and omits `renderDecisions` or passes `false` returns the cached view's propositions as data, as stock does.
+**Goal:** (Status: DONE; published to `vendor-adobe` by the guarded fast-forward that carries this commit; base `7a41ad2ce611b0c8a94ebbb411e89f066ca55008`; RED `c0d6a714be9c74c849f3bde34448d8a6079bf94d`, FIX `e9f4b8d2b6f8ce633580a02d40f3541f9ee80cff`, recon `47800fe2`, docs-fix `946428bb`.) On an analytics-only Alloy boot (no `placements`, no `reservedPlacements`, no `onDecisions`), a later `sendEvent` that names a view and omits `renderDecisions` or passes `false` returns the cached view's propositions as data, as stock does.
 
 **Plain summary.** After a fetch cached a view, the next view-named event on an unconfigured boot returned no propositions, while stock returns the cached view without a new query. The cause was a single forced `warm: false` on that path. The fix passes the real cache state through and keeps rendering off. Host-only (`adapters/eds/index.js`); no new capability, egress or ADR.
 
@@ -50,4 +50,4 @@ RED at base (4 behavioral `AssertionError: expected [] to deeply equal [["v-home
 
 ## Review history
 
-- Frame v1 CHANGES, v2 CHANGES (wording), v3 accepted; RED witnessed; final-source Opus review PASS. Recon review pending.
+- Frame v1 CHANGES, v2 CHANGES (wording), v3 accepted; RED witnessed; final-source Opus review PASS. Recon review PASS (after RC1 fold).
