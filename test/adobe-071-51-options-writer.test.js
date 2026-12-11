@@ -6,7 +6,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { bootAlloy, createAlloyCommandBridge } from "../adapters/eds/index.js";
 
 const tick = (n = 20) => new Promise((r) => setTimeout(r, n));
-const KEY = "com.adobe.alloy.ORG@AdobeOrgclickData";
 const GROUP = { eventGroupingEnabled: true };
 
 class RecordingWorker {

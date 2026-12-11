@@ -18,7 +18,7 @@ const M = [
   ["M8 no invalid/badScopes", BR, "if (Object.keys(invalidOptions).length || badScopes !== undefined || !strList(decisionScopes)) return false;", "if (!strList(decisionScopes)) return false;"],
   ["M9 no duplicate scopes", BR, "&& new Set(v).size === v.length);", ");"],
   ["M10 no unknown-option check", BR, "if (STOCK_OPTION_KEYS.has(k)) continue;", "continue;"],
-  ["M11 no personalization check", BR, "if (personalizationRejected(personalization) || (", "if ((" ],
+  ["M11 no personalization check", BR, "if (personalizationRejected(personalization) || advertisingRejected", "if (advertisingRejected"],
   ["M12a no surfaces check", BR, "|| !strList(p.surfaces)", ""],
   ["M12b no p.decisionScopes check", BR, "|| !strList(p.decisionScopes)", ""],
   ["M13 no decisionContext check", BR, "|| !(nil(p.decisionContext) || isObj(p.decisionContext))", ""],
