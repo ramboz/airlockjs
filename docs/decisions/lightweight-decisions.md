@@ -265,7 +265,7 @@ fields), so the documented shape and the helper output agree.
 
 ### 2026-12-11 — `edgeConfigOverrides` "host-owned, not reopened" now covers object values only (071-51)
 
-**Decision:** the 071-42 queue-screen ruling that per-event `edgeConfigOverrides` is host-owned (warned, not carried) stands for object values. A non-nil non-object value (string, number, boolean, array) is rejected by `sendEvent` before the hook and any egress, as stock's `validateConfigOverride` (`objectOf({})`) does.
+**Decision:** the 071-42 queue-screen ruling that per-event `edgeConfigOverrides` is host-owned (warned, not carried) stands for object values. A non-nil non-object value (string, number, boolean, array) is rejected by `sendEvent` before the hook and any egress, as stock's `validateConfigOverride` (`objectOf({})`) does. The warning (`unsupported-option`) applies to `sendEvent` only: on `setConsent` an object `edgeConfigOverrides` is dropped silently (no diagnostic, not carried), with no behaviour change (source: queue-screen-071-52 Hygiene).
 
 **Context:** the ruling lives in `queue-screen-071-42.md` and the 071-42 slice, not in this file; 071-47 (H4b, same validator class for `xdm`/`data`) and 071-48's click path had already moved past it. Queue screen `queue-screen-071-50.md`, READY 071-51.
 
