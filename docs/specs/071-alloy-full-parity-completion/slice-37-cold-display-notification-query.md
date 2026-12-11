@@ -34,7 +34,7 @@ last_verified: 2026-12-11
 ### Decisions (settled here; nothing is decided at RED)
 
 - **D1 (scope).** Both `handle.sendEvent` (`:2722`) and `collectEvent` (`:2104`, the same `sendOne` path) are marked, because stock queries cold for both (evidence above). Not marked: `push`/`pushCritical` (Airlock-only, not a stock command), `notifyDisplayed`, the redirect display.
-- **D2 (host).** `sendOne(options, { page: true })` is passed only from `handle.sendEvent` and `collectEvent`; it tags the entry. `enqueue` records `noApplyAtCall = applies.length === 0` at call time. In `runEntryBody`, for a notification descriptor with the tag, `noApplyAtCall`, `!warm`, `!cacheStartedByCall`, `withCacheHint` adds `viewCacheCold:true` (page-supplied hints are still stripped first). Every other notification gets no hint, as today.
+- **D2 (host).** `sendOne(options, { page: true })` is passed only from `handle.sendEvent` and `collectEvent`; it tags the entry. `enqueue` records `noApplyAtCall = applies.length === 0` at call time. In `runEntryBody`, for a pure (renderless) notification descriptor with the tag, `noApplyAtCall`, `!warm`, `!cacheStartedByCall`, `withCacheHint` adds `viewCacheCold:true` (page-supplied hints are still stripped first). Every other notification gets no hint, as today.
 - **D3 (connector).** In the pure-notification branch, `defaultPersonalizationEnabled` is `params.viewCacheCold === true` (the host strips page `viewCacheCold`; an explicit page `personalization.defaultPersonalizationEnabled:false` is read first and stays `false`, no query). `sendDisplayEvent:false`, `decisionContext`, non-boolean flags, empty boot scopes and `decisions = []` are unchanged.
 - **D4.** No new message type, capability or contract; `viewCacheCold` is reused (071-34). Decision record: one entry in `docs/decisions/lightweight-decisions.md` (owner decision, egress-affecting, no new contract). No ADR.
 - **D5 (parity).** Nothing beyond stock's query is added: no render, no return of the result's propositions, no delivery.
@@ -46,7 +46,7 @@ last_verified: 2026-12-11
 - **AC4 (host):** a cold `collectEvent` display (subscriber callback invoked on the first ruleset emission, before any query exchange; test/collect-event.test.js:49-55, 071-28 G28-g :363-375) posts `viewCacheCold === true`.
 - **AC5 (end-to-end offline):** host plus connector with fake Alloy: the first page display notification makes fake Alloy receive the default-query options; the second does not. The fake Alloy must, on receiving `defaultPersonalizationEnabled:true` in the first call, emit an intercepted fetch whose request has `query.personalization` (this sets `cacheStartedByCall`, `index.js:2447-2453`); otherwise both notifications would be marked.
 
-**Code note (N2).** In `runEntryBody` the code uses `warm`, the value computed once as `cacheWarmFor(calledWarm)`, as the equivalent of `!cacheWarmFor(calledWarm)` in "Cold means" and D2. The pure-notification test is `isRenderlessNotification(event)` (no scopes, surfaces or explicit `true`); a query-carrying notification is never marked (G37-e, pinned by test).
+**Code note (N2).** In `runEntryBody` the code tests `!warm` (where `warm = cacheWarmFor(calledWarm)`), equivalent to `!cacheWarmFor(calledWarm)`, in "Cold means" and D2. The pure-notification test is `isRenderlessNotification(event)` (no scopes, surfaces or explicit `true`); a query-carrying notification is never marked (G37-e, pinned by test).
 
 ### Guards (green before and after)
 
