@@ -290,6 +290,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-46 — a `decisionContext` stock rejects also rejects when the failing object itself is reached again, or sits on a non-index array key (071-45 residuals 8 (partly) and 6) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-47 — a non-object `xdm` or `data` rejects before the hook, as in stock (hold H4b) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-48 — a call the page's `onBeforeEventSend` drops still spends the saved grouped click, as in stock (hold H5) | done |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-49 — a cold page display notification returns the default query's propositions, as in stock (hold H1; reverses 071-37 D5) | done |  |
 
 ## Deferred slices
 

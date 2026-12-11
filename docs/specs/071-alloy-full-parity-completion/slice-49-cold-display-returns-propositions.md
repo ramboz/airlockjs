@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: true
 dependencies: [071-37, 071-28, 071-26, 071-15, 069-01]
 last_verified: 2026-12-11
@@ -78,7 +78,7 @@ Not stock-verifiable offline: rendering into a real DOM (the stub DOM never prod
 
 Warm vs cold cache (AC10; warm after a query exchange, after a prior pageView, with `cacheStartedByCall`); `renderDecisions` omitted/false/true (AC1, AC2, AC6, AC7); `decisionScopes` / `personalization.surfaces` / `personalization.decisionScopes` vs none (AC12: already a query-carrying non-notification, not marked cold, returned before and after); every personalization option (AC3, AC8); `sendEvent` vs `collectEvent` with and without a cookie (AC1, AC4, G49-l) vs `push`/`pushCritical` (AC11); display vs interact type (AC2); `viewName`, name + `data` (executed stock rows; `viewName` handled as any event's context, D4); `documentUnloading` (D5, stock returns nothing with a cookie, we return whatever Alloy returns); configured vs unconfigured boot (D3, AC9: the unconfigured path is data-only already, and its `explicit` rule is the same; AC9's 071-20 G8 is the unconfigured one); reserved boxes/`onDecisions` (AC5, AC6).
 
-### Mutations (each alone, then reverted; M1-M8 were executed against a prototype of the fix and killed as listed; M9-M10 were added at review and are executed with the real tests in Phase B; reproduced by `node probes/h1-cold-display-mutants.mjs`, committed with the tests)
+### Mutations (each alone, then reverted; all ten were executed against the real tests in Phase B and killed (M10 is killed by R49-j; R49-k also fails at base but passes with `holdDisplay` ignored only at the :2155 branch); reproduced by `node probes/h1-cold-display-mutants.mjs`, committed with the tests)
 
 | # | Mutation | Killed by (executed) |
 |---|---|---|
@@ -90,12 +90,12 @@ Warm vs cold cache (AC10; warm after a query exchange, after a prior pageView, w
 | M6 | host keeps `notification = isRenderlessNotification(event)` (skips settle/finish for a cold query) | R49-h |
 | M7 | the cold context renders without `renderDecisions:true` | R49-g |
 | M8 | connector **and** host both ignore an explicit page `false` | G49-g, G49-h |
-| M9 | the cold context never calls `notifyDisplayed` for a rendered proposition | R49-i (added at review; executed in Phase B) |
-| M10 | `holdDisplay` ignored for the cold context | R49-j, R49-k (added at review; executed in Phase B) |
+| M9 | the cold context never calls `notifyDisplayed` for a rendered proposition | R49-i (executed) |
+| M10 | `holdDisplay` ignored for the cold context | R49-j (executed) |
 
 Candidates rejected as equivalent: (1) the connector gate alone returning propositions for an unqueried notification (`queried = notification`) is masked by the host gate (explicit `false` keeps a null context), so it is not a mutant of the pair; M8 removes both. (2) `defaultPersonalizationEnabled === true` vs `!== false` in the connector's `queried` (the branch only sets `true` or the page's own `false`/non-boolean; a non-boolean rejects in Alloy before any return; see residual 7).
 
-### Files to change (Phase B)
+### Files to change
 
 1. `connectors/alloy/connector.js` (`:507` and the comments at `:434-435`, `:503-506`) and `adapters/eds/index.js` (`eventContext` takes a `coldQuery` flag; `runEntryBody` computes `coldNotification`/`coldQuery`; `:2493` reuses `coldNotification`).
 2. New `test/adobe-071-49-cold-display-returns-propositions.test.js` (RED commit first) and the four rewritten assertions of AC9 in the same RED commit.
