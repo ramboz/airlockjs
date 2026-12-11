@@ -292,7 +292,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-48 — a call the page's `onBeforeEventSend` drops still spends the saved grouped click, as in stock (hold H5) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-49 — a cold page display notification returns the default query's propositions, as in stock (hold H1; reverses 071-37 D5) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-50 — a TCF (or Adobe 1.0) `setConsent` is recorded with the Edge and the Edge's verdict opens the seal on vector boots (ADR-0070) | done |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-51 — a non-object `edgeConfigOverrides` rejects before the hook, and a valid `advertising` lets a dropped call spend the grouped click, as in stock | ready |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-51 — a non-object `edgeConfigOverrides` rejects before the hook, and a valid `advertising` lets a dropped call spend the grouped click, as in stock | done |  |
 
 ## Deferred slices
 

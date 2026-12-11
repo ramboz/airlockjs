@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: true
 dependencies: [071-47, 071-48]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-51 — a non-object `edgeConfigOverrides` rejects before the hook, and a valid `advertising` lets a hook-dropped call spend the grouped click, as in stock
 
-**Goal:** (Status: ready; base `f6b864bde8364d3acaca89e8a76a475cae3866a5` on `vendor-adobe`.) Source: Opus queue screen after 071-50 (`queue-screen-071-50.md`), section `READY: 071-51`. Authority: the spec-071 parity bar; the owner's hold-batch-071-47 decision that closed H4b (reject a non-object before the hook); owner decision post-071-34 item 3 (R-E: a dropped call spends the grouped click exactly when stock would). Steer: open nothing for pathological shapes (G-edge). H7 (`setConsent` identityMap) awaits the owner and is not touched.
+**Goal:** (Status: done; base `f6b864bde8364d3acaca89e8a76a475cae3866a5` on `vendor-adobe`.) Source: Opus queue screen after 071-50 (`queue-screen-071-50.md`), section `READY: 071-51`. Authority: the spec-071 parity bar; the owner's hold-batch-071-47 decision that closed H4b (reject a non-object before the hook); owner decision post-071-34 item 3 (R-E: a dropped call spends the grouped click exactly when stock would). Steer: open nothing for pathological shapes (G-edge). H7 (`setConsent` identityMap) awaits the owner and is not touched.
 
 **Plain summary.** Two small gaps in the page `sendEvent` options check. (a) `edgeConfigOverrides` of `"abc"`, `5`, `true`, `[1]`, `""`, `0` or `false` is rejected by stock before anything runs; the bridge resolves, runs the hook and sends the event. Fix: fold it into the 071-47 `notObject` throw. (b) `advertising` is a stock option key but missing from the bridge's key list, so a call carrying a valid one is treated as unknown and a hook drop keeps the grouped click that stock would spend. Fix: add the key and stock's shape check to `clickReachable`.
 
@@ -71,3 +71,7 @@ last_verified: 2026-12-11
 ### Holds
 
 H7 awaits the owner. H2 (live batch), H3, H4, H6 untouched. No live, browser, real-SDK, download, push or PR work.
+
+### Outcome
+
+Fixed in `2395dec4` (RED `5b96a53c`, 14 failing at base by assertion). `alloy-bridge.js`: the 071-47 `notObject` throw now covers `edgeConfigOverrides`; `advertising` joined `STOCK_OPTION_KEYS` with `advertisingRejected` in `clickReachable`; the dead `edgeConfigOverrides` check in `clickReachable` was removed (071-48 probe M14/M14b removed with it). Mutant probe: `probes/options-writer-mutants.mjs` (10/10 killed); the 071-48 probe is 34/34 killed.

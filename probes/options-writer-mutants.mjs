@@ -9,7 +9,7 @@ const THROW = "if (notObject(xdm) || notObject(data) || notObject(edgeConfigOver
 const M = [
   ["M1 truthy-only reject", THROW, "if (notObject(xdm) || notObject(data) || (edgeConfigOverrides && notObject(edgeConfigOverrides))) throw"],
   ["M1b no edgeConfigOverrides reject", THROW, "if (notObject(xdm) || notObject(data)) throw"],
-  ["M2 reject after hook", THROW, "if (false) throw"],
+  ["M2 reject after hook", THROW, "if (false) throw", "    const ran = runBeforeEventSend(content, { hook: onBeforeEventSend, context: onBeforeEventSend ? getContext() : undefined, contextGroups, diagnose });", "    const ran = runBeforeEventSend(content, { hook: onBeforeEventSend, context: onBeforeEventSend ? getContext() : undefined, contextGroups, diagnose });\n    if (notObject(edgeConfigOverrides)) throw new Error(\"x\");"],
   ["M3 no advertising key", ', "initializePersonalization", "advertising"]);', ', "initializePersonalization"]);'],
   ["M4 any handleAdvertisingData", '["disabled", "wait", "auto"].includes(a.handleAdvertisingData)', "true"],
   ["M4b advertising non-object accepted", "!nil(a) && (!isObj(a) || ", "!nil(a) && (false || "],
@@ -20,9 +20,11 @@ const M = [
 ];
 let survivors = 0;
 try {
-  for (const [name, from, to] of M) {
-    if (!orig.includes(from)) { console.log(`SKIP  ${name}: pattern not found`); survivors++; continue; }
-    fs.writeFileSync(BR, orig.replace(from, to));
+  for (const [name, from, to, from2, to2] of M) {
+    if (!orig.includes(from) || (from2 && !orig.includes(from2))) { console.log(`SKIP  ${name}: pattern not found`); survivors++; continue; }
+    let src = orig.replace(from, to);
+    if (from2) src = src.replace(from2, to2);
+    fs.writeFileSync(BR, src);
     const r = spawnSync("npx", ["vitest", "run", "test/adobe-071-51-options-writer.test.js"], { encoding: "utf8" });
     const killed = r.status !== 0;
     if (!killed) survivors++;

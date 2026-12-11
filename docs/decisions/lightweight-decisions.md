@@ -262,3 +262,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** owner decision 2 of `owner-decisions-hold-batch-071-47.md` (sha 835941ac…): "Residual 5: ACCEPT — keep resolving cyclic decisionContext; document as intentional residual." Executed earlier for slice 071-45 (root, nested and array cycles: stock REJECT, here RESOLVE); a class-instance cycle resolves everywhere. The slice-45 residual 5 and slice-46 residual 1 rows are marked accepted-intentional.
 
 **Scope:** adapters/eds/alloy-bridge.js (unchanged); docs/specs/071-alloy-full-parity-completion/slice-45-personalization-options-shape.md; slice-46-seen-array-extra.md
+
+### 2026-12-11 — `edgeConfigOverrides` "host-owned, not reopened" now covers object values only (071-51)
+
+**Decision:** the 071-42 queue-screen ruling that per-event `edgeConfigOverrides` is host-owned (warned, not carried) stands for object values. A non-nil non-object value (string, number, boolean, array) is rejected by `sendEvent` before the hook and any egress, as stock's `validateConfigOverride` (`objectOf({})`) does.
+
+**Context:** the ruling lives in `queue-screen-071-42.md` and the 071-42 slice, not in this file; 071-47 (H4b, same validator class for `xdm`/`data`) and 071-48's click path had already moved past it. Queue screen `queue-screen-071-50.md`, READY 071-51.
+
+**Scope:** adapters/eds/alloy-bridge.js; docs/specs/071-alloy-full-parity-completion/slice-51-options-writer.md; test/adobe-071-51-options-writer.test.js
