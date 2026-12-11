@@ -14,7 +14,7 @@ const PENDING = { analytics_storage: "pending", personalization: "pending" };
 const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 const entry = (extra = {}) => ({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: DS, orgId: "ORG@AdobeOrg", consent: PENDING, onDecisions: () => {}, ...extra });
 const cookieEntries = (extra = []) => [{ key: "kndctr_ORG_AdobeOrg_identity", value: "ORIGINAL" }, { key: "kndctr_ORG_AdobeOrg_consent", value: "general=in" }, ...extra];
-const setConsentBody = (consent) => JSON.stringify({ consent, query: { identity: { fetch: ["ECID"] } }, meta: { state: { domain: "x", cookiesEnabled: true, entries: cookieEntries() } } });
+const setConsentBody = (consent) => JSON.stringify({ ...(Worker.bodyExtra || {}), consent, query: { identity: { fetch: ["ECID"] } }, meta: { state: { domain: "x", cookiesEnabled: true, entries: cookieEntries() } } });
 
 let diags;
 let fetchLog;
@@ -64,6 +64,7 @@ const toRes = (r) => {
 
 beforeEach(() => {
   Worker.setcUrl = SETC;
+  Worker.bodyExtra = {};
   pendingSC = [];
   fetchLog = [];
   diags = [];
@@ -377,8 +378,20 @@ describe("071-50 AC1/AC2/AC3/AC12: what is posted and forwarded", () => {
       expect(vectorMsgs(worker) - before).toBe(1);
       expect(scStock(worker)).toBe(1);
       expect(consentFetches().length).toBe(1);
+      await fireInteract(worker, "held-" + fetchLog.length);
+      expect(interactForwarded()).toBe(true); // answered in by the default responder
       handle.dispose();
     }
+  });
+
+  it("G50-n2 (AC1, nit 5): [TCF, Adobe y] keeps an interact held until the Edge answers", async () => {
+    deferSC();
+    const { handle, worker } = await boot();
+    Promise.resolve(setC(handle, [...FX.tcfA, FX.adobeY])).catch(() => {});
+    await tick(60);
+    await fireInteract(worker);
+    expect(interactForwarded()).toBe(false);
+    handle.dispose();
   });
 
   it("G50-o (AC2/AC12): the forwarded body keeps consent, meta.state domain and cookiesEnabled, drops the Cookie header and the ECID query, omits credentials", async () => {
@@ -614,7 +627,7 @@ describe("071-50 AC6/AC7/AC8/AC9: mid-session changes, repeats, retries", () => 
     handle.dispose();
   });
 
-  it("G50-af (AC9): A sent, 503, then back to the earlier value is still a reset (a rollback never removes one)", async () => {
+  it("G50-af (AC9): after B saved and A failed (503), repeating B posts nothing new here (the Adobe hash is unchanged)", async () => {
     let n = 0;
     respond = (u) => { if (!isSC(u)) return {}; n += 1; return n === 2 ? { __status: 503, body: {} } : FX.responseIn; };
     const { handle, worker } = await boot();
@@ -784,6 +797,160 @@ describe("071-50 review v2: RED at 7e04b1f7", () => {
     expect(consentFetches().length).toBe(2);
     await fireInteract(worker);
     expect(interactForwarded()).toBe(true);
+    handle.dispose();
+  });
+});
+
+// ---- review v2 pins ----
+const personalizeBody = JSON.stringify({ events: [{ xdm: {}, query: { personalization: { schemas: ["https://ns.adobe.com/personalization/html-content-item"] } } }] });
+const interactBodies = () => fetchLog.filter((f) => String(f.url).includes("/interact")).map((f) => JSON.parse(f.init.body));
+const firePers = async (worker, id) => { worker.fetch(INTERACT, personalizeBody, id); await tick(50); };
+
+describe("071-50 review v2: personalization follows the verdict (owner default a, AC13)", () => {
+  it("G50-ap (a-d): pending holds; in with TCF only forwards without personalization; in with [Adobe y+personalize, TCF] keeps it; out denies", async () => {
+    deferSC();
+    const { handle, worker } = await boot();
+    Promise.resolve(setC(handle, FX.tcfA)).catch(() => {});
+    await tick(60);
+    await firePers(worker, "p0");
+    expect(interactBodies().length).toBe(0);
+    pendingSC[0].res(FX.responseIn);
+    await tick(80);
+    await firePers(worker, "p1");
+    // the parked p0 is released with p1; neither carries personalization (default a)
+    expect(interactBodies().length).toBe(2);
+    expect(interactBodies().every((b) => b.events[0].query === undefined)).toBe(true);
+
+    Promise.resolve(setC(handle, [FX.adobeY, ...FX.tcfB])).catch(() => {});
+    await tick(60);
+    await firePers(worker, "p2");
+    expect(interactBodies().length).toBe(2); // pending again: held
+    pendingSC[pendingSC.length - 1].res(FX.responseIn);
+    await tick(80);
+    await firePers(worker, "p3");
+    expect(interactBodies().length).toBe(4);
+    expect(interactBodies().slice(2).every((b) => b.events[0].query && b.events[0].query.personalization)).toBe(true);
+
+    Promise.resolve(setC(handle, [FX.adobeY, ...FX.tcfA])).catch(() => {});
+    await tick(60);
+    pendingSC[pendingSC.length - 1].res(FX.responseOut);
+    await tick(80);
+    await firePers(worker, "p4");
+    expect(interactBodies().length).toBe(4);
+    handle.dispose();
+  });
+});
+
+describe("071-50 review v2: retries, deny-early mirror, exempt body", () => {
+  it("G50-aq (AC9 e): A sent, 503, stock's retry succeeds, then the page returns to X: X still produces a stock call", async () => {
+    let n = 0;
+    respond = (u) => { if (!isSC(u)) return {}; n += 1; return n === 2 ? { __status: 503, body: {} } : FX.responseIn; };
+    const { handle, worker } = await boot();
+    await Promise.race([setC(handle, FX.tcfB), tick(150)]); // X = B saved, in
+    await Promise.race([settle(setC(handle, FX.tcfA)), tick(150)]); // A: 503, mirror rolled back to B
+    worker.fetch(SETC, setConsentBody(FX.tcfA), "retry"); // stock's own retry succeeds, saves A
+    await tick(60);
+    const before = scStock(worker);
+    await Promise.race([settle(setC(handle, FX.tcfB)), tick(150)]);
+    expect(scStock(worker)).toBe(before + 1);
+    handle.dispose();
+  });
+
+  it("G50-ar (AC9, B2 corner): an in-flight identical repeat settles at once; if the first then fails the page stays pending (fail-closed) until stock's retry answers", async () => {
+    deferSC();
+    const { handle, worker } = await boot();
+    const first = settle(setC(handle, FX.tcfA));
+    await tick(50);
+    const repeat = await Promise.race([settle(setC(handle, FX.tcfA)), tick(100).then(() => "stuck")]);
+    expect(repeat.ok).toBe(true);
+    pendingSC[0].res({ __status: 503, body: {} });
+    expect((await first).ok).toBe(false);
+    await fireInteract(worker);
+    expect(interactForwarded()).toBe(false);
+    pendingSC.length = 0;
+    deferSC();
+    worker.fetch(SETC, setConsentBody(FX.tcfA), "retry");
+    await tick(40);
+    pendingSC[0].res(FX.responseIn);
+    await tick(80);
+    await fireInteract(worker, "after");
+    expect(interactForwarded()).toBe(true);
+    handle.dispose();
+  });
+
+  it("G50-as (AC9 nit 3): a retry on a failover host of the edgeDomain is still the registered request", async () => {
+    Worker.setcUrl = `https://edge.example.com/ee/v1/privacy/set-consent?configId=${DS}`;
+    let n = 0;
+    respond = (u) => { if (!isSC(u)) return {}; n += 1; return n === 1 ? { __status: 503, body: {} } : FX.responseIn; };
+    const { handle, worker } = await boot({ edgeDomain: "edge.example.com" });
+    await Promise.race([settle(setC(handle, FX.tcfA)), tick(150)]);
+    worker.fetch(`https://edge.example.com/ee/v1/privacy/set-consent?configId=${DS}`, setConsentBody(FX.tcfA), "failover");
+    await tick(60);
+    expect(consentFetches().length).toBe(2);
+    await fireInteract(worker);
+    expect(interactForwarded()).toBe(true);
+    handle.dispose();
+  });
+
+  it("G50-at (AC8 f): after [Adobe n, TCF A], [TCF A] alone posts no adobeConsent, no stock call and no request", async () => {
+    deferSC();
+    const { handle, worker } = await boot();
+    Promise.resolve(setC(handle, [FX.adobeN, ...FX.tcfA])).catch(() => {});
+    await tick(60);
+    const msgs = worker.sent("adobeConsent").length;
+    const stock = scStock(worker);
+    const reqs = fetchLog.length;
+    const r = await Promise.race([settle(setC(handle, FX.tcfA)), tick(100).then(() => "stuck")]);
+    expect(r.ok).toBe(true);
+    expect(worker.sent("adobeConsent").length).toBe(msgs);
+    expect(scStock(worker)).toBe(stock);
+    expect(fetchLog.length).toBe(reqs);
+    handle.dispose();
+  });
+
+  it("G50-au (AC2 nit 1): configOverrides on the exempt request are forwarded unchanged", async () => {
+    Worker.bodyExtra = { configOverrides: { com_adobe_analytics: { reportSuites: ["rs1"] } } };
+    const { handle } = await boot();
+    await Promise.race([settle(setC(handle, FX.tcfA)), tick(150)]);
+    expect(JSON.parse(consentFetches()[0].init.body).configOverrides).toEqual({ com_adobe_analytics: { reportSuites: ["rs1"] } });
+    handle.dispose();
+  });
+
+  it("G50-av (AC13 nit 2): [Adobe n, TCF] posts one deny-early vector message, one stock call and one forwarded request; an in leaves it denied", async () => {
+    const { handle, worker } = await boot();
+    const before = vectorMsgs(worker);
+    await Promise.race([settle(setC(handle, [FX.adobeN, ...FX.tcfA])), tick(150)]);
+    expect(vectorMsgs(worker) - before).toBe(1);
+    expect(scStock(worker)).toBe(1);
+    expect(consentFetches().length).toBe(1);
+    await fireInteract(worker);
+    expect(interactForwarded()).toBe(false);
+    handle.dispose();
+  });
+});
+
+describe("071-50 review v2: the seal ref (read through the pending vector message, which carries the live ref)", () => {
+  const refOf = (w) => ({ ...w.sent("setConsent").at(-1).consent });
+  it("G50-aw (c, d): a reset sets both purposes pending even after a granted Adobe personalization; an out denies both", async () => {
+    deferSC();
+    const { handle, worker } = await boot();
+    Promise.resolve(setC(handle, [FX.adobeY, ...FX.tcfA])).catch(() => {});
+    await tick(60);
+    expect(refOf(worker)).toEqual(PENDING);
+    pendingSC[0].res(FX.responseIn);
+    await tick(80);
+    expect(refOf(worker)).toEqual(GRANTED);
+    Promise.resolve(setC(handle, FX.tcfB)).catch(() => {});
+    await tick(60);
+    expect(refOf(worker)).toEqual(PENDING); // TCF-only reset: no stale personalization grant survives
+    pendingSC[1].res(FX.responseIn);
+    await tick(80);
+    expect(refOf(worker)).toEqual({ analytics_storage: "granted", personalization: "pending" });
+    Promise.resolve(setC(handle, [FX.adobeY, ...FX.tcfA])).catch(() => {});
+    await tick(60);
+    pendingSC[2].res(FX.responseOut);
+    await tick(80);
+    expect(refOf(worker)).toEqual({ analytics_storage: "denied", personalization: "denied" });
     handle.dispose();
   });
 });

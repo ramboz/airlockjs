@@ -2968,7 +2968,8 @@ export async function bootAlloy(opts = {}) {
         consentInputWired = true;
         // The reset: pending until the Edge answers. One pending vector message (no applyVector: no clear(), no opt-out generation).
         consentRef.analytics_storage = "pending";
-        if (r.vector && r.vector.personalization) consentRef.personalization = "pending";
+        // Fail-closed: a changed TCF / Adobe 1.0 call never keeps an earlier personalization grant (owner default a: a TCF in does not grant it).
+        consentRef.personalization = "pending";
         host.setConsent(consentRef);
         return o;
       }

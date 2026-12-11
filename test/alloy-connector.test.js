@@ -432,6 +432,12 @@ describe("alloy connector (064-27): the stock storage grant", () => {
     expect(all).not.toContain("IAB TCF");
   });
 
+  it("071-50 AC7: the seal grants the Adobe 2.0 consent-hash key but not the IAB TCF.2.0 one (a returning EU visitor re-sends and gets a verdict)", () => {
+    const { names } = alloyStorageGrant(ORG);
+    expect(names.localStorage).toContain(`${NS}908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.2.0`);
+    expect(names.localStorage).not.toContain(`${NS}908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.IAB TCF.2.0`);
+  });
+
   it("grants nothing stock does not write: no click data, decisioning events or push keys", () => {
     const all = Object.values(alloyStorageGrant(ORG).names).flat().join("\n");
     expect(all).not.toMatch(/clickData|decisioning|pushNotifications/);
