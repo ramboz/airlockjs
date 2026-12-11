@@ -136,13 +136,34 @@ const isIndex = (k) => { const c = k.charCodeAt(0); return c >= 48 && c <= 57 &&
 // 071-46: a rethrowing frame drops its half-built entry and records the failure (error, st.at, depth), so a later reference to the same object fails as in
 // stock without a re-walk; a stack overflow is path-dependent, so a recorded RangeError is replayed only for a reference at least as deep. A swallowing leaf
 // caches its fallback so shared references get one copy. Arrays also copy their non-index own keys, as stock's Object.keys walk reads them.
+// The array walk and the failure bookkeeping live in non-recursive-frame helpers so the recursive frame stays about its 071-45 size (stack headroom).
+const replayFailure = (st, v, depth) => {
+  const f = st.failed.get(v);
+  if (!f) return;
+  if (f.e instanceof RangeError && depth < f.depth) { st.failed.delete(v); return; }
+  st.at = f.at;
+  throw f.e;
+};
+const fail = (v, e, seen, st, depth, leaf) => {
+  if (!leaf) {
+    if (st.at === undefined) st.at = depth;
+    seen.delete(v);
+    st.failed.set(v, { e, at: st.at, depth });
+    throw e;
+  }
+  st.at = undefined;
+  let fallback;
+  try { fallback = clone(v); } catch { fallback = {}; }
+  seen.set(v, fallback);
+  return fallback;
+};
+const walkArray = (v, out, seen, st, depth) => {
+  for (let i = 0; i < v.length; i++) { const e = v[i]; out[i] = opaque(e) ? null : stripOpaque(e, seen, st, depth + 1); }
+  for (const k of Object.keys(v)) { if (isIndex(k)) continue; const e = v[k]; if (!opaque(e)) out[k] = stripOpaque(e, seen, st, depth + 1); }
+};
 const stripOpaque = (v, seen, st, depth) => {
   if (v === null || typeof v !== "object") return v;
-  const f = st.failed.get(v);
-  if (f) {
-    if (f.e instanceof RangeError && depth < f.depth) st.failed.delete(v);
-    else { st.at = f.at; throw f.e; }
-  }
+  if (st.failed.size) replayFailure(st, v, depth);
   if (seen.has(v)) return seen.get(v);
   try { return structuredClone(v); } catch { /* rebuilt below */ }
   // Stock only descends arrays and plain objects (flattenObject); any other nested object is a leaf it never reads.
@@ -153,25 +174,11 @@ const stripOpaque = (v, seen, st, depth) => {
     leaf = depth > 0 && !plain && !isArray;
     const out = isArray ? [] : {};
     seen.set(v, out);
-    if (isArray) {
-      for (let i = 0; i < v.length; i++) { const e = v[i]; out[i] = opaque(e) ? null : stripOpaque(e, seen, st, depth + 1); }
-      for (const k of Object.keys(v)) { if (isIndex(k)) continue; const e = v[k]; if (!opaque(e)) out[k] = stripOpaque(e, seen, st, depth + 1); }
-    } else {
-      for (const k of Object.keys(v)) { const e = v[k]; if (!opaque(e)) out[k] = stripOpaque(e, seen, st, depth + 1); }
-    }
+    if (isArray) walkArray(v, out, seen, st, depth);
+    else for (const k of Object.keys(v)) { const e = v[k]; if (!opaque(e)) out[k] = stripOpaque(e, seen, st, depth + 1); }
     return out;
   } catch (e) {
-    if (!leaf) {
-      if (st.at === undefined) st.at = depth;
-      seen.delete(v);
-      st.failed.set(v, { e, at: st.at, depth });
-      throw e;
-    }
-    st.at = undefined;
-    let fallback;
-    try { fallback = clone(v); } catch { fallback = {}; }
-    seen.set(v, fallback);
-    return fallback;
+    return fail(v, e, seen, st, depth, leaf);
   }
 };
 // 071-45: stock rejects what its validator or run stage reads and throws on, so errors propagate; only a real stack overflow (RangeError at depth >= 1000,
