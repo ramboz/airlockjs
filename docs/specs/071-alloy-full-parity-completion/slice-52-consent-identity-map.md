@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-50, 071-51, 064-30, 064-34, 068-02, 068-03, ADR-0062, ADR-0064, ADR-0070]
 last_verified: 2026-12-11
@@ -113,4 +113,8 @@ New `test/adobe-071-52-consent-identity-map.test.js` (bridge + `bootAlloy` + rec
 
 ### Holds
 
-H2 (live batch), H3, H4, H6 untouched. No live, browser, real-SDK, download, push or PR work. Phase B starts only after a fresh review PASSes this frame and the ADR-0062 amendment.
+H2 (live batch), H3, H4, H6 untouched. No live, browser, real-SDK, download, push or PR work.
+
+### Outcome
+
+Done. RED `9bf9c9cd` (failing at base by assertion), fix `2f56cedb` (`alloy-bridge.js` validates `identityMap` before any consent is applied, also in `setAdobeConsent`; the adapter carries the page-validated map per generation; `optOutForward` forwards the maximal registered map the wire contains and drops Alloy-added extras, otherwise strips). Tests: `test/adobe-071-52-consent-identity-map.test.js` (61) and `test/wrapped-sdk-host-opt-out-identity.test.js`; `probes/consent-identity-mutants.mjs` kills all 29 mutants. ADR-0062 amendment recorded; ADR-0070 unchanged. Impl reviews v1 (coverage) and v2 PASS. Full vitest: only the accepted `adobe-compat-report` x2 plus the pre-existing `prismjs` import failure.
