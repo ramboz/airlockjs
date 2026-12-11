@@ -19,7 +19,7 @@ last_verified: 2026-12-11
 
 Predicate source (both copies, `src/utils/isObject.js`): `!isNil(value) && !Array.isArray(value) && typeof value === "object"`. The validator (`src/components/DataCollector/validateUserEventOptions.js`, both copies) declares `xdm: objectOf({eventType, identityMap})` and `data: objectOf({})`, so an `isObject`-false, non-nil value rejects.
 
-Command run (scratch harness, not committed): `node stock47.mjs`, which imports each copy's `validateUserEventOptions.js` default export and calls it as `v({ options })` with one row each:
+Command run (scratch harness, not committed; it cannot be re-run from the repo, so the Phase B test rows are the reproducible record: AC1 and AC3 pin each verdict in this table on the bridge side, and the Phase B report lists the harness output): `node stock47.mjs`, which imports each copy's `validateUserEventOptions.js` default export and calls it as `v({ options })` with one row each:
 
 | `options` | N | O |
 |---|---|---|
@@ -44,11 +44,11 @@ N = O on every row.
 - **D2 — text.** The message follows the 071-45 D4 convention (bridge-written; the real-SDK text is held to H2). No stock message text is pinned.
 - **D3 — lightweight decision** under ADR-0060 appended to `docs/decisions/lightweight-decisions.md`.
 
-### Acceptance criteria (R rows fail at base by assertion; rows are built without `type` unless stated)
+### Acceptance criteria (R rows fail at base by assertion; rows are built without `type` unless stated; the AC1 and AC2 setups configure an `onBeforeEventSend` hook that returns the event, since the hook count and the `xdm: {}` at the handle depend on it)
 
-1. **AC1 (R47-1).** For each `xdm` ∈ {`"abc"`, `5`, `true`, `0`, `false`, `""`, `[1]`, `JSON.stringify({...})`, `new Proxy([], {})`} and `data` ∈ {`"abc"`, `5`, `true`, `0`, `false`, `""`, `[1]`}, called without `type`, `sendEvent` rejects, `handle.sendEvent` is not called and the hook does not run. RED at `464c9d22`: all resolve with the hook run once and the handle called once. The falsy primitives (`0`, `false`, `""`) pin the `!= null` test against a truthiness check.
+1. **AC1 (R47-1).** For each `xdm` ∈ {`"abc"`, `5`, `true`, `0`, `false`, `""`, `[1]`, `JSON.stringify({...})`, `new Proxy([], {})`} and `data` ∈ {`"abc"`, `5`, `true`, `0`, `false`, `""`, `[1]`}, called without `type`, `sendEvent` rejects, `handle.sendEvent` is not called and the hook does not run. RED at `464c9d22` with the hook configured: all resolve with the hook run once and the handle called once. (Without a hook the handle would receive the primitive `xdm` as given and Alloy the connector default `{eventType: "web.webpagedetails.pageViews"}`; a no-hook row is not claimed.) The falsy primitives (`0`, `false`, `""`) pin the `!= null` test against a truthiness check.
 2. **AC1b (guard, already rejects at base).** The same primitive `xdm` rows (`"abc"`, `5`, `true`, JSON string) with `type: "t"` reject at base (TypeError from `content.xdm.eventType = type`) and after the fix, hook=0, no handle call. Array `xdm` with `type` is not in this guard: it resolves at base and is covered by AC1 without `type`.
-3. **AC2 (R47-2, egress).** At the connector level, the bridge event fed through `toDescriptor` and `connector.handle` with a fake Alloy makes no Alloy `sendEvent` call for an AC1 input, because the bridge rejects first. At base, one call is made with `xdm: {}` and no `data`: the bridge hands the non-object `data` to the handle, and the connector's Alloy call drops it.
+3. **AC2 (R47-2, egress).** At the connector level, the bridge event fed through `toDescriptor` and `connector.handle` with a fake Alloy makes no Alloy `sendEvent` call for an AC1 input, because the bridge rejects first. At base, with the hook configured, one call is made with `xdm: {}` and no `data`: the bridge hands the non-object `data` to the handle, and the connector's Alloy call drops it.
 4. **AC3 (guards, green before and after).** All rows run without `type`.
    - `xdm`/`data` `null` and `undefined`, `{}`, a Date-valued field, null-proto `xdm`, `Proxy({})` `xdm`, `Map` `data`, `new Date()` as `xdm`, and boxed `String` `xdm` resolve.
    - `data: () => 1` and a BigInt `xdm` (`1n`) reject before and after the fix (accidental rejection, stock rejects both).
@@ -60,7 +60,7 @@ N = O on every row.
 | # | Mutation | Expected killer |
 |---|---|---|
 | M1 | drop the `Array.isArray` clause | R47-1 (`[1]`, `Proxy([])` resolve) |
-| M2 | `v !== undefined` instead of `v != null` (`null` rejects) | AC3 `xdm: null` / `data: null` guards |
+| M2 | drop the `v != null &&` clause (`undefined` then rejects) | AC3 `xdm: undefined` / `data: undefined` guards |
 | M3 | check `xdm` only | R47-1 `data` rows |
 | M4 | check `data` only | R47-1 `xdm` rows |
 | M5 | place the check after `runBeforeEventSend` | R47-1 (`hook` count 0) |
