@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: true
 dependencies: [071-44]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-45 — personalization and `sendEvent` options shape verdicts as in stock (R1, R2, 071-43 residual 0a/0b, N1; 071-44 getter pin)
 
-**Goal:** (Status: ready; base `8566591012c3a2b6d807eaee6c3716d62d78ff15` on `vendor-adobe`.) Source: Opus queue screen after 071-44 (`queue-screen-071-44.md`, sha256 `cd9c1ec67bf6eefd0a0ab586226e1b795d9f93a9209272f782c4e21c4f4bf3d5`), items R1, 0a, R2, N1 and the 071-44 non-blocking getter-pin finding. Authority: the spec-071 parity bar ("never add a rejection stock does not make", and make every rejection stock does make). Holds H1, H3, H4/H4b, H5, H6 are not touched.
+**Goal:** (Status: done; base `8566591012c3a2b6d807eaee6c3716d62d78ff15` on `vendor-adobe`.) Source: Opus queue screen after 071-44 (`queue-screen-071-44.md`, sha256 `cd9c1ec67bf6eefd0a0ab586226e1b795d9f93a9209272f782c4e21c4f4bf3d5`), items R1, 0a, R2, N1 and the 071-44 non-blocking getter-pin finding. Authority: the spec-071 parity bar ("never add a rejection stock does not make", and make every rejection stock does make). Holds H1, H3, H4/H4b, H5, H6 are not touched.
 
 **Plain summary.** The bridge copies `personalization` and the `sendEvent` options in ways that differ from stock's options validator, in both directions.
 1. **Too strict (R1, 0a).** An unknown nested `personalization` key holding a BigInt, a cycle, a throwing `toJSON` or a bad Proxy makes our single JSON copy throw, so the whole call rejects. Stock copies unknown keys by reference and never serializes them, so it accepts. A very deep `decisionContext` (about 2000 levels) holding a function and a BigInt also rejects, because a second `structuredClone` hits node's depth limit and the fallback JSON copy dies on the BigInt. Fix: copy unknown keys one by one and drop only the failing ones; return the opaque-stripped context copy directly.
@@ -93,7 +93,7 @@ The run-stage rows were executed by feeding `{ type, ...decisionContext }` to ea
 | # | Mutation | Expected killer |
 |---|---|---|
 | M1 | keep the outer `structuredClone` in `contextClone` | R45-2 |
-| M2 | wrap the whole `rest` copy in one try (drops every unknown key on one failure) | R45-1 (`keep`) |
+| M2 | wrap the whole unknown-key copy in one try | OBSOLETE after the per-key `copy` rewrite (no shared `rest` copy remains); the per-key try is M3 |
 | M3 | drop the per-key try | R45-1 |
 | M4 | per-key copy keeps a key whose serialization is `undefined` | G45-a, which asserts the handle `personalization` with `toStrictEqual({ keep: 1 })` |
 | M5 | R2 rejects functions only (Symbol passes) | R45-3 |
@@ -104,7 +104,7 @@ The run-stage rows were executed by feeding `{ type, ...decisionContext }` to ea
 | M10 | N1 checks `typeof object` without `Array.isArray` | R45-4 (`[]`) |
 | M11 | drop the `= {}` default on `sendEvent` options (undefined then rejects) | G45-c (the `options !== undefined` clause itself is dead: the default already turns `undefined` into `{}`, so it is not a mutation target) |
 | M12 | N1 lets `null` through (no null check) | EQUIVALENT: `const { xdm, data, … } = options;` throws on `null` before the hook and before any send, and the R45-4 `null` row passes at base |
-| M13 | N1 runs after the hook | R45-4 (hook not run) |
+| M13 | N1 runs after the hook | R45-4 (hook not run); not run as a scripted mutant: the guard sits before the destructure, so the mutation needs a restructure and R45-4's hook assertion is the direct kill |
 | M14 | N1 handles only function/Symbol (primitives pass) | R45-4 |
 | M15 | N1 rejects `Object.create(null)` | G45-c |
 | M16 | `:242` reads `xdm.eventType` even when own (double read) | G45-d (read count) |
@@ -137,3 +137,8 @@ The run-stage rows were executed by feeding `{ type, ...decisionContext }` to ea
 ### Holds
 
 H1, H3, H4/H4b (non-object `data`/`xdm`), H5, H6 are untouched. No live, browser, real-SDK, download, push or PR work. `AIRLOCK_REAL_CHROMIUM` stays unset.
+
+
+### Phase B results (executed, each mutant alone)
+
+Killed: M1 (R43-12, R45-2, G45-b), M3 (R45-1), M4 (G35-l, G45-a), M5-M8 (R45-3, R35-7), M9 (G35-c, R45-3), M10, M11, M14, M15 (R45-4), M16 (G45-d), M17, M18 (R45-5), M19 (G45-f), M20 (R45-5, G45-b), M21 (R45-2, R45-5), M22 (G45-f), M24 (R45-5). M23 (whole-walk high-water gate): killed by the `deep1200` row of R45-5. M25 (no `st.at` reset when a leaf swallows): killed by the R45-5 row `{a: chain(1100, null-proto {toJSON, r: revoked}), o: RangeError getter}`. M12 is equivalent (above). Residuals 1-8 stay open.

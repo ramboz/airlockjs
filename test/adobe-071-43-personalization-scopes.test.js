@@ -228,7 +228,8 @@ describe("071-43 R2: decisionContext values stock accepts must resolve", () => {
     expect(JSON.stringify(sent[1].personalization.decisionContext)).toBe(JSON.stringify({ z: 1, a: { b: [1, "x", null, true] } }));
     expect(sent[2].personalization.decisionContext.big).toBe(5n);
     expect(sent[2].personalization.decisionContext.cyc.me).toBe(sent[2].personalization.decisionContext.cyc);
-    for (const v of [() => 1, Symbol("s")]) await alloy("sendEvent", { xdm: {}, personalization: { decisionContext: v } });
-    for (const e of sent.slice(3)) expect(e.personalization === undefined || !("decisionContext" in e.personalization)).toBe(true);
+    // 071-45: stock rejects a function or Symbol decisionContext.
+    for (const v of [() => 1, Symbol("s")]) await expect(alloy("sendEvent", { xdm: {}, personalization: { decisionContext: v } })).rejects.toBeDefined();
+    expect(sent).toHaveLength(3);
   });
 });

@@ -132,47 +132,65 @@ const flagClone = (v) => {
 
 // 071-43 (R2): structuredClone, else a copy that drops function and Symbol values (object keys removed, array slots null, as the JSON copy did), keeps cycles,
 // keeps what structuredClone can copy, and rebuilds a Proxy or other uncopyable object from its own enumerable keys; stock only asserts isObject.
-const stripOpaque = (v, seen) => {
+const stripOpaque = (v, seen, st, depth) => {
   if (v === null || typeof v !== "object") return v;
   if (seen.has(v)) return seen.get(v);
   try { return structuredClone(v); } catch { /* rebuilt below */ }
-  const isArray = Array.isArray(v);
-  const out = isArray ? [] : {};
-  seen.set(v, out);
-  if (isArray) {
-    for (let i = 0; i < v.length; i++) { const e = v[i]; out[i] = opaque(e) ? null : stripOpaque(e, seen); }
-  } else {
-    for (const k of Object.keys(v)) { const e = v[k]; if (!opaque(e)) out[k] = stripOpaque(e, seen); }
+  // Stock only descends arrays and plain objects (flattenObject); any other nested object is a leaf it never reads.
+  let leaf = false;
+  try {
+    const plain = depth > 0 && Object.getPrototypeOf(v) === Object.prototype;
+    const isArray = Array.isArray(v);
+    leaf = depth > 0 && !plain && !isArray;
+    const out = isArray ? [] : {};
+    seen.set(v, out);
+    if (isArray) {
+      for (let i = 0; i < v.length; i++) { const e = v[i]; out[i] = opaque(e) ? null : stripOpaque(e, seen, st, depth + 1); }
+    } else {
+      for (const k of Object.keys(v)) { const e = v[k]; if (!opaque(e)) out[k] = stripOpaque(e, seen, st, depth + 1); }
+    }
+    return out;
+  } catch (e) {
+    if (!leaf) { if (st.at === undefined) st.at = depth; throw e; }
+    st.at = undefined;
+    try { return clone(v); } catch { return {}; }
   }
-  return out;
 };
+// 071-45: stock rejects what its validator or run stage reads and throws on, so errors propagate; only a real stack overflow (RangeError at depth >= 1000,
+// which a user-thrown shallow RangeError never reaches) falls back to the JSON copy, so a plain value deeper than stripOpaque can recurse still resolves.
 const contextClone = (v) => {
-  try { return structuredClone(v); } catch { /* fall through */ }
-  // A plain value nested deeper than structuredClone allows (about 1958) still resolves through the old JSON copy.
-  try { return structuredClone(stripOpaque(v, new Map())); } catch { return clone(v); }
+  const st = { at: undefined };
+  try { return stripOpaque(v, new Map(), st, 0); } catch (e) {
+    if (!(e instanceof RangeError) || st.at === undefined || st.at < 1000) throw e;
+    return clone(v);
+  }
 };
 
 function clonePersonalization(p) {
-  if (p === undefined || p === null || opaque(p)) return undefined;
+  if (p === undefined || p === null) return undefined;
+  // 071-45: stock's objectOf rejects a function or Symbol personalization.
+  if (opaque(p)) return structuredClone(p);
   // A non-object (string, number, boolean, BigInt, array) is forwarded as given so Alloy's validation rejects it, as stock does.
   if (typeof p !== "object" || Array.isArray(p)) return structuredClone(p);
   const out = {};
-  const rest = {};
+  const copy = {};
   const order = [];
   for (const k of Object.keys(p)) {
     const v = p[k];
     if (v === undefined) continue;
     if (FLAG_KEYS.has(k)) out[k] = opaque(v) ? structuredClone(v) : (k === "decisionScopes" || k === "surfaces") && Array.isArray(v) ? scopeListClone(v) : flagClone(v);
-    else if (k === "decisionContext") { if (!opaque(v)) out[k] = contextClone(v); }
-    else rest[k] = v;
+    else if (k === "decisionContext") out[k] = opaque(v) ? structuredClone(v) : contextClone(v);
+    else {
+      // 071-45: stock never inspects an unknown key's value, so one that cannot be serialized (BigInt, cycle, throwing toJSON, revoked Proxy) is dropped, not rejected.
+      try { const s = JSON.stringify(v); if (s !== undefined) copy[k] = JSON.parse(s); } catch { /* dropped */ }
+    }
     order.push(k);
   }
-  // Other nested keys are not validated by stock; they are copied as one JSON subset (a function, Symbol or undefined value is dropped).
-  const copy = clone(rest);
+  // Other nested keys are not validated by stock; each is copied as a JSON subset on its own (a function, Symbol or undefined value is dropped).
   const result = {};
   for (const k of order) {
     if (k in out) result[k] = out[k];
-    else if (copy && k in copy) result[k] = copy[k];
+    else if (k in copy) result[k] = copy[k];
   }
   return result;
 }
@@ -212,6 +230,9 @@ export function createAlloyCommandBridge(handle, opts = {}) {
   };
 
   const sendEvent = async (options = {}) => {
+    // 071-45: stock rejects non-object options before anything runs; the text follows host-command.js (the real-SDK text is held to H2).
+    if (typeof options === "function" || typeof options === "symbol") structuredClone(options);
+    if (options === null || typeof options !== "object" || Array.isArray(options)) throw new Error("airlock sendEvent: options must be a plain object");
     const { xdm, data, type, documentUnloading, decisionScopes, personalization, renderDecisions, edgeConfigOverrides, datasetId } = options;
     // Per-event config overrides are a config-pin matter (host-owned): never carried, said out loud when present.
     // `datasetId` is carried as given; the SDK's own command validation and mapping handle it.

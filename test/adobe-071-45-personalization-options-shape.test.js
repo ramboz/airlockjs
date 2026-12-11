@@ -19,7 +19,7 @@ const revoked = () => { const r = Proxy.revocable({}, {}); r.revoke(); return r.
 const boom = () => { throw new Error("g"); };
 class C { constructor() { Object.defineProperty(this, "a", { enumerable: true, get: boom }); } }
 C.prototype.toJSON = () => 1;
-const nullProto = (props) => Object.assign(Object.create(null), props);
+const nullProto = (props) => Object.defineProperties(Object.create(null), Object.getOwnPropertyDescriptors(props));
 const throwing = (thrower) => ({ toJSON() { return 1; }, get a() { return thrower(); } });
 
 async function expectRejectedBeforeHook(options) {
@@ -100,6 +100,7 @@ describe("071-45 personalization and options shape", () => {
       chain(500, throwing(() => { throw new RangeError("r"); })),
       { deep: chain(1200, { f() {} }), o: throwing(() => { throw new RangeError("r"); }) },
       { o: new Proxy([], { getPrototypeOf() { throw new Error("p"); } }) },
+      { a: chain(1100, nullProto({ toJSON() { return 1; }, r: revoked() })), o: throwing(() => { throw new RangeError("r"); }) },
       nullProto({ toJSON() { return 1; }, get a() { return boom(); } }),
       new C(),
     ];

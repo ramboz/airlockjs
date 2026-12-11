@@ -261,6 +261,32 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-17 — SR-09 callback-throw parity and validator residuals (C7) | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-18 — SR-03.4 `sendEvent` `destinations` and SR-03.3 key-set guard (C8) | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-19 — SR-09.6 ruleset items on unconfigured boots (C8) | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-20 — SR-03.1/.2 and SR-09.6 residual: real decisions reach the `sendEvent` result on an unconfigured boot (C9) | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-21 — SR-03 residual: an explicit per-call `renderDecisions: true` renders on an unconfigured boot (C10) | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-22 — R2 residual: a warm view-named event returns the cached view as data on an unconfigured boot (C11) | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-23 — Configured-boot redirect pick: only page-wide or current-view propositions, page-wide first (C12) | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-24 — SR-41.5: per-call `personalization.decisionContext` reaches the chamber's Alloy (C13) | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-25 — SR-41.7: a failed first personalization query still starts the cache, so a later plain call is not marked cold | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-26 — A notification-shaped `sendEvent` forwards the page's `personalization.decisionContext`, so an invalid value r | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-27 — Redirect selection | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-28 — Configured-boot direct render default | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-29 — A non-boolean per-call personalization flag reaches Alloy and rejects the call, as in stock (R-F connector sub | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-30 — A non-boolean personalization flag on a pure notification `sendEvent` reaches Alloy and rejects the call, as i | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-31 — The main-thread renderer selects a redirect by content, so a refused redirect renders alone on the `applyPropo | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-32 — `sendDisplayEvent:false` holds the display back and a later `includeRenderedPropositions:true` sends it, as in | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-33 — A selected redirect that shares a proposition with an html item renders alone instead of filling the reserved  | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-34 — Pin the connector's `viewCacheCold` → `defaultPersonalizationEnabled:true` override (071-25 leftover; test-gap | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-35 — The stock-shaped `alloy("sendEvent")` bridge hands Alloy the validated `personalization` values as the caller  | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-36 — A grouped click is consumed only after Alloy's option validation passes; a validation-rejected named event lea | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-37 — A page-called display notification on a cold view cache sends stock's default personalization query (R-D(b)) | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-38 — A validation-rejected named event leaves the remembered page name unchanged (R1, 071-36 residual 1) | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-39 — A non-conforming top-level `decisionScopes`, `renderDecisions`, `documentUnloading` or `type` reaches Alloy an | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-40 — A selected current-view redirect on a reserved scope renders alone: no box fill, no exposure, only the view lo | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-41 — A function or Symbol entry in an array `decisionScopes` is rejected before the hook runs, as in stock (R1, 071 | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-42 — A JSON-lossy entry in an array `decisionScopes` reaches Alloy as given, so it is rejected as in stock (R1; cor | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-43 — `personalization.decisionScopes` / `surfaces` entries are not rewritten by the JSON fallback, and a `decisionC | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-44 — A top-level `decisionScopes` keeps `undefined`/holes as `undefined`, and an explicit `xdm.eventType` wins over | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-45 — Personalization and `sendEvent` options shape verdicts as in stock (R1, R2, 071-43 residual 0a/0b, N1; 071-44  | **DONE** |  |
 
 ## Deferred slices
 

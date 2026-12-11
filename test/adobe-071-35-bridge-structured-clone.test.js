@@ -174,11 +174,12 @@ describe("071-35 bridge guards (green before and after)", () => {
     expect(sent[3].personalization.decisionScopes).toEqual(["a"]);
     expect(sent[3].personalization.surfaces).toEqual(["web://x"]);
 
+    // 071-45: stock rejects a function or Symbol decisionContext or personalization.
     for (const v of [() => 1, Symbol("s")]) {
-      await alloy("sendEvent", { xdm: {}, personalization: { decisionContext: v } });
-      await alloy("sendEvent", { xdm: {}, personalization: v });
+      await expect(alloy("sendEvent", { xdm: {}, personalization: { decisionContext: v } })).rejects.toBeDefined();
+      await expect(alloy("sendEvent", { xdm: {}, personalization: v })).rejects.toBeDefined();
     }
-    for (const e of sent.slice(4)) expect(e.personalization === undefined || !("decisionContext" in e.personalization)).toBe(true);
+    expect(sent).toHaveLength(4);
   });
 
   it("G35-l / G35-i: unvalidated nested keys that are functions, Symbols or undefined are dropped; the rest of personalization is intact", async () => {
