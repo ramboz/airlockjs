@@ -41,7 +41,7 @@ The mutations are reverted before commit; no `adapters/` or `connectors/` file i
 
 ### Test plan
 
-New `test/adobe-071-34-view-cache-cold-pin.test.js` at the connector level, reusing the harness helpers `fetchEvent`/`send` at `test/alloy-connector.test.js:458` (fake Alloy that records options). Hermetic: no network, no browser, no real SDK.
+New `test/adobe-071-34-view-cache-cold-pin.test.js` at the connector level, modeled on the harness in `test/alloy-connector.test.js:458` but defining its own `fakeAlloy`/`send` helpers (fake Alloy that records options). Cases send a `page_view` with no `eventType` (or a DISPLAY event), not a `propositionFetch`. Hermetic: no network, no browser, no real SDK.
 
 ### Residuals and holds
 
