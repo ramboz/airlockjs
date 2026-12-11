@@ -48,7 +48,7 @@ The failing case today: the click was merged into the first call's event and `pe
 | Ordering | Same message as the answer, so it trails the event's own bridge requests (ADR-0066) and precedes the next event's run (the pump awaits the entry). It can never arrive for a different event than the one in flight (single slot, `wrapped-sdk-host.js:856-860`). |
 | Timeout / crash | None added. `fatal`, a throw, a dispose or a worker that never answers produce no verdict; the click stays consumed. |
 | Trust | The chamber is untrusted. "At most once" is per token: a compromised chamber that posts `true` gets a fresh token per recall, so it can re-queue the page's own saved click again, into a later named event that still passes the consent check and the seal. It already holds that data, so this is not an escalation and egress stays bounded by the seal. The adapter also requires `summary.dropped.length > 0`, so a forged flag on a clean result is ignored. |
-| Consumed click on `rejected` | Restored (D4) when `gen` is unchanged and `summary.dropped.length > 0`; otherwise stays consumed. |
+| Consumed click on `rejected` | Restored (D4) when `gen` is unchanged and `summary.dropped` is a non-empty array; otherwise stays consumed. |
 | Unconsumed click | Untouched on every verdict; a restore never creates a click that was not taken. |
 
 ### Input classes and outcomes (every changed class pinned)
@@ -77,12 +77,12 @@ The failing case today: the click was merged into the first call's event and `pe
 
 At base R36-1 to R36-4 fail by assertion (R36-4 on `typeof uninstallClicks.restore === "function"`, not a throw on import). The RED commit must show each by assertion output.
 
-### Guards (green before and after; each a test in the RED commit)
+### Guards (green before and after, except G36-a and G36-d, which are RED witnesses because they use the new `restore`; each a test in the RED commit)
 
 - **G36-a** non-grouped collector: `recall` is identity, nothing is restored, no behavior change; `link-click` ungrouped paths unchanged.
 - **G36-b** validation passes: the click is consumed once (`N2` has no link).
 - **G36-c** a failure after validation (a drop whose reason is `An error occurred while executing the sendEvent command.\nCaused by: …`, a network failure, a `fatal`) does not restore.
-- **G36-d** `clear()` (consent revoked) between take and verdict: no restore; a disposed collector never restores.
+- **G36-d** (a RED witness, not green at base: `restore` does not exist there) `clear()` (consent revoked) between take and verdict: no restore; a disposed collector never restores.
 - **G36-e** a malformed chamber verdict (`"true"`, `1`, `{}`, absent, `validationRejected:true` with no, empty or non-array `dropped`, `summary` undefined) never restores and never throws; the page promise settles as today.
 - **G36-f** a call the bridge rejects before enqueue (071-35 clone failure, a hook error) never reaches recall: the saved click is untouched.
 - **G36-g** unchanged behavior: non-grouped clicks, page views and direct `sendEvent`/`applyPropositions`, 071-26 notification decision context, 071-29 flag validation, 071-35 clone and unknown-option forwarding (their existing tests stay green), and `lastPageName` timing.
@@ -94,7 +94,7 @@ At base R36-1 to R36-4 fail by assertion (R36-4 on `typeof uninstallClicks.resto
 
 1. `connectors/alloy/alloy-chamber.worker.js:603-606` (`drive`): after `summary.dropped = dropped`, set `summary.validationRejected` per D2. The pattern is a module constant beside `drive`.
 2. `adapters/eds/link-click.js`: `recall` (`:286-306`) returns `{ event, token }` (token set only when a link was taken *and* merged, i.e. not on the consent-closed, unusable-link or empty paths); add the generation counter of D4 (bumped on every recall, at `:263-264`, `:274-275`, `:277-279`, in `clear` `:320-327` and in `uninstall` `:318`); add `restore(token)` (D4); expose `uninstall.restore`; the ungrouped stub `(event) => ({ event })` and `restore: () => false` (`:319`).
-3. `adapters/eds/index.js`: both inert defaults (`:1934` and the no-document stub at `:2668`) get the same shape (`recall` returns `{ event }`, `restore: () => false`); `enqueue` (`:2561`) takes `{event, token}` and stores `token` on the entry (`:2569-2575`); `runEntry` (`:2456`) / `runEntryBody` (`:2465`) thread it; after `driveEvent` resolves (`:2495`) call `uninstallClicks.restore(token)` iff `driven && driven.summary && driven.summary.validationRejected === true && driven.summary.dropped.length > 0`, never on a rejection.
+3. `adapters/eds/index.js`: both inert defaults (`:1934` and the no-document stub at `:2668`) get the same shape (`recall` returns `{ event }`, `restore: () => false`); `enqueue` (`:2561`) takes `{event, token}` and stores `token` on the entry (`:2569-2575`); `runEntry` (`:2456`) / `runEntryBody` (`:2465`) thread it; after `driveEvent` resolves (`:2495`) call `uninstallClicks.restore(token)` iff `driven && driven.summary && driven.summary.validationRejected === true && Array.isArray(driven.summary.dropped) && driven.summary.dropped.length > 0`, never on a rejection.
 4. Docs: `docs/decisions/adr-0069-chamber-validation-verdict.md` (written with this frame, `Proposed`); the bridge-contract note in `docs/architecture.md` if it lists chamber result fields (checked at the docs step); spec index; `CHANGELOG.md`.
 
 No change to `core/wrapped-sdk-host.js`, `core/connector-host.js`, the connector, the bridge, the seal or any capability.
@@ -115,3 +115,5 @@ No live, browser, real-SDK, download, push or PR work. Fixtures and fakes only. 
 ## Outcome
 
 Implemented as framed. Adapter restore condition: `validationRejected === true && Array.isArray(dropped) && dropped.length > 0`; fatal branch `core/wrapped-sdk-host.js:816-823` leaves the click consumed. Tests: `test/adobe-071-36-validation-verdict.test.js` (RED at base: 11 assertion failures; green after the fix). `test/adobe-compat-report.test.js` (2 failures) and `dom-chamber-host-prism` (missing `prismjs`) fail at base too and are out of scope.
+
+Note: `token.used` is defense in depth; single use is already guaranteed by `pending` plus the generation check.
