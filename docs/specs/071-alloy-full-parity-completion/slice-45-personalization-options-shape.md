@@ -141,4 +141,6 @@ H1, H3, H4/H4b (non-object `data`/`xdm`), H5, H6 are untouched. No live, browser
 
 ### Phase B results (executed, each mutant alone)
 
-Killed: M1 (R43-12, R45-2, G45-b), M3 (R45-1), M4 (G35-l, G45-a), M5-M8 (R45-3, R35-7), M9 (G35-c, R45-3), M10, M11, M14, M15 (R45-4), M16 (G45-d), M17, M18 (R45-5), M19 (G45-f), M20 (R45-5, G45-b), M21 (R45-2, R45-5), M22 (G45-f), M24 (R45-5). M23 (whole-walk high-water gate): killed by the `deep1200` row of R45-5. M25 (no `st.at` reset when a leaf swallows): killed by the R45-5 row `{a: chain(1100, null-proto {toJSON, r: revoked}), o: RangeError getter}`. M12 is equivalent (above). Residuals 1-8 stay open.
+Killed: M1 (R43-12, R45-2), M3 (R45-1), M4 (G35-l, G45-a), M5-M8 (R45-3, R35-7), M9 (G35-c, R45-3), M10, M11, M14, M15 (R45-4), M16 (G45-d), M17, M18 (R45-5), M19 (G45-f), M20 (R45-5, G45-b), M21 (R45-5), M22 (G45-f), M24 (R45-5). M23 (whole-walk high-water gate): killed by the `deep1200` row of R45-5. M25 (no `st.at` reset when a leaf swallows): killed by the R45-5 row `{a: chain(1100, null-proto {toJSON, r: revoked}), o: RangeError getter}`. M12 is equivalent (above). Residuals 1-8 stay open.
+
+Note: at the RED commit 3bb62527 the `nullProto` helper used `Object.assign`, which ran the throwing getter, so R45-5 and G45-f failed in setup rather than by assertion. The FIX commit corrected the helper (`defineProperties` with `getOwnPropertyDescriptors`) and added the M25-killer row. With the corrected tests every R45 row fails at base by assertion, and G45-f fails only at f4.
