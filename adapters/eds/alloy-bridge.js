@@ -222,7 +222,9 @@ const identityMapRejected = (m) => {
     || !(nil(e.namespace) || (isObj(e.namespace) && Object.keys(e.namespace).every((k) => k === "code") && (nil(e.namespace.code) || typeof e.namespace.code === "string")))
     || Object.keys(e).some((k) => !["authenticatedState", "id", "namespace", "primary", "xid"].includes(k)))));
 };
-const STOCK_OPTION_KEYS = new Set(["type", "xdm", "data", "documentUnloading", "renderDecisions", "decisionScopes", "personalization", "datasetId", "mergeId", "edgeConfigOverrides", "initializePersonalization"]);
+const STOCK_OPTION_KEYS = new Set(["type", "xdm", "data", "documentUnloading", "renderDecisions", "decisionScopes", "personalization", "datasetId", "mergeId", "edgeConfigOverrides", "initializePersonalization", "advertising"]);
+// 071-51: stock's `advertising: objectOf({handleAdvertisingData: enumOf(disabled, wait, auto)})` has no noUnknownFields, so extra inner keys are accepted.
+const advertisingRejected = (a) => !nil(a) && (!isObj(a) || !(nil(a.handleAdvertisingData) || ["disabled", "wait", "auto"].includes(a.handleAdvertisingData)));
 const personalizationRejected = (p) => {
   if (nil(p)) return false;
   if (!isObj(p)) return true;
@@ -298,9 +300,9 @@ export function createAlloyCommandBridge(handle, opts = {}) {
     if (typeof options === "function" || typeof options === "symbol") structuredClone(options);
     if (options === null || typeof options !== "object" || Array.isArray(options)) throw new Error("airlock sendEvent: options must be a plain object");
     const { xdm, data, type, documentUnloading, decisionScopes, personalization, renderDecisions, edgeConfigOverrides, datasetId } = options;
-    // 071-47: stock's objectOf rejects a non-nil `xdm`/`data` that is not an object (isObject negated: a string, number, boolean, BigInt or array) before anything runs.
+    // 071-47/071-51: stock's objectOf rejects a non-nil `xdm`/`data`/`edgeConfigOverrides` that is not an object (isObject negated: a string, number, boolean, BigInt or array) before anything runs.
     const notObject = (v) => v != null && (typeof v !== "object" || Array.isArray(v));
-    if (notObject(xdm) || notObject(data)) throw new Error("airlock sendEvent: xdm and data must be objects");
+    if (notObject(xdm) || notObject(data) || notObject(edgeConfigOverrides)) throw new Error("airlock sendEvent: xdm, data and edgeConfigOverrides must be objects");
     // Per-event config overrides are a config-pin matter (host-owned): never carried, said out loud when present.
     // `datasetId` is carried as given; the SDK's own command validation and mapping handle it.
     if (edgeConfigOverrides && Object.keys(edgeConfigOverrides).length) {
@@ -335,12 +337,12 @@ export function createAlloyCommandBridge(handle, opts = {}) {
     }
     if (typeof type === "string" && type && !userSetsEventType) content.xdm.eventType = type;
     // 071-48: stock validates the options before it creates the event, so a call Alloy rejects never recalls the click. The bridge forwards these to Alloy and
-    // runs the hook first, so a drop spends the click only when the options pass what is checkable here (not identityMap, nested personalization or edgeConfigOverrides).
+    // runs the hook first, so a drop spends the click only when the options pass what is checkable here (not nested personalization; a non-object edgeConfigOverrides already rejected above, 071-51).
     const clickReachable = () => {
       try {
         if (Object.keys(invalidOptions).length || badScopes !== undefined || !strList(decisionScopes)) return false;
         if (!nil(datasetId) && typeof datasetId !== "string") return false;
-        if (personalizationRejected(personalization) || (!nil(edgeConfigOverrides) && !isObj(edgeConfigOverrides))) return false;
+        if (personalizationRejected(personalization) || advertisingRejected(options.advertising)) return false;
         if (identityMapRejected(objXdm ? xdm.identityMap : undefined)) return false;
         const userEventType = ownEventType ? xdm.eventType : readEventType;
         if (!nil(userEventType) && typeof userEventType !== "string") return false;

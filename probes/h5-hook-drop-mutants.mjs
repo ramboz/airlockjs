@@ -22,8 +22,6 @@ const M = [
   ["M12a no surfaces check", BR, "|| !strList(p.surfaces)", ""],
   ["M12b no p.decisionScopes check", BR, "|| !strList(p.decisionScopes)", ""],
   ["M13 no decisionContext check", BR, "|| !(nil(p.decisionContext) || isObj(p.decisionContext))", ""],
-  ["M14 no edgeConfigOverrides check", BR, "|| (!nil(edgeConfigOverrides) && !isObj(edgeConfigOverrides))", ""],
-  ["M14b truthy-only edgeConfigOverrides", BR, "(!nil(edgeConfigOverrides) && !isObj(edgeConfigOverrides))", "(edgeConfigOverrides && !isObj(edgeConfigOverrides))"],
   ["M15 no identityMap check", BR, "if (identityMapRejected(objXdm ? xdm.identityMap : undefined)) return false;", ""],
   ["M16 identityMap no non-object test", BR, "if (!isObj(m)) return true;", ""],
   ["M17 no authenticatedState", BR, '|| !(nil(e.authenticatedState) || ["ambiguous", "authenticated", "loggedOut"].includes(e.authenticatedState))', ""],
