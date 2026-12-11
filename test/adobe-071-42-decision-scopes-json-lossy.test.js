@@ -43,7 +43,6 @@ describe("071-42 decisionScopes JSON-lossy entries", () => {
 
   it("R42-4: a boxed String reaches the handle as an object, not a string", async () => {
     const { alloy, sent } = bridge();
-    // eslint-disable-next-line no-new-wrappers
     await alloy("sendEvent", { xdm: {}, decisionScopes: [new String("a")] });
     expect(typeof sent[0].decisionScopes[0]).toBe("object");
   });

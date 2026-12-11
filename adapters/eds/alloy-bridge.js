@@ -93,6 +93,10 @@ function rejectOpaqueEntries(root) {
   walk(root);
 }
 
+// 071-42: JSON rewrites some entries stock rejects into ones it accepts (NaN/Infinity -> null; Date, toJSON object, boxed String -> string), so an array
+// holding any entry other than a string, null, undefined or a hole is forwarded with `lenient` (structuredClone; JSON fallback for a Proxy).
+const scopesClone = (arr) => (Array.from(arr, (e) => e).some((e) => e != null && typeof e !== "string") ? lenient(arr) : clone(arr));
+
 function clonePersonalization(p) {
   if (p === undefined || p === null || opaque(p)) return undefined;
   // A non-object (string, number, boolean, BigInt, array) is forwarded as given so Alloy's validation rejects it, as stock does.
@@ -187,7 +191,7 @@ export function createAlloyCommandBridge(handle, opts = {}) {
       xdm: ran.xdm,
       ...(ran.data === undefined ? {} : { data: ran.data }),
       ...(documentUnloading === true ? { documentUnloading: true } : {}),
-      ...(Array.isArray(decisionScopes) ? { decisionScopes: clone(decisionScopes) } : decisionScopes != null ? { decisionScopes: badScopes } : {}),
+      ...(Array.isArray(decisionScopes) ? { decisionScopes: scopesClone(decisionScopes) } : decisionScopes != null ? { decisionScopes: badScopes } : {}),
       ...(Object.keys(invalidOptions).length ? { invalidOptions } : {}),
       ...(pznOut !== undefined ? { personalization: pznOut } : {}),
       ...(unknownOptions ? { unknownOptions } : {}),

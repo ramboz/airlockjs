@@ -190,3 +190,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** Closes 071-39 residual 2. No new message type, capability or contract, so no ADR.
 
 **Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-41-decision-scopes-entries.test.js
+
+### 2026-12-11 — A JSON-lossy entry in an array `decisionScopes` reaches Alloy as given (071-42, R1; evidence under ADR-0060)
+
+**Decision:** `createAlloyCommandBridge`'s `sendEvent` forwards an array `decisionScopes` with the `lenient` copy (structuredClone, JSON fallback for a Proxy) when it holds any entry other than a string, `null`, `undefined` or a hole, so `NaN`/`Infinity`/`-Infinity`, a `Date`, a `toJSON`-string object and a boxed `String` are rejected by Alloy as in stock, matching `personalization.decisionScopes`. Other arrays keep the JSON clone, so request bytes do not change.
+
+**Context:** Corrects 071-41 D3, which held that all other non-string entries reach Alloy through the JSON clone. Residual (unverified, next release live check): `[undefined, null]` becomes `[null, null]` and may trip `uniqueItems`; behavior unchanged. No new message type, capability or contract, so no ADR.
+
+**Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-42-decision-scopes-json-lossy.test.js

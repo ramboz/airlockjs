@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-41]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-42 — a JSON-lossy entry in an array `decisionScopes` reaches Alloy as given, so it is rejected as in stock (R1; corrects 071-41 D3)
 
-**Goal:** (Status: ready; base `eaabc25286e4d08506cde262f63e4d07abdeebad` on `vendor-adobe`.) Source: Opus queue screen R1. Send the `lenient` (structuredClone) copy of an array `decisionScopes` when any entry is not a string, `null`, `undefined` or a hole, so entries the JSON clone rewrites into something stock accepts are rejected by Alloy.
+**Goal:** (Status: done; base `eaabc25286e4d08506cde262f63e4d07abdeebad` on `vendor-adobe`.) Source: Opus queue screen R1. Send the `lenient` (structuredClone) copy of an array `decisionScopes` when any entry is not a string, `null`, `undefined` or a hole, so entries the JSON clone rewrites into something stock accepts are rejected by Alloy.
 
 **Plain summary.** 071-41 D3 said other non-string entries reach Alloy through the JSON clone. That is true for ordinary numbers and plain objects, but not for entries JSON rewrites: `NaN`, `Infinity`, `-Infinity` become `null` (stock accepts `null`); a `Date`, an object whose `toJSON` returns a string, and a boxed `new String("a")` become strings (stock rejects the originals: `typeof` is `"object"`). The bridge already forwards `personalization.decisionScopes` with `structuredClone`, so `personalization:{decisionScopes:[NaN]}` rejects while the top-level form resolves. The fix reuses the same `lenient` copy for the top-level array when it holds any entry other than a string, `null`, `undefined` or a hole. For all other arrays the JSON clone stays, so valid-array bytes do not change. `lenient` falls back to the JSON clone for a Proxy, so Proxy arrays and entries stay accepted. **Main tradeoff:** one extra scan per call; no new message type, capability, contract or egress, and only a rejection stock makes.
 
