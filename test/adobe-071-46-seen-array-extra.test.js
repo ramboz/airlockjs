@@ -47,6 +47,11 @@ describe("071-46 shared references and array extra keys", () => {
     expect("f" in o).toBe(false);
   });
 
+  it("G46-f2: a replayed stack overflow keeps the JSON fallback", async () => {
+    const D = chain(5000, 1);
+    await expectResolved(withDc({ a: nullProto({ D }), b: { x: D } }));
+  });
+
   it("R46-6: a stack overflow keeps the JSON fallback when the object is reached again shallower (b is not base's stale half-built copy)", async () => {
     const D = chain(5000, 1);
     const e = await expectResolved(withDc({ a: nullProto({ D }), b: D }));
@@ -57,11 +62,6 @@ describe("071-46 shared references and array extra keys", () => {
   it("G46-f: a stack overflow keeps the JSON fallback when the object is reached again shallower (resolves)", async () => {
     const D = chain(5000, 1);
     await expectResolved(withDc({ a: nullProto({ D }), b: D }));
-  });
-
-  it("G46-f2: a replayed stack overflow keeps the JSON fallback", async () => {
-    const D = chain(5000, 1);
-    await expectResolved(withDc({ a: nullProto({ D }), b: { x: D } }));
   });
 
   it("G46-g: a memoised overflow is not replayed on a shallower path", async () => {
