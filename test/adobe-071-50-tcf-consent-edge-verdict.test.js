@@ -19,6 +19,7 @@ const setConsentBody = (consent) => JSON.stringify({ consent, query: { identity:
 let diags;
 let fetchLog;
 let respond;
+let pendingSC;
 
 class Worker {
   constructor() {
@@ -30,7 +31,7 @@ class Worker {
   removeEventListener(t, fn) { this.handlers = this.handlers.filter((h) => h !== fn); }
   terminate() {}
   emit(msg) { for (const h of this.handlers.slice()) h({ data: msg }); }
-  fetch(url, body, id) { this.emit({ type: "intercepted-fetch", id, url, method: "POST", headers: { "content-type": "application/json" }, body }); }
+  fetch(url, body, id, extra = {}, headers = {}) { this.emit({ type: "intercepted-fetch", id, url, method: "POST", headers: { "content-type": "application/json", ...headers }, body, ...extra }); }
   postMessage(m) {
     this.messages.push(m);
     if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0);
@@ -41,7 +42,7 @@ class Worker {
       const id = `sc${this.stockCalls.length}`;
       this.waiting = this.waiting || {};
       this.waiting[id] = this.outId;
-      this.fetch(SETC, setConsentBody(arr), id);
+      this.fetch(Worker.setcUrl, setConsentBody(arr), id, {}, { cookie: "kndctr_ORG_AdobeOrg_identity=ORIGINAL" });
     }
     if (m.type === "intercepted-fetch-response" && this.waiting && this.waiting[m.id] !== undefined) {
       const out = this.waiting[m.id];
@@ -52,8 +53,18 @@ class Worker {
   responses() { return this.messages.filter((m) => m.type === "intercepted-fetch-response"); }
 }
 Worker.last = null;
+Worker.setcUrl = SETC;
+
+// A response is a body, or { __status, body } for an error status.
+const toRes = (r) => {
+  const status = r && r.__status ? r.__status : 200;
+  const body = r && r.__status ? (r.body ?? {}) : r;
+  return { ok: status < 400, status, statusText: "S", headers: { get: () => "application/json" }, text: async () => JSON.stringify(body) };
+};
 
 beforeEach(() => {
+  Worker.setcUrl = SETC;
+  pendingSC = [];
   fetchLog = [];
   diags = [];
   respond = () => FX.responseIn;
@@ -63,8 +74,8 @@ beforeEach(() => {
     fetchLog.push({ url, init });
     const r = respond(url, init);
     if (r instanceof Error) return Promise.reject(r);
-    const status = r && r.__status ? r.__status : 200;
-    return Promise.resolve({ ok: status < 400, status, statusText: "S", headers: { get: () => "application/json" }, text: async () => JSON.stringify(r && r.__status ? {} : r) });
+    if (r && typeof r.then === "function") return r.then(toRes);
+    return Promise.resolve(toRes(r));
   }));
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -102,7 +113,7 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
     handle.dispose();
   });
 
-  it("R50-3: an unregistered set-consent while pending stays held", async () => {
+  it("G50-i: an unregistered set-consent while pending stays held", async () => {
     const { handle, worker } = await boot();
     worker.fetch(SETC, setConsentBody(FX.tcfA), "rogue");
     await tick();
@@ -154,13 +165,18 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
     handle.dispose();
   });
 
-  it("R50-9: a stale verdict never applies: B then A, B's answer leaves requests held", async () => {
+  it("G50-m: a stale verdict never applies: B then A, B's answer leaves requests held", async () => {
+    deferSC();
     const { handle, worker } = await boot();
     Promise.resolve(setC(handle, FX.tcfB)).catch(() => {});
     Promise.resolve(setC(handle, FX.tcfA)).catch(() => {});
-    await tick(200);
+    await tick(100);
     expect(worker.stockCalls.length).toBe(2);
     expect(consentFetches().length).toBe(2);
+    pendingSC[0].res(FX.responseIn);
+    await tick(80);
+    await fireInteract(worker);
+    expect(interactForwarded()).toBe(false);
     handle.dispose();
   });
 
@@ -212,7 +228,10 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
   it("G50-a: an Adobe 2.0-only call is unchanged and sends no edge-consent request", async () => {
     const { handle } = await boot();
     await Promise.race([setC(handle, [FX.adobeY]), tick(100)]);
-    expect(consentFetches().every((f) => f.init?.credentials !== "omit")).toBe(true);
+    const sent = consentFetches();
+    expect(sent.length).toBe(1);
+    expect(sent[0].init.credentials).not.toBe("omit");
+    expect(JSON.parse(sent[0].init.body).meta.state.entries.map((e) => e.key)).toContain("kndctr_ORG_AdobeOrg_identity");
     handle.dispose();
   });
 
@@ -222,5 +241,120 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
     await tick();
     expect(fetchLog.length).toBe(0);
     handle.dispose();
+  });
+});
+
+// ---- review v1 additions ----
+const isSC = (u) => String(u).includes("set-consent");
+// Every set-consent answer is held until the test releases it; other requests answer {}.
+const deferSC = () => {
+  respond = (url) => {
+    if (!isSC(url)) return {};
+    let res;
+    const p = new Promise((r) => { res = r; });
+    pendingSC.push({ res });
+    return p;
+  };
+};
+const interactForwarded = () => fetchLog.some((f) => String(f.url).includes("/interact"));
+const fireInteract = async (worker, id = "ix", extra = {}) => { worker.fetch(INTERACT, JSON.stringify({ events: [] }), id, extra); await tick(50); };
+const GRANTED = { analytics_storage: "granted", personalization: "granted" };
+
+describe("071-50 review v1: RED at a35948ff", () => {
+  it("R50-12 (B1): a deny-early call drops the TCF registration, so the earlier call's stale in does not widen the refusal", async () => {
+    deferSC();
+    const { handle, worker } = await boot();
+    Promise.resolve(setC(handle, FX.tcfA)).catch(() => {});
+    await tick(50);
+    Promise.resolve(setC(handle, [...FX.tcfA, FX.adobeN])).catch(() => {});
+    await tick(50);
+    pendingSC[0].res(FX.responseIn);
+    await tick(80);
+    await fireInteract(worker);
+    expect(interactForwarded()).toBe(false);
+    handle.dispose();
+  });
+
+  it("R50-13 (B2): an identical TCF call while the first is in flight sends nothing more and settles with it", async () => {
+    deferSC();
+    const { handle, worker } = await boot();
+    Promise.resolve(setC(handle, FX.tcfA)).catch(() => {});
+    await tick(50);
+    Promise.resolve(setC(handle, FX.tcfA)).catch(() => {});
+    await tick(50);
+    expect(worker.stockCalls.length).toBe(1);
+    expect(consentFetches().length).toBe(1);
+    pendingSC[0].res(FX.responseIn);
+    await tick(80);
+    await fireInteract(worker);
+    expect(interactForwarded()).toBe(true);
+    handle.dispose();
+  });
+
+  it("R50-14 (N6): the host never trusts an edgeConsent flag on a chamber message", async () => {
+    respond = () => FX.responseIn;
+    const { handle, worker } = await boot({ consent: GRANTED });
+    await fireInteract(worker, "ix", { edgeConsent: true });
+    expect(interactForwarded()).toBe(true);
+    const rel = relayed(worker).filter(Boolean).pop();
+    expect(rel.handle.some((h) => h.type === "identity:result")).toBe(true);
+    handle.dispose();
+  });
+
+  it("R50-15 (N7): an error-status exempt response is filtered too and applies no verdict", async () => {
+    respond = (url) => (isSC(url) ? { __status: 503, body: FX.responseIn } : {});
+    const { handle, worker } = await boot();
+    await Promise.race([Promise.resolve(setC(handle, FX.tcfA)).catch(() => {}), tick(200)]);
+    const bodies = relayed(worker).filter(Boolean);
+    expect(bodies.length).toBeGreaterThan(0);
+    for (const b of bodies) {
+      expect(b.handle.some((h) => h.type === "identity:result")).toBe(false);
+      const keys = b.handle.flatMap((h) => (h.type === "state:store" ? h.payload.map((e) => e.key) : []));
+      expect(keys.every((k) => k.endsWith("_consent"))).toBe(true);
+    }
+    await fireInteract(worker);
+    expect(interactForwarded()).toBe(false);
+    handle.dispose();
+  });
+});
+
+describe("071-50 review v1: the chamber's applyConsent (real worker file)", () => {
+  let fakeSelf;
+  let alloy;
+  const send = (m) => fakeSelf.onmessage({ data: m });
+  const outcomes = () => fakeSelf.postMessage.mock.calls.map(([m]) => m).filter((m) => m.type === "consent-outcome");
+  beforeEach(async () => {
+    alloy = vi.fn(() => Promise.resolve({}));
+    fakeSelf = { postMessage: vi.fn(), alloy, fetch: vi.fn() };
+    globalThis.self = fakeSelf;
+    vi.resetModules();
+    await import("../connectors/alloy/alloy-chamber.worker.js");
+  });
+  afterEach(() => { delete globalThis.self; });
+
+  it("G50-l (B3, killed by the chamber mutant): a TCF array is handed whole to stock setConsent while the vector is pending", async () => {
+    send({ type: "adobeConsent", id: 1, consent: FX.tcfA });
+    send({ type: "setConsent", consent: PENDING });
+    await tick(10);
+    expect(alloy).toHaveBeenCalledTimes(1);
+    expect(alloy).toHaveBeenCalledWith("setConsent", { consent: FX.tcfA });
+    expect(outcomes()).toEqual([{ type: "consent-outcome", id: 1, ok: true }]);
+  });
+
+  it("G50-j (B3): a non-edge object while the vector is pending is not handed to stock", async () => {
+    send({ type: "adobeConsent", id: 2, consent: [FX.adobeY] });
+    send({ type: "setConsent", consent: PENDING });
+    await tick(10);
+    expect(alloy).not.toHaveBeenCalled();
+    expect(outcomes()[0].ok).toBe(false);
+  });
+
+  it("G50-k (B3): a rejected TCF object while pending has no vector retry and reports stock's message", async () => {
+    alloy.mockImplementation(() => Promise.reject(new Error("bad tcf")));
+    send({ type: "adobeConsent", id: 3, consent: FX.tcfA });
+    send({ type: "setConsent", consent: PENDING });
+    await tick(10);
+    expect(alloy).toHaveBeenCalledTimes(1);
+    expect(outcomes()).toEqual([{ type: "consent-outcome", id: 3, ok: false, message: "bad tcf" }]);
   });
 });
