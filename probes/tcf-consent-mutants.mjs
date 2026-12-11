@@ -7,7 +7,8 @@ const CN = "connectors/alloy/connector.js";
 const IX = "adapters/eds/index.js";
 const BR = "adapters/eds/alloy-bridge.js";
 const WH = "core/wrapped-sdk-host.js";
-const files = { [CN]: fs.readFileSync(CN, "utf8"), [IX]: fs.readFileSync(IX, "utf8"), [BR]: fs.readFileSync(BR, "utf8"), [WH]: fs.readFileSync(WH, "utf8") };
+const CH = "connectors/alloy/alloy-chamber.worker.js";
+const files = { [CN]: fs.readFileSync(CN, "utf8"), [IX]: fs.readFileSync(IX, "utf8"), [BR]: fs.readFileSync(BR, "utf8"), [WH]: fs.readFileSync(WH, "utf8"), [CH]: fs.readFileSync(CH, "utf8") };
 
 // [name, file, from, to]
 const M = [
@@ -22,6 +23,16 @@ const M = [
   ["M9 every verdict treated as in", IX, 'if (verdict === "in") {', "if (true) {"],
   ["M10 bridge sends TCF to the vector fallback, not the Edge", BR, "if (!problem && isEdgeConsent(plain)) return", "if (false && isEdgeConsent(plain)) return"],
   ["M11 a missing verdict is silent", IX, 'disposition: "consent-verdict-missing"', 'disposition: "x"'],
+  // review v1
+  ["M12 (B1) deny-early keeps the TCF registration", IX, 'r.vector.analytics_storage === "denied" && isEdgeConsent(r.consent)', "false"],
+  ["M13 (B2) an in-flight identical repeat re-registers", IX, " && !outstanding(k, h)))", "))"],
+  ["M14 (B3) the chamber refuses a TCF array while pending", CH, "if ((!options && !edgeObject)", "if ((!options)"],
+  ["M15 (N6) the chamber's edgeConsent flag is trusted", WH, "...(edgeSent ? { edgeConsent: true } : {})", "...(edgeSent || m.edgeConsent ? { edgeConsent: true } : {})"],
+  ["M16 (N7) an error-status exempt response is relayed unfiltered", IX, ": relayConsentOnly(body) };", ": body };"],
+  ["M17 the reset runs clear()", IX, "        host.setConsent(consentRef);\n        return o;", "        uninstallClicks.clear();\n        host.setConsent(consentRef);\n        return o;"],
+  ["M18 an out verdict neither clears the click nor bumps the opt-out generation", IX, "      uninstallClicks.clear();\n      addOptOutGeneration();\n    }\n    host.reconsider();", "    }\n    host.reconsider();"],
+  ["M19 the hash mirror is never rolled back", IX, "const rollbackEdgeHashes = () => { sentHashes = new Map(savedHashes); };", "const rollbackEdgeHashes = () => {};"],
+  ["M20 the TCF consent hash is granted again", CN, ".consentHashes.Adobe.2.0`]", ".consentHashes.Adobe.2.0`, `${ALLOY_STORAGE_NAMESPACE}${orgId.replace(\"@\", \"_\")}.consentHashes.IAB TCF.2.0`]"],
 ];
 
 let survivors = 0;
