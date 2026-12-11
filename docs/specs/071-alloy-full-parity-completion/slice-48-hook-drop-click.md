@@ -85,7 +85,7 @@ Base probe (`f50a9a68`, executed, scratch test not committed): grouped click sav
 | M17 / M18 / M21 | identityMap check without the `authenticatedState` / unknown-key / `id` test | the matching G48-7 row each |
 | M19 | `nil` that treats `null` as not nil | R48-7 null personalization |
 
-M7-M21 were each run against the committed-in-Phase-B tests as well (Phase B reruns the whole table against the real test file before the RED commit is amended into the review; the prototype run above is not the record).
+M7-M21 were executed against a prototype of the guard and killed as listed. Phase B reruns all of them against the committed test file and records the result in the commit message.
 
 Candidate rejected as equivalent: passing `ran.xdm` instead of `content.xdm` (on a drop, `ran.xdm` is the same pre-hook copy).
 
