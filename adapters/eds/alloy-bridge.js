@@ -259,6 +259,9 @@ export function createAlloyCommandBridge(handle, opts = {}) {
     if (typeof options === "function" || typeof options === "symbol") structuredClone(options);
     if (options === null || typeof options !== "object" || Array.isArray(options)) throw new Error("airlock sendEvent: options must be a plain object");
     const { xdm, data, type, documentUnloading, decisionScopes, personalization, renderDecisions, edgeConfigOverrides, datasetId } = options;
+    // 071-47: stock's objectOf rejects a non-nil `xdm`/`data` that is not an object (isObject negated: a string, number, boolean, BigInt or array) before anything runs.
+    const notObject = (v) => v != null && (typeof v !== "object" || Array.isArray(v));
+    if (notObject(xdm) || notObject(data)) throw new Error("airlock sendEvent: xdm and data must be objects");
     // Per-event config overrides are a config-pin matter (host-owned): never carried, said out loud when present.
     // `datasetId` is carried as given; the SDK's own command validation and mapping handle it.
     if (edgeConfigOverrides && Object.keys(edgeConfigOverrides).length) {
