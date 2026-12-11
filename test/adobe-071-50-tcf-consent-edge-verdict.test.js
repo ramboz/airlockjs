@@ -954,3 +954,25 @@ describe("071-50 review v2: the seal ref (read through the pending vector messag
     handle.dispose();
   });
 });
+
+describe("071-50 review v3: RED at 09f170ef", () => {
+  it("R50-17 (B1): [Adobe y+p, TCF A] in, [TCF B] in, then [Adobe y+p, TCF B] keeps personalization (ADR point 3: the vector's value stays)", async () => {
+    deferSC();
+    const { handle, worker } = await boot();
+    Promise.resolve(setC(handle, [FX.adobeY, ...FX.tcfA])).catch(() => {});
+    await tick(60);
+    pendingSC[0].res(FX.responseIn);
+    await tick(80);
+    Promise.resolve(setC(handle, FX.tcfB)).catch(() => {});
+    await tick(60);
+    pendingSC[1].res(FX.responseIn);
+    await tick(80);
+    await Promise.race([settle(setC(handle, [FX.adobeY, ...FX.tcfB])), tick(100)]);
+    const before = interactBodies().length;
+    await firePers(worker, "trap");
+    const bodies = interactBodies();
+    expect(bodies.length).toBe(before + 1);
+    expect(bodies.at(-1).events[0].query && bodies.at(-1).events[0].query.personalization).toBeDefined();
+    handle.dispose();
+  });
+});
