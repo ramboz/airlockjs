@@ -1931,7 +1931,7 @@ export async function bootAlloy(opts = {}) {
   const consentRef = consent ? { ...consent } : consentHoldOff ? null : {};
   let consentInputWired = Boolean(consent);
   // Replaced when the click listener is installed; until then (or without a document) it is inert.
-  let uninstallClicks = Object.assign(() => {}, { recall: (e) => e, clear() {} });
+  let uninstallClicks = Object.assign(() => {}, { recall: (e) => ({ event: e }), restore: () => false, clear() {} });
   let noInputWarned = false;
   const warnDiagnostic = typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic;
   if (consentHoldOff && !consent) {
@@ -2454,15 +2454,15 @@ export async function bootAlloy(opts = {}) {
     } catch (err) { /* not a personalization request */ }
   };
   const runEntry = async (entry) => {
-    const { event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin } = entry;
+    const { event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken } = entry;
     const outerCall = runningCall;
     runningCall = entry.display ? null : entry;
-    try { await runEntryBody({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin }); } finally {
+    try { await runEntryBody({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken }); } finally {
       runningCall = outerCall;
       if (entry.markIssued) entry.markIssued();
     }
   };
-  const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin }) => {
+  const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken }) => {
     const notification = isRenderlessNotification(event);
     if (gate) await drainDisplaysUntil(gate);
     const outerSlot = destSlot;
@@ -2493,6 +2493,8 @@ export async function bootAlloy(opts = {}) {
       if (ctx && ctx.warm && ctx.viewName && ctx.render) toSend = await withViewDisplay(toSend, ctx.viewName);
       if (toSend && attached.length) toSend = foldDisplayed(toSend, attached);
       driven = toSend ? await host.driveEvent(toSend) : undefined;
+      // 071-36 (ADR-0069): Alloy rejected the call's options, so stock never consumed the click; give it back (refused if anything moved since the take).
+      if (clickToken && driven && driven.summary && driven.summary.validationRejected === true && Array.isArray(driven.summary.dropped) && driven.summary.dropped.length > 0) uninstallClicks.restore(clickToken);
       resolve(driven);
     } catch (e) {
       failure = e;
@@ -2553,12 +2555,15 @@ export async function bootAlloy(opts = {}) {
     }
   };
   const enqueue = (event, { front = false, onDrop, onSettled, origin } = {}) => {
+    let clickToken;
     const prm = event && event.params;
     const nm = prm && ((prm.xdm && prm.xdm.web && prm.xdm.web.webPageDetails && prm.xdm.web.webPageDetails.name) || prm.page_title);
     if (nm && !(prm.xdm && /^web\.webinteraction\./.test(prm.xdm.eventType || ""))) {
       lastPageName = nm;
       // 071-08: the grouped click link (if any) joins this named event once, before it enters the consent-held queue.
-      event = uninstallClicks.recall(event);
+      const recalled = uninstallClicks.recall(event);
+      event = recalled.event;
+      clickToken = recalled.token;
     }
     warnNoConsentInput();
     const run = new Promise((resolve, reject) => {
@@ -2567,7 +2572,7 @@ export async function bootAlloy(opts = {}) {
       const appliesAtCall = appliesIssued;
       const gated = !front && (!isNotificationDescriptor(event) || carriesQuery(event.params)) && applies.length;
       const entry = {
-        event, resolve, reject, display: front, onDrop, onSettled, origin,
+        event, resolve, reject, display: front, onDrop, onSettled, origin, clickToken,
         calledWarm: () => initializedAtCall || applies.some((a) => a.ok),
         // Decided from the call order alone: an apply issued after this call has warmed the chamber's Alloy cache, but stock runs this push first, cold.
         appliedAfterCall: () => appliesIssued > appliesAtCall,
@@ -2665,7 +2670,7 @@ export async function bootAlloy(opts = {}) {
       consentOpen: () => !consentRef || consentOpen(),
       persist: clickGranted ? { key: clickKey, allowed: () => !consentRef || consentOpen() } : null,
     })
-    : Object.assign(() => {}, { recall: (e) => e, clear() {} });
+    : Object.assign(() => {}, { recall: (e) => ({ event: e }), restore: () => false, clear() {} });
 
   let disposed = false;
   const CONSENT_OUTCOME_TIMEOUT_MS = 10000;

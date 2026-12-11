@@ -598,10 +598,14 @@ async function boot({ cookie, config, bundleUrl, consent, storage, apex }) {
   }
 }
 
+const VALIDATION_REJECT = /^(?:\[alloy\] )?Invalid sendEvent command options:/;
+
 async function drive(event) {
   try {
     const { ready, dropped } = await host.routeBatch([event]); // -> alloy sendEvent
     summary.dropped = dropped;
+    // 071-36 (ADR-0069): the call was refused by Alloy's option validation (stock never consumed a grouped click for it); anything else, including an unrecognized text, is false.
+    summary.validationRejected = dropped.length > 0 && VALIDATION_REJECT.test(String(dropped[0] && dropped[0].reason));
     summary.sendEventSettled = dropped.length === 0 ? "fulfilled" : "rejected: " + (dropped[0] && dropped[0].reason);
     // ready is [] for the wrapped-SDK path: alloy's egress rides the INTERCEPTED
     // fetch → main-thread dispatch (AC4), not the wire-protocol EgressRequest array.

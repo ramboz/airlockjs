@@ -133,6 +133,8 @@ export function installLinkClickCollection({ document: doc, window: win = global
   const filtering = !!(modernFilter || legacyFilter);
   // 071-08: one data-only snapshot of the latest groupable link (stock's transient memory); never a node, function or xdm/data object.
   let pending = null;
+  // 071-36: bumped on every recall and every change to the saved link, so a restore after a validation rejection refuses once anything moved.
+  let gen = 0;
   // 071-10: optional sessionStorage persistence of the data-only snapshot (stock createClickActivityStorage). Every access is guarded.
   let disposed = false;
   let loaded = false;
@@ -260,6 +262,7 @@ export function installLinkClickCollection({ document: doc, window: win = global
       // Stock saves valid activity-map data that is not a link (createInjectClickedElementProperties.js:76-77); nothing is sent.
       if (grouped && mapValid(effective) && consentOpen()) {
         const { pageName, pageIDType, linkName, linkRegion } = effective;
+        gen++;
         pending = { pageName, pageIDType, linkName, linkRegion };
         save(pending);
         return SAVED;
@@ -271,10 +274,12 @@ export function installLinkClickCollection({ document: doc, window: win = global
       // Stock saves a same-domain internal link unless only the legacy filter is set (its bypass); anything else valid is sent now and overwrites the saved link.
       if (!legacyFilter && effective.linkType === "other" && sameHost(effective.linkUrl) && consentOpen()) {
         const { linkName, linkRegion, linkType, linkUrl, pageName, pageIDType } = effective;
+        gen++;
         pending = { linkName, linkRegion, linkType, linkUrl, pageName, pageIDType };
         save(pending);
         return SAVED;
       }
+      gen++;
       pending = null;
       savePage(effective.pageName, effective.pageIDType);
     }
@@ -283,16 +288,18 @@ export function installLinkClickCollection({ document: doc, window: win = global
     return { xdm: xdm || buildXdm(effective), ...(builtData ? { data: builtData } : {}) };
   };
   // Adds the saved link once to a named event's params; the event's own fields win and its eventType is never touched.
+  // 071-36: returns { event, token }; the token (only when a link was merged) lets restore() undo the take if Alloy rejects the call's options.
   const recall = (event) => {
     ensureLoaded();
+    gen++;
     const p = pending;
     pending = null;
-    if (!p || !event || !event.params || !consentOpen()) return event;
+    if (!p || !event || !event.params || !consentOpen()) return { event };
     savePage(p.pageName, p.pageIDType);
     const prm = event.params;
     const withXdm = valid(p);
     const withMap = mapValid(p);
-    if (!withXdm && !withMap) return event;
+    if (!withXdm && !withMap) return { event };
     const am = withMap ? buildData(p).__adobe.analytics.contextData.a.activitymap : null;
     const mapOnly = !withXdm;
     const merged = (d) => {
@@ -302,7 +309,8 @@ export function installLinkClickCollection({ document: doc, window: win = global
       return { ...d, __adobe: { ...d.__adobe, analytics: { ...an, contextData: { ...cd, a: { ...a, activitymap: { ...am, ...(a.activitymap || {}) } } } } } };
     };
     // A data-only recall leaves params.xdm alone so the connector builds its default.
-    if (mapOnly) return { ...event, params: { ...prm, data: merged(prm.data || {}) } };
+    const token = { link: p, gen, used: false };
+    if (mapOnly) return { event: { ...event, params: { ...prm, data: merged(prm.data || {}) } }, token };
     const wi = buildXdm(p).web.webInteraction;
     // Without a site xdm the connector builds the default pageViews xdm itself (connectors/alloy toXdm);
     // an object xdm would replace it, so seed the same base here.
@@ -312,12 +320,22 @@ export function installLinkClickCollection({ document: doc, window: win = global
     const details = { ...(url ? { URL: url } : {}), ...(nm ? { name: nm } : {}) };
     const xdm = own ? prm.xdm : { eventType: "web.webpagedetails.pageViews", ...(Object.keys(details).length ? { web: { webPageDetails: details } } : {}) };
     const web = xdm.web || {};
-    return { ...event, params: { ...prm, xdm: { ...xdm, web: { ...web, webInteraction: { ...wi, ...(web.webInteraction || {}) } } }, ...(withMap ? { data: merged(prm.data || {}) } : {}) } };
+    return { token, event: { ...event, params: { ...prm, xdm: { ...xdm, web: { ...web, webInteraction: { ...wi, ...(web.webInteraction || {}) } } }, ...(withMap ? { data: merged(prm.data || {}) } : {}) } } };
+  };
+  // Puts a taken link back only if nothing moved since the take (no later recall, click save, clear or dispose); single use.
+  const restore = (token) => {
+    if (!token || token.used || disposed || token.gen !== gen || pending) return false;
+    token.used = true;
+    pending = token.link;
+    save(pending);
+    return true;
   };
   doc.addEventListener("click", listener, true);
-  const uninstall = () => { disposed = true; pending = null; doc.removeEventListener("click", listener, true); };
-  uninstall.recall = grouped ? recall : (event) => event;
+  const uninstall = () => { disposed = true; gen++; pending = null; doc.removeEventListener("click", listener, true); };
+  uninstall.recall = grouped ? recall : (event) => ({ event });
+  uninstall.restore = grouped ? restore : () => false;
   uninstall.clear = () => {
+    gen++;
     pending = null;
     if (persist && !disposed) {
       const st = store();
