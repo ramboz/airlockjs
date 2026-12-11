@@ -2953,6 +2953,8 @@ export async function bootAlloy(opts = {}) {
         const reg = { array: r.consent, key: canon(r.consent), vector: r.vector };
         const before = new Map(sentHashes);
         for (const [k, h] of hashes) sentHashes.set(k, h);
+        // A dead earlier registration with the same value (its request failed) must not shadow this one in finishEdgeResponse.
+        edgeRegs = edgeRegs.filter((x) => x.key !== reg.key);
         edgeRegs.push(reg);
         syncEdgeRegs();
         try { worker.postMessage({ type: "adobeConsent", id: waitId, consent: r.consent }); } catch (e) {
