@@ -953,7 +953,7 @@ describe("071-50 review v2: the seal ref (read through the pending vector messag
     expect(refOf(worker)).toEqual(GRANTED);
     Promise.resolve(setC(handle, [FX.adobeY, ...FX.tcfA])).catch(() => {});
     await tick(60);
-    expect(refOf(worker).analytics_storage).toBe("pending");
+    expect(refOf(worker)).toEqual(PENDING); // the call carries an Adobe personalize value
     pendingSC[2].res(FX.responseOut);
     await tick(80);
     expect(refOf(worker)).toEqual({ analytics_storage: "denied", personalization: "denied" });
