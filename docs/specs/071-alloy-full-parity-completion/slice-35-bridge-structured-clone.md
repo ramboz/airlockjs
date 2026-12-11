@@ -5,82 +5,118 @@ dependencies: [071-24, 071-26, 071-29]
 last_verified: 2026-12-10
 ---
 
-## Slice 071-35 — the stock-shaped `alloy("sendEvent")` bridge clones `personalization` with `structuredClone` and forwards non-object `personalization` and unknown top-level options for validation (R-G, 071-29 bridge items)
+## Slice 071-35 — the stock-shaped `alloy("sendEvent")` bridge hands Alloy the validated `personalization` values as the caller passed them, and forwards a non-object `personalization` and unknown top-level options for validation (R-G, 071-29 bridge items) — frame v2
 
-**Goal:** (Status: FRAME; base `2fed264864a6d8eadd04cd475a6aab2505c6802e` on `vendor-adobe`.) Owner decision (user-directed, verbatim): "R-G bridge clone: (b). Authorize a bounded offline slice that switches to structuredClone and forwards bridge values to validation. It also closes the 071-29 bridge items."
+**Goal:** (Status: FRAME v2; base `2fed264864a6d8eadd04cd475a6aab2505c6802e` on `vendor-adobe`; v1 `a7ce2adc` returned CHANGES, all folded.) Owner decision (user-directed, verbatim): "R-G bridge clone: (b). Authorize a bounded offline slice that switches to structuredClone and forwards bridge values to validation. It also closes the 071-29 bridge items."
 
-**Plain summary.** The bridge copies the caller's `personalization` through JSON, which silently rewrites values before Alloy sees them: a `Date` becomes a string (the call now rejects where stock accepts), while `NaN`, `Infinity` and functions are turned into `null` or dropped and the call passes where stock rejects. This slice copies with `structuredClone` instead, so Alloy validates what the caller really passed, and it also hands Alloy the values the bridge used to discard (a non-object `personalization`, unknown top-level options). Plain JSON inputs are unchanged. Some calls that used to pass now reject, and one that used to reject now passes (the Date); that is the point.
+**Plain summary.** The bridge copies the caller's `personalization` through JSON, which rewrites values before Alloy sees them. A `Date` `decisionContext` becomes a string, so the call rejects where stock accepts. A function or `NaN` given as a flag, scope or surface is dropped or nulled, so the call passes where stock rejects. This slice copies with `structuredClone`, and the connector hands Alloy exactly the keys stock validates. The governing rule is **never add a rejection stock does not make**: where `structuredClone` would throw on a value stock accepts (a function or Proxy nested in a `decisionContext`), the bridge falls back to today's JSON copy. Plain JSON inputs are unchanged.
 
-### Stock evidence (carried from slice docs; pinned alloy a175b806; stock source is not available offline, so none of this is re-verified here)
+### Stock evidence (carried from slice docs; pinned alloy a175b806; stock source is not available offline, so none of it is re-verified)
 
-- Stock validates the whole `sendEvent` options object before anything is sent: `DataCollector/index.js:22-24` runs `validateUserEventOptions` (`validateUserEventOptions.js:44-46`; `booleanValidator.js:17`), where `personalization` is an object validator and `decisionContext` an object validator that accepts a `Date` (`isObject`, slice-26 Note 1) and rejects `NaN`, `Infinity` and functions (slice-26 R-G).
-- Stock rejects unknown top-level options in the same validator (slice-29 Residuals; slice-29 Holds `:48`); a non-object `personalization` is rejected (slice-26 R26-1, R26-2).
-- Open (unverified offline): the exact stock error text for each case. The claim is "the call rejects", never the message.
+- Stock validates every `sendEvent` before any hook runs: `components/DataCollector/index.js:22-24`; `validateUserEventOptions.js:30-59`; `.required().noUnknownFields()` at `:56-57` applies to the **top level only** (slice-26:16).
+- Inside `personalization` the validated leaves are exactly: `defaultPersonalizationEnabled`, `sendDisplayEvent`, `includeRenderedPropositions` (`boolean()`, `:44-46`, `booleanValidator.js:17`); `decisionScopes` and `surfaces` (arrays of non-empty strings, 071-29/064-32); and `decisionContext: objectOf({})` (`:47`), which asserts `isObject` only (`createObjectOfValidator.js:18`): null/undefined pass, a Date passes, strings, numbers, booleans and arrays reject, and nothing nested is checked.
+- So stock **accepts** a `NaN`, `Infinity`, function, Date, Map, cycle or Proxy nested anywhere inside `decisionContext`, and rejects only a non-object `decisionContext`, a non-boolean flag, or a bad scope or surface entry (slice-26:16; slice-26 R26-1, R26-2 concern `decisionContext`).
+- Stock rejects unknown top-level options and a non-object `personalization` (slice-29:47 Residuals and Holds).
+- Unverified offline: stock error text, and `isObject`'s exact treatment of a Proxy, Map or function. Claims are "the call rejects" or "the call resolves", never the message.
 
 ### Current behavior (airlock)
 
-`adapters/eds/alloy-bridge.js` has one helper, `clone` (`:75`, `JSON.parse(JSON.stringify(x))`), used by `sendEvent` at `:106` (`xdm`), `:106` (`data`), `:119` (`decisionScopes`) and `:120` (`personalization`). `:120` also forwards `personalization` only when it is a truthy object, so a string, number, boolean or array never reaches the connector (071-29 bridge item), and `:100-123` reads a fixed option list so any other top-level option is dropped (071-29 bridge item). Consequences:
+Bridge, `adapters/eds/alloy-bridge.js`: one helper `clone` (`:75`, JSON copy) used for `xdm` and `data` (`:106`), `decisionScopes` (`:119`) and `personalization` (`:120`). `:120` forwards `personalization` only when it is a truthy object (a string, number, boolean never leaves the bridge); `:100-123` reads a fixed option list, so any other top-level option is dropped. The clone at `:120` runs after `runBeforeEventSend` (`:108`).
 
-| Input | Airlock today | Stock |
-|---|---|---|
-| `decisionContext: {at: new Date()}` | string; rejects at Alloy (071-26 R-G) | accepts |
-| `NaN`, `Infinity` in `personalization` | `null`; passes | rejects |
-| function in `personalization` | key vanishes; passes | rejects |
-| `personalization: "x"` / `5` / `true` / `[]` | dropped; passes | rejects |
-| unknown top-level option | dropped; passes | rejects |
-| cycle | `JSON.stringify` throws a `TypeError`; the call rejects | unverified offline |
-| BigInt | `JSON.stringify` throws a `TypeError`; the call rejects | unverified offline |
+Connector, `connectors/alloy/connector.js`: `perCallPersonalization` (`:514-526`) returns `undefined` for a non-object or array and otherwise copies only a fixed key list: the two booleans when boolean, non-boolean flags as given, a malformed `decisionScopes`, `surfaces`, `decisionContext`. On a pure notification, `:423` replaces `personalization` wholesale with `{defaultPersonalizationEnabled:false, sendDisplayEvent:false}` and adds `decisionContext` (`:427-429`) and non-boolean flags (`:431-433`) only through an object gate. `carriesPersonalizationQuery` (`:537-542`) and `:438-439` also object-gate. So a non-object `personalization` is stripped in the connector even if the bridge forwarded it.
 
-### Intended behavior
+**Keys that reach Alloy today (and after, for an object `personalization`):** exactly `defaultPersonalizationEnabled`, `sendDisplayEvent`, `includeRenderedPropositions`, `decisionScopes`, `surfaces`, `decisionContext`. Any other nested key never leaves the connector (stock accepts unknown nested keys, so this matches).
 
-- **Clone.** The bridge copies `personalization` with `structuredClone`. A `Date` stays a `Date` end to end; `NaN` and `Infinity` stay numbers; a function (not cloneable) makes `structuredClone` throw `DataCloneError`. `sendEvent` is `async`, so that throw is the call's rejection (an `Error` with `name === "DataCloneError"`), raised synchronously at the call site's await, before anything is enqueued, held or sent. No partial send. The message is not stock's; the claim is rejection only.
-- **Where the NaN/Infinity/function rejection really comes from.** Stock's validator rejects them. A function fails already in the bridge clone. `NaN` and `Infinity` survive the clone and are rejected by Alloy's own validator in the chamber, so they are rejected only to the extent the chamber's Alloy validates them (fake-Alloy claim only, as in 071-29).
-- **Non-object `personalization`.** A defined, non-null, non-object value (string, number, boolean) and an array are cloned and forwarded in the event, so Alloy's validator rejects the call and nothing is sent. `undefined` and `null` stay unforwarded (stock's null-safe validators accept them; slice-29 G29-c shape).
-- **Unknown top-level options.** Every own enumerable option of `options` other than the ones the bridge already consumes (`xdm`, `data`, `type`, `documentUnloading`, `decisionScopes`, `personalization`, `renderDecisions`, `edgeConfigOverrides`, `datasetId`) is cloned with `structuredClone` and forwarded in one nested event field (name fixed at RED, e.g. `unknownOptions`, so it cannot collide with `event`, `xdm`, `renderDecisions`); the connector spreads them under the known options when it builds the options for Alloy's `sendEvent`, so Alloy rejects the call and nothing is sent. Known options always win a collision.
-- **Valid JSON inputs are byte-identical.** For any `personalization` that is plain JSON data (objects, arrays, strings, finite numbers, booleans, null) `structuredClone` and the JSON copy yield deeply equal values, and an input with no unknown options carries no extra event field. Key order is preserved by both.
-- Out of this change: `xdm`, `data` and `decisionScopes` keep the JSON copy (the `onBeforeEventSend` hook contract is JSON-normalized, `adapters/eds/before-event-send.js:48-96`; changing `xdm`/`data` would change what the hook sees). Non-array `decisionScopes` and non-boolean `renderDecisions` stay dropped (see Residuals).
+### Input classes and outcomes (every changed class pinned; no "decide at RED")
 
-### Host-wide posture: every bridge entry point affected
+`V` = a validated leaf (three flags, `decisionScopes`, `surfaces`, a non-object `decisionContext` or non-object `personalization`); `DC` = a value inside an object-valued `decisionContext`; `U` = a non-validated nested key (never reaches Alloy).
 
-The only constructor is `createAlloyCommandBridge` (`adapters/eds/alloy-bridge.js:82`), built for the stock-shaped `alloy` of `aem-martech` at `adapters/eds/martech.js:399` and re-exported at `adapters/eds/index.js:114`. Entry points that change, all through `sendEvent` only:
+| # | Input | Today | After | Stock (carried) | Pin |
+|---|---|---|---|---|---|
+| 1 | `Date` at `decisionContext` or inside it | string; call rejects | `Date` reaches Alloy; call resolves | accepts | R35-1 |
+| 2 | `NaN` or `Infinity` as `V` | `null`, then skipped or nulled; call passes | number reaches Alloy; call rejects | rejects (not boolean, not string) | R35-3 |
+| 2b | `NaN`, `Infinity`, `undefined` inside `DC` | `null` or dropped; passes | reaches Alloy as the number; call resolves | accepts | G35-h |
+| 3 | function or Symbol as `V` (incl. a non-object `personalization`, `decisionContext` itself, a flag) | key vanishes or call passes | bridge rejects with `DataCloneError` before anything is enqueued | rejects | R35-2 |
+| 4 | function or Symbol inside `DC` | key vanishes; passes | `structuredClone` throws, so the bridge falls back to the JSON copy; passes as today | accepts | R35-7 |
+| 5 | Proxy as `personalization`, a flag container, `decisionContext`, or inside `DC` | JSON copy works; passes | `structuredClone` throws, falls back to the JSON copy; unchanged (martech-datalayer.js:24-25, :268 documents the same Proxy behavior) | accepts (unverified) | R35-7 |
+| 6 | BigInt inside `DC` | `TypeError`; call rejects | clones; call resolves | accepts | R35-8 |
+| 6b | BigInt as `V` | `TypeError`; rejects | reaches Alloy; Alloy rejects (not boolean or string) | rejects | R35-8 |
+| 7 | cycle inside `DC` | `TypeError`; rejects | clones (cycles are supported); call resolves | accepts | R35-8 |
+| 8 | Map, Set, RegExp, typed array in `DC` | `{}` or `[]`-like JSON; passes | clones as the real type; call resolves | accepts | G35-h |
+| 9 | class instance in `DC` | JSON copy of own enumerable keys; passes | plain object with own enumerable keys; call resolves | accepts | G35-h |
+| 10 | `undefined` inside an array in `DC` | `null` | stays `undefined` | accepts | G35-h |
+| 11 | string, number, boolean, array as `personalization` | dropped; call passes | forwarded; connector hands it to Alloy as given; call rejects | rejects | R35-4 |
+| 12 | `undefined` or `null` `personalization` | not forwarded; resolves | unchanged | accepts (null-safe) | G35-c |
+| 13 | unknown top-level option (any value) | dropped; passes | forwarded; Alloy rejects; nothing sent | rejects | R35-5 |
+| 14 | unknown top-level option whose value is a function or Symbol | dropped; passes | `DataCloneError` at the bridge (stock rejects an unknown option whatever its value) | rejects | R35-5 |
+| 15 | cycle or BigInt in `U` | `TypeError`; rejects | unchanged (`U` keeps the JSON copy; not a parity claim, the connector never forwards it) | accepts (unverified) | G35-i |
+| 16 | plain JSON in any key | JSON copy | deeply equal, same key order | n/a | G35-a |
 
-1. `alloy("sendEvent", options)`: `personalization` clone (`:120`), non-object `personalization` and unknown-option forwarding (`:100-123`).
-2. `createAlloyCommandBridge(handle)("sendEvent", …)` used directly by a host page or test.
-3. `aem-martech`'s stock-shaped `alloy` for pages that use it.
+**Rule (so no new rejection against stock):** `V` keys use `structuredClone` strictly: a function or Symbol throws `DataCloneError`, because stock rejects those too. An object value of `personalization` is copied key by key: the six validated keys as above (a non-clonable value inside an array-valued `decisionScopes` or `surfaces` falls back to the JSON copy, so an element becomes `null` and Alloy's string-array validation rejects it as it does today); `decisionContext` tries `structuredClone`, falls back to the JSON copy only when `structuredClone` throws, and treats a function or Symbol `decisionContext` itself as `V`; `U` keys keep the JSON copy.
 
-Not changed: `configure`, `setConsent`, `applyPropositions` (passes `options` to the handle as given), `subscribeRulesetItems`, and the default `handle.command` path (all pass `options` through unchanged); `handle.push` and `handle.sendEvent` called directly (no bridge, no clone). The boot-config `structuredClone` sites (`adapters/eds/index.js:2272`, `:2840`) are untouched.
+### Ordering and failure surface
 
-Out-of-bridge check (to resolve at RED, not assumed here): the event travels `enqueue` → `core/airlock.js` batch → `worker.postMessage` (structured clone, `core/airlock.js:468`, `:759-763`) → connector `routeBatch`. Plain `postMessage` preserves a `Date`, so the Date should reach Alloy intact; RED must prove it through `bootAlloy` with a fake Worker and through payload governance/ring-buffer drains, and fail the slice (re-scope) if any hop JSON-rounds the value.
+The `personalization` and unknown-options copies run **before** `runBeforeEventSend` (`alloy-bridge.js:108`), so on the throw path the `onBeforeEventSend` hook is never called, matching stock (validation, then hook). `sendEvent` is `async`, so a `DataCloneError` is a **rejected promise**, not a synchronous throw; its `name` is `DataCloneError`, its message is not stock's. Nothing is enqueued, held at the seal or sent. Known gap, unchanged: a failure Alloy's own validator raises (class 2, 6b, 11, 13) still happens after the hook ran (the hook runs in the bridge); only the clone failures are pre-hook. Not claimed otherwise (residual R-H).
+
+### Unknown top-level options carrier
+
+The bridge copies every own enumerable option other than the consumed ones (`xdm`, `data`, `type`, `documentUnloading`, `decisionScopes`, `personalization`, `renderDecisions`, `edgeConfigOverrides`, `datasetId`) with strict `structuredClone` into one nested event field named **`unknownOptions`**; the event carries it only when non-empty. It rides `sendOne` -> `toDescriptor` (`adapters/eds/index.js:2615`) as `params.unknownOptions`; `withCacheHint` (`:2428-2434`) strips only the top-level `params.viewCacheWarm` and `params.viewCacheCold`, and the connector reads only `params.viewCacheWarm` and `params.viewCacheCold`, so a page option named `viewCacheWarm` or `viewCacheCold` stays inside `unknownOptions`, cannot set the host's cache hint, and is itself an unknown option Alloy rejects. The connector spreads `params.unknownOptions` into the options for Alloy's `sendEvent` first and writes every known option after it, so known keys win; the spread is gated on `unknownOptions` being a plain object.
+
+### Intended connector change (list, `connectors/alloy/connector.js`)
+
+1. `:423-433` (pure notification): when `params.personalization` is not undefined, not null and not a plain object, `options.personalization` is that value as given (instead of the wholesale replacement), so Alloy rejects the call; for an object value nothing changes (G26-a, G26-c, G30 stay green).
+2. `:438`, `:514-526` `perCallPersonalization`: a defined non-null non-object (string, number, boolean) or an array is returned as given instead of `undefined`, and `:459-473` hands it to Alloy as `personalization` with nothing merged (no `defaultPersonalizationEnabled` override, no scope merge, since stock fails validation first). `carriesPersonalizationQuery` (`:537-542`) is unchanged: such a value carries no query and the call is rejected by Alloy before any query matters.
+3. The `unknownOptions` spread described above, near the options build at `:400-416`.
+4. `viewCacheCold` and `viewCacheWarm` handling (`:455-473`) is unchanged.
+
+### Host-wide posture: every affected entry point
+
+The only constructor is `createAlloyCommandBridge` (`adapters/eds/alloy-bridge.js:82`), built for the `alloy` of `aem-martech` at `adapters/eds/martech.js:399` and re-exported at `adapters/eds/index.js:114`. The bridge change covers `alloy("sendEvent", options)` through any of: `aem-martech`'s stock-shaped `alloy`, `createAlloyCommandBridge(handle)("sendEvent", …)` used directly, and `alloy("sendEvent")` from a page via either. The connector change (items 1-3) also affects a direct `handle.push` or `handle.sendEvent` caller that puts a non-object `personalization` or `unknownOptions` in its params. Unchanged: `configure`, `setConsent`, `applyPropositions`, `subscribeRulesetItems` and the default `handle.command` path (options pass through as given); the boot-config clones (`adapters/eds/index.js:2272`, `:2840`).
+
+### Real event path (no JSON hop; verified by reading, RED proves it end to end)
+
+`sendOne` (`adapters/eds/index.js:2694`) -> `toDescriptor` (`:2615`) -> `enqueue` (`:2555`) -> `runEntryBody` -> `withCacheHint` (`:2428`) / `foldDisplayed` (`:2399`) -> `core/wrapped-sdk-host.js:864` `postMessage` -> `connectors/alloy/alloy-chamber.worker.js:802` -> `drive` (`:603`) `routeBatch` -> `connector.js:399` handle. No step JSON-serializes the event: JSON at the worker (`:793`) and host (`:975+`) is results and bodies. `core/airlock.js:468` and `:759-763` are not this path. `postMessage` is a structured clone, so a Date survives and an unclonable value would throw there late, which is why the bridge validates clonability up front for `V` and falls back for `DC`.
 
 ### Acceptance criteria
 
-- **R35-1** A `Date` `decisionContext` (and a `Date` anywhere in `personalization`) arrives at Alloy's `sendEvent` as a `Date` (connector-level fake Alloy plus the `bootAlloy` fake-Worker path) and the call resolves (stock accepts).
-- **R35-2** A function anywhere in `personalization` makes the call reject with `DataCloneError` before anything is enqueued; the handle sees no event.
-- **R35-3** `NaN` and `Infinity` in `personalization` reach Alloy as numbers (fake Alloy that rejects non-finite numbers rejects the call; nothing is sent).
-- **R35-4** A string, number, boolean or array `personalization` is forwarded and the call rejects at Alloy; `undefined` and `null` are not forwarded and the call resolves.
-- **R35-5** An unknown top-level option is forwarded and the call rejects at Alloy with nothing sent; a mixed call with a valid known option still rejects.
-- **R35-6** Known options win a collision with the unknown-option carrier; the carrier is absent from the event when there are no unknown options.
+- **R35-1** A `Date` as `decisionContext` or nested in it reaches Alloy's `sendEvent` as a `Date` (connector fake Alloy, and through `bootAlloy` with a fake Worker) and the call resolves. Notification and non-notification branches both.
+- **R35-2** A function or Symbol as any `V` (a flag, `decisionScopes`, `surfaces`, `decisionContext`, `personalization`) rejects the call with `DataCloneError`; no event reaches the handle and the hook is not called.
+- **R35-3** `NaN` and `Infinity` given as a boolean flag or as a scope or surface entry reach Alloy as numbers; a fake Alloy that validates the stock keys rejects the call and nothing is sent.
+- **R35-4** A string, number, boolean or array `personalization` reaches Alloy as given (notification and non-notification) and the call rejects with nothing sent.
+- **R35-5** An unknown top-level option (including with a function or Symbol value, which rejects with `DataCloneError`) is rejected, with nothing sent, and a call mixing it with valid options still rejects.
+- **R35-6** `unknownOptions` is absent from the event when there are no unknown options; a page option named `viewCacheWarm` or `viewCacheCold` does not set `params.viewCacheWarm` or `params.viewCacheCold` at the connector and the call rejects; known keys win over a same-named `unknownOptions` key.
+- **R35-7** A function, Symbol or Proxy nested inside an object `decisionContext` falls back to the JSON copy: the call resolves exactly as today.
+- **R35-8** BigInt and a cycle inside `decisionContext` clone and the call resolves (today: rejects with `TypeError`); a BigInt as a flag rejects at Alloy.
+- **R35-9** On a `DataCloneError` rejection the `onBeforeEventSend` hook is not called and the handle's `sendEvent` and `push` are not called.
 
-### Guards (stay green at base and after)
+### Guards (green at base and after)
 
-- **G35-a** Valid JSON `personalization` (nested object, array `decisionScopes`, `surfaces`, `decisionContext`, booleans) gives a deeply equal event field, same key order, same connector options as before.
-- **G35-b** `xdm` and `data` still use the JSON copy: a `Date` in `xdm` or `data` is a string at the hook, as today.
-- **G35-c** `decisionScopes` array copy and the non-array drop are unchanged.
-- **G35-d** `edgeConfigOverrides` warning, `datasetId` carry, `renderDecisions === true` default, `documentUnloading` carry are unchanged.
-- **G35-e** `configure`, `setConsent`, `applyPropositions`, `subscribeRulesetItems` and the default command path are called with their options unchanged.
-- **G35-f** (changes, so an AC-style note rather than a guard) A cyclic `personalization` rejects at base (`JSON.stringify` throws `TypeError`) but clones fine with `structuredClone`, so it now reaches Alloy; stock's behavior is unverified offline, so RED pins the new observed behavior (no stock claim) or the slice keeps a cycle guard that rejects; decided at RED and recorded here.
-- **G35-g** 071-24, 071-26, 071-29 and 071-30 tests stay green; the 071-26 R26-6 and 071-24 `:56` notes are superseded for the bridge only (no DONE doc is edited).
+- **G35-a** Valid plain-JSON `personalization` (nested object, `surfaces`, `decisionScopes`, `decisionContext`, booleans): deeply equal event field, same key order, same connector options (extends G26-a, G26-c, G29-a).
+- **G35-b** `xdm` and `data` keep the JSON copy: a `Date` in them is a string at the hook (`before-event-send.js:48-96`).
+- **G35-c** `undefined` and `null` `personalization` are not forwarded and the call resolves; the top-level `decisionScopes` array copy and its non-array drop are unchanged.
+- **G35-d** `edgeConfigOverrides` warning, `datasetId` carry, `renderDecisions === true` default, `documentUnloading` carry unchanged.
+- **G35-e** `configure`, `setConsent`, `applyPropositions`, `subscribeRulesetItems` and the default command path receive their options unchanged.
+- **G35-f** The 071-26 connector behavior stays: an object `personalization` on a pure notification keeps exactly `{defaultPersonalizationEnabled:false, sendDisplayEvent:false}` plus a given `decisionContext` (R26-4, G26-a, G26-b, G26-c).
+- **G35-g** The 071-29 and 071-30 connector behavior stays: non-boolean flags forwarded as given, `null` flags skipped, valid booleans as before, query-carrying notification shapes keep `sendDisplayEvent:false` (G29-a to G29-f, G30).
+- **G35-h** Plain data inside `decisionContext` (classes 2b, 8, 9, 10) resolves in both before and after; only the value Alloy sees may differ (pinned by assertion on the fake Alloy's received object).
+- **G35-i** A BigInt or cycle in a non-validated nested key (`U`) behaves as today.
+- **G35-j** 071-24, 071-26, 071-29, 071-30 and 071-34 tests pass unchanged; R26-6 and 071-24's R-D(a) note are superseded for the bridge (no DONE doc is edited).
 
 ### RED plan
 
-Hermetic, SDK-free. New `test/adobe-071-35-bridge-structured-clone.test.js` with a fake handle and a fake Alloy. R35-1 to R35-6 fail by assertion at base (Date is a string, function is dropped and the call resolves, non-object and unknown options never reach the handle). G35-* pass at base. RED commit is tests only; the coordinator witnesses the failures. If a downstream hop JSON-rounds the value (see out-of-bridge check), the slice re-scopes at RED and the frame is re-reviewed.
+Hermetic, SDK-free. `test/adobe-071-35-bridge-structured-clone.test.js` with a fake handle and a fake Alloy that validates the stock keys (the three booleans, scope and surface string arrays, an `isObject` `decisionContext`, unknown top-level options). R35-1 to R35-5, R35-8 (cycle and BigInt in `DC`), R35-9 and the carrier half of R35-6 fail by assertion at base; R35-7 and G35-* pass at base. RED is tests only; C18 witnesses the failures. The end-to-end Date check runs through `bootAlloy` with a fake Worker. If any hop of the path above JSON-rounds a value, stop and re-scope.
 
 ### Claim boundary
 
-The claim stops at the options handed to Alloy's `sendEvent` and to the bridge's handle (fake Alloy that validates like stock for the cases above). No real-SDK, b4, browser or live claim. Fail-closed for new rejections: some calls that used to pass now reject and send nothing; one class (a `Date`) moves from reject to accept. Core, seal, egress, capability and allowlists are untouched. 304 required / 0 accepted unchanged; no acceptance credit.
+The claim stops at the options handed to Alloy's `sendEvent` and to the bridge's handle (fake Alloy validating the carried stock rules). No real-SDK, b4, browser or live claim. Product change only, no acceptance credit; 304 required / 0 accepted unchanged. Fail-closed for the new rejections (classes 2, 3, 6b, 11, 13, 14); a `Date`, BigInt or cycle `decisionContext` moves from reject to accept because stock accepts it. Core, seal, egress, capability and allowlists untouched.
+
+### Decision record
+
+No new ADR. ADR-0060 (`docs/decisions/adr-0060-governed-adobe-sdk-command-bridge.md:53`, "clone-safe values") governs the bridge. At the docs step this slice adds one lightweight entry (decide skill, `docs/decisions/lightweight-decisions.md`) recording the clone change, the strict-versus-fallback rule and the new `unknownOptions` event field as evidence under ADR-0060.
 
 ### Residuals and holds
 
-- Closes R-G (071-26 residual, 071-24 note) for `personalization`, and the two 071-29 bridge items.
-- Left open: `xdm` and `data` clone posture (hook-contract matter); non-array top-level `decisionScopes` and non-boolean `renderDecisions` still dropped; R-D(b), R-E, R-A, R-B, R-D, 069-01, stock citations unverified offline.
-- Holds as in the campaign: no live, browser or real-SDK run, no download, no push, no PR, no release. No DONE slice doc (071-11 to 071-34) or `docs/conventions.md` is edited.
+- Closes R-G (`personalization`, `decisionContext`) and the two 071-29 bridge items.
+- R-H: the `onBeforeEventSend` hook still runs before Alloy-side validation failures (stock validates first); only clone failures are pre-hook.
+- Left open: `xdm` and `data` clone posture (hook-contract matter); non-array top-level `decisionScopes` and non-boolean `renderDecisions` still dropped; R-D(b), R-E, R-A, R-B, R-D, 069-01; stock citations unverified offline.
+- Holds: no live, browser or real-SDK run, no download, no push, no PR, no release. No DONE slice doc (071-11 to 071-34) or `docs/conventions.md` is edited.
