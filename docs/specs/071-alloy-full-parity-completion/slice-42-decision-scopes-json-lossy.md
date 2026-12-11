@@ -1,0 +1,81 @@
+---
+status: ready
+frame_review: false
+dependencies: [071-41]
+last_verified: 2026-12-11
+---
+
+## Slice 071-42 — a JSON-lossy entry in an array `decisionScopes` reaches Alloy as given, so it is rejected as in stock (R1; corrects 071-41 D3)
+
+**Goal:** (Status: ready; base `eaabc25286e4d08506cde262f63e4d07abdeebad` on `vendor-adobe`.) Source: Opus queue screen R1. Send the `lenient` (structuredClone) copy of an array `decisionScopes` when any entry is not a string, `null`, `undefined` or a hole, so entries the JSON clone rewrites into something stock accepts are rejected by Alloy.
+
+**Plain summary.** 071-41 D3 said other non-string entries reach Alloy through the JSON clone. That is true for ordinary numbers and plain objects, but not for entries JSON rewrites: `NaN`, `Infinity`, `-Infinity` become `null` (stock accepts `null`); a `Date`, an object whose `toJSON` returns a string, and a boxed `new String("a")` become strings (stock rejects the originals: `typeof` is `"object"`). The bridge already forwards `personalization.decisionScopes` with `structuredClone`, so `personalization:{decisionScopes:[NaN]}` rejects while the top-level form resolves. The fix reuses the same `lenient` copy for the top-level array when it holds any entry other than a string, `null`, `undefined` or a hole. For all other arrays the JSON clone stays, so valid-array bytes do not change. `lenient` falls back to the JSON clone for a Proxy, so Proxy arrays and entries stay accepted. **Main tradeoff:** one extra scan per call; no new message type, capability, contract or egress, and only a rejection stock makes.
+
+### Current behavior (cites at HEAD `eaabc252`)
+
+1. `adapters/eds/alloy-bridge.js:75` `clone` is a JSON round-trip; `:190` sends `clone(decisionScopes)` for an array.
+2. `:84-94` / `:171` (the 071-41 walk) reject only functions and Symbols.
+3. `connectors/alloy/connector.js:460-472` forwards the raw list to Alloy.
+4. `:80` and `:162-163` already forward `personalization.decisionScopes` via `structuredClone`: the bridge is inconsistent with itself.
+
+### Decisions (settled here)
+
+- **D1 — lenient copy when needed.** After the 071-41 walk passes, if the array has any present entry that is not a string, `null` or `undefined` (holes skipped), the payload is `lenient(decisionScopes)`; otherwise `clone(decisionScopes)`. G39-b, G41-a and G41-b bytes do not change.
+- **D2 — Proxy fallback.** `lenient` falls back to the JSON clone when `structuredClone` throws (Proxy array or entry), so 071-35 `:173` and G41-e stay accepted.
+- **D3 — not divergences.** A BigInt entry (`JSON.stringify` throws today; stock rejects it) and plain numbers or objects (reach Alloy and are rejected there) need no new rejection; guards only.
+- **D4 — hook order untouched** (H3); `xdm`/`data` validation out of scope (H4).
+- **D5 — lightweight decision** under ADR-0060 in `docs/decisions/lightweight-decisions.md`; 071-41 D3 wording corrected to point here.
+
+### Input classes and outcomes
+
+| # | Case | Today | After | Pin |
+|---|---|---|---|---|
+| 1 | `NaN`, `Infinity`, `-Infinity` entry | `null` in payload | number in payload | R42-1 |
+| 2 | `Date` entry | string | `Date` | R42-2 |
+| 3 | prototype `toJSON` returning a string | string | object | R42-3 |
+| 4 | boxed `String` | string | object | R42-4 |
+| 5 | hook and send for such an array | run | unchanged: hook once, one send | R42-5 |
+| 6 | strings, `""`, `null`, `undefined`, holes, `[]` | JSON payload | unchanged | G42-a |
+| 7 | Proxy array or entry | accepted | unchanged | G42-b |
+| 8 | function or Symbol entry | `DataCloneError` (071-41) | unchanged | G42-c |
+| 9 | BigInt, plain number, plain object | rejected / reaches Alloy | no divergence | G42-d |
+| 10 | `{decisionScopes:["a",""],...}` bytes | as shown | byte-identical | G42-e |
+
+### Acceptance criteria (R fails at base by assertion)
+
+- **R42-1.** `decisionScopes: [NaN]`, `["a", Infinity]`, `[-Infinity, "a"]` reach the handle with the numbers intact (not `null`). At base they are `null`.
+- **R42-2.** `[new Date(0)]` reaches the handle as a `Date`. At base a string.
+- **R42-3.** `["a", new Tagged()]` (class with prototype `toJSON` returning a string) reaches the handle with an object entry. At base a string.
+- **R42-4.** `[new String("a")]` reaches the handle with an object entry. At base a string.
+- **R42-5.** For `[NaN]` with a hook set, the hook runs once and one event is sent.
+- **G42-a.** `["a","",null,undefined]`, `[,"a"]`, `[undefined]`, `[]` give payloads `["a","",null,null]`, `[null,"a"]`, `[null]`, `[]`.
+- **G42-b.** `new Proxy(["a"], {})`, `["a", new Proxy({}, {})]` and `[NaN, new Proxy({}, {})]` resolve; the first two payloads are `["a"]` and `["a", {}]`.
+- **G42-c.** `[NaN, fn]` and `[NaN, Symbol()]` still reject `DataCloneError`.
+- **G42-d.** `[1n]` rejects or reaches the handle as a bigint; `[5, {k:1}]` reaches the handle as given.
+- **G42-e.** the serialized event for `{decisionScopes:["a",""], renderDecisions:true, documentUnloading:true, type:"t"}` is byte-identical to base.
+- **G42-f.** the 071-35, 071-39 and 071-41 tests stay green; `core/`, the worker and the seal have no diff.
+
+### Listed mutations (each alone, then reverted; each must be killed)
+
+1. Drop the lenient branch (R42-1..4).
+2. Trigger the lenient branch only for numbers (R42-2..4).
+3. Trigger it only for objects (R42-1).
+4. Use `structuredClone` with no Proxy fallback (G42-b).
+5. Use `lenient` for every array (G42-a: `undefined` and holes stay `undefined`, not `null`).
+6. Treat `undefined` or a hole as a lossy entry (G42-a).
+7. Run the lenient copy only when `personalization` is set (R42-1).
+
+### Files to change
+
+1. `adapters/eds/alloy-bridge.js`: choose the copy near `:171` / `:190`.
+2. Tests: `test/adobe-071-42-decision-scopes-json-lossy.test.js` (RED first).
+3. Docs: this slice, the spec row, `CHANGELOG.md`, the lightweight-decisions entry, 071-41 D3 wording.
+
+### Residuals (out of scope)
+
+1. **Unverified, next release live check.** The reverse case `[undefined, null]` becomes `[null, null]` through the JSON clone, which a `uniqueItems()` check may reject while stock sees `undefined` and `null` as distinct. The pinned stock source is not available locally and is not downloaded; behavior is unchanged and the G41-a payload pin stays.
+2. The real-SDK rejection text is unverified offline (live hold).
+
+### Holds
+
+No live, browser, real-SDK, download, push or PR work. `AIRLOCK_REAL_CHROMIUM` stays unset.
