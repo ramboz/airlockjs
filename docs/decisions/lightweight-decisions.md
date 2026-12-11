@@ -182,3 +182,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** Stock validates every top-level field (`validateUserEventOptions.js`). Supersedes 071-35 G35-c's non-array `decisionScopes` drop. No new message type, capability or contract, so no ADR. `xdm`/`data` (H4) and hook order (H3) untouched.
 
 **Scope:** adapters/eds/alloy-bridge.js, connectors/alloy/connector.js; test/adobe-071-39-option-validation.test.js
+
+### 2026-12-11 — A function or Symbol entry in an array `decisionScopes` is rejected before the hook (071-41, R1; evidence under ADR-0060)
+
+**Decision:** `createAlloyCommandBridge`'s `sendEvent` walks an array `decisionScopes` (entries, and anything nested in an object or array entry) and, for a function or Symbol, calls `structuredClone` on that value so the call rejects with `DataCloneError` before the hook runs, as stock's `arrayOf(string())` does. The payload is still the JSON clone, so request bytes do not change. `[undefined]`, holes, Proxy arrays and Proxy entries still pass; no whole-array `structuredClone`, which would reject Proxies stock accepts.
+
+**Context:** Closes 071-39 residual 2. No new message type, capability or contract, so no ADR.
+
+**Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-41-decision-scopes-entries.test.js

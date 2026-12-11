@@ -78,7 +78,7 @@ Claim boundary as 071-35: the options the bridge hands to its handle and the con
 ### Residuals (out of scope)
 
 1. `xdm`/`data` validation (owner HOLD H4) and hook-before-validation order (H3).
-2. `decisionScopes:[fn]` (or `[Symbol()]`, `[undefined]`): the existing JSON clone turns the entry into `null`, which stock accepts; unchanged here.
+2. `decisionScopes:[fn]` / `[Symbol()]`: fixed by 071-41 (rejected with `DataCloneError` before the hook). `[undefined]`: closed, not a divergence (becomes `null`, which stock accepts; 071-41 D2).
 3. The real-SDK rejection text is unverified offline (live hold).
 
 ### Holds

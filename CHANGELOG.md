@@ -13,6 +13,7 @@ Two tag families:
 
 ## [Unreleased]
 
+- `fix(adobe)`: a function or Symbol entry (also nested) in an array `decisionScopes` passed to `alloy("sendEvent")` now rejects the call with `DataCloneError` before the hook runs, as stock's `arrayOf(string())` does (071-41, R1; 071-39 residual 2). Proxy arrays, `[undefined]` and holes still pass, and the request payload is unchanged. No new egress.
 - `fix(adobe)`: a selected current-view redirect on a reserved scope now renders alone, as in stock (`onlyRenderThis`): the reserved box is no longer filled and no `proposition_display` exposure is sent for an html item beside it, and only the view loop navigates; a redirect-only reserved case now reports `renderAttempted` true instead of false (071-40, R3). Supersedes 071-33 G33-e. No new egress.
 - `fix(adobe)`: a non-conforming top-level `decisionScopes`, `renderDecisions`, `documentUnloading` or `type` passed to `alloy("sendEvent")` now reaches Alloy and is rejected, as in stock (071-39, R2), instead of being dropped or coerced. `null`/`undefined` and valid values are unchanged; generic `push` cannot trigger a rejection. No new message, contract or egress. `xdm`/`data` validation and the hook-before-validation order stay out of scope.
 - `fix(adobe)`: a validation-rejected named event no longer sets the page name a later link click reports as `activitymap.page` (071-38, R1), as in stock, which stores it only after validation. It reuses the ADR-0069 verdict; no new message, contract or egress. The window between enqueue and the verdict is the only part left open.

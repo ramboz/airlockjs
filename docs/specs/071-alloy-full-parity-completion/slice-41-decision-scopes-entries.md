@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-39]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-41 — a function or Symbol entry in an array `decisionScopes` is rejected before the hook runs, as in stock (R1, 071-39 residual 2)
 
-**Goal:** (Status: ready; base `24744511b6a37ca2c205c99a0ba98101639d876f` on `vendor-adobe`.) Source: Opus queue screen after 071-40, item R1. Walk the array `decisionScopes` entries in the `alloy("sendEvent")` bridge so a function or Symbol entry rejects the call, as stock does.
+**Goal:** (Status: done; base `24744511b6a37ca2c205c99a0ba98101639d876f` on `vendor-adobe`.) Source: Opus queue screen after 071-40, item R1. Walk the array `decisionScopes` entries in the `alloy("sendEvent")` bridge so a function or Symbol entry rejects the call, as stock does.
 
 **Plain summary.** `decisionScopes: [fn]` or `[Symbol()]` is turned into `[null]` by the bridge's JSON clone, and stock accepts `null` entries, so the call goes through. Stock's validator is `arrayOf(string())` and rejects a function or Symbol entry. The fix walks the entries (and anything nested in an object or array entry); for a function or Symbol it calls `structuredClone` on that value, which throws `DataCloneError` and rejects the call before the hook runs, like 071-39 R39-5. It does not `structuredClone` the whole array, because that would also reject Proxy arrays and Proxy entries, which stock accepts and 071-35 pins as accepted. The payload still comes from the JSON clone, so the bytes sent for valid arrays do not change. `[undefined]` is not a divergence (it becomes `null`, which stock accepts) and is not rejected. **Main tradeoff:** one extra walk per call with an array; no new message type, capability, contract or egress, and only a rejection stock makes.
 

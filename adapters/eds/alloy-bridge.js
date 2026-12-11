@@ -81,6 +81,18 @@ const FLAG_KEYS = new Set(["defaultPersonalizationEnabled", "sendDisplayEvent", 
 const opaque = (v) => typeof v === "function" || typeof v === "symbol";
 const lenient = (v) => { try { return structuredClone(v); } catch { return clone(v); } };
 
+function rejectOpaqueEntries(root) {
+  const seen = new Set();
+  const walk = (v) => {
+    if (opaque(v)) structuredClone(v);
+    if (v === null || typeof v !== "object" || seen.has(v)) return;
+    seen.add(v);
+    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) walk(v[i]); return; }
+    for (const k of Object.keys(v)) walk(v[k]);
+  };
+  walk(root);
+}
+
 function clonePersonalization(p) {
   if (p === undefined || p === null || opaque(p)) return undefined;
   // A non-object (string, number, boolean, BigInt, array) is forwarded as given so Alloy's validation rejects it, as stock does.
@@ -153,6 +165,10 @@ export function createAlloyCommandBridge(handle, opts = {}) {
     const unknownOptions = cloneUnknownOptions(options);
     // 071-39: a top-level `decisionScopes`, `renderDecisions`, `documentUnloading` or `type` of the wrong type reaches Alloy as given (structuredClone) so its validation
     // rejects the call, as stock does. `null`/`undefined` pass. Copied before any hook runs, like the values above.
+    // 071-41: a function or Symbol entry (also nested) in an array `decisionScopes` would become null in the JSON payload, which stock accepts but its
+    // arrayOf(string()) rejects, so the entries are walked and the offending value goes through structuredClone (DataCloneError). Not a whole-array
+    // structuredClone: that would reject Proxy arrays/entries, which stock accepts.
+    if (Array.isArray(decisionScopes)) rejectOpaqueEntries(decisionScopes);
     const badScopes = decisionScopes != null && !Array.isArray(decisionScopes) ? structuredClone(decisionScopes) : undefined;
     const invalidOptions = {};
     if (type != null && typeof type !== "string") invalidOptions.type = structuredClone(type);
