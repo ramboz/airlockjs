@@ -44,7 +44,7 @@ last_verified: 2026-12-11
 | 9 | `decisionContext` = Proxy around a `Date` | `TypeError` | resolves to an object | R43-7 |
 | 10 | nested opaque in arrays/objects beside a BigInt | `TypeError` | resolves | R43-8 |
 | 11 | existing `decisionContext` rows | as pinned in 071-35 | unchanged | G43-c |
-| 12 | non-array flag/`decisionScopes`/`surfaces` object whose JSON copy is a primitive or array (`toJSON`) | `true`/`false`/`["a"]`; resolves | `{}`; Alloy rejects | R43-9 |
+| 12 | non-array flag/`decisionScopes`/`surfaces` object whose JSON copy is a primitive, `null` or array (`toJSON`) | `true`/`false`/`["a"]`/`null` (connector drops it); resolves | `{}`; Alloy rejects | R43-9 |
 | 13 | Proxy beside a BigInt, a function or a cycle; Proxy as the whole `decisionContext` | `TypeError` | rebuilt `{a:1}`; cycle kept | R43-10 |
 | 14 | `decisionContext` with a function plus `Date`, `NaN`, `Map`, `Set` | JSON: string, `null`, `{}`, `{}` | kept as given (payload change, D4; R35-7 still holds: it checks `k`, `f`, `s`, `c`) | R43-11 |
 
@@ -54,7 +54,7 @@ last_verified: 2026-12-11
 - **R43-2.** `new Proxy([NaN], {})`, `new Proxy([new Date(0)], {})`, `new Proxy([new String("a")], {})` reach the handle as a number, a `Date` and a non-null object (both keys).
 - **R43-3.** (both keys) `new Proxy(["a", e], {})` with `e` a Proxy around a `Date`, a Proxy around a `toJSON`-string object, or a Proxy around a `toJSON`-null object resolves; entry 1 is a non-null object.
 - **R43-4.** (both keys) `new Proxy(["a", undefined, null], {})` reaches the handle with length 3, `undefined` at 1, `null` at 2.
-- **R43-9.** `{defaultPersonalizationEnabled:{toJSON:()=>true}}`, `{sendDisplayEvent:Proxy({toJSON(){return false}})}`, `{includeRenderedPropositions:Proxy({toJSON:()=>true})}`, `{decisionScopes:{toJSON:()=>["a"]}}`, and `decisionScopes`/`surfaces` as a Proxy around a class whose `toJSON` returns `["a"]` resolve with a non-null, non-array object at that key (not a boolean or array).
+- **R43-9.** `{defaultPersonalizationEnabled:{toJSON:()=>true}}`, `{sendDisplayEvent:Proxy({toJSON(){return false}})}`, `{includeRenderedPropositions:Proxy({toJSON:()=>true})}`, `{decisionScopes:{toJSON:()=>["a"]}}`, `{decisionScopes:{toJSON:()=>null}}`, `{sendDisplayEvent:Proxy({toJSON(){return null}})}`, and `decisionScopes`/`surfaces` as a Proxy around a class whose `toJSON` returns `["a"]` resolve with a non-null, non-array object at that key (not a boolean, `null` or array).
 - **R43-10.** `{p:Proxy({a:1}), b:1n}` -> `p` deep-equals `{a:1}`, `b===1n`; `{f:fn, p:Proxy({a:1})}` -> `p` is `{a:1}`; a Proxy `decisionContext` -> `{a:1}`; a Proxy plus a self-cycle -> `p` is `{a:1}` and `self` is the copy itself (cycle preserved). A `{}` fallback fails all of these.
 - **R43-11.** `{f(){}, d:Date, n:NaN, m:Map, s:Set}` keeps `d` a `Date`, `n` `NaN`, `m` a `Map`, `s` a `Set`.
 - **G43-a.** `new Proxy(["a"], {})` and `new Proxy(["a", new Proxy({k:"x"}, {})], {})` resolve with `["a"]` and `["a",{k:"x"}]` (G35-k stays green).
@@ -85,6 +85,7 @@ last_verified: 2026-12-11
 | M12b | Proxy replaced by `{}` instead of rebuilt from its keys | R43-10 |
 | M13 | `decisionContext` fallback finishes with JSON `clone` | R43-5 (BigInt) |
 | M14 | no type-change guard for non-array flag values | R43-9 |
+| M14b | type-change guard without the `null` arm | R43-9 (`toJSON` returning `null` cases) |
 | M15 | `decisionContext` fallback JSON-ifies `Date`/`NaN`/`Map` (no node-level `structuredClone`) | R43-11 |
 
 ### Files to change

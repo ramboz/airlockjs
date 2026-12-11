@@ -73,7 +73,7 @@ describe("071-43 R1: personalization.decisionScopes / surfaces entries", () => {
     }
   });
 
-  it("R43-9: a non-array value of a stock-validated key whose copy would change type (object -> primitive or array) is not rewritten into something stock accepts", async () => {
+  it("R43-9: a non-array value of a stock-validated key whose copy would change type (object -> primitive, null or array) is not rewritten into something stock accepts", async () => {
     class ToArr { toJSON() { return ["a"]; } }
     const cases = [
       { defaultPersonalizationEnabled: { toJSON: () => true } },
@@ -82,6 +82,8 @@ describe("071-43 R1: personalization.decisionScopes / surfaces entries", () => {
       { decisionScopes: { toJSON: () => ["a"] } },
       { surfaces: new Proxy(new ToArr(), {}) },
       { decisionScopes: new Proxy(new ToArr(), {}) },
+      { decisionScopes: { toJSON: () => null } },
+      { sendDisplayEvent: new Proxy({ toJSON() { return null; } }, {}) },
     ];
     for (const pzn of cases) {
       const { alloy, sent } = bridge();
