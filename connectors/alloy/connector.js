@@ -481,7 +481,7 @@ export function createAlloyConnector(config = {}) {
     // Keys the bridge consumes, the host-owned `edgeConfigOverrides` and every key written above never come from it.
     const extra = params.unknownOptions;
     if (extra && typeof extra === "object" && !Array.isArray(extra)) {
-      for (const k of Object.keys(extra)) if (!UNKNOWN_OPTION_BLOCKED.has(k) && !Object.prototype.hasOwnProperty.call(options, k)) options[k] = extra[k];
+      for (const k of Object.keys(extra)) if (!UNKNOWN_OPTION_BLOCKED.has(k) && !Object.prototype.hasOwnProperty.call(options, k)) Object.defineProperty(options, k, { value: extra[k], enumerable: true, writable: true, configurable: true }); // not an assignment: an own `__proto__` key must stay a key
     }
     const result = await getAlloy()("sendEvent", options);
     if (sendsScopes) scopesSent = true;

@@ -84,6 +84,7 @@ describe("071-35 bridge: personalization values reach the handle as passed", () 
   it("R35-5: unknown top-level options are forwarded in unknownOptions; a function or Symbol value rejects with DataCloneError", async () => {
     const { alloy, sent } = bridge();
     await alloy("sendEvent", { xdm: {}, foo: 1, bar: { n: NaN }, event: "x", viewCacheWarm: true, viewCacheCold: true, decisionScopes: ["web://a"] });
+    expect(sent[0].unknownOptions).toBeDefined();
     expect(sent[0].unknownOptions.foo).toBe(1);
     expect(sent[0].unknownOptions.bar.n).toBeNaN();
     expect(sent[0].unknownOptions.event).toBe("x");
@@ -105,7 +106,7 @@ describe("071-35 bridge: personalization values reach the handle as passed", () 
 describe("071-35 bridge guards (green before and after)", () => {
   it("G35-a: valid plain-JSON personalization is deeply equal with the same key order; no unknownOptions field", async () => {
     const { alloy, sent } = bridge();
-    const pzn = { surfaces: ["web://a#b"], decisionScopes: ["s1", "s2"], decisionContext: { z: 1, a: { b: [1, "x", null, true] } }, defaultPersonalizationEnabled: true, sendDisplayEvent: false, includeRenderedPropositions: true };
+    const pzn = { surfaces: ["web://a#b"], foo: 1, decisionScopes: ["s1", "s2"], decisionContext: { z: 1, a: { b: [1, "x", null, true] } }, defaultPersonalizationEnabled: true, sendDisplayEvent: false, includeRenderedPropositions: true };
     await alloy("sendEvent", { xdm: {}, personalization: pzn });
     expect(sent[0].personalization).toStrictEqual(pzn);
     expect(Object.keys(sent[0].personalization)).toEqual(Object.keys(pzn));
@@ -274,6 +275,16 @@ describe("071-35 connector: unknownOptions", () => {
     expect(mixed.options[0].foo).toBe(1);
     expect("edgeConfigOverrides" in mixed.options[0]).toBe(false);
     expect(mixed.outcomes[0].ok).toBe(false);
+  });
+
+  it("R35-6: an own __proto__ key in unknownOptions cannot set the options prototype; Alloy sees it as an unknown key and rejects", async () => {
+    const smuggled = JSON.parse('{"__proto__":{"edgeConfigOverrides":{"datastreamId":"x"},"personalization":{"surfaces":["web://evil"]}}}');
+    const { outcomes, options } = await run({}, event("decisioning.propositionFetch", { unknownOptions: smuggled }));
+    expect(Object.getPrototypeOf(options[0])).toBe(Object.prototype);
+    expect(options[0].edgeConfigOverrides).toBeUndefined();
+    expect(options[0].personalization).toBeUndefined();
+    expect(Object.keys(options[0])).toContain("__proto__");
+    expect(outcomes[0].ok).toBe(false);
   });
 
   it("R35-6: a non-plain-object unknownOptions is ignored", async () => {

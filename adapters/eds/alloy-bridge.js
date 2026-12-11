@@ -112,7 +112,7 @@ function cloneUnknownOptions(options) {
   let any = false;
   for (const k of Object.keys(options)) {
     if (CONSUMED_OPTIONS.has(k) || options[k] === undefined) continue;
-    extra[k] = options[k];
+    Object.defineProperty(extra, k, { value: options[k], enumerable: true, writable: true, configurable: true });
     any = true;
   }
   return any ? structuredClone(extra) : undefined;
