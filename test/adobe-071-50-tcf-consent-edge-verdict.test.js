@@ -772,3 +772,18 @@ describe("071-50 AC8: the reset keeps the saved click, an out verdict spends it"
     handle.dispose();
   });
 });
+
+describe("071-50 review v2: RED at 7e04b1f7", () => {
+  it("R50-16 (B1): a failed TCF call (503) then the identical call answered in releases the held interact", async () => {
+    let n = 0;
+    respond = (u) => { if (!isSC(u)) return {}; n += 1; return n === 1 ? { __status: 503, body: {} } : FX.responseIn; };
+    const { handle, worker } = await boot();
+    const first = await settle(setC(handle, FX.tcfA));
+    expect(first.ok).toBe(false);
+    await Promise.race([settle(setC(handle, FX.tcfA)), tick(200)]);
+    expect(consentFetches().length).toBe(2);
+    await fireInteract(worker);
+    expect(interactForwarded()).toBe(true);
+    handle.dispose();
+  });
+});
