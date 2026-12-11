@@ -43,7 +43,7 @@ last_verified: 2026-12-11
 
 - **AC1+AC2 (connector, one `it`, RED via the AC1 assertion):** a notification with `viewCacheCold:true` reaches fake Alloy with `defaultPersonalizationEnabled === true` and `sendDisplayEvent === false`; the same with a page `personalization.defaultPersonalizationEnabled:false` reaches it with `false` (the AC2 half passes at base).
 - **AC3 (host):** the first page `sendEvent` display notification on a fresh handle posts an `event` message with `params.viewCacheCold === true`.
-- **AC4 (host):** a cold `collectEvent` display (subscriber callback invoked at subscribe time, before any query) posts `viewCacheCold === true`.
+- **AC4 (host):** a cold `collectEvent` display (subscriber callback invoked on the first ruleset emission, before any query exchange; test/collect-event.test.js:49-55, 071-28 G28-g :363-375) posts `viewCacheCold === true`.
 - **AC5 (end-to-end offline):** host plus connector with fake Alloy: the first page display notification makes fake Alloy receive the default-query options; the second does not. The fake Alloy must, on receiving `defaultPersonalizationEnabled:true` in the first call, emit an intercepted fetch whose request has `query.personalization` (this sets `cacheStartedByCall`, `index.js:2447-2453`); otherwise both notifications would be marked.
 
 ### Guards (green before and after)
