@@ -1,6 +1,7 @@
 // 071-46 (071-45 residuals 8 and 6): the bridge rejects a `decisionContext` stock rejects when the failing object is reached again through a shared
 // reference (a swallowed leaf must not leave a half-built copy behind) or sits on a non-index own key of an array. Claim boundary: bridge verdicts and the
 // copy handed to its handle (no real SDK; no assertion pins message text). R46-* are RED at base 922379a4 (by assertion); G46-* are green before and after.
+// G46-h (headroom) runs first of all: it needs a cold stack, and every later row warms the JIT.
 import { describe, it, expect, vi } from "vitest";
 import { createAlloyCommandBridge } from "../adapters/eds/index.js";
 
@@ -37,11 +38,25 @@ async function expectResolved(options) {
 
 describe("071-46 shared references and array extra keys", () => {
   // The overflow rows (G46-f..h) run first: they depend on a cold stack, and the time-bounded DAG rows below warm the JIT and shrink frames enough that a 5000-deep chain stops overflowing.
-  it("G46-f: a stack overflow keeps the JSON fallback when the object is reached again shallower", async () => {
+  it("G46-h: stack headroom stays at base's: a 2500-deep decisionContext still keeps Date and Map values", async () => {
+    const e = await expectResolved(withDc({ c: chain(2500, { f() {}, d: new Date(0), m: new Map([[1, 2]]) }) }));
+    let o = e.personalization.decisionContext.c;
+    for (let i = 0; i < 2500; i += 1) o = o.n;
+    expect(o.d).toBeInstanceOf(Date);
+    expect(o.m).toBeInstanceOf(Map);
+    expect("f" in o).toBe(false);
+  });
+
+  it("R46-6: a stack overflow keeps the JSON fallback when the object is reached again shallower (b is not base's stale half-built copy)", async () => {
     const D = chain(5000, 1);
     const e = await expectResolved(withDc({ a: nullProto({ D }), b: D }));
-    // cold overflow cleanup can truncate the copy (about 2800 deep in vitest), never to the half-built 0 of a stale entry
+    // cold overflow cleanup can truncate the copy (about 2800 deep in vitest); base hands back the stale 0-deep entry
     expect(depthOf(e.personalization.decisionContext.b)).toBeGreaterThan(1000);
+  });
+
+  it("G46-f: a stack overflow keeps the JSON fallback when the object is reached again shallower (resolves)", async () => {
+    const D = chain(5000, 1);
+    await expectResolved(withDc({ a: nullProto({ D }), b: D }));
   });
 
   it("G46-f2: a replayed stack overflow keeps the JSON fallback", async () => {
@@ -58,13 +73,13 @@ describe("071-46 shared references and array extra keys", () => {
     }
   }, 60000);
 
-  it("G46-h: stack headroom stays at base's: a 2500-deep decisionContext still keeps Date and Map values", async () => {
-    const e = await expectResolved(withDc({ c: chain(2500, { f() {}, d: new Date(0), m: new Map([[1, 2]]) }) }));
-    let o = e.personalization.decisionContext.c;
-    for (let i = 0; i < 2500; i += 1) o = o.n;
-    expect(o.d).toBeInstanceOf(Date);
-    expect(o.m).toBeInstanceOf(Map);
-    expect("f" in o).toBe(false);
+  it("R46-7: a shallower re-walk drops a memoised RangeError, so a later deeper reference walks again (and b is the real copy, not base's stale one)", async () => {
+    // X's getter throws a RangeError on its first ten reads only (every enclosing frame's structuredClone reads it first, then the walk; the count is tuned to this shape): the deep reference inside `a` records it, the shallower `b` re-walks and succeeds, and `c` (a function slot forces the rebuilt walk down to X) must walk again instead of replaying the old record
+    let reads = 0;
+    const X = Object.defineProperty({}, "g", { enumerable: true, get() { reads += 1; if (reads <= 10) throw new RangeError("once"); return 1; } });
+    const e = await expectResolved(withDc({ a: nullProto({ p: chain(5, X) }), b: X, c: chain(12, { f() {}, x: X }) }));
+    expect(e.personalization.decisionContext.b.g).toBe(1);
+    expect(depthOf(e.personalization.decisionContext.c)).toBe(12);
   });
 
   it("R46-1: a throwing object reached again after a leaf swallowed it rejects (directly, through an array, with a second leaf between)", async () => {
