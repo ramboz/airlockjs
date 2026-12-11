@@ -360,7 +360,6 @@ describe("071-50 review v1: the chamber's applyConsent (real worker file)", () =
 });
 
 // ---- review v1: the AC map (every ADR-0070 pinnable case, through the real bridge / adapter / host) ----
-const tcfOnly = (v) => [{ standard: "IAB TCF", version: "2.0", value: v, gdprApplies: true }];
 const adobe1 = (g = "in") => ({ standard: "Adobe", version: "1.0", value: { general: g } });
 const settle = (p) => Promise.resolve(p).then((v) => ({ ok: true, v }), (e) => ({ ok: false, e }));
 const vectorMsgs = (w) => w.sent("setConsent").length;
