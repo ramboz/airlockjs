@@ -151,7 +151,7 @@ describe("071-38: a rejected named event never sets the page name a link click r
     s.handle.push({ event: "page_view", page_location: "https://site.example/x" });
     await s.answer(REJECTED);
     s.handle.push({ event: "page_view", xdm: { eventType: "web.webinteraction.linkClicks", web: { webPageDetails: { name: "L" } } } });
-    await s.answer(REJECTED);
+    await s.answer(OK);
     expect(await s.clickPage()).toEqual({ name: "A", type: 1 });
     s.handle.dispose();
   });

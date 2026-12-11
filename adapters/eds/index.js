@@ -2455,15 +2455,15 @@ export async function bootAlloy(opts = {}) {
     } catch (err) { /* not a personalization request */ }
   };
   const runEntry = async (entry) => {
-    const { event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageCall, noApplyAtCall } = entry;
+    const { event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageRec, pageCall, noApplyAtCall } = entry;
     const outerCall = runningCall;
     runningCall = entry.display ? null : entry;
-    try { await runEntryBody({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageCall, noApplyAtCall }); } finally {
+    try { await runEntryBody({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageRec, pageCall, noApplyAtCall }); } finally {
       runningCall = outerCall;
       if (entry.markIssued) entry.markIssued();
     }
   };
-  const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageCall, noApplyAtCall }) => {
+  const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageRec, pageCall, noApplyAtCall }) => {
     const notification = isRenderlessNotification(event);
     if (gate) await drainDisplaysUntil(gate);
     const outerSlot = destSlot;
@@ -2495,7 +2495,10 @@ export async function bootAlloy(opts = {}) {
       if (toSend && attached.length) toSend = foldDisplayed(toSend, attached);
       driven = toSend ? await host.driveEvent(toSend) : undefined;
       // 071-36 (ADR-0069): Alloy rejected the call's options, so stock never consumed the click; give it back (refused if anything moved since the take).
-      if (clickToken && driven && driven.summary && driven.summary.validationRejected === true && Array.isArray(driven.summary.dropped) && driven.summary.dropped.length > 0) uninstallClicks.restore(clickToken);
+      const verdictRejected = !!(driven && driven.summary && driven.summary.validationRejected === true && Array.isArray(driven.summary.dropped) && driven.summary.dropped.length > 0);
+      if (clickToken && verdictRejected) uninstallClicks.restore(clickToken);
+      // 071-38: stock stores the page name only after validation, so a rejected call's name goes away; a validated one is final. Runs before the page's promise settles.
+      if (pageRec && driven) { if (verdictRejected) rejectPageName(pageRec); else acceptPageName(pageRec); }
       resolve(driven);
     } catch (e) {
       failure = e;
@@ -2542,7 +2545,19 @@ export async function bootAlloy(opts = {}) {
     running = false;
   };
   // Stock Alloy remembers the last page name (`webPageDetails.name`) and reuses it as the link-click `activitymap.page`.
-  let lastPageName;
+  // 071-38: one record per named call, linked newest-last. A rejected record is unlinked; a validated one cuts the older chain.
+  let pageNameHead = null;
+  const rejectPageName = (rec) => {
+    if (rec.next) rec.next.prev = rec.prev;
+    if (rec.prev) rec.prev.next = rec.next;
+    if (pageNameHead === rec) pageNameHead = rec.prev;
+    rec.prev = null;
+    rec.next = null;
+  };
+  const acceptPageName = (rec) => {
+    if (rec.prev) rec.prev.next = null;
+    rec.prev = null;
+  };
   const warnNoConsentInput = () => {
     if (consentRef && !consentInputWired && !noInputWarned) {
       noInputWarned = true;
@@ -2557,10 +2572,13 @@ export async function bootAlloy(opts = {}) {
   };
   const enqueue = (event, { front = false, onDrop, onSettled, origin, pageCall = false } = {}) => {
     let clickToken;
+    let pageRec;
     const prm = event && event.params;
     const nm = prm && ((prm.xdm && prm.xdm.web && prm.xdm.web.webPageDetails && prm.xdm.web.webPageDetails.name) || prm.page_title);
     if (nm && !(prm.xdm && /^web\.webinteraction\./.test(prm.xdm.eventType || ""))) {
-      lastPageName = nm;
+      pageRec = { name: nm, prev: pageNameHead, next: null };
+      if (pageNameHead) pageNameHead.next = pageRec;
+      pageNameHead = pageRec;
       // 071-08: the grouped click link (if any) joins this named event once, before it enters the consent-held queue.
       const recalled = uninstallClicks.recall(event);
       event = recalled.event;
@@ -2573,7 +2591,7 @@ export async function bootAlloy(opts = {}) {
       const appliesAtCall = appliesIssued;
       const gated = !front && (!isNotificationDescriptor(event) || carriesQuery(event.params)) && applies.length;
       const entry = {
-        event, resolve, reject, display: front, onDrop, onSettled, origin, clickToken, pageCall,
+        event, resolve, reject, display: front, onDrop, onSettled, origin, clickToken, pageRec, pageCall,
         noApplyAtCall: applies.length === 0,
         calledWarm: () => initializedAtCall || applies.some((a) => a.ok),
         // Decided from the call order alone: an apply issued after this call has warmed the chamber's Alloy cache, but stock runs this push first, cold.
@@ -2668,7 +2686,7 @@ export async function bootAlloy(opts = {}) {
       config: { clickCollection: opts.clickCollection, downloadLinkQualifier: opts.downloadLinkQualifier, onBeforeLinkClickSend: opts.onBeforeLinkClickSend },
       onDiagnostic: typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic,
       collectInteraction: renderer.collectInteraction,
-      getPageName: () => lastPageName,
+      getPageName: () => (pageNameHead ? pageNameHead.name : undefined),
       consentOpen: () => !consentRef || consentOpen(),
       persist: clickGranted ? { key: clickKey, allowed: () => !consentRef || consentOpen() } : null,
     })
