@@ -100,7 +100,7 @@ last_verified: 2026-12-11
 
 ### Residuals (out of scope)
 
-1. Cycles through plain objects or arrays still resolve here and reject in stock's run stage (071-45 residual 5, coordinator decision (Option B), pending owner confirmation).
+1. Cycles through plain objects or arrays still resolve here and reject in stock's run stage (071-45 residual 5). **Accepted-intentional, owner decision 2 of `owner-decisions-hold-batch-071-47.md` ("Residual 5: ACCEPT — keep resolving cyclic decisionContext; document as intentional residual"); no code change.**
 2. A swallowed leaf's own half-read state is not modelled beyond "same copy for every reference" (`{}`); stock never reads inside a leaf, so no verdict depends on it. A second leaf that reaches the same failing object also gets `{}` instead of base's stale half-built copy: `{a: np({s}), b: np({k:1, s})}` sends `b = {}` where base sent `{k:1, s:{}}`. Stock resolves both. (accepted, G-edge (screen 071-46).)
 3. Getter read counts differ from stock (stock re-reads `obj[key]` several times in `flattenObject`); not claimed.
 4. A root-array `decisionContext` without a throwing key is still forwarded (stock rejects every root array in its validator); unchanged since 071-35. (accepted, G-edge (screen 071-46).)

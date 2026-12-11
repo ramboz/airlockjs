@@ -246,3 +246,19 @@ fields), so the documented shape and the helper output agree.
 **Context:** Executed against the local stock copies (1.2.2 and 2.21.1): stock spends the click before `finalize(onBeforeEventSend)`. At base the click stayed saved (the reverse of the hold's wording). Known residuals in the slice doc: stock's string-coerced duplicate check (`[null, "null"]`), the dropped call's page name, and the hook not seeing `webInteraction`.
 
 **Scope:** adapters/eds/alloy-bridge.js; adapters/eds/index.js; test/adobe-071-48-hook-drop-click.test.js; probes/h5-hook-drop-mutants.mjs; probes/h5-validator-differential.mjs
+
+### 2026-12-11 — a cold page display notification returns its default query's propositions (071-49, hold H1; reverses 071-37 D5)
+
+**Decision:** a page-called `sendEvent`/`collectEvent` display notification on a cold view cache, which since 071-37 sends stock's default personalization query, now returns that query's propositions (`renderAttempted:false`, rendered only with an explicit `renderDecisions:true`), delivers them once to `onDecisions`, and ends prehiding, as stock does. An explicit `personalization.defaultPersonalizationEnabled:false` still sends no query and returns none. The connector keeps the answer only when it made the query (`connectors/alloy/connector.js`), and the host treats the cold queried notification as a direct call (`adapters/eds/index.js`). 071-28 residual B changes for this one case: a cold notification on a configured boot no longer renders by the boot default.
+
+**Context:** owner decision 1 of `owner-decisions-hold-batch-071-47.md` (sha 835941ac…): "H1: FIX — fetch and return cold page-called display-notification propositions as stock; reverses that part of 071-37 D5." Stock verdicts were executed offline against the local 2.21.1 (`probes/h1-cold-display-stock-differential.mjs`, 21 rows). No new egress (the query was already sent), no new message or capability, so no ADR. The S4 recorded fixtures are untouched; the pending live re-record note is extended.
+
+**Scope:** connectors/alloy/connector.js; adapters/eds/index.js; test/adobe-071-49-cold-display-returns-propositions.test.js; probes/h1-cold-display-mutants.mjs; probes/h1-cold-display-stock-differential.mjs
+
+### 2026-12-11 — a cyclic `decisionContext` keeps resolving (071-45 residual 5, 071-46 residual 1; accepted-intentional)
+
+**Decision:** a cycle through plain objects or arrays in `decisionContext` resolves here, while stock rejects it with `RangeError` at its run stage (`flattenObject` recurses forever). Kept as is; no code change.
+
+**Context:** owner decision 2 of `owner-decisions-hold-batch-071-47.md` (sha 835941ac…): "Residual 5: ACCEPT — keep resolving cyclic decisionContext; document as intentional residual." Executed earlier for slice 071-45 (root, nested and array cycles: stock REJECT, here RESOLVE); a class-instance cycle resolves everywhere. The slice-45 residual 5 and slice-46 residual 1 rows are marked accepted-intentional.
+
+**Scope:** adapters/eds/alloy-bridge.js (unchanged); docs/specs/071-alloy-full-parity-completion/slice-45-personalization-options-shape.md; slice-46-seen-array-extra.md

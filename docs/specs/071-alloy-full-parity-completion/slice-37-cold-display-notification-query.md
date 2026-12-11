@@ -9,7 +9,7 @@ last_verified: 2026-12-11
 
 **Goal:** (Status: done, base `ae012984803a4de7c59ce6144b6a7ea8f873f732` on `vendor-adobe`.) Owner decision (user-directed, verbatim, `owner-decisions-post-071-34.md`, sha256 `a8df171e…8555b`): "R-D(b) cold display-notification query: (b) FIX, going against C18's recommendation. The owner accepts the new egress and that the 064-20 S4 fixture will need a live re-record later. Do everything offline now: the code and tests, plus a clearly marked pending-re-record note on the affected fixture. The live re-record itself is NOT started by this decision; when it's ready, report it as its own blocker and I'll get explicit owner go for that live run."
 
-**Plain summary.** When a page calls `alloy("sendEvent")` with a display notification and nothing has been fetched yet, stock Alloy also asks the server for personalization (a default query). Airlock sends only the notification. The fix: for that one case, the host marks the call cold and the connector turns the default query on. Warm calls, host-internal displays and everything else stay as they are. This is new egress, accepted by the owner. Tradeoff: the cold query's answer is not rendered or returned (residual 1); only its request shape matches stock.
+**Plain summary.** When a page calls `alloy("sendEvent")` with a display notification and nothing has been fetched yet, stock Alloy also asks the server for personalization (a default query). Airlock sends only the notification. The fix: for that one case, the host marks the call cold and the connector turns the default query on. Warm calls, host-internal displays and everything else stay as they are. This is new egress, accepted by the owner. Tradeoff: the cold query's answer is not rendered or returned (residual 1); only its request shape matches stock. **Superseded in part by [071-49](slice-49-cold-display-returns-propositions.md) (owner decision 1, hold H1): the answer's propositions are now returned, as in stock; D5's "no return" and residual 1's "neither returned" no longer hold.**
 
 ### Stock evidence (carried; pinned alloy `a175b806`; stock source is not available offline, so none of it is re-verified)
 
@@ -37,7 +37,7 @@ last_verified: 2026-12-11
 - **D2 (host).** `sendOne(options, { page: true })` is passed only from `handle.sendEvent` and `collectEvent`; it tags the entry. `enqueue` records `noApplyAtCall = applies.length === 0` at call time. In `runEntryBody`, for a pure (renderless) notification descriptor with the tag, `noApplyAtCall`, `!warm`, `!cacheStartedByCall`, `withCacheHint` adds `viewCacheCold:true` (page-supplied hints are still stripped first). Every other notification gets no hint, as today.
 - **D3 (connector).** In the pure-notification branch, `defaultPersonalizationEnabled` is `params.viewCacheCold === true` (the host strips page `viewCacheCold`; an explicit page `personalization.defaultPersonalizationEnabled:false` is read first and stays `false`, no query). `sendDisplayEvent:false`, `decisionContext`, non-boolean flags, empty boot scopes and `decisions = []` are unchanged.
 - **D4.** No new message type, capability or contract; `viewCacheCold` is reused (071-34). Decision record: one entry in `docs/decisions/lightweight-decisions.md` (owner decision, egress-affecting, no new contract). No ADR.
-- **D5 (parity).** Nothing beyond stock's query is added: no render, no return of the result's propositions, no delivery.
+- **D5 (parity).** Nothing beyond stock's query is added: no render, no return of the result's propositions, no delivery. **Reversed by 071-49 (owner decision 1): the result's propositions are returned (and rendered only on an explicit `renderDecisions:true`), as in stock. The query shape, the cold marking (D1-D3) and G37-* are unchanged.**
 
 ### Acceptance criteria (each fails at base by assertion)
 
@@ -74,7 +74,7 @@ last_verified: 2026-12-11
 
 ### Residuals (out of scope, said out loud)
 
-1. The cold query's propositions are neither returned nor rendered nor delivered (`ctx` is null, `decisions = []`); `renderDecisions:true` on a cold notification does not render. Request shape only.
+1. ~~The cold query's propositions are neither returned nor rendered nor delivered (`ctx` is null, `decisions = []`); `renderDecisions:true` on a cold notification does not render. Request shape only.~~ **Closed by 071-49.**
 2. An apply in flight at call time gives no query (conservative, no reordering).
 3. `push`/`pushCritical` cold notifications are not marked.
 4. Live request shape unverified; live re-record is approved and scheduled for the next release live check (owner decision sha256 57055493…, outside the repo).
