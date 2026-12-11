@@ -36,6 +36,13 @@ last_verified: 2026-12-11
 | `decisionContext` = function / Symbol / Proxy(function) | REJECT ("Expected an object, but got undefined") |
 | `personalization` = function / Symbol / Proxy(function) | REJECT |
 | `personalization: null`, `decisionContext: {f(){}, k:1}` | RESOLVE |
+| `decisionContext` with a throwing getter directly on it | REJECT in the validator ("g") |
+| `decisionContext` revoked Proxy (top level) | REJECT in the validator ("Cannot perform 'IsArray'…") |
+| `decisionContext` `{f(){}, r: revoked Proxy}` | validator accepts; REJECT at run (`flattenObject` → `TypeError` on `getPrototypeOf`) |
+| `decisionContext` `{o: {get a(){throw}}}` (nested throwing getter) | validator accepts; REJECT at run (`flattenObject` → "g") |
+| `decisionContext` `{o: Proxy with a throwing get trap and no own keys}` | validator accepts; run `flattenObject` also accepts (no keys are read) |
+
+The run-stage rows were executed by feeding `{ type, ...decisionContext }` to each copy's `utils/flattenObject.js`, the call RulesEngine makes through `contextProvider.getContext` (`components/RulesEngine/index.js:105-109`, `createContextProvider.js:92` `return { ...flattenObject(context), events: … }`); `flattenObject` is recursive over plain objects and arrays (`utils/flattenObject.js:17-27`). N = O on every row. So 071-43 residual 0b closes as parity: stock rejects a nested revoked Proxy or throwing getter at run (RulesEngine `flattenObject`), not in the validator, and ours rejects them too.
 | options = function / Symbol / Proxy(function) / `"abc"` / `5` / `true` / `[]` / `1n` / `null` | REJECT |
 | options = `undefined` (default `{}`), `Object.create(null)` | RESOLVE |
 
@@ -49,7 +56,7 @@ last_verified: 2026-12-11
 ### Decisions
 
 - **D1 — R1: unknown nested keys copy one by one.** For each unknown key: `JSON.stringify` then `JSON.parse` inside its own try; a key whose value serializes to `undefined` (function, Symbol) or throws is dropped, others are kept. Order of keys is unchanged. A throwing *getter* still rejects, because the key is read in the existing `Object.keys(p)` loop outside any try (stock parity, AC2). These keys never reach Alloy (`connectors/alloy/connector.js` copies a fixed key list), so dropping them matches stock's accept verdict.
-- **D2 — 0a: `contextClone` returns `stripOpaque` directly.** `stripOpaque` already builds a fresh, opaque-free copy (cycles kept through its `Map`), so the extra `structuredClone` only added node's depth limit. The final fallback to `clone(v)` stays for a throw from `stripOpaque` itself (a revoked Proxy, a throwing getter), where stock rejects too (071-43 residual 0b, closed as parity).
+- **D2 — 0a: `contextClone` returns `stripOpaque` directly.** `stripOpaque` already builds a fresh, opaque-free copy (cycles kept through its `Map`), so the extra `structuredClone` only added node's depth limit. The final `catch { return clone(v); }` stays; it only changes which error is thrown when `stripOpaque` itself throws (a revoked Proxy, a throwing getter), since `clone` then throws too (JSON fails at ~7000 levels before `stripOpaque` at ~8000). Stock rejects those inputs at run (`flattenObject`), not in its validator (071-43 residual 0b, closed as parity).
 - **D3 — R2: opaque `personalization` / `decisionContext` reject.** `structuredClone(value)` on a function, Symbol or Proxy(function) throws `DataCloneError` before enqueue (same class and site as the 071-35 flag-value rule). `null` and `undefined` `personalization` still pass (stock `objectOf` is nil-tolerant via `.default`); an array `decisionContext` keeps today's forward-to-chamber verdict.
 - **D4 — N1: non-object top-level options reject before any hook.** At the top of `sendEvent`: (a) a function or Symbol → `structuredClone(options)` (`DataCloneError`); (b) otherwise, if `options !== undefined` and (`options === null`, `typeof options !== "object"` or `Array.isArray(options)`) → `throw new Error("airlock sendEvent: options must be a plain object")`, following `adapters/eds/host-command.js:71` (`airlock command: options must be a plain object`). A BigInt falls into (b). `undefined` keeps the default `{}`; `Object.create(null)` still resolves. The message is bridge-written; the real-SDK text is residual 4. If the frame review rejects bridge-authored text, N1 splits out as a HOLD and this slice proceeds without it (the alternative, forwarding raw options to the chamber Alloy, is not pursued).
 - **D5 — the getter pin is test-only.** No code change.
@@ -75,9 +82,9 @@ last_verified: 2026-12-11
 | # | Mutation | Expected killer |
 |---|---|---|
 | M1 | keep the outer `structuredClone` in `contextClone` | R45-2 |
-| M2 | wrap the whole `rest` copy in one try (drops every unknown key on one failure) | G45-a (`keep`), R45-1 (`keep`) |
+| M2 | wrap the whole `rest` copy in one try (drops every unknown key on one failure) | R45-1 (`keep`) |
 | M3 | drop the per-key try | R45-1 |
-| M4 | per-key copy keeps a key whose serialization is `undefined` | G45-a (`foo(){}`) |
+| M4 | per-key copy keeps a key whose serialization is `undefined` | G45-a and R45-1, which assert the handle `personalization` with `toStrictEqual({ keep: 1 })` (or `"foo" in` is false) |
 | M5 | R2 rejects functions only (Symbol passes) | R45-3 |
 | M6 | R2 rejects Symbols only (function passes) | R45-3 |
 | M7 | R2 on `decisionContext` only (not `personalization`) | R45-3 |
@@ -85,18 +92,18 @@ last_verified: 2026-12-11
 | M9 | `personalization: null` becomes a reject | G45-e |
 | M10 | N1 checks `typeof object` without `Array.isArray` | R45-4 (`[]`) |
 | M11 | N1 rejects `undefined` options | G45-c |
-| M12 | N1 lets `null` through (no null check) | R45-4 (`null`) |
-| M13 | N1 runs after the hook / after the xdm clone | R45-4 (hook not run) |
+| M12 | N1 lets `null` through (no null check) | EQUIVALENT: `const { xdm, data, … } = options;` throws on `null` before the hook and before any send, and the R45-4 `null` row passes at base |
+| M13 | N1 runs after the hook | R45-4 (hook not run) |
 | M14 | N1 handles only function/Symbol (primitives pass) | R45-4 |
 | M15 | N1 rejects `Object.create(null)` | G45-c |
 | M16 | `:242` reads `xdm.eventType` even when own (double read) | G45-d (read count) |
-| M17 | `contextClone` drops the final `clone` fallback | G45-b / 071-43 pins on throwing contexts |
+| M17 | `contextClone` drops the final `clone` fallback | EQUIVALENT: whenever `stripOpaque` throws, `clone` throws too (JSON fails at ~7000 levels, `stripOpaque` at ~8000); only the error identity differs |
 
 ### Files to change
 
 1. `adapters/eds/alloy-bridge.js`: `contextClone`, `clonePersonalization`, top of `sendEvent`.
 2. Tests: new `test/adobe-071-45-personalization-options-shape.test.js` (RED first); flip the two pins above.
-3. Docs: this slice, slice-35 (row 3b at `:41`, row 15 at `:54`, and `:125`), slice-43 residual 0b premise (closed as parity), `docs/specs/README.md` rows for 071-20..45 if missing, `CHANGELOG.md`, lightweight-decisions.
+3. Docs: this slice, slice-35 (`:20` no rejection for a function `decisionContext`/`personalization`, row 3b at `:41`, row 15 at `:54`, and `:125`), slice-43 (`:27` end of D4 "A function or Symbol `decisionContext` itself is dropped as today", reversed by R2; `:103` residual 0a, closed by this slice; residual 0b premise, closed as parity at run), `docs/specs/README.md` rows for 071-20..45 if missing, `CHANGELOG.md`, lightweight-decisions.
 
 ### Residuals (out of scope)
 
