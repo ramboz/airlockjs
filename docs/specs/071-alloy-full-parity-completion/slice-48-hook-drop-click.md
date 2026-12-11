@@ -18,7 +18,7 @@ last_verified: 2026-12-11
 
 Order in both copies (`src/core/createEventManager.js:57-90`): `lifecycle.onBeforeEvent` (O: ActivityCollector `index.js:85-92`: if `hasPageName(event)` and grouping is on, `recallAndInjectClickedElementProperties` merges the saved link into the event and saves back only `{pageName, pageIDType}`; then `storePageViewProperties` saves the page name) → `consent.awaitConsent()` → `event.finalize(onBeforeEventSend)` (`core/createEvent.js:101-150`, sets `shouldSend = result !== false`) → a `false` result takes the cancellation branch (`createEventManager.js:87-98`, nothing sent). A throw in the hook rejects the command (`:76-86`). `hasPageName` (`utils/hasPageName.js`) reads `event.getContent().xdm.web.webPageDetails.name !== undefined` from the page's own xdm, before the hook runs.
 
-Command run (scratch harness at `.worktrees/scratch-h5/h5.mjs`, not committed; it imports each copy's `core/createEvent.js` and O's `createClickActivityStorage`, `createRecallAndInjectClickedElementProperties`, `createStorePageViewProperties`, `hasPageName`; the Phase B tests are the reproducible record): `node h5.mjs`. A saved click `{linkName, linkUrl, pageName:"P0", pageIDType:1}`, an event with `setUserXdm({web:{webPageDetails:{name:"N1"}}})`, the recall and store steps, then `finalize(hook)`:
+Command run: `node h5.mjs` (a ~25-line scratch script, not committed; the Phase B tests are the reproducible record). Exact imports, with `O=~/Projects/misc/alloy/src` and `N=<main checkout>/probes/alloy-worker/node_modules/@adobe/alloy-core/src`, after stubbing `globalThis.window={location:{href:"https://s/p"}}` and `globalThis.document={getElementById:()=>null}`: from O, `components/ActivityCollector/createClickActivityStorage.js`, `createRecallAndInjectClickedElementProperties.js`, `createStorePageViewProperties.js`, `utils/hasPageName.js`; and, for each root in {N, O}, `${root}/core/createEvent.js`. It does the onBeforeEvent steps by hand (`if (hasPageName(event)) { recall(event); storePageViewProperties(event) }`), then `event.finalize(hook)`. **1.2.2 (N) has no ActivityCollector**, so the N rows only prove the createEvent/finalize order (`shouldSend`, the hook's throw); the click behavior is O's, run on both `createEvent`s. A saved click `{linkName, linkUrl, pageName:"P0", pageIDType:1}`, an event with `setUserXdm({web:{webPageDetails:{name:"N1"}}})`, the recall and store steps, then `finalize(hook)`:
 
 | hook returns | N shouldSend / threw / click merged | O shouldSend / threw / click merged | storage after |
 |---|---|---|---|
@@ -26,7 +26,9 @@ Command run (scratch harness at `.worktrees/scratch-h5/h5.mjs`, not committed; i
 | `undefined` | true / no / yes | true / no / yes | same |
 | throws | false / yes / **yes** | false / yes / **yes** | same |
 
-N = O on every row. The click is spent whether the hook passes, returns `false` or throws.
+N = O on every row for `shouldSend`/throw. The click is spent whether the hook passes, returns `false` or throws.
+
+Stock validates the options before it builds the event (`injectExecuteCommand.js:61-65`; `components/DataCollector/validateUserEventOptions.js`: `objectOf({...}).required().noUnknownFields()`), so a call that fails validation never reaches `onBeforeEvent` and the click stays saved. Executed against O's validator (`v.mjs`, scratch): REJECT for `{x:1}`, `datasetId:5`, `mergeId:5`, `initializePersonalization:"y"`, `xdm.eventType:5`, `decisionScopes:["a","a"]`, `decisionScopes:[1]`; RESOLVE for `datasetId:null`, `mergeId:null`, `xdm.eventType:null`, nested `personalization:{x:1}`. (`type`, `renderDecisions`, `documentUnloading` and a string `decisionScopes` are rejected by the same `objectOf` types.)
 
 Base probe (`f50a9a68`, executed, scratch test not committed): grouped click saved, `sendEvent({xdm:{web:{webPageDetails:{name:"N1"}}}})` with a hook that returns `false` resolves `{}`, the worker gets no event; the next named call (hook passes) reaches the worker **carrying** the `webInteraction` click. In stock it would not.
 
@@ -39,10 +41,10 @@ Base probe (`f50a9a68`, executed, scratch test not committed): grouped click sav
 ### Decisions
 
 - **D1 — a new optional handle method.** `handle.consumeClick(xdm)` in `adapters/eds/index.js`: if not disposed and the call carries a page name by the same rule `enqueue` uses (extracted into a shared helper `pageNameOf`, behavior unchanged), call `uninstallClicks.recall({type:"page_view", params:{xdm}})` and discard the result (no token, so it is never restored). Ungrouped boots: `recall` is the identity, so nothing happens.
-- **D2 — the bridge calls it on every drop.** In the `if (ran.dropped)` branch, before the throw or the `return {}`: `if (typeof handle.consumeClick === "function") handle.consumeClick(content.xdm)`. `content.xdm` is the page's own xdm after the `type`→`eventType` step and before the hook, which is what stock's `hasPageName` sees. The guard keeps a handle without the method working (tests, third-party handles).
+- **D2 — the bridge calls it on a drop whose options stock would accept.** In the `if (ran.dropped)` branch, before the throw or the `return {}`: `if (clickReachable() && typeof handle.consumeClick === "function") handle.consumeClick(content.xdm)`. `clickReachable()` is false when the call carries anything Alloy validation-rejects (D5). `content.xdm` is the page's own xdm after the `type`→`eventType` step and before the hook, which is what stock's `hasPageName` sees. The guard keeps a handle without the method working (tests, third-party handles).
 - **D3 — same name rule as the enqueued path, not stock's.** Stock's `hasPageName` is `name !== undefined` and has no event-type exclusion; the airlock rule (`name` truthy, no `web.webinteraction.*`) predates this slice. A dropped call is treated exactly like an enqueued one so the two paths cannot disagree. The differences (name `""`, a link-click-typed named call) are residual 2.
 - **D4 — no worker change, no ADR amendment of the decision.** Everything runs on the main thread, so no new message or field and no new egress. ADR-0069's decision is untouched; its "Other residuals (hook-dropped calls) … unchanged or out of scope" sentence gets a pointer to this slice. Recorded as a lightweight decision under ADR-0060.
-- **D5 — a validation rejection still leaves the click.** Stock validates the options before it creates the event, so a call the bridge rejects before the hook (071-47 non-object `xdm`/`data`, 071-35 clone failure, other option rejections) never reaches `onBeforeEvent`. Those paths return before the `ran.dropped` branch and are unchanged.
+- **D5 — a validation rejection still leaves the click, and the guard is needed.** Stock validates before it creates the event, so a rejected call never recalls. Only the 071-47 non-object `xdm`/`data` and the 071-35 clone failures return before the `ran.dropped` branch. The other rejections do **not**: the bridge forwards `unknownOptions`, `invalidOptions` (a mistyped `type`/`renderDecisions`/`documentUnloading`) and `badScopes` to Alloy and runs the hook first, so at base a dropping hook on them takes `ran.dropped` and keeps the click, matching stock by accident. An unguarded D2 would spend the click there (a regression). So `clickReachable()` (a local closure in `sendEvent`) returns false for: any `invalidOptions` or `badScopes`; an array `decisionScopes` with a non-string entry or a duplicate; a non-string `datasetId`; a non-string `content.xdm.eventType`; any unknown option other than `mergeId` (string) and `initializePersonalization` (boolean), which stock accepts. Not checked (stay H3-style residuals, unchanged): `xdm.identityMap`, nested `personalization` contents, `edgeConfigOverrides`.
 
 ### Acceptance criteria (R rows fail at base by assertion; G rows pass before and after; the grouped-click rows boot `bootAlloy` with `eventGroupingEnabled` and a recording `Worker`, the way the 071-36 test does, and configure the hook through `createAlloyCommandBridge(handle)`)
 
@@ -54,24 +56,31 @@ Base probe (`f50a9a68`, executed, scratch test not committed): grouped click sav
 6. **AC6 (G48-3).** A named call the hook lets through still carries the click once, and the next named call does not.
 7. **AC7 (G48-4, D5).** A call rejected before the hook (`xdm: "abc"`) leaves the click, the hook does not run.
 8. **AC8 (G48-5/6).** A dropped named call with no saved click, and with grouping off, resolves `{}` without error; a handle with no `consumeClick` still resolves `{}`.
-9. **AC9.** Claims are verdicts, worker events and the saved click only. No stock message text is pinned.
+9. **AC9 (R48-5, vary co-present options).** A dropped named call with a *valid* co-present `mergeId:"m"`, `initializePersonalization:true`, `datasetId:"d"`, `decisionScopes:["a","b"]`, `renderDecisions:true` or `documentUnloading:true` still spends the click. RED at base. This keeps the guard from over-reaching.
+10. **AC10 (G48-7, B1).** With a dropping hook (`false`, and a throwing one), a named call carrying anything stock validation-rejects leaves the click: `{x:1}`, `renderDecisions:"yes"`, `type:5`, `documentUnloading:"y"`, `decisionScopes:"s"`, `["a","a"]`, `[1]`, `datasetId:5`, `mergeId:5`, `initializePersonalization:"y"`, `xdm.eventType:5`. Green at base, green after.
+11. **AC11 (R48-6, gen bump).** N1 (a named call) takes the click and is in flight; a named call N2 dropped by the hook recalls (bumping the collector's `gen`); then a `validationRejected` verdict arrives for N1. 071-36's restore refuses (the generation moved), so the next named call N3 does not carry the click. RED at base (N2's drop never recalls, so the restore succeeds and N3 carries it).
+12. **AC12.** Claims are verdicts, worker events and the saved click only. No stock message text is pinned.
 
-### Mutations (each alone, then reverted; each was executed against a prototype of the fix and killed as listed, so none is equivalent)
+### Mutations (each alone, then reverted; each was executed against a prototype of the fix (M7-M10 against the guarded prototype) and killed as listed, so none is equivalent)
 
 | # | Mutation | Killed by (executed) |
 |---|---|---|
 | M1 | drop the `consumeClick` call from the bridge | R48-1 ×4, R48-2, R48-3 |
 | M2 | consume only when `ran.error === undefined` (`false` but not a throw) | R48-2 |
 | M3 | in `consumeClick`, skip the name check | G48-1, G48-2 |
-| M4 | drop the `web.webinteraction.*` exclusion from `pageNameOf` | G48-2 |
+| M4 | drop the `web.webinteraction.*` exclusion from `pageNameOf` (the helper is shared with `enqueue`, so this mutates **both** the drop path and the enqueue path) | G48-2 |
 | M5 | `consumeClick` calls `clear()` instead of `recall` | R48-3 (the page record is lost) |
 | M6 | call `consumeClick` before the hook runs, for every call | G48-1, G48-2, G48-3, G48-4 |
+| M7 | drop the `clickReachable()` guard (always consume on a drop) | all 11 G48-7 rows |
+| M8 | guard without the `invalidOptions`/`badScopes` line | G48-7 renderDecisions, type, documentUnloading, string decisionScopes |
+| M9 | guard without the duplicate-`decisionScopes` check | G48-7 duplicate decisionScopes |
+| M10 | guard without the unknown-option check | G48-7 unknown option, numeric mergeId, mistyped initializePersonalization |
 
 Candidate rejected as equivalent: passing `ran.xdm` instead of `content.xdm` (on a drop, `ran.xdm` is the same pre-hook copy).
 
 ### Files to change (Phase B)
 
-1. `adapters/eds/alloy-bridge.js` (two lines in the `ran.dropped` branch) and `adapters/eds/index.js` (`pageNameOf` helper, `consumeClick` on the handle).
+1. `adapters/eds/alloy-bridge.js` (the `clickReachable()` guard and one call in the `ran.dropped` branch) and `adapters/eds/index.js` (`pageNameOf` helper, `consumeClick` on the handle).
 2. New `test/adobe-071-48-hook-drop-click.test.js` (RED commit first).
 3. Docs: this slice (mark done), `spec.md` index, `docs/specs/README.md` (regenerated), `docs/decisions/lightweight-decisions.md`, an ADR-0069 pointer line, `CHANGELOG.md`, a README row, slice-36 residual 3 and row 10 / G36-f (hook error) tagged "superseded by 071-48".
 
