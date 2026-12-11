@@ -151,6 +151,13 @@ export function createAlloyCommandBridge(handle, opts = {}) {
     // reaches Alloy as given) before any hook runs, so a value stock rejects fails the call here as a rejected promise (DataCloneError) and the hook never sees it.
     const pznOut = clonePersonalization(personalization);
     const unknownOptions = cloneUnknownOptions(options);
+    // 071-39: a top-level `decisionScopes`, `renderDecisions`, `documentUnloading` or `type` of the wrong type reaches Alloy as given (structuredClone) so its validation
+    // rejects the call, as stock does. `null`/`undefined` pass. Copied before any hook runs, like the values above.
+    const badScopes = decisionScopes != null && !Array.isArray(decisionScopes) ? structuredClone(decisionScopes) : undefined;
+    const invalidOptions = {};
+    if (type != null && typeof type !== "string") invalidOptions.type = structuredClone(type);
+    if (renderDecisions != null && typeof renderDecisions !== "boolean") invalidOptions.renderDecisions = structuredClone(renderDecisions);
+    if (documentUnloading != null && typeof documentUnloading !== "boolean") invalidOptions.documentUnloading = structuredClone(documentUnloading);
     const content = { xdm: clone(xdm) || {}, ...(data === undefined ? {} : { data: clone(data) }) };
     if (typeof type === "string" && type && !content.xdm.eventType) content.xdm.eventType = type;
     const ran = runBeforeEventSend(content, { hook: onBeforeEventSend, context: onBeforeEventSend ? getContext() : undefined, contextGroups, diagnose });
@@ -164,7 +171,8 @@ export function createAlloyCommandBridge(handle, opts = {}) {
       xdm: ran.xdm,
       ...(ran.data === undefined ? {} : { data: ran.data }),
       ...(documentUnloading === true ? { documentUnloading: true } : {}),
-      ...(Array.isArray(decisionScopes) ? { decisionScopes: clone(decisionScopes) } : {}),
+      ...(Array.isArray(decisionScopes) ? { decisionScopes: clone(decisionScopes) } : decisionScopes != null ? { decisionScopes: badScopes } : {}),
+      ...(Object.keys(invalidOptions).length ? { invalidOptions } : {}),
       ...(pznOut !== undefined ? { personalization: pznOut } : {}),
       ...(unknownOptions ? { unknownOptions } : {}),
       ...(datasetId !== undefined ? { datasetId } : {}),

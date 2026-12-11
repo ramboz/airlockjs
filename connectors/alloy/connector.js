@@ -412,6 +412,18 @@ export function createAlloyConnector(config = {}) {
     // survives the navigation that follows (a redirect proposition's display notification). Like stock, it is a
     // beacon only when the identity cookie exists; otherwise a plain fetch.
     if (event && event.params && event.params.documentUnloading === true) options.documentUnloading = true;
+    // 071-39: a top-level `type`, `renderDecisions` or `documentUnloading` of the wrong type rides `params.invalidOptions` (bridge-set) and reaches Alloy as given so its
+    // validation rejects the call. Site pushes can reach this key too, so a value is copied only if it is still non-conforming: the only outcome is a rejection.
+    const invalid = event && event.params && event.params.invalidOptions;
+    if (invalid && typeof invalid === "object" && !Array.isArray(invalid)) {
+      const own = (k) => (Object.prototype.hasOwnProperty.call(invalid, k) ? invalid[k] : undefined);
+      const t = own("type");
+      if (t != null && typeof t !== "string") options.type = t;
+      const rd = own("renderDecisions");
+      if (rd != null && typeof rd !== "boolean") options.renderDecisions = rd;
+      const du = own("documentUnloading");
+      if (du != null && typeof du !== "boolean") options.documentUnloading = du;
+    }
     // Stock `sendEvent({ datasetId })`: passed as given so the SDK's own validation and mapping apply (an empty string sends unmapped, a non-string rejects).
     if (event && event.params && event.params.datasetId !== undefined) options.datasetId = event.params.datasetId;
     const params = (event && event.params) || {};

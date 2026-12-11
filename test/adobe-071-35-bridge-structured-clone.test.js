@@ -123,10 +123,10 @@ describe("071-35 bridge guards (green before and after)", () => {
     expect(typeof seen[0].data.at).toBe("string");
   });
 
-  it("G35-c: undefined and null personalization are not forwarded; decisionScopes copy and non-array drop are unchanged", async () => {
+  it("G35-c: undefined and null personalization are not forwarded; the decisionScopes array copy and null drop are unchanged (the non-array drop is superseded by 071-39)", async () => {
     const { alloy, sent } = bridge();
     await alloy("sendEvent", { xdm: {}, personalization: undefined, decisionScopes: ["a"] });
-    await alloy("sendEvent", { xdm: {}, personalization: null, decisionScopes: "nope" });
+    await alloy("sendEvent", { xdm: {}, personalization: null, decisionScopes: null });
     expect("personalization" in sent[0]).toBe(false);
     expect(sent[0].decisionScopes).toEqual(["a"]);
     expect("personalization" in sent[1]).toBe(false);

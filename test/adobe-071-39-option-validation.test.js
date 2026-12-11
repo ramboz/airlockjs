@@ -163,7 +163,8 @@ describe("071-39 connector: invalidOptions reaches Alloy, only when non-conformi
 
   it("G39-d2: a non-object invalidOptions (null, string, array) is ignored and never throws", async () => {
     const base = await run(event());
-    for (const invalidOptions of [null, "x", [], 5, true]) {
+    const withKeys = Object.assign([], { type: 2, renderDecisions: "x" });
+    for (const invalidOptions of [null, "x", [], withKeys, 5, true]) {
       const { options, outcomes } = await run(event({ invalidOptions }));
       expect(outcomes[0].ok, JSON.stringify(invalidOptions)).toBe(true);
       expect(options[0]).toStrictEqual(base.options[0]);
