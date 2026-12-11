@@ -10,7 +10,6 @@ const OPEN = { analytics_storage: "granted", personalization: "granted" };
 const entry = (extra = {}) => ({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: DS, orgId: "ORG@AdobeOrg", redirectDisplayTimeoutMs: 10, ...extra });
 const redirectItem = (id, url) => ({ id: `${id}-i`, schema: `${NS}redirect-item`, data: { content: url } });
 const htmlItem = (id, html) => ({ id: `${id}-h`, schema: `${NS}html-content-item`, data: { content: html } });
-const domAction = (selector, text) => ({ id: `${selector}-d`, schema: `${NS}dom-action`, data: { type: "setText", selector, content: text } });
 const details = (id, characteristics) => ({ decisionProvider: "TGT", activity: { id: `act-${id}` }, ...(characteristics ? { characteristics } : {}) });
 const pageItems = (id, items) => ({ id, scope: "__view__", scopeDetails: details(id, { eventToken: "t" }), items });
 const real = (p) => ({ scope: p.scope, content: p });
@@ -100,10 +99,6 @@ const boot = async (extra = {}) => {
   return { handle, worker: Worker.last, fill, emit };
 };
 const attempted = (r) => Object.fromEntries(r.propositions.map((p) => [p.id, p.renderAttempted]));
-const click = () => {
-  const a = { nodeType: 1, nodeName: "A", tagName: "A", href: "https://other.example/x", textContent: "go", innerText: "go", parentNode: null, childNodes: [], getAttribute: () => null };
-  for (const l of dom.listeners) l({ target: a });
-};
 const both = (url) => pageItems("pb", [htmlItem("pb", HTML), redirectItem("pb", url)]);
 const vp = (id, items, scope = "home") => ({ id, scope, scopeDetails: details(id, { scopeType: "view" }), items });
 const run = async (props, { viewName = "home", placements, extra } = {}) => {

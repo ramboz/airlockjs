@@ -186,7 +186,7 @@ describe("071-33 guards: unchanged behavior", () => {
     handle.dispose();
   });
 
-  it("G33-e: a cold current-view reserved scope with html + followable redirect keeps today's behavior (box fills, navigates, renderAttempted true)", async () => {
+  it("G33-e (flipped by 071-40): a cold current-view reserved scope with html + followable redirect renders alone (box unfilled, navigates, renderAttempted true)", async () => {
     const vp = { id: "hv", scope: "home", scopeDetails: details("hv", { scopeType: "view" }), items: [htmlItem("hv", HTML), redirectItem("hv", URL_A)] };
     responseBody = JSON.stringify({ handle: [{ type: "personalization:decisions", payload: [vp] }] });
     const fill = vi.fn();
@@ -194,7 +194,7 @@ describe("071-33 guards: unchanged behavior", () => {
     worker.answers.push({ fetch: true, decisions: [real(vp)] });
     const r = await handle.sendEvent({ xdm: { web: { webPageDetails: { viewName: "home" } } }, renderDecisions: true });
     await tick(120);
-    expect(fill).toHaveBeenCalledWith(HTML);
+    expect(fill).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith(URL_A);
     expect(attempted(r)).toEqual({ hv: true });
     handle.dispose();

@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-33]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-40 — a selected current-view redirect on a reserved scope renders alone: no box fill, no exposure, only the view loop navigates (R3, 071-33 residual)
 
-**Goal:** (Status: ready; base `db886b8792ebc406879d9fd4b22e0a1f69cf85cf` on `vendor-adobe`.) Source: C19 queue screen after 071-39, item R3, confirmed. In `deliverBody` (`adapters/eds/index.js`), when the selected redirect (`redirectDecision`) is a current-view proposition on a reserved scope (carrying an html item or not), skip the reserved fill and the `proposition_display` exposure. The existing view loop (`render([redirectOnly(p)])`) is then the only thing that acts on it. The same early skip also fixes the 071-27 O2 misreport for a redirect-only reserved current-view proposition (B2).
+**Goal:** (Status: done; base `db886b8792ebc406879d9fd4b22e0a1f69cf85cf` on `vendor-adobe`.) Source: C19 queue screen after 071-39, item R3, confirmed. In `deliverBody` (`adapters/eds/index.js`), when the selected redirect (`redirectDecision`) is a current-view proposition on a reserved scope (carrying an html item or not), skip the reserved fill and the `proposition_display` exposure. The existing view loop (`render([redirectOnly(p)])`) is then the only thing that acts on it. The same early skip also fixes the 071-27 O2 misreport for a redirect-only reserved current-view proposition (B2).
 
 **Plain summary.** A selected current-view redirect on a reserved scope renders alone (no box fill, no exposure; only the view loop navigates); a redirect-only reserved case now reports `renderAttempted` true instead of false. Stock shows only the redirect when the answer has one (`onlyRenderThis`). 071-33 fixed that for a page-wide redirect and deliberately left the current-view case alone, because sending that case to the renderer too early would make the view loop report the redirect as not attempted (the 071-27 O2 double render). Today the html still fills the box, an exposure is sent, and then the page navigates. The fix is to do nothing for that decision in the per-decision loop (`continue`) and let the view loop navigate. **Main tradeoff:** the box stays unfilled until the prehide backstop, the same as 071-33; the page is navigating anyway. It renders less, sends one fewer event and adds no egress.
 
@@ -76,3 +76,12 @@ New `test/adobe-071-40-current-view-redirect-renders-alone.test.js` on the 071-3
 ### Holds
 
 No live, browser, real-SDK, download, push or PR work. `AIRLOCK_REAL_CHROMIUM` stays unset. No capability, egress, consent or allowlist change.
+
+
+## Outcome
+
+Implemented as framed (v2). `adapters/eds/index.js:1584-1585`: one `continue` for `handlePromise && decision === redirectDecision && !isPageWideScope(scope)`, before the 071-33 guard. Tests: `test/adobe-071-40-current-view-redirect-renders-alone.test.js` (RED at base `db886b87`: R40-1..R40-4 failed by assertion, G40-a..d green; all 8 green after). `test/adobe-071-33-redirect-owns-reserved-box.test.js` G33-e is flipped (test only): box unfilled, navigates, `renderAttempted` true.
+
+Mutants run (each alone, then reverted; all killed): drop the `continue` (R40-1..4, G33-e); drop `!isPageWideScope` (R33-1, R33-2, G33-b, G40-c); drop `decision === redirectDecision` (G33-f, G40-b, G40-d); add an `htmlOfDecision` term (R40-2); route the redirect into the render branch instead of `continue` (R40-1, R40-2, R40-4, G33-e). No equivalent mutants.
+
+Supersession: 071-33 G33-e and its current-view residual (slice-33:22, :47) are closed here; the DONE slice-33 file is not edited.
