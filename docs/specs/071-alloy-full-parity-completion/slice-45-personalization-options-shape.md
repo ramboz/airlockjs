@@ -5,7 +5,7 @@ dependencies: [071-44]
 last_verified: 2026-12-11
 ---
 
-## Slice 071-45 — personalization and `sendEvent` options shape verdicts as in stock (R1, R2, 071-43 residual 0a, N1; 071-44 getter pin)
+## Slice 071-45 — personalization and `sendEvent` options shape verdicts as in stock (R1, R2, 071-43 residual 0a/0b, N1; 071-44 getter pin)
 
 **Goal:** (Status: ready; base `8566591012c3a2b6d807eaee6c3716d62d78ff15` on `vendor-adobe`.) Source: Opus queue screen after 071-44 (`queue-screen-071-44.md`, sha256 `cd9c1ec67bf6eefd0a0ab586226e1b795d9f93a9209272f782c4e21c4f4bf3d5`), items R1, 0a, R2, N1 and the 071-44 non-blocking getter-pin finding. Authority: the spec-071 parity bar ("never add a rejection stock does not make", and make every rejection stock does make). Holds H1, H3, H4/H4b, H5, H6 are not touched.
 
@@ -25,13 +25,13 @@ last_verified: 2026-12-11
 - Schema keys are read inside a try, unknown keys are copied by reference outside it. (N) `createObjectOfValidator.js:22-34` (`Object.keys(schema).forEach((subKey) => {` … `const subValue = value[subKey];` … `try {` … `errors.push(e.message);`), `:36-41` `    // copy over unknown properties` / `    Object.keys(value).forEach((subKey) => {` / `        validatedObject[subKey] = value[subKey];`. (O) identical. So an unknown key's *value* is never inspected (BigInt, cycle, throwing `toJSON`, revoked Proxy all fine) while the *read* of an own enumerable unknown key (a throwing getter, a throwing Proxy `get`) happens outside the try and rejects the call (executed: `pzn.foo getter throws` → REJECT "g").
 - The schema. (N) `components/DataCollector/validateUserEventOptions.js:41-48` `    personalization: objectOf({` … `      decisionContext: objectOf({}),` … `    }).default({ sendDisplayEvent: true }),`; `:56-57` `    .required()` / `    .noUnknownFields();` (top level only; `personalization` has no `noUnknownFields`). (O) same schema.
 - The command wrapper. (N) `core/validateCommandOptions.js:22-28` `  if (optionsValidator) {` / `    try {` / `      validatedOptions = optionsValidator(options);` / `    } catch (validationError) {` / `      const invalidOptionsMessage = \`Invalid ${commandName} command options:…`; and `core/injectExecuteCommand.js:100` `  return (commandName, options = {}) => {`, so only `undefined` becomes `{}`.
-- Deep context: no stock path serializes `personalization` whole (grep `JSON.stringify`/`structuredClone` in N and the 2.35.0 `@adobe/alloy` Personalization/ActivityCollector found none); the only walk is RulesEngine `flattenObject`, which is recursive and rejects with `RangeError` at ~9000 levels (executed).
+- Deep context: no stock path serializes `personalization` whole (grep `JSON.stringify`/`structuredClone` in N and the 2.35.0 `@adobe/alloy` Personalization/ActivityCollector found none); the only walk is RulesEngine `flattenObject`, which is recursive and rejects with `RangeError` at 9000 levels (executed); 2000 levels pass cold. The exact limit depends on JIT warmth (a warm process goes deeper), so no assertion pins a limit between 2000 and 9000.
 
 **Executed verdicts** (validator stage, scratch harness not committed, N = O):
 
 | Input | Stock |
 |---|---|
-| `personalization.foo` = `1n` / cycle / throwing `toJSON` / revoked Proxy | RESOLVE |
+| `personalization.foo` = `1n` / cycle / throwing `toJSON` / revoked Proxy / Proxy with a throwing `get` trap | RESOLVE |
 | `personalization.foo` throwing getter | REJECT ("g") |
 | `decisionContext` = function / Symbol / Proxy(function) | REJECT ("Expected an object, but got undefined") |
 | `personalization` = function / Symbol / Proxy(function) | REJECT |
@@ -40,11 +40,16 @@ last_verified: 2026-12-11
 | `decisionContext` revoked Proxy (top level) | REJECT in the validator ("Cannot perform 'IsArray'…") |
 | `decisionContext` `{f(){}, r: revoked Proxy}` | validator accepts; REJECT at run (`flattenObject` → `TypeError` on `getPrototypeOf`) |
 | `decisionContext` `{o: {get a(){throw}}}` (nested throwing getter) | validator accepts; REJECT at run (`flattenObject` → "g") |
+| `decisionContext` `{toJSON(){return 1}, get a(){throw}}` | REJECT in the validator |
+| `decisionContext` `{o:{toJSON(){return 1}, get a(){throw}}}` | validator accepts; REJECT at run (`flattenObject` ignores `toJSON` and reads `a`) |
+| `decisionContext` `{o:{toJSON(){return {}}, r: revoked Proxy}}` | validator accepts; REJECT at run (`getPrototypeOf` on the revoked Proxy) |
+| options = `Proxy([])` | REJECT |
 | `decisionContext` `{o: Proxy with a throwing get trap and no own keys}` | validator accepts; run `flattenObject` also accepts (no keys are read) |
 
-The run-stage rows were executed by feeding `{ type, ...decisionContext }` to each copy's `utils/flattenObject.js`, the call RulesEngine makes through `contextProvider.getContext` (`components/RulesEngine/index.js:105-109`, `createContextProvider.js:92` `return { ...flattenObject(context), events: … }`); `flattenObject` is recursive over plain objects and arrays (`utils/flattenObject.js:17-27`). N = O on every row. So 071-43 residual 0b closes as parity: stock rejects a nested revoked Proxy or throwing getter at run (RulesEngine `flattenObject`), not in the validator, and ours rejects them too.
 | options = function / Symbol / Proxy(function) / `"abc"` / `5` / `true` / `[]` / `1n` / `null` | REJECT |
 | options = `undefined` (default `{}`), `Object.create(null)` | RESOLVE |
+
+The run-stage rows were executed by feeding `{ type, ...decisionContext }` to each copy's `utils/flattenObject.js`, the call RulesEngine makes through `contextProvider.getContext` (`components/RulesEngine/index.js:105-109`, `createContextProvider.js:92` `return { ...flattenObject(context), events: … }`); `flattenObject` is recursive over plain objects and arrays (`utils/flattenObject.js:17-27`). (O) cites: `src/components/DecisioningEngine/index.js:89` and `createContextProvider.js:94` `    return { ...flattenObject(context), events: eventRegistry.toJSON() };`. N = O on every row. So 071-43 residual 0b closes as parity: stock rejects a nested revoked Proxy, a nested throwing getter and a `toJSON`-bearing object that holds either, at run (RulesEngine `flattenObject`, which never calls `toJSON`) or in the validator (a getter directly on `decisionContext`), never by serializing; ours must reject the same inputs (AC3b).
 
 ### Current behavior (cites at base `85665910`, `adapters/eds/alloy-bridge.js`)
 
@@ -56,7 +61,7 @@ The run-stage rows were executed by feeding `{ type, ...decisionContext }` to ea
 ### Decisions
 
 - **D1 — R1: unknown nested keys copy one by one.** For each unknown key: `JSON.stringify` then `JSON.parse` inside its own try; a key whose value serializes to `undefined` (function, Symbol) or throws is dropped, others are kept. Order of keys is unchanged. A throwing *getter* still rejects, because the key is read in the existing `Object.keys(p)` loop outside any try (stock parity, AC2). These keys never reach Alloy (`connectors/alloy/connector.js` copies a fixed key list), so dropping them matches stock's accept verdict.
-- **D2 — 0a: `contextClone` returns `stripOpaque` directly.** `stripOpaque` already builds a fresh, opaque-free copy (cycles kept through its `Map`), so the extra `structuredClone` only added node's depth limit. The final `catch { return clone(v); }` stays; it only changes which error is thrown when `stripOpaque` itself throws (a revoked Proxy, a throwing getter), since `clone` then throws too (JSON fails at ~7000 levels before `stripOpaque` at ~8000). Stock rejects those inputs at run (`flattenObject`), not in its validator (071-43 residual 0b, closed as parity).
+- **D2 — 0a: `contextClone` returns `stripOpaque` directly.** `stripOpaque` already builds a fresh, opaque-free copy (cycles kept through its `Map`), so the extra `structuredClone` only added node's depth limit. Errors from `stripOpaque` propagate (a revoked Proxy, a throwing getter, including under a `toJSON`-bearing object, where a JSON fallback would succeed because `JSON.stringify` calls `toJSON` and never walks own keys): stock rejects those inputs (table above). The only fallback kept is `catch (e) { if (!(e instanceof RangeError)) throw e; return clone(v); }`, so a plain value deeper than `stripOpaque` can recurse cold (~3700 levels, JIT-dependent) still resolves through the JSON copy as it does at base (071-43 residual 0b, closed as parity).
 - **D3 — R2: opaque `personalization` / `decisionContext` reject.** `structuredClone(value)` on a function, Symbol or Proxy(function) throws `DataCloneError` before enqueue (same class and site as the 071-35 flag-value rule). `null` and `undefined` `personalization` still pass (stock `objectOf` is nil-tolerant via `.default`); an array `decisionContext` keeps today's forward-to-chamber verdict.
 - **D4 — N1: non-object top-level options reject before any hook.** At the top of `sendEvent`: (a) a function or Symbol → `structuredClone(options)` (`DataCloneError`); (b) otherwise, if `options !== undefined` and (`options === null`, `typeof options !== "object"` or `Array.isArray(options)`) → `throw new Error("airlock sendEvent: options must be a plain object")`, following `adapters/eds/host-command.js:71` (`airlock command: options must be a plain object`). A BigInt falls into (b). `undefined` keeps the default `{}`; `Object.create(null)` still resolves. The message is bridge-written; the real-SDK text is residual 4. If the frame review rejects bridge-authored text, N1 splits out as a HOLD and this slice proceeds without it (the alternative, forwarding raw options to the chamber Alloy, is not pursued).
 - **D5 — the getter pin is test-only.** No code change.
@@ -66,9 +71,10 @@ The run-stage rows were executed by feeding `{ type, ...decisionContext }` to ea
 
 - **AC1 (R1) — R45-1.** An unknown `personalization` key whose value is a BigInt, a cycle, an object with a throwing `toJSON`, a revoked Proxy, or a Proxy with a throwing `get` trap does not reject the call: it resolves, the handle is called once, the key is absent from the handle's `personalization` and a known sibling key (`keep:1`) is kept.
 - **AC2 (R1 guard) — G45-a.** A throwing *getter* on an unknown key still rejects and sends nothing; `{keep:1, foo(){}}` hands `{keep:1}` to the handle; a 5000-deep plain unknown value still resolves.
-- **AC3 (0a) — R45-2.** A `decisionContext` nested 2000 levels deep with a function and a BigInt at the leaf resolves and the BigInt reaches the handle (the function is dropped). A 9000-deep plain `decisionContext` still rejects (`RangeError`, as stock's `flattenObject` does).
+- **AC3 (0a) — R45-2.** A `decisionContext` nested 2000 levels deep with a function and a BigInt at the leaf resolves and the BigInt reaches the handle (the function is dropped); a `Proxy(Date)` leaf at 2000 levels resolves too (it rejects at base). A 9000-deep plain `decisionContext` still rejects (`RangeError`, as stock's `flattenObject` does).
+- **AC3b (0b, R45-5).** `decisionContext` `{toJSON(){return 1}, get a(){throw}}`, `{o:{toJSON(){return 1}, get a(){throw}}}` and `{o:{toJSON(){return {}}, r: revoked Proxy}}` each reject before the hook runs and send nothing (at base they resolve with `dc` `1` / `{"o":1}` / `{"o":{}}`). RED at base.
 - **AC4 (R2) — R45-3.** A function, Symbol or Proxy(function) as `decisionContext`, and as `personalization`, rejects before enqueue: the handle is never called and the hook never runs. `personalization: null` resolves; a `decisionContext` array is still forwarded to the handle.
-- **AC5 (N1) — R45-4.** `sendEvent` options of a function, Symbol, `"abc"`, `5`, `true`, `[]`, `1n` or Proxy(function) reject before enqueue (handle not called, hook not run); `null` rejects. `undefined`, `{}` and `Object.create(null)` resolve.
+- **AC5 (N1) — R45-4.** `sendEvent` options of a function, Symbol, `"abc"`, `5`, `true`, `[]`, `1n` Proxy(function) or Proxy([]) reject before enqueue (handle not called, hook not run); `null` rejects. `undefined`, `{}` and `Object.create(null)` resolve.
 - **AC6 (getter pin) — G45-d.** An own enumerable getter on `xdm.eventType` is read exactly once (count asserted); with `"x"` then `"y"` the handle gets `"x"`, and with `""` then `"y"` it gets `""`.
 - **AC7.** All claims are verdicts only; no assertion pins stock message text.
 - **AC8.** The two pins that encode the old behavior are flipped: R35-7 last loop (`test/adobe-071-35-bridge-structured-clone.test.js:177-181`) and G43-c last loop (`test/adobe-071-43-personalization-scopes.test.js:231-232`) now assert the rejection. All other 071-35/39/40/41/42/43/44 tests stay green.
@@ -84,7 +90,7 @@ The run-stage rows were executed by feeding `{ type, ...decisionContext }` to ea
 | M1 | keep the outer `structuredClone` in `contextClone` | R45-2 |
 | M2 | wrap the whole `rest` copy in one try (drops every unknown key on one failure) | R45-1 (`keep`) |
 | M3 | drop the per-key try | R45-1 |
-| M4 | per-key copy keeps a key whose serialization is `undefined` | G45-a and R45-1, which assert the handle `personalization` with `toStrictEqual({ keep: 1 })` (or `"foo" in` is false) |
+| M4 | per-key copy keeps a key whose serialization is `undefined` | G45-a, which asserts the handle `personalization` with `toStrictEqual({ keep: 1 })` |
 | M5 | R2 rejects functions only (Symbol passes) | R45-3 |
 | M6 | R2 rejects Symbols only (function passes) | R45-3 |
 | M7 | R2 on `decisionContext` only (not `personalization`) | R45-3 |
@@ -97,7 +103,7 @@ The run-stage rows were executed by feeding `{ type, ...decisionContext }` to ea
 | M14 | N1 handles only function/Symbol (primitives pass) | R45-4 |
 | M15 | N1 rejects `Object.create(null)` | G45-c |
 | M16 | `:242` reads `xdm.eventType` even when own (double read) | G45-d (read count) |
-| M17 | `contextClone` drops the final `clone` fallback | EQUIVALENT: whenever `stripOpaque` throws, `clone` throws too (JSON fails at ~7000 levels, `stripOpaque` at ~8000); only the error identity differs |
+| M17 | `contextClone` falls back to `clone` on any error (not only `RangeError`) | R45-5 (the `toJSON` rows resolve under the mutant) |
 
 ### Files to change
 
