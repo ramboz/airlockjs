@@ -77,7 +77,7 @@ last_verified: 2026-12-11
 1. The cold query's propositions are neither returned nor rendered nor delivered (`ctx` is null, `decisions = []`); `renderDecisions:true` on a cold notification does not render. Request shape only.
 2. An apply in flight at call time gives no query (conservative, no reordering).
 3. `push`/`pushCritical` cold notifications are not marked.
-4. Live request shape unverified; live re-record is its own blocker needing explicit owner go.
+4. Live request shape unverified; live re-record is approved and scheduled for the next release live check (owner decision sha256 57055493…, outside the repo).
 5. R-G done (071-35), R-E done (071-36); R-F and other carried items unchanged. 304 required / 0 accepted unchanged; no acceptance credit.
 
 ### Holds
