@@ -174,3 +174,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** Stock stores the page name only after validation, so a rejected call never changes it. No new message type, capability or contract, so no ADR; ADR-0069's consequences line is updated.
 
 **Scope:** adapters/eds/index.js; test/adobe-071-38-rejected-event-page-name.test.js
+
+### 2026-12-11 — Non-conforming top-level `sendEvent` options reach Alloy and are rejected (071-39, R2; evidence under ADR-0060)
+
+**Decision:** `createAlloyCommandBridge`'s `sendEvent` forwards a non-array `decisionScopes` (own key) and a non-string `type`, non-boolean `renderDecisions` or non-boolean `documentUnloading` (event field `invalidOptions`, structuredClone, before the hook) so Alloy's validation rejects the call, as stock does. `null` and `undefined` still pass. The connector copies from `invalidOptions` only through an object gate, own properties, one read per key, and only a value that is still non-conforming. Site pushes can reach `invalidOptions`; the only possible outcome there is a rejection, never rendering or a new option. Never add a rejection stock does not make.
+
+**Context:** Stock validates every top-level field (`validateUserEventOptions.js`). Supersedes 071-35 G35-c's non-array `decisionScopes` drop. No new message type, capability or contract, so no ADR. `xdm`/`data` (H4) and hook order (H3) untouched.
+
+**Scope:** adapters/eds/alloy-bridge.js, connectors/alloy/connector.js; test/adobe-071-39-option-validation.test.js

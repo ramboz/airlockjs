@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-35]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-39 — a non-conforming top-level `decisionScopes`, `renderDecisions`, `documentUnloading` or `type` reaches Alloy and is rejected, as in stock (R2, 071-35 residual)
 
-**Goal:** (Status: ready; base `532f43c2b616967f6f8696ed6e191a61d67e7ef5` on `vendor-adobe`.) Source: C19 queue screen after 071-38, item R2, confirmed. Forward the four top-level `sendEvent` options the bridge consumes when their value is the wrong type, so Alloy's own validation rejects the call.
+**Goal:** (Status: done; base `532f43c2b616967f6f8696ed6e191a61d67e7ef5` on `vendor-adobe`.) Source: C19 queue screen after 071-38, item R2, confirmed. Forward the four top-level `sendEvent` options the bridge consumes when their value is the wrong type, so Alloy's own validation rejects the call.
 
 **Plain summary.** The page-facing `alloy("sendEvent", options)` bridge reads four options itself. For a wrong-typed value it silently drops or coerces it and the call goes through: a non-array `decisionScopes` is dropped, a non-boolean `renderDecisions` becomes `false`, a non-boolean `documentUnloading` is dropped, a non-string `type` is ignored. Stock validates every top-level field and rejects the call. The fix passes the wrong-typed value on to Alloy (the same way 071-29, 071-30 and 071-35 did for `personalization` and unknown options), so Alloy rejects it and the page sees a rejected promise. **Main tradeoff:** one new carry path in the connector (`invalidOptions`); `decisionScopes` uses the existing `rawScopes` path; no new message type, capability, contract or egress, and only rejections stock makes.
 
@@ -84,3 +84,12 @@ Claim boundary as 071-35: the options the bridge hands to its handle and the con
 ### Holds
 
 No live, browser, real-SDK, download, push or PR work. `AIRLOCK_REAL_CHROMIUM` stays unset.
+
+
+## Outcome
+
+Implemented as framed (v5). `adapters/eds/alloy-bridge.js` forwards a non-array `decisionScopes` on its own key and the other three wrong-typed values under `invalidOptions` (structuredClone, before the hook); `connectors/alloy/connector.js` copies from `params.invalidOptions` only through the object gate, own properties, one read per key, and only if still non-conforming. Tests: `test/adobe-071-39-option-validation.test.js` (RED at base `8dfa408b`: 10 of 18 failed by assertion, the 8 guards green; all 18 green after the fix). `test/adobe-071-35-bridge-structured-clone.test.js` G35-c is edited (test only): its non-array drop is superseded. Full suite: only the accepted baseline failures (`adobe-compat-report` x2, `dom-chamber-host-prism`).
+
+Mutation evidence (each alone, then reverted; all killed unless noted): scopes carry condition `!== undefined` (G39-a); render null check `!== undefined` (G39-a); truthiness instead of `!= null` for `type`, `documentUnloading`, `renderDecisions` (R39 bridge tests, falsy values); connector reads top-level `params.type`/`params.renderDecisions` (G39-c, G39-d); no still-non-conforming check for each of the three keys (G39-d2); no object gate (G39-d2 `null`); no array gate (killed after adding an array with own `type`/`renderDecisions` keys); no own-property check (G39-d2 inherited); double read (R39-6); always add `invalidOptions` (G39-b, G39-a); JSON clone instead of structuredClone for `type` and `decisionScopes` (R39-5). One equivalent mutant, not killable: the null check inside the `badScopes` ternary, because the carry condition `decisionScopes != null` already gates it (the carry condition mutant is killed).
+
+Supersession: 071-35 G35-c's "non-array `decisionScopes` drop unchanged" and the "left open" top-level option residual (slice-35:98, :125) are closed here; the DONE slice-35 file is not edited.
