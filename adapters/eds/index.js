@@ -3052,7 +3052,7 @@ export async function bootAlloy(opts = {}) {
       }
       if (!sent) {
         wireMap = null;
-        dropMap("the vector-shaped fallback carries no identity map");
+        if (carry || r.kind !== "send") dropMap("the vector-shaped fallback carries no identity map");
         warnDiagnostic({ level: "warn", kind: "consent-object-fallback", reason: `${r.reason}; the chamber drives Alloy's setConsent from the consent vector instead` });
         if (id !== null) { const o = consentOutcomes.get(id); consentOutcomes.delete(id); if (o) { clearTimeout(o.timer); o.resolve({}); } }
       }

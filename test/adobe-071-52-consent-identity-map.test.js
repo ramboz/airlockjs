@@ -4,7 +4,7 @@ import { createAlloyConnector } from "../connectors/alloy/connector.js";
 
 // Slice 071-52 (hold H7, ADR-0062 amendment): setConsent identityMap. Real bootAlloy + command bridge + a hermetic fake chamber worker
 // that, like stock, puts the page's map (plus an optional Alloy-added ECID) on the set-consent wire and lets each test decide when a request fires.
-// SYNTHETIC: no real SDK, no stock message text. R52-* are RED at base 686f44f5 by assertion; G52-* are green before and after.
+// SYNTHETIC: no real SDK, no stock message text. R52-* are RED at base 686f44f5 by assertion; G52-* are green before and after (R52-15b / G52-20 renamed after review).
 const DS = "12345678-1234-1234-1234-123456789012";
 const SETC = `https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=${DS}`;
 const PENDING = { analytics_storage: "pending", personalization: "pending" };
@@ -257,7 +257,7 @@ describe("071-52 AC3/AC4/AC6: the out refusal carries the registered map end to 
     handle.dispose();
   });
 
-  it("G52-15: mapA's request succeeds while mapB was appended to its generation: mapB's replay is held (stock's hash stops it; no second generation)", async () => {
+  it("R52-15b: mapA's request succeeds while mapB was appended to its generation: mapB's replay is held (stock's hash stops it; no second generation)", async () => {
     const { handle, worker, alloy } = await boot();
     await tick();
     await settle(alloy("setConsent", { consent: OUT, identityMap: MAP_A }));
@@ -348,7 +348,7 @@ describe("071-52 AC5/AC11: TCF / Adobe 1.0 carries no map; the vector fallback c
     handle.dispose();
   });
 
-  it("R52-20: the mixed [Adobe n, TCF] refusal registers no companion: its wire identityMap is stripped", async () => {
+  it("G52-20: the mixed [Adobe n, TCF] refusal registers no companion: its wire identityMap is stripped", async () => {
     const { handle, worker, alloy } = await boot();
     await tick();
     await settle(alloy("setConsent", { consent: [...OUT, TCF], identityMap: MAP_A }));
@@ -397,5 +397,189 @@ describe("071-52 AC11: the chamber hands the map to stock's setConsent and the v
     send({ type: "setConsent", consent: GRANT });
     await tick(5);
     expect(alloy.mock.calls[0][1]).toEqual({ consent: IN });
+  });
+});
+
+const ADOBE1 = [{ standard: "Adobe", version: "1.0", value: { general: "in" } }];
+const MAP_Z = { CRM: [{ id: "z", authenticatedState: "ambiguous" }] };
+
+describe("071-52 review v1: AC7 a failed request re-sends the same body with the registered map", () => {
+  const failures = [
+    ["429", () => ({ __status: 429, body: {} })],
+    ["500", () => ({ __status: 500, body: {} })],
+    ["a thrown fetch", () => { throw new Error("network down"); }],
+  ];
+  it.each(failures)("R52-25: after %s the re-send forwards the map again; a different map never matches the restored generation", async (_n, failing) => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    await settle(alloy("setConsent", { consent: OUT, identityMap: MAP_A }));
+    respond = failing;
+    worker.fire("f1", { ECID: [ECID], ...MAP_A });
+    await tick();
+    respond = () => ({ handle: [] });
+    worker.fire("f2", { ECID: [ECID], ...MAP_A });
+    await tick();
+    const bodies = sentBodies();
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0].identityMap).toEqual(MAP_A);
+    expect(bodies[1].identityMap).toEqual(MAP_A);
+    worker.fire("f3", MAP_Z);
+    await tick();
+    expect(sentBodies().filter((b) => b.identityMap && JSON.stringify(b.identityMap).includes('"z"'))).toHaveLength(0);
+    handle.dispose();
+  });
+
+  it("R52-26: after the host's own timeout (egress.onTimeout) the re-send forwards the map again", async () => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    await settle(alloy("setConsent", { consent: OUT, identityMap: MAP_A }));
+    respond = () => new Promise(() => {});
+    worker.fire("t1", MAP_A);
+    await tick(5300);
+    respond = () => ({ handle: [] });
+    worker.fire("t2", MAP_A);
+    await tick();
+    const bodies = sentBodies();
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1].identityMap).toEqual(MAP_A);
+    handle.dispose();
+  }, 15000);
+});
+
+describe("071-52 review v1: AC1/AC2/AC13 the reject leaves everything untouched", () => {
+  it("G52-16: a bad map rejects with no diagnostic, no state change and no chamber message; a bad map beside a bad consent rejects without the consent warning", async () => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    const stateBefore = JSON.stringify(handle.getState());
+    const before = worker.messages.length;
+    const nd = diags.length;
+    expect(await rejection(alloy("setConsent", { consent: OUT, identityMap: { CRM: "u1" } }))).toBeInstanceOf(Error);
+    expect(await rejection(alloy("setConsent", { consent: "garbage", identityMap: { CRM: "u1" } }))).toBeInstanceOf(Error);
+    expect(diags.length).toBe(nd);
+    expect(JSON.stringify(handle.getState())).toBe(stateBefore);
+    expect(worker.messages.length).toBe(before);
+    handle.dispose();
+  });
+
+  it("G52-17: a handle.setAdobeConsent reject leaves the consent state unchanged", async () => {
+    const { handle, worker } = await boot();
+    await tick();
+    const stateBefore = JSON.stringify(handle.getState());
+    const before = worker.messages.length;
+    expect(await rejection(handle.setAdobeConsent(IN, { identityMap: { CRM: "u1" } }))).toBeInstanceOf(Error);
+    expect(JSON.stringify(handle.getState())).toBe(stateBefore);
+    expect(worker.messages.length).toBe(before);
+    handle.dispose();
+  });
+
+  it.each([["an empty map", {}, false], ["a null identity entry (stock items are nullable)", { CRM: [null] }, false], ["an empty identity object", { CRM: [{}] }, false]])("G52-18: %s", async (_n, map, rejects) => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    const before = worker.sent("adobeConsent").length;
+    const err = await rejection(alloy("setConsent", { consent: OUT, identityMap: map }));
+    if (rejects) expect(err).toBeInstanceOf(Error);
+    else { expect(err).toBeUndefined(); expect(worker.sent("adobeConsent").length).toBe(before + 1); }
+    handle.dispose();
+  });
+});
+
+describe("071-52 review v1: AC6 in/out interleaving", () => {
+  it("G52-19: in+mapA, out+mapB, in+mapC: only mapB rides the refusal", async () => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    const A = { CRM: [{ id: "amap" }] };
+    const C = { CRM: [{ id: "cmap" }] };
+    await settle(alloy("setConsent", { consent: IN, identityMap: A }));
+    await settle(alloy("setConsent", { consent: OUT, identityMap: MAP_B }));
+    worker.fire("o1", { ECID: [ECID], ...MAP_B }, OUT);
+    await tick();
+    await settle(alloy("setConsent", { consent: IN, identityMap: C }));
+    const refusals = sentBodies().filter((b) => b.consent[0].value.collect.val === "n");
+    expect(refusals).toHaveLength(1);
+    expect(refusals[0].identityMap).toEqual(MAP_B);
+    expect(JSON.stringify(refusals[0])).not.toMatch(/amap|cmap/);
+    handle.dispose();
+  });
+});
+
+describe("071-52 review v1: AC10 boot modes", () => {
+  it("R52-27: no consent input: an out call forwards the checked map and drops the Alloy ECID", async () => {
+    const { handle, worker, alloy } = await boot({ consent: undefined });
+    await tick();
+    await settle(alloy("setConsent", { consent: OUT, identityMap: MAP_A }));
+    worker.fire("n1", { ECID: [ECID], ...MAP_A });
+    await tick();
+    const bodies = sentBodies();
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].identityMap).toEqual(MAP_A);
+    expect(JSON.stringify(bodies[0])).not.toContain("ECIDVALUE");
+    handle.dispose();
+  });
+
+  it("G52-21: consentHold:false without a vector: a valid map resolves and posts no chamber message", async () => {
+    const { handle, worker, alloy } = await boot({ consentHold: false, consent: undefined });
+    await tick();
+    const before = worker.messages.length;
+    expect(await rejection(alloy("setConsent", { consent: OUT, identityMap: MAP_A }))).toBeUndefined();
+    expect(worker.messages.length).toBe(before);
+    handle.dispose();
+  });
+
+  it("G52-22: strict regime behaves as a vector boot: out + map forwards the checked map", async () => {
+    const { handle, worker, alloy } = await boot({ consentStrict: true });
+    await tick();
+    await settle(alloy("setConsent", { consent: OUT, identityMap: MAP_A }));
+    worker.fire("s1", { ECID: [ECID], ...MAP_A });
+    await tick();
+    expect(sentBodies().at(-1).identityMap).toEqual(MAP_A);
+    handle.dispose();
+  });
+});
+
+describe("071-52 review v1: AC5 warn half and the double-warn nit", () => {
+  it.each([["[Adobe y, TCF]", [...IN, TCF]], ["Adobe 1.0", ADOBE1]])("R52-28: %s + map posts no identityMap and emits exactly one consent-identity-dropped", async (_n, consent) => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    await settle(alloy("setConsent", { consent, identityMap: MAP_A }));
+    expect(worker.sent("adobeConsent").length).toBeGreaterThan(0);
+    expect(worker.sent("adobeConsent").every((m) => !Object.hasOwn(m, "identityMap"))).toBe(true);
+    expect(diags.filter((d) => d.kind === "consent-identity-dropped")).toHaveLength(1);
+    handle.dispose();
+  });
+
+  it("R52-29: a TCF + map call whose chamber post throws warns consent-identity-dropped once", async () => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    const post = worker.postMessage.bind(worker);
+    worker.postMessage = (m) => { if (m.type === "adobeConsent") throw new Error("post failed"); return post(m); };
+    await settle(alloy("setConsent", { consent: [...OUT, TCF], identityMap: MAP_A }));
+    expect(diags.filter((d) => d.kind === "consent-identity-dropped")).toHaveLength(1);
+    handle.dispose();
+  });
+});
+
+describe("071-52 review v1: AC9 responses relay whole for in, exempt-filtered for TCF", () => {
+  const IDENTITY_STATE = { handle: [{ type: "state:store", payload: [{ key: "kndctr_ORG_AdobeOrg_identity", value: "NEWECID", maxAge: 100 }] }] };
+  it("G52-23: an in + map response carrying a kndctr identity state:store reaches the chamber whole", async () => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    await settle(alloy("setConsent", { consent: IN, identityMap: MAP_A }));
+    respond = () => IDENTITY_STATE;
+    worker.fire("i1", MAP_A, IN);
+    await tick();
+    expect(JSON.stringify(worker.responses())).toContain("NEWECID");
+    handle.dispose();
+  });
+
+  it("G52-24: the TCF-exempt response to a call with a map relays no identity state", async () => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    await settle(alloy("setConsent", { consent: [TCF], identityMap: MAP_A }));
+    respond = () => IDENTITY_STATE;
+    worker.fire("x1", MAP_A);
+    await tick();
+    expect(worker.responses().length).toBeGreaterThan(0);
+    expect(JSON.stringify(worker.responses())).not.toContain("NEWECID");
+    handle.dispose();
   });
 });
