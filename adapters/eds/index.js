@@ -2499,7 +2499,7 @@ export async function bootAlloy(opts = {}) {
       reject(e);
     } finally {
       // 071-32: held displays go back when nothing was sent for this call (rejected, dropped, or a redirect); once a request left they are spent.
-      if (attached.length && !(self && self.requested) && (failure || !driven || (driven.summary && Array.isArray(driven.summary.dropped) && driven.summary.dropped.length))) heldDisplays = [...attached, ...heldDisplays];
+      if (attached.length && !(self && self.requested) && (failure || !driven || (driven.summary && Array.isArray(driven.summary.dropped) && driven.summary.dropped.length))) { const now = new Set(heldDisplays.map(displayKey)); heldDisplays = [...attached.filter((p) => !now.has(displayKey(p))), ...heldDisplays]; }
       // The page's sendEvent promise must settle even when finishing the event throws.
       try {
         if (!notification) { await settleDeliveries(ctx); await finishEvent(ctx); endPrehiding(); }

@@ -212,6 +212,25 @@ describe("071-32 RED: a call's own held display is not attached to itself", () =
   });
 });
 
+describe("071-32 RED: restore does not duplicate a re-held display", () => {
+  it("R32-9: a dropped both-flags warm-view call leaves v-home held once", async () => {
+    const { handle, worker } = await boot();
+    responseBody = handleBody(viewProp("v-home", "home", "home view"));
+    worker.fire();
+    await tick();
+    await handle.sendEvent({ ...named_view("home"), renderDecisions: true, personalization: { sendDisplayEvent: false } });
+    await tick();
+    worker.answers.push({ drop: true });
+    await handle.sendEvent({ ...named_view("home"), renderDecisions: true, personalization: { sendDisplayEvent: false, includeRenderedPropositions: true } }).catch(() => {});
+    await tick();
+    await handle.sendEvent(ATTACH);
+    await tick();
+    const last = mains(worker).at(-1);
+    expect(foldedIds(last)).toEqual(["v-home"]);
+    handle.dispose();
+  });
+});
+
 describe("071-32 guards (green before and after)", () => {
   it("G32-a: sendDisplayEvent omitted or true still sends the display", async () => {
     const { handle, worker } = await boot();

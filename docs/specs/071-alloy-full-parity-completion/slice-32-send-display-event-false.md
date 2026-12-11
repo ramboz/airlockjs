@@ -49,7 +49,7 @@ last_verified: 2026-12-10
 
 ## Result
 
-- RED `test/adobe-071-32-send-display-event-false.test.js` at the frame base: R32-1..R32-7 failed by assertion (7 fail, 8 pass: all G32 green); R32-8 (a warm-view call with both flags attaches only the pre-call store; its own display joins the store afterwards) was added after final review and failed at the prior HEAD. FIX `adapters/eds/index.js`: 16/16 pass (incl. R32-8).
+- RED `test/adobe-071-32-send-display-event-false.test.js` at the frame base: R32-1..R32-7 failed by assertion (7 fail, 8 pass: all G32 green); R32-8 (a warm-view call with both flags attaches only the pre-call store; its own display joins the store afterwards) was added after final review and failed at the prior HEAD. FIX `adapters/eds/index.js`: 17/17 pass (incl. R32-8, R32-9: restore dedupes by id|scope).
 - G32 written and checked: a (omitted/true sends), b (`renderDecisions:false` holds nothing), c (followable redirect navigates and sends its own display), d (fake-only non-boolean), e (empty store, no query), f (false/omitted attaches nothing), g (auto capture), h (071-24 `decisionContext`).
 - Implementation: `heldDisplays` store in the EDS adapter closure; `eventContext` gains strict `holdDisplay` / `attachHeld` (direct only); the three display paths route to `holdDisplayed`; `foldDisplayed` (shared with the warm-view fold, deduped by `id|scope`) attaches in `runEntryBody` before `driveEvent`; restore in its `finally` when nothing was sent (`runningCall.requested` set by `onChamberRequest`).
 - 071-21 RED8 and C1 changed from "one display" to "zero displays": they pinned the documented `sendDisplayEvent:false` difference this slice removes (the display is now held, not sent); nothing else in them changed.
