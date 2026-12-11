@@ -239,3 +239,10 @@ fields), so the documented shape and the helper output agree.
 
 **Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-47-non-object-xdm-data.test.js
 
+### 2026-12-11 — a hook-dropped named call spends the saved grouped click (071-48, hold H5; evidence under ADR-0060)
+
+**Decision:** when the page's `onBeforeEventSend` returns `false` or throws for a named `sendEvent`, `adapters/eds/alloy-bridge.js` calls the handle's new optional `consumeClick(xdm)`, which recalls and discards the saved click (`adapters/eds/index.js`), as stock does before it runs the hook. A guard (`clickReachable`) keeps the click when Alloy would validation-reject the options, since stock never reaches the recall then. Main thread only; no worker protocol change; ADR-0069's decision is unchanged.
+
+**Context:** Executed against the local stock copies (1.2.2 and 2.21.1): stock spends the click before `finalize(onBeforeEventSend)`. At base the click stayed saved (the reverse of the hold's wording). Known residuals in the slice doc: stock's string-coerced duplicate check (`[null, "null"]`), the dropped call's page name, and the hook not seeing `webInteraction`.
+
+**Scope:** adapters/eds/alloy-bridge.js; adapters/eds/index.js; test/adobe-071-48-hook-drop-click.test.js; probes/h5-hook-drop-mutants.mjs; probes/h5-validator-differential.mjs

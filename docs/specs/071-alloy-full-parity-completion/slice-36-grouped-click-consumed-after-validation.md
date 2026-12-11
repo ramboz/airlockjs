@@ -66,7 +66,7 @@ The failing case today: the click was merged into the first call's event and `pe
 | 7 | chamber `summary.validationRejected` is `"true"`, `1`, `{}`, absent, or `summary` is missing | consumed | unchanged | n/a | G36-e |
 | 8 | the worker's `drive`: Alloy rejects with `Invalid sendEvent command options:…` (with or without `[alloy] `) | `summary` has no field | `summary.validationRejected === true` | validation reject | R36-1 |
 | 9 | the worker's `drive`: Alloy resolves, or rejects with another message (`An error occurred while executing the sendEvent command…`, a plain `Error`, empty) | no field | `summary.validationRejected === false` | not a validation reject | R36-1 |
-| 10 | the bridge rejects before enqueue (071-35 `DataCloneError`, a hook error) | `C` untouched (no recall) | unchanged | hook never ran | G36-f |
+| 10 | the bridge rejects before enqueue (071-35 `DataCloneError`, a hook error) | `C` untouched (no recall) | unchanged | hook never ran (a hook drop is superseded by 071-48) | G36-f |
 
 ### Acceptance criteria (each is observable through a public or test API and fails at base by assertion)
 
@@ -84,7 +84,7 @@ At base R36-1 to R36-4 fail by assertion (R36-4 on `typeof uninstallClicks.resto
 - **G36-c** a failure after validation (a drop whose reason is `An error occurred while executing the sendEvent command.\nCaused by: …`, a network failure, a `fatal`) does not restore.
 - **G36-d** (a RED witness, not green at base: `restore` does not exist there) `clear()` (consent revoked) between take and verdict: no restore; a disposed collector never restores.
 - **G36-e** a malformed chamber verdict (`"true"`, `1`, `{}`, absent, `validationRejected:true` with no, empty or non-array `dropped`, `summary` undefined) never restores and never throws; the page promise settles as today.
-- **G36-f** a call the bridge rejects before enqueue (071-35 clone failure, a hook error) never reaches recall: the saved click is untouched.
+- **G36-f** (hook-error part superseded by 071-48) a call the bridge rejects before enqueue (071-35 clone failure, a hook error) never reaches recall: the saved click is untouched.
 - **G36-g** unchanged behavior: non-grouped clicks, page views and direct `sendEvent`/`applyPropositions`, 071-26 notification decision context, 071-29 flag validation, 071-35 clone and unknown-option forwarding (their existing tests stay green), and `lastPageName` timing.
 - **G36-i** a newer click saved between the take and a rejected verdict wins: `N2` carries the newer link, the first link is never re-sent, and `restore(token)` returns `false`. (Passes at base for the carried link; it pins the generation check against the fix.)
 - **G36-j** back-to-back: `sendEvent(bad)` then `sendEvent(good)` enqueued while the first is in flight. The second's enqueue-time recall bumps `gen`, so the first's rejection does not restore: the click is not attached to the third event or the next page load (today's behavior). Also: a valid immediately-sent exit/download/other-host click between the take and the verdict (`:277-279`) prevents the restore, and `validationRejected:true` with an empty `dropped` never restores.
@@ -103,7 +103,7 @@ No change to `core/wrapped-sdk-host.js`, `core/connector-host.js`, the connector
 
 1. (Fixed by 071-38 for a rejected call; only the enqueue-to-verdict window remains.) `lastPageName` is set at enqueue (`index.js:2563`) even for a rejected named event; stock stores the page properties in the same post-validation hook (slice-08:30-37). The same verdict could fix it. Not part of the owner's decision (the click); recorded for the coordinator.
 2. Two named events enqueued back to back before the first settles: the second's recall found nothing, and stock would give it the click after the first's rejection. We cannot reproduce that without recall at run time, so the generation check refuses to restore and the click is lost, exactly as today. It is never attached to a later event (that would be behavior stock lacks). Fixing it needs recall at run time instead of enqueue, a wider change the owner did not authorize.
-3. `onBeforeEventSend` returning `false`, or throwing, drops the call before enqueue in the bridge, leaving the click saved; stock consumes it before the hook finalizes (carried, unverified, and the opposite direction). Unchanged.
+3. (Superseded by 071-48: a hook drop now spends the click as in stock.) `onBeforeEventSend` returning `false`, or throwing, drops the call before enqueue in the bridge, leaving the click saved; stock consumes it before the hook finalizes (carried, unverified, and the opposite direction). Unchanged.
 4. A call dropped by the consent hold ring or never answered by the worker keeps today's behavior.
 5. The real-SDK rejection text is unverified offline (live hold). If it differs from D2's pattern, `validationRejected` stays `false` and behavior equals today's.
 

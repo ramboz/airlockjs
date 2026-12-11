@@ -289,6 +289,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-45 — personalization and `sendEvent` options shape verdicts as in stock (R1, R2, 071-43 residual 0a/0b, N1; 071-44 getter pin) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-46 — a `decisionContext` stock rejects also rejects when the failing object itself is reached again, or sits on a non-index array key (071-45 residuals 8 (partly) and 6) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-47 — a non-object `xdm` or `data` rejects before the hook, as in stock (hold H4b) | done |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-48 — a call the page's `onBeforeEventSend` drops still spends the saved grouped click, as in stock (hold H5) | done |  |
 
 ## Deferred slices
 

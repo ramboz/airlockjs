@@ -1,12 +1,12 @@
 ---
-status: ready
+status: done
 dependencies: [071-36, 071-47]
 last_verified: 2026-12-11
 ---
 
 ## Slice 071-48 — a call the page's `onBeforeEventSend` drops still spends the saved grouped click, as in stock (hold H5)
 
-**Goal:** (Status: ready; base `f50a9a688ed1a4db9138e5c492e2f035551a2731` on `vendor-adobe`.) Source: Opus queue screen after 071-46 (`queue-screen-071-46.md`), hold H5; owner decision 3 (R-E grouped click) and slice 071-36 residual 3. Authority: the spec-071 parity bar. Holds H1, H3, H4, H6 are not touched.
+**Goal:** (Status: done; base `f50a9a688ed1a4db9138e5c492e2f035551a2731` on `vendor-adobe`.) Source: Opus queue screen after 071-46 (`queue-screen-071-46.md`), hold H5; owner decision 3 (R-E grouped click) and slice 071-36 residual 3. Authority: the spec-071 parity bar. Holds H1, H3, H4, H6 are not touched.
 
 **Plain summary.** Stock Alloy recalls the saved grouped link click when a named event starts, before it runs the page's `onBeforeEventSend`. If the hook then returns `false` (or throws), nothing is sent, but the click is already spent. The bridge runs the hook first and returns before anything is queued, so the click stays saved and the next named event carries it. **The direction is the reverse of what the hold's wording suggested** ("still consumes"): at base a hook drop does not consume. Fix: when the bridge drops a named call, it tells the handle, which recalls and discards the saved click.
 
@@ -91,7 +91,7 @@ Base probe (`f50a9a68`, executed, scratch test not committed): grouped click sav
 | M14b | `edgeConfigOverrides` check made truthy-only | G48-7 `0`, `""`, `false` |
 | M31-M34 | `decisionContext` / array / `defaultPersonalizationEnabled` / null-entry `strList` variants | the matching G48-7 / R48-7 rows |
 
-M7-M21 were executed against a prototype of the guard and killed as listed. Phase B reruns all of them against the committed test file and records the result in the commit message.
+All mutants (M1-M5, M7-M30, M32-M37, M14b) were rerun against the committed test file with `node probes/h5-hook-drop-mutants.mjs` and every one is killed (non-equivalent by execution). The D5 "0 mismatches" claim is reproduced offline by `ALLOY_SRC=~/Projects/misc/alloy/src node probes/h5-validator-differential.mjs`; neither script is part of the default vitest suite.
 
 Candidate rejected as equivalent: passing `ran.xdm` instead of `content.xdm` (on a drop, `ran.xdm` is the same pre-hook copy).
 
