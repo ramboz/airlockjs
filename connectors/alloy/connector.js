@@ -504,7 +504,9 @@ export function createAlloyConnector(config = {}) {
     // each decision to its reserved box BY SCOPE (adapters/eds/index.js), not a single
     // filtered scope. In the single-`__view__`/analytics-only paths this is unchanged
     // (only `__view__` — or nothing — comes back).
-    const decisions = notification ? [] : extractDecisions(result, { scope: null });
+    // 071-49: a cold page notification's default query returns its propositions, as in stock; a notification that sent no query returns none.
+    const queried = notification && options.personalization.defaultPersonalizationEnabled === true;
+    const decisions = notification && !queried ? [] : extractDecisions(result, { scope: null });
     // 071-18: stock's `destinations` (activation:pull payloads) ride the same capability as data, on their own channel, elements as given.
     const destinations = result && Array.isArray(result.destinations) ? result.destinations.map((content) => ({ scope: null, content, channel: "destinations" })) : [];
     const delivered = [...decisions, ...destinations];

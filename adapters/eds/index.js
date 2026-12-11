@@ -2365,8 +2365,8 @@ export async function bootAlloy(opts = {}) {
   const waiting = [];
   let running = false;
   /** Per-event personalization context (064-23): the view it names, whether it renders, and the cache state when it started. */
-  const eventContext = (event, cacheWarm, origin) => {
-    if (isRenderlessNotification(event)) return null;
+  const eventContext = (event, cacheWarm, origin, coldQuery = false) => {
+    if (isRenderlessNotification(event) && !coldQuery) return null;
     const prm = (event && event.params) || {};
     const xdm = prm.xdm || {};
     const name = xdm.web && xdm.web.webPageDetails && xdm.web.webPageDetails.viewName;
@@ -2466,19 +2466,22 @@ export async function bootAlloy(opts = {}) {
     }
   };
   const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageRec, pageCall, noApplyAtCall }) => {
-    const notification = isRenderlessNotification(event);
     if (gate) await drainDisplaysUntil(gate);
     const outerSlot = destSlot;
     const slot = { items: [] };
     destSlot = slot;
     const warm = cacheWarmFor(calledWarm);
-    if (personalizationConfigured) currentEvent = eventContext(event, warm, origin);
+    // 071-37/071-49: a page-called display notification on a cold cache makes stock's default query; its answer is collected, and rendered per the call's `renderDecisions`, like any event's.
+    const coldNotification = !!pageCall && !!noApplyAtCall && isRenderlessNotification(event) && !warm && !cacheStartedByCall;
+    const coldQuery = coldNotification && !(event.params && event.params.personalization && event.params.personalization.defaultPersonalizationEnabled === false);
+    const notification = isRenderlessNotification(event) && !coldQuery;
+    if (personalizationConfigured) currentEvent = eventContext(event, warm, origin, coldQuery);
     else {
       // 071-20: data-only context so the answer's decisions are collected; never renders and never reads the view cache.
       // 071-21: only an explicit per-call `renderDecisions:true` renders here; omitted, false and the boot option stay data-only.
       // 071-22: the real `warm` still applies so a warm view event returns the cached view as data (stock createViewChangeHandler.js:46-49).
       const explicit = !!event && !!event.params && event.params.renderDecisions === true;
-      const base = eventContext(event, warm, origin);
+      const base = eventContext(event, warm, origin, coldQuery);
       currentEvent = base ? (explicit ? base : { ...base, render: false }) : null;
     }
     const ctx = currentEvent;
@@ -2490,7 +2493,7 @@ export async function bootAlloy(opts = {}) {
       sendStockContext();
       // 071-32: only what was held before this call is attached; a display this call holds joins the store afterwards.
       if (ctx && ctx.attachHeld) { attached = heldDisplays; heldDisplays = []; }
-      let toSend = withCacheHint(event, warm, cacheColdFor(warm, appliedAfterCall), !!pageCall && !!noApplyAtCall && isRenderlessNotification(event) && !warm && !cacheStartedByCall);
+      let toSend = withCacheHint(event, warm, cacheColdFor(warm, appliedAfterCall), coldNotification);
       // A warm view cache answers a push naming a view without a request: render it and fold its display
       // notification into this event, as stock does.
       if (ctx && ctx.warm && ctx.viewName && ctx.render) toSend = await withViewDisplay(toSend, ctx.viewName);
