@@ -19,18 +19,28 @@ last_verified: 2026-12-10
 
 ### Guards (all green at base — a pin cannot fail at base by design)
 
-- **G34-a** cold mark and no per-call flag → Alloy options carry `personalization.defaultPersonalizationEnabled === true` (other personalization keys preserved).
+Each case uses a fresh connector (`viewCacheWarm` sets `scopesSent` in closure state, `connector.js:443`).
+
+- **G34-a** cold mark and no per-call flag → Alloy options carry `personalization.defaultPersonalizationEnabled === true` (other personalization keys preserved). Variant **G34-a2**: boot `decisionScopes` without `__view__` still sends `true` (`:473` merges as `{false, ...callPzn}`, so the forced `true` wins).
 - **G34-b** cold mark and explicit `defaultPersonalizationEnabled:false` → stays `false`.
-- **G34-c** cold mark on a notification (`type: decisioning.propositionDisplay` path, `calledNotification`) → no override.
-- **G34-d** no cold mark (or `viewCacheWarm`) → no override (flag absent).
+- **G34-c** cold mark on a *query-carrying* `decisioning.propositionDisplay` (carries `decisionScopes` or `surfaces`, no `defaultPersonalizationEnabled:true`) → `personalization` has `sendDisplayEvent:false` and **no** `defaultPersonalizationEnabled` key. A pure display goes through the notification branch (`:420-423`, which hard-sets `false`) and never reaches `:461`, so it cannot catch a change there; the query-carrying form can.
+- **G34-d** no cold mark → no override; assert `defaultPersonalizationEnabled !== true` (or use a config with no `decisionScopes`, since boot scopes lacking `__view__` make `:473` add `false`). `viewCacheWarm` is a separate case on a fresh connector.
 
-### RED plan
+### RED plan (mutation check instead of RED)
 
-The RED-must-fail-at-base rule does not apply: this is a test-only pin of correct code. To prove the guards bite, mutate `connector.js:461` (drop the override) and show G34-a fails; record the count in the Result. No `adapters/` or `connectors/` file is changed.
+The RED-must-fail-at-base rule does not apply: this is a test-only pin of correct code. To prove the guards bite, apply three mutations to `connectors/alloy/connector.js:461`, run the new test, and record the fail counts in the Result:
+
+| Mutation | Must fail |
+|---|---|
+| M1: remove the line | G34-a (and G34-a2) |
+| M2: drop `!calledNotification` | G34-c |
+| M3: drop the `!(callPzn && callPzn.defaultPersonalizationEnabled !== undefined)` clause | G34-b |
+
+The mutations are reverted before commit; no `adapters/` or `connectors/` file is changed.
 
 ### Test plan
 
-New `test/adobe-071-34-view-cache-cold-pin.test.js` at the connector level, reusing the harness of `test/alloy-connector.test.js:518` (fake Alloy that records options). Hermetic: no network, no browser, no real SDK.
+New `test/adobe-071-34-view-cache-cold-pin.test.js` at the connector level, reusing the harness helpers `fetchEvent`/`send` at `test/alloy-connector.test.js:458` (fake Alloy that records options). Hermetic: no network, no browser, no real SDK.
 
 ### Residuals and holds
 
