@@ -2574,12 +2574,17 @@ export async function bootAlloy(opts = {}) {
       });
     }
   };
+  // The name a call carries for the page record and the grouped click (a link-click event never takes either).
+  const pageNameOf = (prm) => {
+    const nm = prm && ((prm.xdm && prm.xdm.web && prm.xdm.web.webPageDetails && prm.xdm.web.webPageDetails.name) || prm.page_title);
+    return nm && !(prm.xdm && /^web\.webinteraction\./.test(prm.xdm.eventType || "")) ? nm : undefined;
+  };
   const enqueue = (event, { front = false, onDrop, onSettled, origin, pageCall = false } = {}) => {
     let clickToken;
     let pageRec;
     const prm = event && event.params;
-    const nm = prm && ((prm.xdm && prm.xdm.web && prm.xdm.web.webPageDetails && prm.xdm.web.webPageDetails.name) || prm.page_title);
-    if (nm && !(prm.xdm && /^web\.webinteraction\./.test(prm.xdm.eventType || ""))) {
+    const nm = pageNameOf(prm);
+    if (nm) {
       pageRec = { name: nm, prev: pageNameHead, next: null };
       if (pageNameHead) pageNameHead.next = pageRec;
       pageNameHead = pageRec;
@@ -2746,6 +2751,14 @@ export async function bootAlloy(opts = {}) {
      * `destinations` (stock's `activation:pull` payloads) never need it.
      */
     sendEvent: (options) => (disposed ? Promise.resolve({}) : sendOne(options, { page: true })),
+    /**
+     * 071-48: the bridge dropped a named call because the page's `onBeforeEventSend` returned false or threw. Stock recalls the
+     * saved click before it runs the hook, so the click is spent even though nothing is sent; the bridge calls this to do the same.
+     */
+    consumeClick: (xdm) => {
+      const params = { xdm };
+      if (!disposed && pageNameOf(params)) uninstallClicks.recall({ type: "page_view", params });
+    },
     /**
      * 064-20: stock `applyPropositions` — render propositions the site holds (returned by a prior
      * response / `onDecisions`) on the main thread. Like stock it sends NO notification of its own; the

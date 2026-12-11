@@ -191,6 +191,29 @@ const contextClone = (v) => {
   }
 };
 
+// 071-48: the part of stock's sendEvent option validation (DataCollector/validateUserEventOptions.js) that the bridge does not itself reject, mirrored for the
+// click spend only: nil is accepted wherever stock's field is optional. It never changes what is sent.
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const nil = (v) => v === undefined || v === null;
+// Stock's isUnique coerces items to strings (`[null, "null"]` is a duplicate there); only same-value duplicates are mirrored here (a documented residual).
+const strList = (v) => nil(v) || (Array.isArray(v) && v.every((x) => nil(x) || typeof x === "string") && new Set(v).size === v.length);
+const identityMapRejected = (m) => {
+  if (nil(m)) return false;
+  if (!isObj(m)) return true;
+  return Object.values(m).some((list) => !Array.isArray(list) || list.some((e) => !nil(e) && (!isObj(e)
+    || !(nil(e.authenticatedState) || ["ambiguous", "authenticated", "loggedOut"].includes(e.authenticatedState))
+    || !(nil(e.id) || typeof e.id === "string") || !(nil(e.primary) || typeof e.primary === "boolean") || !(nil(e.xid) || typeof e.xid === "string")
+    || !(nil(e.namespace) || (isObj(e.namespace) && Object.keys(e.namespace).every((k) => k === "code") && (nil(e.namespace.code) || typeof e.namespace.code === "string")))
+    || Object.keys(e).some((k) => !["authenticatedState", "id", "namespace", "primary", "xid"].includes(k)))));
+};
+const STOCK_OPTION_KEYS = new Set(["type", "xdm", "data", "documentUnloading", "renderDecisions", "decisionScopes", "personalization", "datasetId", "mergeId", "edgeConfigOverrides", "initializePersonalization"]);
+const personalizationRejected = (p) => {
+  if (nil(p)) return false;
+  if (!isObj(p)) return true;
+  return ["sendDisplayEvent", "includeRenderedPropositions", "defaultPersonalizationEnabled"].some((k) => !nil(p[k]) && typeof p[k] !== "boolean")
+    || !strList(p.decisionScopes) || !strList(p.surfaces) || !(nil(p.decisionContext) || isObj(p.decisionContext));
+};
+
 function clonePersonalization(p) {
   if (p === undefined || p === null) return undefined;
   // 071-45: stock's objectOf rejects a function or Symbol personalization.
@@ -295,8 +318,30 @@ export function createAlloyCommandBridge(handle, opts = {}) {
       if (carried !== undefined) content.xdm.eventType = carried;
     }
     if (typeof type === "string" && type && !userSetsEventType) content.xdm.eventType = type;
+    // 071-48: stock validates the options before it creates the event, so a call Alloy rejects never recalls the click. The bridge forwards these to Alloy and
+    // runs the hook first, so a drop spends the click only when the options pass what is checkable here (not identityMap, nested personalization or edgeConfigOverrides).
+    const clickReachable = () => {
+      try {
+        if (Object.keys(invalidOptions).length || badScopes !== undefined || !strList(decisionScopes)) return false;
+        if (!nil(datasetId) && typeof datasetId !== "string") return false;
+        if (personalizationRejected(personalization) || (!nil(edgeConfigOverrides) && !isObj(edgeConfigOverrides))) return false;
+        if (identityMapRejected(objXdm ? xdm.identityMap : undefined)) return false;
+        const userEventType = ownEventType ? xdm.eventType : readEventType;
+        if (!nil(userEventType) && typeof userEventType !== "string") return false;
+        // Stock's noUnknownFields counts a key even when its value is undefined (cloneUnknownOptions skips those), so the keys of `options` are checked.
+        for (const k of Object.keys(options)) {
+          if (STOCK_OPTION_KEYS.has(k)) continue;
+          return false;
+        }
+        if (!nil(options.mergeId) && typeof options.mergeId !== "string") return false;
+        if (!nil(options.initializePersonalization) && typeof options.initializePersonalization !== "boolean") return false;
+        return true;
+      } catch { return false; }
+    };
     const ran = runBeforeEventSend(content, { hook: onBeforeEventSend, context: onBeforeEventSend ? getContext() : undefined, contextGroups, diagnose });
     if (ran.dropped) {
+      // 071-48: stock recalls the saved click before the hook runs, so a dropped named call still spends it.
+      if (clickReachable() && typeof handle.consumeClick === "function") handle.consumeClick(content.xdm);
       // Stock rejects the sendEvent promise with the hook's error wrapped like any command failure; `false` resolves empty.
       if (ran.error !== undefined) throw new Error(`[alloy] [DataCollector] An error occurred while executing the sendEvent command.\nCaused by: ${String((ran.error && ran.error.message) || ran.error)}`);
       return {};
