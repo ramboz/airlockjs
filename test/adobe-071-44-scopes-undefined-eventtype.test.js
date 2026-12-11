@@ -158,6 +158,13 @@ describe("071-44 R3: an explicit xdm.eventType wins over type", () => {
     expect((await sendXdm(undefined, { eventType: "x" })).eventType).toBe("x");
   });
 
+  it("G44-e: an inherited or non-enumerable eventType is not an own enumerable key (stock's deepAssign walks Object.keys), so type still seeds", async () => {
+    const inherited = Object.create({ eventType: "x" });
+    const hidden = Object.defineProperty({}, "eventType", { value: "x", enumerable: false });
+    expect((await sendXdm("t", inherited)).eventType).toBe("t");
+    expect((await sendXdm("t", hidden)).eventType).toBe("t");
+  });
+
   it("G44-d: an empty type does not seed (G39-b), with or without an xdm eventType", async () => {
     expect("eventType" in (await sendXdm("", {}))).toBe(false);
     expect("eventType" in (await sendXdm("", undefined))).toBe(false);
