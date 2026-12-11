@@ -198,3 +198,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** Corrects 071-41 D3, which held that all other non-string entries reach Alloy through the JSON clone. Residual (unverified, next release live check): `[undefined, null]` becomes `[null, null]` and may trip `uniqueItems`; behavior unchanged. No new message type, capability or contract, so no ADR.
 
 **Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-42-decision-scopes-json-lossy.test.js
+
+### 2026-12-11 — `personalization.decisionScopes` / `surfaces` entries and `decisionContext` fallbacks (071-43, R1 and R2; evidence under ADR-0060)
+
+**Decision:** `createAlloyCommandBridge`'s `sendEvent` walks an array `personalization.decisionScopes` / `surfaces` for function and Symbol entries (`DataCloneError` before the hook), copies it with `structuredClone` and, only when that throws (a Proxy array or entry), copies per entry (`undefined` kept, non-string entry that copies to `null` or a string, or throws, sent as `{}`). A flag, scope or surface object or array value (non-array `decisionScopes`/`surfaces` included) whose fallback copy changes type (primitive, `null`, or array-ness) is sent as `{}`. `decisionContext` falls back to a copy that drops function and Symbol values, keeps cycles and rebuilds Proxies from their keys, instead of the JSON copy that threw on a BigInt or cycle.
+
+**Context:** Closes the 071-41/071-42 gap on the nested keys and corrects slice-35's "passes in both" note. A `decisionContext` too deep for `structuredClone` still falls back to the JSON copy, as before. A `decisionContext` fallback now keeps `Date`, `NaN`, `Map` and `Set` instead of JSON-ing them (stock accepts any object there). No new message type, capability or contract, so no ADR.
+
+**Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-43-personalization-scopes.test.js

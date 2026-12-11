@@ -84,6 +84,8 @@ describe("071-43 R1: personalization.decisionScopes / surfaces entries", () => {
       { decisionScopes: new Proxy(new ToArr(), {}) },
       { decisionScopes: { toJSON: () => null } },
       { sendDisplayEvent: new Proxy({ toJSON() { return null; } }, {}) },
+      { sendDisplayEvent: Object.assign([], { toJSON: () => true }) },
+      { sendDisplayEvent: new Proxy(Object.assign([], { toJSON: () => true }), {}) },
     ];
     for (const pzn of cases) {
       const { alloy, sent } = bridge();
@@ -94,6 +96,21 @@ describe("071-43 R1: personalization.decisionScopes / surfaces entries", () => {
       expect(typeof got).toBe("object");
       expect(got).not.toBeNull();
       expect(Array.isArray(got)).toBe(false);
+    }
+  });
+
+  it("R43-12: a plain decisionContext nested deeper than structuredClone allows (2000) still resolves, as at base", async () => {
+    const chain = (n) => { let o = 1; for (let i = 0; i < n; i++) o = { c: o }; return o; };
+    for (const withFn of [false, true]) {
+      const { alloy, sent } = bridge();
+      const dc0 = chain(2000);
+      if (withFn) dc0.f = () => {};
+      const r = await outcome(alloy, { decisionContext: dc0 });
+      expect(r.ok).toBe(true);
+      let o = sent[0].personalization.decisionContext;
+      let depth = 0;
+      while (o && typeof o === "object" && "c" in o) { o = o.c; depth++; }
+      expect(depth).toBe(2000);
     }
   });
 

@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-42]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-43 — `personalization.decisionScopes` / `surfaces` entries are not rewritten by the JSON fallback, and a `decisionContext` stock accepts always resolves (R1, R2; 071-41/071-42 gap on the nested keys)
 
-**Goal:** (Status: ready; base `6ba4f82ad79ba4d1639e1dc7a627c9870c652efd` on `vendor-adobe`.) Source: Opus queue screen R1 and its companion R2. Make the nested `personalization.decisionScopes` / `surfaces` arrays behave like the top-level `decisionScopes` (071-41/071-42), and make a `decisionContext` stock accepts never throw in the bridge.
+**Goal:** (Status: done; base `6ba4f82ad79ba4d1639e1dc7a627c9870c652efd` on `vendor-adobe`.) Source: Opus queue screen R1 and its companion R2. Make the nested `personalization.decisionScopes` / `surfaces` arrays behave like the top-level `decisionScopes` (071-41/071-42), and make a `decisionContext` stock accepts never throw in the bridge.
 
 **Plain summary.** Today an array `personalization.decisionScopes` or `surfaces` that `structuredClone` cannot copy (it holds a function, a Symbol or a Proxy) falls back to the JSON clone. That clone rewrites entries stock rejects into entries stock accepts: a function or Symbol entry becomes `null`; a Proxy array holding `NaN`, a `Date` or a boxed `String` becomes `null` or a string. Stock rejects every one of these, so the call must reject too (the top-level forms already do). Separately, a `decisionContext` that holds a function or Symbol **and** a BigInt or a cycle makes both `structuredClone` and the JSON fallback throw, so the call rejects with a `TypeError` where stock accepts it. The fix: reject function/Symbol entries up front (`DataCloneError`, before the hook), copy a Proxy array per entry instead of through JSON, and give `decisionContext` a fallback that drops function and Symbol values and then uses `structuredClone`. **Main tradeoff:** one extra scan per call; no new message type, capability, contract or egress. Arrays that `structuredClone` already copies keep byte-identical payloads.
 
@@ -24,10 +24,10 @@ last_verified: 2026-12-11
 - **D1 — entries rejected up front.** For an array `decisionScopes` / `surfaces` value, `rejectOpaqueEntries(v)` runs first (`DataCloneError` for a function or Symbol entry, nested or not), before the hook, like 071-41.
 - **D2 — keep `structuredClone` when it works.** The whole array is copied with `structuredClone`; every array it accepts keeps today's payload (holes, `undefined`, `NaN`, `Date` as given). Only when it throws (a Proxy array or Proxy entry) does the per-entry copy run.
 - **D3 — per-entry fallback.** `rejectOpaqueEntries` and the copy each read the entries (`Array.from` for the copy); a throwing Proxy `get` trap rethrows the trap error, as in stock. `undefined` stays `undefined` (not `null`, which would bring in the `[undefined, null]` -> `[null, null]` `uniqueItems` residual of 071-42), `null` and strings stay, every other entry goes through `lenient` in a try/catch. A non-string entry whose copy throws, or comes out `null` or a string (Proxy around a `Date`, `toJSON` object), is sent as `{}` so Alloy still rejects it.
-- **D4 — `decisionContext` fallback.** When `structuredClone` throws, a copy drops function and Symbol values (object keys removed, array slots `null`, as the JSON copy did), keeps cycles (identity map), copies every other node with `structuredClone` where it can, rebuilds a Proxy or other uncopyable object from its own enumerable keys, and finishes with `structuredClone`. The call always resolves; a copy that still fails falls back to `{}`. A function or Symbol `decisionContext` itself is dropped as today.
-- **D4b — type-changing fallback for non-array values.** For a `FLAG_KEYS` value that is not an array, when the object's `lenient` copy changes type (an object becomes a primitive, `null` or an array via `toJSON`, e.g. a Proxy around a `toJSON` object), it is sent as `{}`, which Alloy's `boolean()` / `arrayOf` still reject, as stock does. Plain objects and values `structuredClone` copies are unchanged.
+- **D4 — `decisionContext` fallback.** When `structuredClone` throws, a copy drops function and Symbol values (object keys removed, array slots `null`, as the JSON copy did), keeps cycles (identity map), copies every other node with `structuredClone` where it can, rebuilds a Proxy or other uncopyable object from its own enumerable keys, and finishes with `structuredClone`. If that final copy throws (a plain value nested deeper than `structuredClone` allows, about 1958 levels, which the JSON copy handles up to about 6000), it falls back to the old JSON `clone(v)`, never `{}`, so a plain deep value resolves as at base. The call resolves for every value stock accepts, except the exceptions in residuals 0a and 0b (a value deeper than about 1958 levels that also holds a BigInt or a Proxy around a `Date`; a revoked Proxy or throwing getter); a throwing Proxy `get` trap rethrows the trap error. A function or Symbol `decisionContext` itself is dropped as today.
+- **D4b — type-changing fallback for object and array flag values.** For a `FLAG_KEYS` value that is an object or an array (a non-array `decisionScopes`/`surfaces` value included), when its `lenient` copy changes type (becomes a primitive or `null`, or changes array-ness via `toJSON`, e.g. a Proxy around a `toJSON` object), it is sent as `{}`, which Alloy's `boolean()` / `arrayOf` still reject, as stock does. Plain objects and values `structuredClone` copies are unchanged.
 - **D5 — not divergences.** Top-level `decisionScopes` (071-39/41/42), `xdm`/`data` and hook order (H3, H4) are untouched.
-- **D6 — lightweight decision** under ADR-0060 in `docs/decisions/lightweight-decisions.md`; the slice-35 Rule and residual now point at 071-43.
+- **D6 — lightweight decision** under ADR-0060 in `docs/decisions/lightweight-decisions.md`; the slice-35 Rule and the slice-35 residuals (`Left open`) now point at 071-43.
 
 ### Input classes and outcomes
 
@@ -44,8 +44,9 @@ last_verified: 2026-12-11
 | 9 | `decisionContext` = Proxy around a `Date` | `TypeError` | resolves to an object | R43-7 |
 | 10 | nested opaque in arrays/objects beside a BigInt | `TypeError` | resolves | R43-8 |
 | 11 | existing `decisionContext` rows | as pinned in 071-35 | unchanged | G43-c |
-| 12 | non-array flag/`decisionScopes`/`surfaces` object whose JSON copy is a primitive, `null` or array (`toJSON`) | `true`/`false`/`["a"]`/`null` (connector drops it); resolves | `{}`; Alloy rejects | R43-9 |
+| 12 | object or array flag/`decisionScopes`/`surfaces` object whose JSON copy is a primitive, `null` or array (`toJSON`), including an array carrying `toJSON` | `true`/`false`/`["a"]`/`null` (connector drops it); resolves | `{}`; Alloy rejects | R43-9 |
 | 13 | Proxy beside a BigInt, a function or a cycle; Proxy as the whole `decisionContext` | `TypeError` | rebuilt `{a:1}`; cycle kept | R43-10 |
+| 15 | plain `decisionContext` nested 2000 deep, with or without a function | resolves (JSON) | resolves, depth kept (JSON fallback after `structuredClone` throws) | R43-12 |
 | 14 | `decisionContext` with a function plus `Date`, `NaN`, `Map`, `Set` | JSON: string, `null`, `{}`, `{}` | kept as given (payload change, D4; R35-7 still holds: it checks `k`, `f`, `s`, `c`) | R43-11 |
 
 ### Acceptance criteria (R fails at base by assertion; no assertion stringifies a value that may hold a Symbol)
@@ -66,27 +67,29 @@ last_verified: 2026-12-11
 - **G43-c.** `{f(){}, k:1}` -> `{k:1}`; plain data is byte-identical; BigInt and cycle without a function are kept; a function or Symbol `decisionContext` is dropped.
 - **G43-d.** the 071-35, 071-39, 071-41 and 071-42 tests stay green; `core/`, the worker and the seal have no diff.
 
-### Listed mutations (each alone, then reverted; run at the final commit; results recorded in Phase B)
+### Listed mutations (each alone, then reverted; run at the final commit)
 
-| # | Mutation | Expected killer |
-|---|---|---|
-| M1 | skip `rejectOpaqueEntries` for `decisionScopes` / `surfaces` | R43-1 |
-| M2 | skip it for `surfaces` only | R43-1 (surfaces) |
-| M3 | whole-array `lenient` (no per-entry fallback) | R43-2, R43-3, R43-4 |
-| M4 | whole-array JSON `clone` always | G43-b, R43-2 |
-| M5 | per-entry always (no `structuredClone` first) | G43-b (holes) |
-| M6 | `undefined` entry mapped to `null` | R43-4 |
-| M7 | no `null`/string -> `{}` mapping | R43-3 |
-| M8 | per-entry catch returns `null` | R43-3 |
-| M9 | `decisionContext` fallback keeps function values | R43-5, R43-8 |
-| M10 | `decisionContext` fallback without the cycle map | R43-6 (stack overflow or lost identity) |
-| M11 | array slot of a dropped function becomes `undefined` instead of `null` | R43-8 (`list[0]` null, length 3) |
-| M12a | uncopyable object (Proxy of Date) rebuilt with no `{}` guard / final catch | R43-7 |
-| M12b | Proxy replaced by `{}` instead of rebuilt from its keys | R43-10 |
-| M13 | `decisionContext` fallback finishes with JSON `clone` | R43-5 (BigInt) |
-| M14 | no type-change guard for non-array flag values | R43-9 |
-| M14b | type-change guard without the `null` arm | R43-9 (`toJSON` returning `null` cases) |
-| M15 | `decisionContext` fallback JSON-ifies `Date`/`NaN`/`Map` (no node-level `structuredClone`) | R43-11 |
+| # | Mutation | Expected killer | Result |
+|---|---|---|---|
+| M1 | `scopeListClone` replaced by whole-array `structuredClone`-else-`lenient` (no opaque-entry walk, no per-entry copy) | R43-1 | KILLED: R43-1, R43-2, R43-3, R43-4 (R43-1 alone kills the walk-skip form, see M2) |
+| M2 | skip `rejectOpaqueEntries` (M2b: for `surfaces` only) | R43-1 | KILLED: R43-1 (both forms) |
+| M3 | whole-array `lenient` (no per-entry fallback) | R43-2, R43-3, R43-4 | KILLED: R43-2, R43-3, R43-4 |
+| M4 | whole-array JSON `clone` always | G43-b, R43-2 | KILLED: G43-b, R43-2, R43-3, R43-4, 071-35 R35-3, 071-42 R42-1 |
+| M5 | per-entry always (no `structuredClone` first) | G43-b (holes) | KILLED: G43-b |
+| M6 | `undefined` entry mapped to `null` | R43-4 | KILLED: R43-4 |
+| M7 | no `null`/string -> `{}` mapping | R43-3 | KILLED: R43-3 |
+| M8 | per-entry catch returns `null` | R43-3 | KILLED: R43-3 |
+| M9 | `decisionContext` fallback keeps function values | R43-5, R43-8 | KILLED: R43-5, R43-6, R43-8, R43-10, R43-11, G43-c, 071-35 R35-7 |
+| M10 | `decisionContext` fallback without the cycle map | R43-6 (stack overflow or lost identity) | KILLED: R43-6, R43-10 |
+| M11 | array slot of a dropped function becomes `undefined` instead of `null` | R43-8 (`list[0]` null, length 3) | KILLED: R43-8 |
+| M12a | final fallback `{}` instead of the JSON `clone(v)` after the stripped `structuredClone` throws | R43-12 | KILLED: R43-12 (the guard is reachable for a plain value nested deeper than `structuredClone` allows) |
+| M12b | Proxy replaced by `{}` instead of rebuilt from its keys | R43-10 | KILLED: R43-5, R43-6, R43-8, R43-10, R43-11, G43-c, 071-35 R35-7 (mutant drops all key copying, a coarser form than a Proxy-only `{}`) |
+| M13 | `decisionContext` fallback finishes with JSON `clone` | R43-5 (BigInt) | KILLED: R43-5, R43-6, R43-8, R43-10, R43-11 |
+| M14 | no type-change guard for flag values | R43-9 | KILLED: R43-9 |
+| M14b | type-change guard without the `null` arm | R43-9 (`toJSON` returning `null` cases) | KILLED: R43-9 |
+| M16 | no JSON fallback after the stripped `structuredClone` (rethrow) | R43-12 | KILLED: R43-12 |
+| M17 | type-change guard compares `Array.isArray(c)` only, without the `!== Array.isArray(v)` array-ness comparison (array with `toJSON`) | R43-9 | SURVIVED (77/77): equivalent at the Alloy outcome (`boolean()` rejects both), but observable at the handle: a plain `[1,2]` passed as `sendDisplayEvent` reaches the handle as `{}` under M17 versus `[1,2]` at HEAD. No test pins the handle payload for a plain array flag value; kept as a known gap, not claimed equivalent. |
+| M15 | `decisionContext` fallback JSON-ifies `Date`/`NaN`/`Map` (no node-level `structuredClone`) | R43-11 | KILLED: R43-8, R43-11 |
 
 ### Files to change
 
@@ -95,6 +98,10 @@ last_verified: 2026-12-11
 3. Docs: this slice, the spec row, `CHANGELOG.md`, the lightweight-decisions entry, slice-35 Rule/residual.
 
 ### Residuals (out of scope)
+
+0. **Quadratic retry cost.** `stripOpaque` retries `structuredClone` at every level of a value that must be rebuilt, so any `decisionContext` that holds a function or Symbol, or is deeper than about 1958 levels (not only Proxy ones), costs O(depth^2). Measured: about 750 ms at 5000 deep on HEAD versus about 2 ms at base. Accepted: the bound is the JS stack (roughly 5000 levels) and the path only runs for values that already failed `structuredClone`; a single strip-then-clone pass would change which nodes keep their type.
+0a. **Deep value still rejects, as at base.** Past about 1958 levels, a `decisionContext` whose leaf holds a function together with a BigInt, or a Proxy around a `Date`, still throws `TypeError` (the JSON fallback cannot copy a BigInt or the Proxy). Exception to D4. A possible follow-up is returning `stripOpaque(...)` directly, without the final `structuredClone`; a mutant doing that survives all 77 tests, so it is not pinned.
+0b. **Pre-existing, unchanged.** `decisionContext` holding a revoked Proxy (`{r:revokedProxy, f}`) or a throwing getter (`{get g(){throw}, f}`) still rejects, as at base; stock accepts both. Exception to D4.
 
 1. **Unverified, next release live check.** `[undefined, null]` through any JSON-cloned path may be coerced into `[null, null]`, which a `uniqueItems()` check could reject while stock sees them as distinct (071-42 residual 1). The personalization path keeps `undefined`, so it is not affected here.
 2. A `decisionContext` object the fallback must rebuild from its own enumerable keys (a Proxy around a `Date`, a `Map` inside a Proxy) loses its internal slots: stock sees the original, Alloy sees a plain object. Stock accepts both (`isObject` only), so the call resolves in both; the payload bytes can differ.

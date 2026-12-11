@@ -108,6 +108,51 @@ const scopesClone = (arr) => {
   });
 };
 
+// 071-43 (R1): an array `decisionScopes` / `surfaces` is walked for function and Symbol entries first (DataCloneError, before the hook), then copied whole
+// with structuredClone so every array it accepts keeps its payload. Only when that throws (a Proxy array or entry) is it copied per entry: `undefined` stays
+// undefined (not null: 071-42 residual 1), `lenient` for the rest, and a non-string entry whose copy throws or comes out null or a string is sent as {} so
+// Alloy still rejects it.
+const scopeListClone = (arr) => {
+  rejectOpaqueEntries(arr);
+  try { return structuredClone(arr); } catch { /* Proxy array or entry: per-entry copy below */ }
+  return Array.from(arr, (e) => e).map((e) => {
+    if (e === undefined || e === null || typeof e === "string") return e;
+    let c;
+    try { c = lenient(e); } catch { return {}; }
+    return c === null || typeof c === "string" ? {} : c;
+  });
+};
+
+// 071-43 (R1): an object or array flag value whose JSON fallback copy changes type (to a primitive, null, or across array/non-array via toJSON) would pass a
+// validator that rejects it, so it is sent as {}.
+const flagClone = (v) => {
+  const c = lenient(v);
+  const object = v !== null && typeof v === "object";
+  return object && (c === null || typeof c !== "object" || Array.isArray(c) !== Array.isArray(v)) ? {} : c;
+};
+
+// 071-43 (R2): structuredClone, else a copy that drops function and Symbol values (object keys removed, array slots null, as the JSON copy did), keeps cycles,
+// keeps what structuredClone can copy, and rebuilds a Proxy or other uncopyable object from its own enumerable keys; stock only asserts isObject.
+const stripOpaque = (v, seen) => {
+  if (v === null || typeof v !== "object") return v;
+  if (seen.has(v)) return seen.get(v);
+  try { return structuredClone(v); } catch { /* rebuilt below */ }
+  const isArray = Array.isArray(v);
+  const out = isArray ? [] : {};
+  seen.set(v, out);
+  if (isArray) {
+    for (let i = 0; i < v.length; i++) { const e = v[i]; out[i] = opaque(e) ? null : stripOpaque(e, seen); }
+  } else {
+    for (const k of Object.keys(v)) { const e = v[k]; if (!opaque(e)) out[k] = stripOpaque(e, seen); }
+  }
+  return out;
+};
+const contextClone = (v) => {
+  try { return structuredClone(v); } catch { /* fall through */ }
+  // A plain value nested deeper than structuredClone allows (about 1958) still resolves through the old JSON copy.
+  try { return structuredClone(stripOpaque(v, new Map())); } catch { return clone(v); }
+};
+
 function clonePersonalization(p) {
   if (p === undefined || p === null || opaque(p)) return undefined;
   // A non-object (string, number, boolean, BigInt, array) is forwarded as given so Alloy's validation rejects it, as stock does.
@@ -118,8 +163,8 @@ function clonePersonalization(p) {
   for (const k of Object.keys(p)) {
     const v = p[k];
     if (v === undefined) continue;
-    if (FLAG_KEYS.has(k)) out[k] = opaque(v) ? structuredClone(v) : lenient(v);
-    else if (k === "decisionContext") { if (!opaque(v)) out[k] = lenient(v); }
+    if (FLAG_KEYS.has(k)) out[k] = opaque(v) ? structuredClone(v) : (k === "decisionScopes" || k === "surfaces") && Array.isArray(v) ? scopeListClone(v) : flagClone(v);
+    else if (k === "decisionContext") { if (!opaque(v)) out[k] = contextClone(v); }
     else rest[k] = v;
     order.push(k);
   }
