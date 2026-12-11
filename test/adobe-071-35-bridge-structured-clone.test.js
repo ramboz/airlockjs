@@ -187,7 +187,7 @@ describe("071-35 bridge guards (green before and after)", () => {
     expect("foo" in sent[0].personalization).toBe(false);
     expect("sym" in sent[0].personalization).toBe(false);
     expect("u" in sent[0].personalization).toBe(false);
-    await alloy("sendEvent", { xdm: {}, personalization: { n: 7, big: 2n === 2n ? undefined : 0 } });
+    await alloy("sendEvent", { xdm: {}, personalization: { n: 7, big: undefined } });
     expect(sent[1].personalization).toEqual({ n: 7 });
   });
 });

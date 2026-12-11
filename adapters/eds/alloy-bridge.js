@@ -74,6 +74,50 @@ export function classifyAdobeConsent(consent) {
 
 const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
 
+// 071-35. Stock validates these `personalization` keys; their values are copied as given (structuredClone). Where structuredClone throws on a value stock
+// accepts (a Proxy, a nested function or Symbol) the copy falls back to the JSON one, so no rejection is added. A function or Symbol that IS a flag,
+// `decisionScopes` or `surfaces` value stays strict: stock rejects it, so the structuredClone DataCloneError does too.
+const FLAG_KEYS = new Set(["defaultPersonalizationEnabled", "sendDisplayEvent", "includeRenderedPropositions", "decisionScopes", "surfaces"]);
+const opaque = (v) => typeof v === "function" || typeof v === "symbol";
+const lenient = (v) => { try { return structuredClone(v); } catch { return clone(v); } };
+
+function clonePersonalization(p) {
+  if (p === undefined || p === null || opaque(p)) return undefined;
+  // A non-object (string, number, boolean, BigInt, array) is forwarded as given so Alloy's validation rejects it, as stock does.
+  if (typeof p !== "object" || Array.isArray(p)) return structuredClone(p);
+  const out = {};
+  const rest = {};
+  const order = [];
+  for (const k of Object.keys(p)) {
+    const v = p[k];
+    if (v === undefined) continue;
+    if (FLAG_KEYS.has(k)) out[k] = opaque(v) ? structuredClone(v) : lenient(v);
+    else if (k === "decisionContext") { if (!opaque(v)) out[k] = lenient(v); }
+    else rest[k] = v;
+    order.push(k);
+  }
+  // Other nested keys are not validated by stock; they are copied as one JSON subset (a function, Symbol or undefined value is dropped).
+  const copy = clone(rest);
+  const result = {};
+  for (const k of order) {
+    if (k in out) result[k] = out[k];
+    else if (copy && k in copy) result[k] = copy[k];
+  }
+  return result;
+}
+
+const CONSUMED_OPTIONS = new Set(["xdm", "data", "type", "documentUnloading", "decisionScopes", "personalization", "renderDecisions", "edgeConfigOverrides", "datasetId"]);
+function cloneUnknownOptions(options) {
+  const extra = {};
+  let any = false;
+  for (const k of Object.keys(options)) {
+    if (CONSUMED_OPTIONS.has(k) || options[k] === undefined) continue;
+    extra[k] = options[k];
+    any = true;
+  }
+  return any ? structuredClone(extra) : undefined;
+}
+
 /**
  * @param {{ push: Function, setConsent: Function, setAdobeConsent?: Function, applyPropositions: Function, command: Function }} handle a `bootAlloy` handle
  * @param {{ onDiagnostic?: (record: object) => void, getContext?: () => object }} [opts] `getContext` returns the collected stock context the `onBeforeEventSend` hook sees merged in (default: the page's)
@@ -103,6 +147,10 @@ export function createAlloyCommandBridge(handle, opts = {}) {
     if (edgeConfigOverrides && Object.keys(edgeConfigOverrides).length) {
       diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: "per-event config overrides are host-owned (config pin) and are not carried by push" });
     }
+    // 071-35: the stock-validated `personalization` values and the unknown top-level options are copied with structuredClone (a Date, NaN, Infinity or BigInt
+    // reaches Alloy as given) before any hook runs, so a value stock rejects fails the call here as a rejected promise (DataCloneError) and the hook never sees it.
+    const pznOut = clonePersonalization(personalization);
+    const unknownOptions = cloneUnknownOptions(options);
     const content = { xdm: clone(xdm) || {}, ...(data === undefined ? {} : { data: clone(data) }) };
     if (typeof type === "string" && type && !content.xdm.eventType) content.xdm.eventType = type;
     const ran = runBeforeEventSend(content, { hook: onBeforeEventSend, context: onBeforeEventSend ? getContext() : undefined, contextGroups, diagnose });
@@ -117,7 +165,8 @@ export function createAlloyCommandBridge(handle, opts = {}) {
       ...(ran.data === undefined ? {} : { data: ran.data }),
       ...(documentUnloading === true ? { documentUnloading: true } : {}),
       ...(Array.isArray(decisionScopes) ? { decisionScopes: clone(decisionScopes) } : {}),
-      ...(personalization && typeof personalization === "object" ? { personalization: clone(personalization) } : {}),
+      ...(pznOut !== undefined ? { personalization: pznOut } : {}),
+      ...(unknownOptions ? { unknownOptions } : {}),
       ...(datasetId !== undefined ? { datasetId } : {}),
       renderDecisions: renderDecisions === true, // stock defaults to false; the host default would render
     };

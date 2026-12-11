@@ -473,6 +473,16 @@ export function createAlloyConnector(config = {}) {
         if (!configuredScopes.includes(VIEW_SCOPE)) options.personalization = { defaultPersonalizationEnabled: false, ...callPzn }; // an explicit page boolean still wins
       }
     }
+    // 071-35: a non-object `personalization` (string, number, boolean, BigInt, array) goes to Alloy as given so its validation rejects the call, as stock does:
+    // never re-objectified by the spreads above and never dropped when falsy. A function or Symbol is not forwarded (the bridge drops it), as before.
+    const pagePznGiven = params.personalization;
+    if (pagePznGiven !== undefined && pagePznGiven !== null && typeof pagePznGiven !== "function" && typeof pagePznGiven !== "symbol" && (typeof pagePznGiven !== "object" || Array.isArray(pagePznGiven))) options.personalization = pagePznGiven;
+    // 071-35: unknown top-level `sendEvent` options the page passed ride `params.unknownOptions` and reach Alloy so its own validation rejects them, as stock does.
+    // Keys the bridge consumes, the host-owned `edgeConfigOverrides` and every key written above never come from it.
+    const extra = params.unknownOptions;
+    if (extra && typeof extra === "object" && !Array.isArray(extra)) {
+      for (const k of Object.keys(extra)) if (!UNKNOWN_OPTION_BLOCKED.has(k) && !Object.prototype.hasOwnProperty.call(options, k)) options[k] = extra[k];
+    }
     const result = await getAlloy()("sendEvent", options);
     if (sendsScopes) scopesSent = true;
     // 012-03 + 034-02: the propositions cross the boundary as DATA via the granted
@@ -524,6 +534,8 @@ function perCallPersonalization(pzn) {
   if (pzn.decisionContext !== undefined) out.decisionContext = pzn.decisionContext;
   return Object.keys(out).length ? out : undefined;
 }
+
+const UNKNOWN_OPTION_BLOCKED = new Set(["xdm", "data", "type", "documentUnloading", "decisionScopes", "personalization", "renderDecisions", "edgeConfigOverrides", "datasetId"]);
 
 /**
  * Would stock Alloy 2.31.1's `sendEvent` fetch personalization data for these call params? Stock's `shouldFetchData` is
