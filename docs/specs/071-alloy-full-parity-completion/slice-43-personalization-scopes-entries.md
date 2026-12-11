@@ -16,15 +16,16 @@ last_verified: 2026-12-11
 1. `adapters/eds/alloy-bridge.js:82` `lenient` = `structuredClone`, else the JSON `clone`.
 2. `:121` (`clonePersonalization`): `FLAG_KEYS` value -> `opaque(v) ? structuredClone(v) : lenient(v)`. `opaque` checks the value only, not its entries. So `decisionScopes:["a", () => {}]` becomes `["a", null]`, and a Proxy array goes through the JSON clone whole.
 3. `:122` `decisionContext` uses `lenient`; a function plus a BigInt or a cycle makes both copies throw (`TypeError`).
-4. `connectors/alloy/connector.js:458-461` / `:546` forward the list to Alloy as given, so a `null` entry passes the null-safe validator.
+4. `connectors/alloy/connector.js:458-461` / `:546-547` forward the list to Alloy as given, so a `null` entry passes the null-safe validator.
 5. slice-35:57 recorded the unclonable-element-to-`null` case as a "pre-existing gap, no AC" on the premise that it "passes in both". That premise is wrong: stock `string()` rejects a function.
 
 ### Decisions (settled here)
 
 - **D1 — entries rejected up front.** For an array `decisionScopes` / `surfaces` value, `rejectOpaqueEntries(v)` runs first (`DataCloneError` for a function or Symbol entry, nested or not), before the hook, like 071-41.
 - **D2 — keep `structuredClone` when it works.** The whole array is copied with `structuredClone`; every array it accepts keeps today's payload (holes, `undefined`, `NaN`, `Date` as given). Only when it throws (a Proxy array or Proxy entry) does the per-entry copy run.
-- **D3 — per-entry fallback.** Entries are read once (`Array.from`). `undefined` stays `undefined` (not `null`, which would bring in the `[undefined, null]` -> `[null, null]` `uniqueItems` residual of 071-42), `null` and strings stay, every other entry goes through `lenient` in a try/catch. A non-string entry whose copy throws, or comes out `null` or a string (Proxy around a `Date`, `toJSON` object), is sent as `{}` so Alloy still rejects it.
+- **D3 — per-entry fallback.** `rejectOpaqueEntries` and the copy each read the entries (`Array.from` for the copy); a throwing Proxy `get` trap rethrows the trap error, as in stock. `undefined` stays `undefined` (not `null`, which would bring in the `[undefined, null]` -> `[null, null]` `uniqueItems` residual of 071-42), `null` and strings stay, every other entry goes through `lenient` in a try/catch. A non-string entry whose copy throws, or comes out `null` or a string (Proxy around a `Date`, `toJSON` object), is sent as `{}` so Alloy still rejects it.
 - **D4 — `decisionContext` fallback.** When `structuredClone` throws, a copy drops function and Symbol values (object keys removed, array slots `null`, as the JSON copy did), keeps cycles (identity map), copies every other node with `structuredClone` where it can, rebuilds a Proxy or other uncopyable object from its own enumerable keys, and finishes with `structuredClone`. The call always resolves; a copy that still fails falls back to `{}`. A function or Symbol `decisionContext` itself is dropped as today.
+- **D4b — type-changing fallback for non-array values.** For a `FLAG_KEYS` value that is not an array, when the object's `lenient` copy changes type (an object becomes a primitive, `null` or an array via `toJSON`, e.g. a Proxy around a `toJSON` object), it is sent as `{}`, which Alloy's `boolean()` / `arrayOf` still reject, as stock does. Plain objects and values `structuredClone` copies are unchanged.
 - **D5 — not divergences.** Top-level `decisionScopes` (071-39/41/42), `xdm`/`data` and hook order (H3, H4) are untouched.
 - **D6 — lightweight decision** under ADR-0060 in `docs/decisions/lightweight-decisions.md`; the slice-35 Rule and residual now point at 071-43.
 
@@ -43,19 +44,25 @@ last_verified: 2026-12-11
 | 9 | `decisionContext` = Proxy around a `Date` | `TypeError` | resolves to an object | R43-7 |
 | 10 | nested opaque in arrays/objects beside a BigInt | `TypeError` | resolves | R43-8 |
 | 11 | existing `decisionContext` rows | as pinned in 071-35 | unchanged | G43-c |
+| 12 | non-array flag/`decisionScopes`/`surfaces` object whose JSON copy is a primitive or array (`toJSON`) | `true`/`false`/`["a"]`; resolves | `{}`; Alloy rejects | R43-9 |
+| 13 | Proxy beside a BigInt, a function or a cycle; Proxy as the whole `decisionContext` | `TypeError` | rebuilt `{a:1}`; cycle kept | R43-10 |
+| 14 | `decisionContext` with a function plus `Date`, `NaN`, `Map`, `Set` | JSON: string, `null`, `{}`, `{}` | kept as given (payload change, D4; R35-7 still holds: it checks `k`, `f`, `s`, `c`) | R43-11 |
 
 ### Acceptance criteria (R fails at base by assertion; no assertion stringifies a value that may hold a Symbol)
 
 - **R43-1.** `{decisionScopes|surfaces:["a", bad]}` with `bad` a function, a Symbol, `{f:fn}` or `[Symbol]` rejects with `name` `DataCloneError`; the hook is not called; nothing is sent.
 - **R43-2.** `new Proxy([NaN], {})`, `new Proxy([new Date(0)], {})`, `new Proxy([new String("a")], {})` reach the handle as a number, a `Date` and a non-null object (both keys).
-- **R43-3.** `new Proxy(["a", e], {})` with `e` a Proxy around a `Date`, a Proxy around a `toJSON`-string object, or a Proxy around a `toJSON`-null object resolves; entry 1 is a non-null object.
-- **R43-4.** `new Proxy(["a", undefined, null], {})` reaches the handle with length 3, `undefined` at 1, `null` at 2.
+- **R43-3.** (both keys) `new Proxy(["a", e], {})` with `e` a Proxy around a `Date`, a Proxy around a `toJSON`-string object, or a Proxy around a `toJSON`-null object resolves; entry 1 is a non-null object.
+- **R43-4.** (both keys) `new Proxy(["a", undefined, null], {})` reaches the handle with length 3, `undefined` at 1, `null` at 2.
+- **R43-9.** `{defaultPersonalizationEnabled:{toJSON:()=>true}}`, `{sendDisplayEvent:Proxy({toJSON(){return false}})}`, `{includeRenderedPropositions:Proxy({toJSON:()=>true})}`, `{decisionScopes:{toJSON:()=>["a"]}}`, and `decisionScopes`/`surfaces` as a Proxy around a class whose `toJSON` returns `["a"]` resolve with a non-null, non-array object at that key (not a boolean or array).
+- **R43-10.** `{p:Proxy({a:1}), b:1n}` -> `p` deep-equals `{a:1}`, `b===1n`; `{f:fn, p:Proxy({a:1})}` -> `p` is `{a:1}`; a Proxy `decisionContext` -> `{a:1}`; a Proxy plus a self-cycle -> `p` is `{a:1}` and `self` is the copy itself (cycle preserved). A `{}` fallback fails all of these.
+- **R43-11.** `{f(){}, d:Date, n:NaN, m:Map, s:Set}` keeps `d` a `Date`, `n` `NaN`, `m` a `Map`, `s` a `Set`.
 - **G43-a.** `new Proxy(["a"], {})` and `new Proxy(["a", new Proxy({k:"x"}, {})], {})` resolve with `["a"]` and `["a",{k:"x"}]` (G35-k stays green).
 - **G43-b.** `["a","",null,undefined]`, `[,"a"]` (hole kept) and `[NaN, new Date(0), 5, {k:1}]` keep their `structuredClone` payloads; the serialized `personalization` of a clean `{decisionScopes, surfaces, decisionContext}` is byte-identical to base.
 - **R43-5.** `decisionContext:{f:fn|Symbol, b:1n, k:1}` resolves; `f` is absent, `b` is `1n`, `k` is 1.
 - **R43-6.** `decisionContext` holding a function and a self-cycle resolves; `f` is absent, `self` is the copy itself.
 - **R43-7.** `decisionContext: new Proxy(new Date(0), {})` resolves to a non-null object.
-- **R43-8.** `{list:[fn, 2n, {g:Symbol, h:3}], d:new Date(0)}` resolves; `list[1]` is `2n`, `list[2]` is `{h:3}`, `d` is a `Date`.
+- **R43-8.** `{list:[fn, 2n, {g:Symbol, h:3}], d:new Date(0)}` resolves; `list` has length 3, `list[0]` is `null`, `list[1]` is `2n`, `list[2]` is `{h:3}`, `d` is a `Date`.
 - **G43-c.** `{f(){}, k:1}` -> `{k:1}`; plain data is byte-identical; BigInt and cycle without a function are kept; a function or Symbol `decisionContext` is dropped.
 - **G43-d.** the 071-35, 071-39, 071-41 and 071-42 tests stay green; `core/`, the worker and the seal have no diff.
 
@@ -73,9 +80,12 @@ last_verified: 2026-12-11
 | M8 | per-entry catch returns `null` | R43-3 |
 | M9 | `decisionContext` fallback keeps function values | R43-5, R43-8 |
 | M10 | `decisionContext` fallback without the cycle map | R43-6 (stack overflow or lost identity) |
-| M11 | array slot of a dropped function becomes `undefined` instead of `null` | R43-8 shape check, G43-c |
-| M12 | uncopyable object (Proxy of Date) rebuilt with no `{}` guard / final catch | R43-7 |
+| M11 | array slot of a dropped function becomes `undefined` instead of `null` | R43-8 (`list[0]` null, length 3) |
+| M12a | uncopyable object (Proxy of Date) rebuilt with no `{}` guard / final catch | R43-7 |
+| M12b | Proxy replaced by `{}` instead of rebuilt from its keys | R43-10 |
 | M13 | `decisionContext` fallback finishes with JSON `clone` | R43-5 (BigInt) |
+| M14 | no type-change guard for non-array flag values | R43-9 |
+| M15 | `decisionContext` fallback JSON-ifies `Date`/`NaN`/`Map` (no node-level `structuredClone`) | R43-11 |
 
 ### Files to change
 

@@ -47,26 +47,52 @@ describe("071-43 R1: personalization.decisionScopes / surfaces entries", () => {
     }
   });
 
-  it("R43-3: an entry that is a Proxy around a Date, a Tagged object or a toJSON-null object stays an object (never null or a string)", async () => {
+  it("R43-3: an entry that is a Proxy around a Date, a Tagged object or a toJSON-null object stays an object (never null or a string), both keys", async () => {
     class Nul { toJSON() { return null; } }
-    for (const bad of [new Proxy(new Date(0), {}), new Proxy(new Tagged(), {}), new Proxy(new Nul(), {})]) {
-      const { alloy, sent } = bridge();
-      const r = await outcome(alloy, { decisionScopes: new Proxy(["a", bad], {}) });
-      expect(r.ok).toBe(true);
-      expect(sent[0].personalization.decisionScopes[0]).toBe("a");
-      expect(typeof sent[0].personalization.decisionScopes[1]).toBe("object");
-      expect(sent[0].personalization.decisionScopes[1]).not.toBeNull();
+    for (const key of KEYS) {
+      for (const bad of [new Proxy(new Date(0), {}), new Proxy(new Tagged(), {}), new Proxy(new Nul(), {})]) {
+        const { alloy, sent } = bridge();
+        const r = await outcome(alloy, { [key]: new Proxy(["a", bad], {}) });
+        expect(r.ok).toBe(true);
+        expect(sent[0].personalization[key][0]).toBe("a");
+        expect(typeof sent[0].personalization[key][1]).toBe("object");
+        expect(sent[0].personalization[key][1]).not.toBeNull();
+      }
     }
   });
 
-  it("R43-4: undefined entries in a Proxy array stay undefined, as on the non-Proxy path (not mapped to null)", async () => {
-    const { alloy, sent } = bridge();
-    await alloy("sendEvent", { xdm: {}, personalization: { decisionScopes: new Proxy(["a", undefined, null], {}) } });
-    const got = sent[0].personalization.decisionScopes;
-    expect(got).toHaveLength(3);
-    expect(got[0]).toBe("a");
-    expect(got[1]).toBeUndefined();
-    expect(got[2]).toBeNull();
+  it("R43-4: undefined entries in a Proxy array stay undefined, as on the non-Proxy path (not mapped to null), both keys", async () => {
+    for (const key of KEYS) {
+      const { alloy, sent } = bridge();
+      await alloy("sendEvent", { xdm: {}, personalization: { [key]: new Proxy(["a", undefined, null], {}) } });
+      const got = sent[0].personalization[key];
+      expect(got).toHaveLength(3);
+      expect(got[0]).toBe("a");
+      expect(got[1]).toBeUndefined();
+      expect(got[2]).toBeNull();
+    }
+  });
+
+  it("R43-9: a non-array value of a stock-validated key whose copy would change type (object -> primitive or array) is not rewritten into something stock accepts", async () => {
+    class ToArr { toJSON() { return ["a"]; } }
+    const cases = [
+      { defaultPersonalizationEnabled: { toJSON: () => true } },
+      { sendDisplayEvent: new Proxy({ toJSON() { return false; } }, {}) },
+      { includeRenderedPropositions: new Proxy({ toJSON: () => true }, {}) },
+      { decisionScopes: { toJSON: () => ["a"] } },
+      { surfaces: new Proxy(new ToArr(), {}) },
+      { decisionScopes: new Proxy(new ToArr(), {}) },
+    ];
+    for (const pzn of cases) {
+      const { alloy, sent } = bridge();
+      const r = await outcome(alloy, pzn);
+      expect(r.ok).toBe(true);
+      const [key] = Object.keys(pzn);
+      const got = sent[0].personalization[key];
+      expect(typeof got).toBe("object");
+      expect(got).not.toBeNull();
+      expect(Array.isArray(got)).toBe(false);
+    }
   });
 
   it("G43-a: a Proxy array of strings (G35-k), and a Proxy array with a clean Proxy entry, still resolve with the same entries", async () => {
@@ -132,11 +158,41 @@ describe("071-43 R2: decisionContext values stock accepts must resolve", () => {
     expect(sent[0].personalization.decisionContext).not.toBeNull();
   });
 
+  it("R43-10: a Proxy is rebuilt from its own keys, not replaced by {}: beside a BigInt, beside a function, as the whole decisionContext, and beside a cycle", async () => {
+    const { alloy, sent } = bridge();
+    expect((await outcome(alloy, { decisionContext: { p: new Proxy({ a: 1 }, {}), b: 1n } })).ok).toBe(true);
+    expect((await outcome(alloy, { decisionContext: { f: () => {}, p: new Proxy({ a: 1 }, {}) } })).ok).toBe(true);
+    expect((await outcome(alloy, { decisionContext: new Proxy({ a: 1 }, {}) })).ok).toBe(true);
+    const ctx = { p: new Proxy({ a: 1 }, {}) };
+    ctx.self = ctx;
+    expect((await outcome(alloy, { decisionContext: ctx })).ok).toBe(true);
+    expect(sent[0].personalization.decisionContext.p).toStrictEqual({ a: 1 });
+    expect(sent[0].personalization.decisionContext.b).toBe(1n);
+    expect(sent[1].personalization.decisionContext.p).toStrictEqual({ a: 1 });
+    expect(sent[2].personalization.decisionContext).toStrictEqual({ a: 1 });
+    const dc = sent[3].personalization.decisionContext;
+    expect(dc.p).toStrictEqual({ a: 1 });
+    expect(dc.self).toBe(dc);
+  });
+
+  it("R43-11: when a function forces the fallback, Date, NaN, Map and Set are kept as given, not JSON-ed (R35-7 payload change)", async () => {
+    const { alloy, sent } = bridge();
+    await alloy("sendEvent", { xdm: {}, personalization: { decisionContext: { f() {}, d: new Date(0), n: NaN, m: new Map([[1, 2]]), s: new Set([1]) } } });
+    const dc = sent[0].personalization.decisionContext;
+    expect("f" in dc).toBe(false);
+    expect(dc.d).toBeInstanceOf(Date);
+    expect(dc.n).toBeNaN();
+    expect(dc.m).toBeInstanceOf(Map);
+    expect(dc.s).toBeInstanceOf(Set);
+  });
+
   it("R43-8: nested opaque values beside a BigInt, in arrays and deeper objects, resolve", async () => {
     const { alloy, sent } = bridge();
     const r = await outcome(alloy, { decisionContext: { list: [() => {}, 2n, { g: Symbol("g"), h: 3 }], d: new Date(0) } });
     expect(r.ok).toBe(true);
     const dc = sent[0].personalization.decisionContext;
+    expect(dc.list).toHaveLength(3);
+    expect(dc.list[0]).toBeNull();
     expect(dc.list[1]).toBe(2n);
     expect(dc.list[2]).toStrictEqual({ h: 3 });
     expect(dc.d).toBeInstanceOf(Date);
