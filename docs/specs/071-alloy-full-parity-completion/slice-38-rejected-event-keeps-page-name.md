@@ -1,5 +1,5 @@
 ---
-status: frame
+status: done
 frame_review: false
 dependencies: [071-08, 071-36]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-38 — a validation-rejected named event leaves the remembered page name unchanged (R1, 071-36 residual 1)
 
-**Goal:** (Status: frame; base `bac24ab4fef97f85514325e932f5833aa60951f0` on `vendor-adobe`.) Source: C19 queue screen after 071-37, item R1, confirmed READY by two Opus reviews: reuse the ADR-0069 `validationRejected` verdict so a rejected named event no longer sets the page name that a later link click reports.
+**Goal:** (Status: done; base `bac24ab4fef97f85514325e932f5833aa60951f0` on `vendor-adobe`.) Source: C19 queue screen after 071-37, item R1, confirmed READY by two Opus reviews: reuse the ADR-0069 `validationRejected` verdict so a rejected named event no longer sets the page name that a later link click reports.
 
 **Plain summary.** Airlock remembers the page name of the last named event and a later link click reports it as `activitymap.page`. Today it remembers the name when the page calls `sendEvent`, before Alloy has validated the call. If Alloy rejects the call, a later click still reports the rejected event's page. Stock saves the page name only after validation passes, so a rejected call never changes it. The fix keeps a short chain of page-name records, one per named call, and marks a call's record rejected when the chamber's existing `validationRejected` verdict says the call was rejected; the click then reads the newest record that was not rejected. **Main tradeoff:** a small main-thread bookkeeping change only; no new message, contract, ADR or egress.
 
@@ -70,7 +70,7 @@ Failing case: `sendEvent` with a name and a bad option, rejected by Alloy; a lat
 
 1. `adapters/eds/index.js`: replace `lastPageName` (`:2545`) with the record chain of D2; `enqueue` (`:2563`) creates the record for a named event and stores it on the entry (`:2576`, beside `clickToken`); `runEntry`/`runEntryBody` (`:2458-2466`) thread it; the verdict block (`:2498`) marks and unlinks the record on the D1 condition and cuts `prev` otherwise (D4). Constraints: the mark/cut must not depend on `clickToken` (unlike the click restore at `:2498`, which only runs when a click was taken), and it must run before `onSettled` (`:2516`), which settles the page's `sendEvent` promise after `await settleDeliveries(ctx); await finishEvent(ctx)` (`:2508`), not at `resolve(driven)` (`:2499`); any position before `onSettled` is equivalent; `getPageName` (`:2671`) walks the chain.
 2. Tests: `test/adobe-071-38-rejected-event-page-name.test.js` (RED first).
-3. Docs: this slice and the spec row; `CHANGELOG.md`; a lightweight-decisions entry (071-37 did for a comparable change with no ADR); `docs/decisions/adr-0069-chamber-validation-verdict.md:62` and `slice-36-grouped-click-consumed-after-validation.md:104` (residual 1), in two steps: now "to be fixed by 071-38 (in progress)"; at DONE "fixed by 071-38" (only the window between enqueue and verdict remains).
+3. Docs: this slice and the spec row; `CHANGELOG.md`; a lightweight-decisions entry (071-37 did for a comparable change with no ADR); `docs/decisions/adr-0069-chamber-validation-verdict.md:62` and `slice-36-grouped-click-consumed-after-validation.md:104` (residual 1), in two steps: "to be fixed by 071-38 (in progress)" during the frame, "fixed by 071-38" at DONE (done) (only the window between enqueue and verdict remains).
 4. Separate commit `docs(064-20): mark S4 cold-notification capture approved and scheduled`: `test/fixtures/adobe-capture/s4-PENDING-RERECORD.md` (the owner decision record `owner-decision-s4-live.md`, kept outside the repo (coordinator session state), dated 2026-12-10, sha256 57055493f785359a3e9cd52c308617c9ec2cac042671991fb0a70739afbab9df: approved and deferred as one new page-called cold display-notification scenario at the next release live check, bundled with the 071-36 real-SDK rejection-text check). No live run now.
 
 ### Residuals (out of scope, said out loud)
@@ -82,3 +82,12 @@ Failing case: `sendEvent` with a name and a bad option, rejected by Alloy; a lat
 ### Holds
 
 No live, browser, real-SDK, download, push or PR work. Fakes and fixtures only.
+
+
+## Outcome
+
+Implemented as framed (`adapters/eds/index.js`: a doubly linked record chain; the mark/cut runs right after `driveEvent` resolves, before `onSettled`, and does not depend on `clickToken`). Tests: `test/adobe-071-38-rejected-event-page-name.test.js` (RED at base: R38-1 to R38-4 failed by assertion, 13 guard cases green; all 17 green after the fix; `test/adobe-071-36-validation-verdict.test.js` still green).
+
+Mutation evidence (each applied alone to `adapters/eds/index.js`, then reverted; all killed): truthy instead of `=== true` (G38-d); no `Array.isArray(dropped)` (G38-d, via `dropped:"x"` and `{length:1}`); no `dropped.length > 0` (G38-d); verdict flag ignored (G38-c, G38-d); never reject (R38-1 to R38-4); inverted reject/accept (G38-a to G38-e, R38-1); head reset unconditionally (G38-b); no relink of the newer record (R38-3); a record for every event (G38-e, made sound by an accepted `web.webinteraction` event named `L`); mark depending on `clickToken` (R38-1 to R38-4); mark deferred past `onSettled` with a `setTimeout` (R38-4).
+
+Accepted baseline failures (out of scope): `adobe-compat-report` x2 and `dom-chamber-host-prism` (missing `prismjs`).

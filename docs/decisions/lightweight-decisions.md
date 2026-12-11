@@ -166,3 +166,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** Owner decision R-D(b) = FIX (071-37), accepting the new egress and a later live re-record of the 064-20 S4 fixture. No new message type, capability or contract (`viewCacheCold` is reused from 071-34), so no ADR.
 
 **Scope:** adapters/eds/index.js, connectors/alloy/connector.js; test/adobe-071-37-cold-display-notification.test.js
+
+### 2026-12-11 — A rejected named event leaves the remembered page name unchanged (071-38, R1)
+
+**Decision:** The adapter keeps one page-name record per named call. When the chamber's ADR-0069 `validationRejected` verdict (with a non-empty `dropped` array) comes back, the call's record is unlinked, so the next link click reports the newest name that was not rejected (or the page URL). A validated call cuts the older chain; any other outcome keeps the name as before.
+
+**Context:** Stock stores the page name only after validation, so a rejected call never changes it. No new message type, capability or contract, so no ADR; ADR-0069's consequences line is updated.
+
+**Scope:** adapters/eds/index.js; test/adobe-071-38-rejected-event-page-name.test.js

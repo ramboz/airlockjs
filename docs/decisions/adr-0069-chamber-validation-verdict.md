@@ -59,7 +59,7 @@ We will take option A.
 - One new optional field on a shared message; old chambers simply never restore.
 - A compromised chamber can forge `true`; "once" is per token, so it gets a fresh token per recall and can re-queue the page's own saved click into a later named event. It already holds that data, and the consent check and the seal still bound egress. Not an escalation. A forged flag on a clean (no `dropped`) result is ignored.
 - Back-to-back named events lose the click as today (the restore refuses); stock would give it to the second event. Fixing that needs recall at run time (option E).
-- The rejected-name part of `lastPageName` timing is to be fixed by 071-38 (in progress), which reuses this verdict; only the window between enqueue and verdict remains. Other residuals (hook-dropped calls) are listed in slice 071-36 and are unchanged or out of scope.
+- The rejected-name part of `lastPageName` timing is fixed by 071-38, which reuses this verdict; only the window between enqueue and verdict remains. Other residuals (hook-dropped calls) are listed in slice 071-36 and are unchanged or out of scope.
 
 ## Assumptions
 
