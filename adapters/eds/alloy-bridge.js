@@ -239,7 +239,7 @@ export function createAlloyCommandBridge(handle, opts = {}) {
     // own undefined and anything not an own enumerable key. A value that was not an own key is carried into the cloned xdm so the hook and the handle see it.
     const objXdm = xdm !== null && typeof xdm === "object";
     const ownEventType = objXdm && Object.keys(xdm).includes("eventType");
-    const readEventType = objXdm ? xdm.eventType : undefined;
+    const readEventType = objXdm && !ownEventType ? xdm.eventType : undefined;
     const userSetsEventType = ownEventType || readEventType !== undefined;
     if (objXdm && !ownEventType && readEventType !== undefined) {
       const carried = clone({ eventType: readEventType }).eventType;

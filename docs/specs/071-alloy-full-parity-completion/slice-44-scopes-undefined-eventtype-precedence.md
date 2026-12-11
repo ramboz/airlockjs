@@ -64,6 +64,7 @@ last_verified: 2026-12-11
 | Y2 | seed skipped on the own-key clause only (drop the read clause) | G44-e, G44-h | KILLED: G44-e, G44-h |
 | Y3 | drop the carry step | G44-e, G44-h | KILLED: G44-e, G44-h |
 | Y4 | carry the read value without cloning it | none | SURVIVED, equivalent only at this boundary: the carried value is re-cloned by the hook (`before-event-send.js:77`, `clone(content.xdm)`) and by the handle's JSON serialization, so for any `eventType` value the observable hook input and wire bytes are identical; it differs only in the in-memory `content.xdm` between those two steps, which no caller can observe. Pinned clone posture (inherited NaN -> null, Symbol -> absent) in G44-g/G44-h passes on both. |
+| M8 | `objXdm` drops the null check (`typeof xdm === "object"` only) | G44-c | KILLED: G44-c (`Object.keys(null)` throws on `xdm:null`) |
 | M7 | `type: ""` seeds | G44-d | KILLED: G44-d, G39-b |
 
 ### Files to change
@@ -75,8 +76,8 @@ last_verified: 2026-12-11
 ### Residuals (out of scope)
 
 1. A `NaN`, Symbol or function `eventType` is changed by the JSON clone (H4 clone posture): `NaN` reaches the handle as `eventType: null` (key kept); a Symbol or function is dropped (key absent). Stock rejects all three with `string()`. **Behavior change from D2:** at base `{type:"t", xdm:{eventType: NaN|Symbol()|fn}}` gave `"t"` (the cloned xdm had no or a falsy `eventType`); after D2 the own key suppresses the seed, so the event carries `null` (NaN) or none (Symbol, function). Pinned by G44-g; not turned into a rejection, which needs the H4 clone change.
-2. The bridge does not reject a non-string inherited `eventType` (e.g. inherited `0`: stock rejects it, "Expected a string, but got 0"); the H2/H4 clone class, not changed here.
-2. The real-SDK rejection text is unverified offline (live hold).
+2. A non-string inherited `eventType` (e.g. inherited `0`) is carried as an own `xdm.eventType`, which `string()` rejects (R44-5), so the verdict matches stock; only the rejection site and error text differ (stock rejects in its options validator). H2/H4 class, not changed here.
+3. The real-SDK rejection text is unverified offline (live hold).
 
 ### Holds
 

@@ -2,7 +2,7 @@
 // `undefined`, not `null` (stock's `uniqueItems` keys on String(item)); and an explicit `xdm.eventType` of "", null, 0, false or an own `undefined`
 // must win over `type` (stock merges the user xdm after `type`). Claim boundary: the bridge, the options it hands to its handle, and the connector
 // with a fake Alloy that applies the carried stock rules (isUnique on String(item), string() on xdm.eventType). Real-SDK behavior stays held.
-// R44-* tests are RED at base fd6621a3 (by assertion); G44-* tests are green before and after. No assertion stringifies a value that may hold a Symbol.
+// R44-* tests are RED at base fd6621a3 (by assertion); G44-a..d and G44-f are green before and after; G44-e, G44-g and G44-h are RED at base too (stock-faithful eventType carry). No assertion stringifies a value that may hold a Symbol.
 import { describe, it, expect, vi } from "vitest";
 import { createAlloyCommandBridge } from "../adapters/eds/index.js";
 import { createAlloyConnector } from "../connectors/alloy/connector.js";
@@ -153,6 +153,7 @@ describe("071-44 R3: an explicit xdm.eventType wins over type", () => {
   it("G44-c: type seeds an xdm with no eventType, or no xdm; a non-empty xdm eventType still wins", async () => {
     expect((await sendXdm("t", {})).eventType).toBe("t");
     expect((await sendXdm("t", undefined)).eventType).toBe("t");
+    expect((await sendXdm("t", null)).eventType).toBe("t");
     expect((await sendXdm("t", { web: { x: 1 } })).eventType).toBe("t");
     expect((await sendXdm("t", { eventType: "x" })).eventType).toBe("x");
     expect((await sendXdm(undefined, { eventType: "x" })).eventType).toBe("x");
