@@ -1965,6 +1965,12 @@ export async function bootAlloy(opts = {}) {
   const entryHashes = (array) => new Map(array.filter((c) => c && typeof c === "object").map((c) => [`${c.standard}.${c.version}`, canon(c)]));
   const syncEdgeRegs = () => host.expectEdgeConsent(edgeRegs.map((x) => x.array));
   const rollbackEdgeHashes = () => { sentHashes = new Map(savedHashes); };
+  // A failed exempt request leaves no verdict: consent stays pending and events held (ADR-0070 residual) unless stock's own retry or a later changed call re-sends.
+  const edgeRequestFailed = (req, why) => {
+    if (!req.edgeConsent) return;
+    rollbackEdgeHashes();
+    warnDiagnostic({ level: "warn", kind: "consent", disposition: "consent-request-failed", reason: `the TCF / Adobe 1.0 consent request failed (${why}) — consent stays pending and events stay held until stock retries or the page makes a changed call` });
+  };
   const readEdgeVerdict = (parsed) => {
     for (const h of Array.isArray(parsed && parsed.handle) ? parsed.handle : []) {
       if (!h || h.type !== "state:store" || !Array.isArray(h.payload)) continue;
@@ -2049,12 +2055,12 @@ export async function bootAlloy(opts = {}) {
         } catch (e) {
           if (watch) watch.failed(e);
           restoreOnce();
-          if (req.edgeConsent) rollbackEdgeHashes();
+          edgeRequestFailed(req, "the request threw");
           throw e;
         }
         // Any rejection after the answer (body read, headers, view cache) is also a failure Alloy never stores.
         try {
-          if (res.ok === false) { restoreOnce(); if (req.edgeConsent) rollbackEdgeHashes(); }
+          if (res.ok === false) { restoreOnce(); edgeRequestFailed(req, `HTTP ${res.status}`); }
           if (watch && res.ok === false) watch.failed(new Error(`HTTP ${res.status}`));
           const body = typeof res.text === "function" ? await res.text() : "";
           const headers = {};
@@ -2066,7 +2072,7 @@ export async function bootAlloy(opts = {}) {
           return { status: res.status, statusText: res.statusText, headers, body };
         } catch (e) {
           restoreOnce();
-          if (req.edgeConsent) rollbackEdgeHashes();
+          edgeRequestFailed(req, "the request threw");
           throw e;
         }
       },
@@ -2968,8 +2974,7 @@ export async function bootAlloy(opts = {}) {
         consentInputWired = true;
         // The reset: pending until the Edge answers. One pending vector message (no applyVector: no clear(), no opt-out generation).
         consentRef.analytics_storage = "pending";
-        // Fail-closed: a changed TCF / Adobe 1.0 call never keeps an earlier personalization grant (owner default a: a TCF in does not grant it).
-        consentRef.personalization = "pending";
+        if (r.vector && r.vector.personalization) consentRef.personalization = "pending";
         host.setConsent(consentRef);
         return o;
       }

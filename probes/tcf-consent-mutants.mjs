@@ -38,7 +38,9 @@ const M = [
   ["M22 (a) a TCF in always grants personalization", IX, "if (reg.vector && reg.vector.personalization) consentRef.personalization = reg.vector.personalization;", 'consentRef.personalization = "granted";'],
   ["M23 (b) an in ignores the Adobe personalization value", IX, "      if (reg.vector && reg.vector.personalization) consentRef.personalization = reg.vector.personalization;\n", ""],
   ["M24 (c) an out leaves personalization", IX, '      consentRef.personalization = "denied";\n      uninstallClicks.clear();', "      uninstallClicks.clear();"],
-  ["M25 (d) the reset leaves personalization granted", IX, '        consentRef.personalization = "pending";\n        host.setConsent', "        host.setConsent"],
+  ["M25 (d) the reset never sets personalization pending", IX, 'if (r.vector && r.vector.personalization) consentRef.personalization = "pending";', ""],
+  ["M28 (v3) the reset always sets personalization pending", IX, 'if (r.vector && r.vector.personalization) consentRef.personalization = "pending";', 'consentRef.personalization = "pending";'],
+  ["M29 (v3) a failed exempt request raises no diagnostic", IX, 'disposition: "consent-request-failed"', 'disposition: "x"'],
   ["M26 (e) a last-saved difference is never a reset", IX, "|| (savedHashes.get(k) !== h && !outstanding(k, h))", ""],
   ["M27 (f) deny-early does not mirror the hashes", IX, "for (const [k, h] of entryHashes(r.consent)) { sentHashes.set(k, h); savedHashes.set(k, h); }", ""],
 ];
