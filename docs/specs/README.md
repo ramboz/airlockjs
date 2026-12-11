@@ -287,6 +287,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-43 — `personalization.decisionScopes` / `surfaces` entries are not rewritten by the JSON fallback, and a `decisionC | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-44 — A top-level `decisionScopes` keeps `undefined`/holes as `undefined`, and an explicit `xdm.eventType` wins over | **DONE** |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-45 — Personalization and `sendEvent` options shape verdicts as in stock (R1, R2, 071-43 residual 0a/0b, N1; 071-44  | **DONE** |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-46 — A `decisionContext` stock rejects also rejects when the failing object itself is reached again after a swallowed leaf, or sits on a non-index own key of an array (071-45 residuals 8 (partly) and 6) | **DONE** |  |
 
 ## Deferred slices
 

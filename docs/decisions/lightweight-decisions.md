@@ -222,3 +222,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** Evidence is the executed verdicts of the local stock copies (`@adobe/alloy-core` 1.2.2 and alloy 2.21.1, identical) through the options validator and the run-stage `flattenObject`. The rejection text for the new paths is bridge-written (following `host-command.js`); the real-SDK text is held to the H2 release live check. Cycles through plain objects or arrays still resolve here and reject in stock's run stage (coordinator decision (Option B), pending owner confirmation; recorded as a residual).
 
 **Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-45-personalization-options-shape.test.js (flips R35-7 and G43-c)
+
+### 2026-12-11 — a failing `decisionContext` object rejects when reached again, and arrays copy non-index keys (071-46, 071-45 residuals 8 and 6; evidence under ADR-0060)
+
+**Decision:** `stripOpaque` removes the half-built `seen` entry of a frame that rethrows and remembers its error (and `st.at`, and depth), so a later reference to that object rethrows at once as stock's re-read does; a recorded stack overflow is replayed only for a reference at least as deep. A leaf that swallows its error caches its fallback copy. Arrays also copy their own non-index enumerable keys, so a throwing one rejects as in stock.
+
+**Context:** Executed verdicts of the local stock copies (1.2.2 and 2.21.1, identical) through the validator and `flattenObject`. Known gaps kept as residuals in the slice doc: unreliable cleanup after a stack overflow, a failing object cached inside a successful descendant, Proxy `ownKeys` gaps, and slower worst cases for shared `RangeError` shapes.
+
+**Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-46-seen-array-extra.test.js

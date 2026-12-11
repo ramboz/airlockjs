@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: true
 dependencies: [071-45]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-46 — a `decisionContext` stock rejects also rejects when the failing object itself is reached again, or sits on a non-index array key (071-45 residuals 8 (partly) and 6)
 
-**Goal:** (Status: ready; base `922379a4a88fb2058f490dc347f311a67090411a` on `vendor-adobe`.) Source: Opus queue screen after 071-45 (`queue-screen-071-45.md`, sha256 prefix `3e278a32`), item "Slice 071-46". Authority: the spec-071 parity bar (make every rejection stock does make). Holds H1, H3, H4/H4b, H5, H6 are not touched.
+**Goal:** (Status: done; base `922379a4a88fb2058f490dc347f311a67090411a` on `vendor-adobe`.) Source: Opus queue screen after 071-45 (`queue-screen-071-45.md`, sha256 prefix `3e278a32`), item "Slice 071-46". Authority: the spec-071 parity bar (make every rejection stock does make). Holds H1, H3, H4/H4b, H5, H6 are not touched.
 
 **Plain summary.** Two inputs that stock rejects still resolve in the bridge. Both live in `stripOpaque` in `adapters/eds/alloy-bridge.js`.
 1. **Shared object (residual 8).** A `decisionContext` such as `{a: np, b: s}` holds a null-proto object `np` that points at an object `s` with a throwing getter. Stock never reads inside `np` (it is a leaf), but it does read `s` through `b`, and rejects. We walk `s` first inside `np`, hit the throw, and `np`'s frame swallows it. The half-built copy of `s` stays in the shared `seen` map, so `b: s` reuses it and resolves. Fix: a frame that rethrows an error removes its half-built entry from `seen` and remembers the failure, so a later reference to that same object fails as in stock. Copies of other objects cached inside a successful descendant while the failing object was still in progress are not rolled back (residual 9), and cleanup after a stack overflow is not guaranteed (residual 8). A leaf that swallows its error caches its fallback copy instead (never deletes), so every later reference gets the same fallback instead of a partial copy and is not re-walked.
@@ -89,7 +89,7 @@ last_verified: 2026-12-11
 ### Files to change (Phase B)
 
 1. `adapters/eds/alloy-bridge.js` `stripOpaque` only.
-2. New `test/adobe-071-46-seen-array-extra.test.js` (RED commit first).
+2. New `test/adobe-071-46-seen-array-extra.test.js` (RED commit first; rows R46-1..5 fail by assertion at base, G46 rows pass before and after). Phase B: every mutant above is killed alone except M6 (documented non-claim).
 3. Docs: this slice (mark done), slice-45 residuals 6 and 8 (already marked closed in the frame), `docs/specs/README.md` row, `docs/decisions/lightweight-decisions.md`, `CHANGELOG.md`, `adapters/eds/README.md` row if the adapter README lists parity verdicts.
 
 ### Residuals (out of scope)

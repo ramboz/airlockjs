@@ -132,8 +132,17 @@ const flagClone = (v) => {
 
 // 071-43 (R2): structuredClone, else a copy that drops function and Symbol values (object keys removed, array slots null, as the JSON copy did), keeps cycles,
 // keeps what structuredClone can copy, and rebuilds a Proxy or other uncopyable object from its own enumerable keys; stock only asserts isObject.
+const isIndex = (k) => { const c = k.charCodeAt(0); return c >= 48 && c <= 57 && /^(0|[1-9]\d*)$/.test(k) && Number(k) < 4294967295; };
+// 071-46: a rethrowing frame drops its half-built entry and records the failure (error, st.at, depth), so a later reference to the same object fails as in
+// stock without a re-walk; a stack overflow is path-dependent, so a recorded RangeError is replayed only for a reference at least as deep. A swallowing leaf
+// caches its fallback so shared references get one copy. Arrays also copy their non-index own keys, as stock's Object.keys walk reads them.
 const stripOpaque = (v, seen, st, depth) => {
   if (v === null || typeof v !== "object") return v;
+  const f = st.failed.get(v);
+  if (f) {
+    if (f.e instanceof RangeError && depth < f.depth) st.failed.delete(v);
+    else { st.at = f.at; throw f.e; }
+  }
   if (seen.has(v)) return seen.get(v);
   try { return structuredClone(v); } catch { /* rebuilt below */ }
   // Stock only descends arrays and plain objects (flattenObject); any other nested object is a leaf it never reads.
@@ -146,20 +155,29 @@ const stripOpaque = (v, seen, st, depth) => {
     seen.set(v, out);
     if (isArray) {
       for (let i = 0; i < v.length; i++) { const e = v[i]; out[i] = opaque(e) ? null : stripOpaque(e, seen, st, depth + 1); }
+      for (const k of Object.keys(v)) { if (isIndex(k)) continue; const e = v[k]; if (!opaque(e)) out[k] = stripOpaque(e, seen, st, depth + 1); }
     } else {
       for (const k of Object.keys(v)) { const e = v[k]; if (!opaque(e)) out[k] = stripOpaque(e, seen, st, depth + 1); }
     }
     return out;
   } catch (e) {
-    if (!leaf) { if (st.at === undefined) st.at = depth; throw e; }
+    if (!leaf) {
+      if (st.at === undefined) st.at = depth;
+      seen.delete(v);
+      st.failed.set(v, { e, at: st.at, depth });
+      throw e;
+    }
     st.at = undefined;
-    try { return clone(v); } catch { return {}; }
+    let fallback;
+    try { fallback = clone(v); } catch { fallback = {}; }
+    seen.set(v, fallback);
+    return fallback;
   }
 };
 // 071-45: stock rejects what its validator or run stage reads and throws on, so errors propagate; only a real stack overflow (RangeError at depth >= 1000,
 // which a user-thrown shallow RangeError never reaches) falls back to the JSON copy, so a plain value deeper than stripOpaque can recurse still resolves.
 const contextClone = (v) => {
-  const st = { at: undefined };
+  const st = { at: undefined, failed: new Map() };
   try { return stripOpaque(v, new Map(), st, 0); } catch (e) {
     if (!(e instanceof RangeError) || st.at === undefined || st.at < 1000) throw e;
     return clone(v);
