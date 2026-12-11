@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [ADR-0006, ADR-0007, ADR-0026, ADR-0062, ADR-0064, 064-27]
 last_verified: 2026-12-11
 frame_review: false
@@ -9,7 +9,7 @@ frame_review: false
 
 ## Status
 
-Proposed (2026-12-11). Written for owner decision 3 of the 071 hold batch: "TCF-only setConsent: ADR FIRST — draft an ADR on how TCF fits the ADR-0007 consent model, get it reviewed/Accepted, then slice the implementation." No frame critique yet; it runs before `Accepted`.
+Accepted (2026-12-11) by owner decision (record owner-decision-adr-0070.md, sha256 0b8d27aa…174d): Option D, the four amendments (TCF calls on vector boots only), the four accepted residuals, and the recommended defaults for open questions a–d. Written for owner decision 3 of the 071 hold batch: "TCF-only setConsent: ADR FIRST — draft an ADR on how TCF fits the ADR-0007 consent model, get it reviewed/Accepted, then slice the implementation."
 
 ## Summary
 
@@ -142,10 +142,10 @@ We will adopt Option D (points 1-10 above), including the mid-session reset on a
 
 ## Open questions
 
-- Should `general=in` from a TCF call also grant `personalization`? Recommended no (TCF personalization purposes are not visible to us); the owner may prefer to grant it for TCF.
-- Under a declared strict/no-processing regime, should TCF recording be allowed (a consent record is not a beacon) or stay held per AC3? Recommended: held, until the owner says otherwise.
-- Should `consentHold: false` boots get a consent ref so refusals work there? Out of scope; it would amend ADR-0062 exception (a) and ADR-0064 point 3.
-- The sendEvent route (`xdm.consentStrings`, stock tests C224676/C224678) carries TCF with an event and is out of scope; it needs its own look.
+- Should `general=in` from a TCF call also grant `personalization`? Recommended no (TCF personalization purposes are not visible to us); the owner may prefer to grant it for TCF. Owner: accepted (2026-12-11).
+- Under a declared strict/no-processing regime, should TCF recording be allowed (a consent record is not a beacon) or stay held per AC3? Recommended: held, until the owner says otherwise. Owner: accepted (2026-12-11).
+- Should `consentHold: false` boots get a consent ref so refusals work there? Out of scope; it would amend ADR-0062 exception (a) and ADR-0064 point 3. Owner: accepted (2026-12-11).
+- The sendEvent route (`xdm.consentStrings`, stock tests C224676/C224678) carries TCF with an event and is out of scope; it needs its own look. Owner: accepted (2026-12-11).
 
 ## Amends
 
