@@ -31,6 +31,7 @@ describe("071-42 decisionScopes JSON-lossy entries", () => {
     const when = new Date(0);
     await alloy("sendEvent", { xdm: {}, decisionScopes: [when] });
     expect(sent[0].decisionScopes[0]).toBeInstanceOf(Date);
+    expect(sent[0].decisionScopes[0]).not.toBe(when);
     expect(typeof sent[0].decisionScopes[0]).toBe("object");
   });
 
@@ -39,6 +40,7 @@ describe("071-42 decisionScopes JSON-lossy entries", () => {
     await alloy("sendEvent", { xdm: {}, decisionScopes: ["a", new Tagged()] });
     expect(sent[0].decisionScopes[0]).toBe("a");
     expect(typeof sent[0].decisionScopes[1]).toBe("object");
+    expect(sent[0].decisionScopes[1]).not.toBeInstanceOf(Tagged);
   });
 
   it("R42-4: a boxed String reaches the handle as an object, not a string", async () => {
@@ -59,7 +61,8 @@ describe("071-42 decisionScopes JSON-lossy entries", () => {
 
   it("R42-7: a Proxy-wrapped or WeakMap-holding toJSON entry stays an object; a Proxy around a Date does not throw after the hook", async () => {
     class Weak { constructor() { this.m = new WeakMap(); } toJSON() { return "wm"; } }
-    for (const bad of [new Proxy(new Tagged(), {}), new Weak(), new Proxy(new Date(0), {})]) {
+    class Nul { toJSON() { return null; } }
+    for (const bad of [new Proxy(new Tagged(), {}), new Weak(), new Proxy(new Date(0), {}), new Proxy(new Nul(), {})]) {
       const { alloy, sent } = bridge();
       await alloy("sendEvent", { xdm: {}, decisionScopes: [bad] });
       expect(typeof sent[0].decisionScopes[0]).toBe("object");
@@ -95,11 +98,13 @@ describe("071-42 decisionScopes JSON-lossy entries", () => {
     await alloy("sendEvent", { xdm: {}, decisionScopes: new Proxy(["a"], {}) });
     await alloy("sendEvent", { xdm: {}, decisionScopes: ["a", new Proxy({}, {})] });
     await alloy("sendEvent", { xdm: {}, decisionScopes: [NaN, new Proxy({}, {})] });
-    expect(sent).toHaveLength(3);
+    await alloy("sendEvent", { xdm: {}, decisionScopes: ["a", new Proxy({ k: "x" }, {})] });
+    expect(sent).toHaveLength(4);
     expect(sent[0].decisionScopes).toStrictEqual(["a"]);
     expect(sent[1].decisionScopes).toStrictEqual(["a", {}]);
     expect(sent[2].decisionScopes[0]).toBeNaN();
     expect(sent[2].decisionScopes[1]).toStrictEqual({});
+    expect(sent[3].decisionScopes).toStrictEqual(["a", { k: "x" }]);
   });
 
   it("G42-c: function and Symbol entries still reject DataCloneError (071-41)", async () => {

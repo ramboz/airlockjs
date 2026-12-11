@@ -193,7 +193,7 @@ fields), so the documented shape and the helper output agree.
 
 ### 2026-12-11 — A JSON-lossy entry in an array `decisionScopes` reaches Alloy as given (071-42, R1; evidence under ADR-0060)
 
-**Decision:** `createAlloyCommandBridge`'s `sendEvent` forwards an array `decisionScopes` per entry with the `lenient` copy (structuredClone; JSON fallback only for an entry structuredClone throws on; one that still becomes null or a string is sent as `{}`) when it holds any entry other than a string, `null`, `undefined` or a hole, so `NaN`/`Infinity`/`-Infinity`, a `Date`, a `toJSON`-string object and a boxed `String` are rejected by Alloy as in stock, matching `personalization.decisionScopes`. Other arrays keep the JSON clone, so request bytes do not change.
+**Decision:** `createAlloyCommandBridge`'s `sendEvent` forwards an array `decisionScopes` per entry with the `lenient` copy (structuredClone; JSON fallback only for an entry structuredClone throws on; one that still becomes null or a string is sent as `{}`) (`undefined` and holes to `null`, strings and `null` as is), so `NaN`/`Infinity`/`-Infinity`, a `Date`, a `toJSON`-string object and a boxed `String` are rejected by Alloy as in stock, matching `personalization.decisionScopes`. Arrays of strings, `null` and `undefined` give the same bytes as the JSON clone.
 
 **Context:** Corrects 071-41 D3, which held that all other non-string entries reach Alloy through the JSON clone. Residual (unverified, next release live check): `[undefined, null]` becomes `[null, null]` and may trip `uniqueItems`; behavior unchanged. No new message type, capability or contract, so no ADR.
 

@@ -7,9 +7,9 @@ last_verified: 2026-12-11
 
 ## Slice 071-42 — a JSON-lossy entry in an array `decisionScopes` reaches Alloy as given, so it is rejected as in stock (R1; corrects 071-41 D3)
 
-**Goal:** (Status: done; base `eaabc25286e4d08506cde262f63e4d07abdeebad` on `vendor-adobe`.) Source: Opus queue screen R1. Send the `lenient` (structuredClone) copy of an array `decisionScopes` when any entry is not a string, `null`, `undefined` or a hole, so entries the JSON clone rewrites into something stock accepts are rejected by Alloy.
+**Goal:** (Status: done; base `eaabc25286e4d08506cde262f63e4d07abdeebad` on `vendor-adobe`.) Source: Opus queue screen R1. Send the `lenient` (structuredClone) copy of an array `decisionScopes` entry by entry, so entries the JSON clone rewrites into something stock accepts are rejected by Alloy.
 
-**Plain summary.** 071-41 D3 said other non-string entries reach Alloy through the JSON clone. That is true for ordinary numbers and plain objects, but not for entries JSON rewrites: `NaN`, `Infinity`, `-Infinity` become `null` (stock accepts `null`); a `Date`, an object whose `toJSON` returns a string, and a boxed `new String("a")` become strings (stock rejects the originals: `typeof` is `"object"`). The bridge already forwards `personalization.decisionScopes` with `structuredClone`, so `personalization:{decisionScopes:[NaN]}` rejects while the top-level form resolves. The fix reuses the same `lenient` copy, entry by entry, for the top-level array when it holds any entry other than a string, `null`, `undefined` or a hole. For all other arrays the JSON clone stays, so valid-array bytes do not change. The copy is per entry, and `lenient` falls back to the JSON clone only for an entry `structuredClone` throws on, so Proxy arrays and entries stay accepted without being coerced. **Main tradeoff:** one extra scan per call; no new message type, capability, contract or egress, and only a rejection stock makes.
+**Plain summary.** 071-41 D3 said other non-string entries reach Alloy through the JSON clone. That is true for ordinary numbers and plain objects, but not for entries JSON rewrites: `NaN`, `Infinity`, `-Infinity` become `null` (stock accepts `null`); a `Date`, an object whose `toJSON` returns a string, and a boxed `new String("a")` become strings (stock rejects the originals: `typeof` is `"object"`). The bridge already forwards `personalization.decisionScopes` with `structuredClone`, so `personalization:{decisionScopes:[NaN]}` rejects while the top-level form resolves. The fix reuses the same `lenient` copy, entry by entry, for the top-level array  Arrays of strings, `null` and `undefined` give the same bytes as before. The copy is per entry, and `lenient` falls back to the JSON clone only for an entry `structuredClone` throws on, so Proxy arrays and entries stay accepted without being coerced. **Main tradeoff:** one extra scan per call; no new message type, capability, contract or egress, and only a rejection stock makes.
 
 ### Current behavior (cites at HEAD `eaabc252`)
 
@@ -20,7 +20,7 @@ last_verified: 2026-12-11
 
 ### Decisions (settled here)
 
-- **D1 — lenient copy when needed.** After the 071-41 walk passes, if the array has any present entry that is not a string, `null` or `undefined` (holes skipped), the payload is copied per entry (`undefined` and holes to `null`, `null` and strings as is, every other entry through `lenient`); otherwise `clone(decisionScopes)`. G39-b, G41-a and G41-b bytes do not change.
+- **D1 — per-entry copy.** After the 071-41 walk passes, the entries are read once and copied: `undefined` and holes become `null`, `null` and strings stay as they are, every other entry goes through `lenient`. An array of strings, `null` and `undefined` therefore has the same bytes as the JSON clone; G39-b, G41-a and G41-b do not change.
 - **D2 — Proxy fallback per entry only.** The copy is per entry, so a Proxy array is accepted without the whole-array JSON fallback (which would coerce `NaN`, `Date` and boxed `String` inside it). `lenient` falls back to the JSON clone for an entry `structuredClone` throws on (a Proxy, or an object holding a WeakMap); if that fallback throws or yields `null` or a string (a Proxy around a `Date` or a `toJSON` object), the entry is sent as `{}`, still an object to stock. Entries are read once. 071-35 `:173` and G41-e stay accepted.
 - **D3 — not divergences.** A BigInt entry: at base `JSON.stringify` throws a `TypeError` from `clone` after the hook; with the fix it reaches Alloy as given and is rejected there, as in stock. Plain numbers or objects reach Alloy and are rejected there; guards only.
 - **D4 — hook order untouched** (H3); `xdm`/`data` validation out of scope (H4).
@@ -59,16 +59,22 @@ last_verified: 2026-12-11
 - **G42-e.** the serialized event for `{decisionScopes:["a",""], renderDecisions:true, documentUnloading:true, type:"t"}` is byte-identical to base.
 - **G42-f.** the 071-35, 071-39 and 071-41 tests stay green; `core/`, the worker and the seal have no diff.
 
-### Listed mutations (each alone, then reverted; each must be killed)
+### Listed mutations (each alone, then reverted; all killed, run at the final commit)
 
-1. Drop the lenient branch (R42-1..4).
-2. Trigger the lenient branch only for numbers (R42-2..4).
-3. Trigger it only for objects (R42-1).
-4. Use `structuredClone` with no Proxy fallback (G42-b).
-4b. Whole-array `lenient` (killed by R42-6).
-5. Use the per-entry copy for every array (G42-a is unaffected for strings; a hole/`undefined` mapping error is killed by G42-a).
-6. Treat `undefined` or a hole as a lossy entry (G42-a).
-7. Run the lenient copy only when `personalization` is set (R42-1).
+| # | Mutation | Killed by |
+|---|---|---|
+| M1 | per-entry `clone` instead of `lenient` | R42-1, R42-2, R42-6 |
+| M2 | `lenient` only for numbers | R42-2, R42-6, G42-d |
+| M3 | `lenient` only for objects | R42-1, R42-5, R42-6 |
+| M4 | `structuredClone` with no fallback (try/catch kept) | G42-b (`["a", Proxy({k:"x"})]`) |
+| M4b | whole-array `lenient` | G41-a, R42-6, R42-7 |
+| M5 | `undefined` entry left as `undefined` | G41-a, G42-a |
+| M6 | holes kept (`slice` instead of `Array.from`) | G41-a, G42-a |
+| M7 | no `null`/string to `{}` mapping | R42-7 (`Proxy(Nul)`, `Proxy(Tagged)`) |
+| M8 | catch returns `null` | R42-7 (`Proxy(Date)`) |
+| M9 | entries read through the original array, not the copy | G41-a, G42-a |
+
+No equivalent mutants remain: the former "lenient only when lossy" gate was removed because an array of strings, `null` and `undefined` maps to the same bytes as the JSON clone.
 
 ### Files to change
 
