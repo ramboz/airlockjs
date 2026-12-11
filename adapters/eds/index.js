@@ -2488,7 +2488,7 @@ export async function bootAlloy(opts = {}) {
       sendStockContext();
       // 071-32: only what was held before this call is attached; a display this call holds joins the store afterwards.
       if (ctx && ctx.attachHeld) { attached = heldDisplays; heldDisplays = []; }
-      let toSend = withCacheHint(event, warm, cacheColdFor(warm, appliedAfterCall), !!pageCall && !!noApplyAtCall && !warm && !cacheStartedByCall);
+      let toSend = withCacheHint(event, warm, cacheColdFor(warm, appliedAfterCall), !!pageCall && !!noApplyAtCall && isRenderlessNotification(event) && !warm && !cacheStartedByCall);
       // A warm view cache answers a push naming a view without a request: render it and fold its display
       // notification into this event, as stock does.
       if (ctx && ctx.warm && ctx.viewName && ctx.render) toSend = await withViewDisplay(toSend, ctx.viewName);
