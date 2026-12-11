@@ -426,6 +426,12 @@ describe("alloy connector (064-27): the stock storage grant", () => {
     expect(names.sessionStorage).toEqual([`${NS}instance.alloy.debug`]);
   });
 
+  it("G50-b (ADR-0070): the TCF consent hash is deliberately not granted, so stock re-sends on every page and the Edge verdict is read afresh", () => {
+    const all = Object.values(alloyStorageGrant(ORG).names).flat().join("\n");
+    expect(all).toContain("consentHashes.Adobe.2.0");
+    expect(all).not.toContain("IAB TCF");
+  });
+
   it("grants nothing stock does not write: no click data, decisioning events or push keys", () => {
     const all = Object.values(alloyStorageGrant(ORG).names).flat().join("\n");
     expect(all).not.toMatch(/clickData|decisioning|pushNotifications/);

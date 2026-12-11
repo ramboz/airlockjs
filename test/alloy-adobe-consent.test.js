@@ -49,17 +49,19 @@ const boot = async (extra = {}) => {
 const types = (worker) => worker.messages.map((m) => m.type);
 
 describe("064-30 AC5: classifyAdobeConsent (the readable-shape rule)", () => {
-  it("sends the whole array only for one first Adobe 2.0 entry with y/n values and plain data", () => {
-    const r = classifyAdobeConsent([FULL, TCF]);
+  it("sends the whole array for one first Adobe 2.0 entry with y/n values and plain data; ADR-0070: with a TCF entry beside it the Edge decides (kind edge)", () => {
+    const r = classifyAdobeConsent([FULL]);
     expect(r.kind).toBe("send");
-    expect(r.consent).toEqual([FULL, TCF]);
+    expect(r.consent).toEqual([FULL]);
     expect(r.vector).toEqual({ analytics_storage: "granted", personalization: "granted" });
+    const e = classifyAdobeConsent([FULL, TCF]);
+    expect(e.kind).toBe("edge");
+    expect(e.consent).toEqual([FULL, TCF]);
+    expect(e.vector).toEqual({ analytics_storage: "granted", personalization: "granted" });
   });
 
   it.each([
-    ["a TCF entry first", [TCF, REFUSAL]],
     ["two Adobe entries", [REFUSAL, FULL]],
-    ["an Adobe version that is not 2.0", [adobe({ collect: { val: "y" } }, "1.0")]],
     ["no collect", [adobe({ personalize: { content: { val: "y" } } })]],
     ["a collect val that is not y or n", [adobe({ collect: { val: "yes" } })]],
     ["a personalize.content val that is not y or n", [adobe({ collect: { val: "y" }, personalize: { content: { val: "maybe" } } })]],
@@ -75,7 +77,7 @@ describe("064-30 AC5: classifyAdobeConsent (the readable-shape rule)", () => {
     expect(classifyAdobeConsent([TCF, REFUSAL]).vector.analytics_storage).toBe("denied");
   });
 
-  it.each([[[]], [[TCF]], [null], ["y"]])("reports no readable Adobe entry for %j", (consent) => {
+  it.each([[[]], [[{ standard: "Other", version: "1", value: "x" }]], [null], ["y"]])("reports no readable Adobe entry for %j", (consent) => {
     expect(classifyAdobeConsent(consent).kind).toBe("none");
   });
 
@@ -109,7 +111,7 @@ describe("064-30 bridge: setConsent -> handle.setAdobeConsent", () => {
   it("applies nothing and says so when there is no Adobe entry with collect or personalize", async () => {
     const handle = { setAdobeConsent: vi.fn(), setConsent: vi.fn() };
     const { alloy, diags } = rig(handle);
-    await alloy("setConsent", { consent: [TCF] });
+    await alloy("setConsent", { consent: [{ standard: "Other", version: "1", value: "x" }] });
     expect(handle.setAdobeConsent).not.toHaveBeenCalled();
     expect(handle.setConsent).not.toHaveBeenCalled();
     expect(diags.map((d) => d.kind)).toEqual(["unsupported-consent"]);
@@ -157,9 +159,7 @@ describe("064-30 AC2/AC5/AC6: handle.setAdobeConsent on a booted chamber", () =>
   });
 
   it.each([
-    ["a TCF entry first", [TCF, REFUSAL], "denied"],
     ["a val of yes", [adobe({ collect: { val: "yes" } })], "denied"],
-    ["a version that is not 2.0", [adobe({ collect: { val: "y" } }, "1.0")], "granted"],
     ["a function in the object", [adobe({ collect: { val: "y" }, hook: () => 1 })], "granted"],
   ])("AC5 fallback for %s: no adobeConsent message, a diagnostic, the vector still applied", async (_n, consent, expected) => {
     const { handle, worker, diags } = await boot();
@@ -188,7 +188,7 @@ describe("064-30 AC2/AC5/AC6: handle.setAdobeConsent on a booted chamber", () =>
   it("AC5: no readable Adobe entry posts nothing and leaves the seal alone", async () => {
     const { handle, worker, diags } = await boot();
     const before = worker.messages.length;
-    handle.setAdobeConsent([TCF]);
+    handle.setAdobeConsent([{ standard: "Other", version: "1", value: "x" }]);
     expect(worker.messages).toHaveLength(before);
     expect(diags.some((d) => d.kind === "unsupported-consent")).toBe(true);
   });
@@ -273,7 +273,7 @@ describe("064-33: the opt-out forward carries only the consent the adapter regis
 
   it("the 064-30 fallback registers the vector, not the unreadable object", async () => {
     const { handle, worker } = await boot();
-    const unreadable = [adobe({ collect: { val: "n" } }, "1.0")];
+    const unreadable = [adobe({ collect: { val: "n" }, hook: () => 1 })];
     handle.setAdobeConsent(unreadable);
     send(worker, "f1", unreadable);
     send(worker, "f2", VECTOR_REFUSAL);

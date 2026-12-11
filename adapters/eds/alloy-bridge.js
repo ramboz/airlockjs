@@ -42,11 +42,23 @@ export function consentToVector(consent) {
 }
 
 /**
+ * ADR-0070: does the call carry an entry the Edge must adjudicate: an `IAB TCF` standard or an Adobe 1.0 entry,
+ * alone or beside others, in any position?
+ * @param {unknown} consent the `consent` option of a stock `setConsent`
+ * @returns {boolean}
+ */
+export function isEdgeConsent(consent) {
+  try {
+    return Array.isArray(consent) && consent.some((c) => c && typeof c === "object" && ((typeof c.standard === "string" && c.standard.startsWith("IAB TCF")) || (c.standard === "Adobe" && c.version === "1.0")));
+  } catch { return false; }
+}
+
+/**
  * ADR-0064 point 2: may the page's object go to Alloy as given? Only when the adapter can read it with certainty:
  * one Adobe entry, version "2.0", first in the array, with `collect` (`val` exactly "y" or "n"), any
  * `personalize.content` `val` exactly "y" or "n", and plain JSON data. Anything else takes the vector-shaped fallback.
  * @param {unknown} consent the `consent` option of a stock `setConsent`
- * @returns {{ kind: "none" } | { kind: "fallback", vector: object, reason: string } | { kind: "send", vector: object, consent: object[] }}
+ * @returns {{ kind: "none" } | { kind: "edge", vector: object|null, consent: object[] } | { kind: "fallback", vector: object, reason: string } | { kind: "send", vector: object, consent: object[] }}
  */
 export function classifyAdobeConsent(consent) {
   let plain = null;
@@ -57,6 +69,10 @@ export function classifyAdobeConsent(consent) {
   }
   let vector = null;
   try { vector = consentToVector(plain ?? consent); } catch { vector = null; }
+  // ADR-0070: a TCF or Adobe 1.0 entry goes whole to the Edge, which decides; the vector (possibly null)
+  // is only what the Adobe 2.0 entry beside it says. Needs plain data to be posted.
+  // An Adobe 2.0 refusal beside it decides at once (deny-early): the whole array is sent, the Edge cannot grant it.
+  if (!problem && isEdgeConsent(plain)) return vector && vector.analytics_storage === "denied" ? { kind: "send", vector, consent: plain } : { kind: "edge", vector, consent: plain };
   if (!vector) return { kind: "none" };
   const fallback = (reason) => ({ kind: "fallback", vector, reason });
   if (problem) return fallback(problem);
@@ -366,7 +382,8 @@ export function createAlloyCommandBridge(handle, opts = {}) {
   const setConsent = async (options = {}) => {
     let vector;
     try { vector = consentToVector(options.consent); } catch { vector = null; }
-    if (!vector) diagnose({ level: "warn", kind: "unsupported-consent", reason: "setConsent carried no Adobe 2.0 collect/personalize value; nothing was applied" });
+    if (!vector && !isEdgeConsent(options.consent)) diagnose({ level: "warn", kind: "unsupported-consent", reason: "setConsent carried no Adobe 2.0 collect/personalize value; nothing was applied" });
+    else if (!vector) await handle.setAdobeConsent?.(options.consent);
     else if (typeof handle.setAdobeConsent === "function") await handle.setAdobeConsent(options.consent);
     else handle.setConsent(vector);
     return {};

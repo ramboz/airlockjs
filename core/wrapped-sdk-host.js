@@ -180,6 +180,7 @@ function consoleDiagnostic(record) {
  *   consentHold?: false,
  *   flushOnGrant?: boolean,
  *   consentOptOut?: ({ path: string, match: { path: readonly (string | number)[], equals: string }, forward: readonly string[] } | null),
+ *   consentEdge?: ({ path: string, dropPaths: readonly (readonly string[])[], filterEntries: { path: readonly string[], keyPattern: string } } | null),
  *   payloadDenylist?: (readonly string[] | null),
  *   payloadDenylistOverride?: (false | readonly string[]),
  *   grantedCookieNames?: (readonly string[] | null),
@@ -227,6 +228,7 @@ export function createWrappedSdkHost({
   egressPurposes: declaredEgressPurposes = [],
   consentHold,
   consentOptOut = null,
+  consentEdge = null,
   flushOnGrant = false,
   payloadDenylist = null,
   payloadDenylistOverride,
@@ -383,6 +385,17 @@ export function createWrappedSdkHost({
   // 068-03: the `consent` values the adapter expects on an opt-out request (opaque to core).
   // None registered means no opt-out is forwarded.
   let optOutExpected = [];
+  // ADR-0070: the `consent` arrays the adapter registered for the Edge-verdict path (oldest first).
+  // While pending, a request on the declared path carrying one of them is forwarded stripped.
+  let edgeExpected = [];
+  // Re-run every parked request through the gates against the live ref: a grant sends it
+  // once, a denial rejects it, and a still-pending decision re-parks it in order.
+  function rerunParked() {
+    if (disposed || !parked.length) return;
+    const batch = parked;
+    parked = [];
+    for (const req of batch) dispatchInterceptedFetch(req);
+  }
   function rejectHeld(req, statusText) {
     chamber.postMessage({ type: "intercepted-fetch-response", id: req.id, status: 0, statusText, body: "" });
   }
@@ -558,6 +571,25 @@ export function createWrappedSdkHost({
             return true;
           }
         }
+        // ADR-0070: a pending TCF/Adobe 1.0 `set-consent` the adapter registered is the one request the
+        // Edge must answer before the seal can decide; everything else stays held.
+        if (!denied && consentEdge) {
+          const forwarded = edgeForward(m, consentEdge, edgeExpected);
+          if (forwarded) {
+            m = forwarded;
+            if (!heldSeen.has(original)) diagnose({
+              level: "warn",
+              kind: "consent",
+              disposition: "edge-consent-forwarded",
+              purpose: egressPurposes.join(","),
+              reason: "pending — the registered Edge consent request is forwarded stripped of identity so the Edge verdict can decide",
+              beaconId: `${inspectorTag}#${m.id}`,
+              destination: hostOf(m.url),
+            });
+            heldSeen.add(original);
+            return true;
+          }
+        }
         // A parked request re-run by setConsent is the same request: count and report it once.
         const firstHold = !heldSeen.has(original);
         heldSeen.add(original);
@@ -682,7 +714,7 @@ export function createWrappedSdkHost({
         state.mainDispatch.requests.push({ url: m.url, method: m.method, body: m.body, ...(Object.keys(init).length ? { init } : {}), ...(m.beacon ? { beacon: true } : {}) });
         let sent;
         try {
-          dispatched = { url: m.url, method: m.method, headers: m.headers, body: m.body, ...(Object.keys(init).length ? { init } : {}) };
+          dispatched = { url: m.url, method: m.method, headers: m.headers, body: m.body, ...(Object.keys(init).length ? { init } : {}), ...(m.edgeConsent ? { edgeConsent: true } : {}) };
           sent = caps.egress.dispatch(dispatched);
         } catch (err) {
           slot?.release();
@@ -882,12 +914,26 @@ export function createWrappedSdkHost({
      */
     setConsent(vector) {
       chamber.postMessage({ type: "setConsent", consent: vector });
-      // Re-run every parked request through the gates against the live ref: a grant sends it
-      // once, a denial rejects it, and a still-pending decision re-parks it in order.
-      if (disposed || !parked.length) return;
-      const batch = parked;
-      parked = [];
-      for (const req of batch) dispatchInterceptedFetch(req);
+      rerunParked();
+    },
+    /**
+     * ADR-0070 — a seal-only consent update: the adapter already mutated the live ref; re-run the parked
+     * requests against it. Posts nothing to the chamber, so Alloy's own setConsent is not driven.
+     */
+    reconsider() {
+      rerunParked();
+    },
+    /**
+     * ADR-0070 — register the `consent` arrays the adapter expects on the pending Edge-verdict request
+     * (oldest first, opaque to core). Each call replaces the list; empty clears it.
+     * @param {readonly unknown[]|null} [values]
+     */
+    expectEdgeConsent(values) {
+      try {
+        edgeExpected = Array.isArray(values) ? structuredClone(values) : [];
+      } catch {
+        edgeExpected = [];
+      }
     },
     /**
      * 068-03 — register the `consent` value(s) the adapter expects on a forwarded opt-out request.
@@ -976,12 +1022,49 @@ function optOutParse(m, optOut) {
   } catch (e) {
     return null;
   }
-  let node = parsed;
-  for (const key of optOut.match.path) {
-    if (node == null || typeof node !== "object") return null;
-    node = node[key];
+  // A "*" step matches any array element (ADR-0070: the refusal is found by content, not position).
+  const find = (node, steps) => {
+    if (!steps.length) return node === optOut.match.equals;
+    if (node == null || typeof node !== "object") return false;
+    const [key, ...rest] = steps;
+    if (key === "*") return Array.isArray(node) && node.some((x) => find(x, rest));
+    return find(node[key], rest);
+  };
+  return find(parsed, optOut.match.path) ? parsed : null;
+}
+
+/**
+ * ADR-0070 — the forwarded form of a pending Edge-verdict request, or null: the request is on the declared
+ * path and its `consent` deep-equals a registered value. Identity is stripped (declared drop paths; state
+ * entries filtered to the declared key pattern), credentials are always omitted, and any Cookie header is dropped.
+ * Never throws.
+ */
+function edgeForward(m, edge, expected) {
+  let parsed;
+  try {
+    if (!new URL(m.url).pathname.endsWith(edge.path) || typeof m.body !== "string") return null;
+    parsed = JSON.parse(m.body);
+  } catch (e) {
+    return null;
   }
-  return node === optOut.match.equals ? parsed : null;
+  if (!parsed || typeof parsed !== "object" || !Object.hasOwn(parsed, "consent")) return null;
+  if (!expected.some((v) => jsonEqual(v, parsed.consent))) return null;
+  for (const path of edge.dropPaths) {
+    let node = parsed;
+    for (const key of path.slice(0, -1)) node = node && typeof node === "object" ? node[key] : undefined;
+    if (node && typeof node === "object") delete node[path[path.length - 1]];
+  }
+  let holder = parsed;
+  const fpath = edge.filterEntries.path;
+  for (const key of fpath.slice(0, -1)) holder = holder && typeof holder === "object" ? holder[key] : undefined;
+  const last = fpath[fpath.length - 1];
+  if (holder && typeof holder === "object" && Array.isArray(holder[last])) {
+    const re = new RegExp(edge.filterEntries.keyPattern);
+    holder[last] = holder[last].filter((e) => e && typeof e.key === "string" && re.test(e.key));
+  }
+  const headers = {};
+  for (const [k, v] of Object.entries(m.headers || {})) if (k.toLowerCase() !== "cookie") headers[k] = v;
+  return { ...m, headers, body: JSON.stringify(parsed), init: { ...(m.init || {}), credentials: "omit" }, edgeConsent: true };
 }
 
 /** Deep equality for JSON values: object key order is ignored, array order is kept. */

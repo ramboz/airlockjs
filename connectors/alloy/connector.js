@@ -208,8 +208,21 @@ export const ALLOY_EGRESS_PURPOSES = Object.freeze(["analytics_storage", "person
  */
 export const ALLOY_CONSENT_OPT_OUT = Object.freeze({
   path: "/privacy/set-consent",
-  match: Object.freeze({ path: Object.freeze(["consent", 0, "value", "collect", "val"]), equals: "n" }),
+  // ADR-0070: "*" matches any array element, so a refusal beside a TCF entry is found at any position.
+  match: Object.freeze({ path: Object.freeze(["consent", "*", "value", "collect", "val"]), equals: "n" }),
   forward: Object.freeze(["consent", "meta"]),
+});
+
+/**
+ * ADR-0070 (owner decision 2026-12-11): the one pending request the seam forwards before the Edge has
+ * answered — a TCF or Adobe 1.0 `privacy/set-consent` the adapter registered — so the Edge's own consent
+ * state can decide. The ECID fetch query is dropped and `meta.state.entries` keeps only the consent cookie
+ * entry, so no stored identity leaves with it; credentials are always omitted.
+ */
+export const ALLOY_CONSENT_EDGE = Object.freeze({
+  path: "/privacy/set-consent",
+  dropPaths: Object.freeze([Object.freeze(["query", "identity", "fetch"])]),
+  filterEntries: Object.freeze({ path: Object.freeze(["meta", "state", "entries"]), keyPattern: "^kndctr_.+_consent$" }),
 });
 
 /**

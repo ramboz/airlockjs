@@ -653,7 +653,10 @@ function applyConsent(vector) {
   // asymmetry the reviews flagged. Only a RESOLVED update drives setConsent
   // (granted→"y" flush; denied→"n" suppress).
   const options = shapeAlloyBoot(consentVector).setConsentOptions;
-  if (!options || typeof self.alloy !== "function") {
+  // ADR-0070: a page object (a TCF / Adobe 1.0 array) is handed to stock even while the vector is pending, so
+  // the Edge records it and answers; only the seal decides what is released.
+  const edgeObject = Array.isArray(object) && object.some((c) => c && typeof c === "object" && ((typeof c.standard === "string" && c.standard.startsWith("IAB TCF")) || (c.standard === "Adobe" && c.version === "1.0")));
+  if ((!options && !edgeObject) || typeof self.alloy !== "function") {
     postConsentOutcome(outcomeId, false, !options ? "consent is still pending: Alloy's setConsent was not called" : "Alloy is not loaded: setConsent was not called");
     return;
   }
@@ -666,6 +669,7 @@ function applyConsent(vector) {
       // Alloy rejected the page's object: retry once with the vector-shaped options so a grant still flushes
       // Alloy's pending queue and a refusal is still recorded.
       post("phase", { name: "consent-object-rejected", message: String((e && e.message) || e) });
+      if (!options) throw e;
       return self.alloy("setConsent", options);
     })
     .then(

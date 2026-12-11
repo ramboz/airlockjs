@@ -39,7 +39,7 @@ Paths relative to `libEs6` of `@adobe/alloy@2.31.1`. Keys are `com.adobe.alloy.`
 
 All purposes are `functional`, so the consent write denial (`*_storage` purposes only) never blocks them. Purpose denial stays covered by the unit tests with a vendor mock; the real-browser denial is the host narrowing.
 
-`IAB TCF.2.0` consent hashes are not granted: the chamber's consent driver sends only `Adobe 2.0`, so stock code in the chamber never writes them. Add them when a TCF consent path exists.
+`IAB TCF.2.0` consent hashes are not granted: the chamber's consent driver sends only `Adobe 2.0`, so stock code in the chamber never writes them. Amended by ADR-0070 / slice 071-50: a TCF consent path now exists (the Edge's verdict decides), and the `IAB TCF.2.0` hash is deliberately still not granted, so stock re-sends the TCF consent on every page and the verdict is read afresh.
 
 **Not granted (stock default never writes them in the chamber):** `<org>.decisioning.events` needs `personalizationStorageEnabled` (default false, not exposed by `bootAlloy`; stock only `clear()`s it at init, removal-only, a minor difference); `<org>clickData` needs `clickCollection.sessionStorageEnabled` (default false, and clicks are collected on the main thread); `<org>.pushNotifications.*` is incompatible (064-22). `fonts-loaded` (sessionStorage, seen in the corpus) is page-owned, not written by Alloy, and stays outside the grant.
 

@@ -19,7 +19,6 @@ const setConsentBody = (consent) => JSON.stringify({ consent, query: { identity:
 let diags;
 let fetchLog;
 let respond;
-let setConsentFlow; // "stock": hash check then request
 
 class Worker {
   constructor() {
@@ -146,7 +145,7 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
     handle.dispose();
   });
 
-  it("R50-8: the page's second identical TCF call sends nothing and resolves at once", async () => {
+  it("G50-g: the page's second identical TCF call sends nothing and resolves at once", async () => {
     const { handle, worker } = await boot();
     await Promise.race([setC(handle, FX.tcfA), tick(200)]);
     const before = worker.messages.length;
@@ -165,12 +164,48 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
     handle.dispose();
   });
 
-  it("G50-f: consentHold:false resolves {} silently with no request", async () => {
+  it("R50-10: consentHold:false resolves {} silently with no request", async () => {
     const { handle } = await boot({ consent: undefined, consentHold: false, onDiagnostic: (d) => diags.push(d) });
     const r = await setC(handle, FX.tcfA);
     expect(r ?? {}).toEqual({});
     expect(consentFetches().length).toBe(0);
     expect(diags.some((d) => d.kind === "unsupported-consent")).toBe(false);
+    handle.dispose();
+  });
+
+  it("R50-11: Edge in releases a parked interact; Edge out never does", async () => {
+    for (const [resp, forwarded] of [[FX.responseIn, true], [FX.responseOut, false]]) {
+      fetchLog = [];
+      respond = (url) => (String(url).includes("set-consent") ? resp : {});
+      const { handle, worker } = await boot();
+      await Promise.race([setC(handle, FX.tcfA), tick(200)]);
+      worker.fetch(INTERACT, JSON.stringify({ events: [] }), "ix");
+      await tick(50);
+      expect(fetchLog.some((f) => String(f.url).includes("/interact")), resp === FX.responseIn ? "in" : "out").toBe(forwarded);
+      handle.dispose();
+    }
+  });
+
+  it("G50-h: a stale verdict: B then A with the Edge answering B in does not release parked requests while A is outstanding", async () => {
+    let held;
+    respond = (url, init) => {
+      if (!String(url).includes("set-consent")) return {};
+      return JSON.parse(init.body).consent[0].value === "CPB" ? FX.responseIn : new Promise(() => {});
+    };
+    fetch.mockImplementation((url, init) => {
+      fetchLog.push({ url, init });
+      const r = respond(url, init);
+      if (r instanceof Promise) return r;
+      return Promise.resolve({ ok: true, status: 200, statusText: "S", headers: { get: () => "application/json" }, text: async () => JSON.stringify(r) });
+    });
+    const { handle, worker } = await boot();
+    Promise.resolve(setC(handle, FX.tcfB)).catch(() => {});
+    Promise.resolve(setC(handle, FX.tcfA)).catch(() => {});
+    await tick(100);
+    worker.fetch(INTERACT, JSON.stringify({ events: [] }), "ix");
+    await tick(50);
+    held = fetchLog.some((f) => String(f.url).includes("/interact"));
+    expect(held).toBe(false);
     handle.dispose();
   });
 

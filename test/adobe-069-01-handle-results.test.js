@@ -295,7 +295,7 @@ describe("069-01 AC5: handle.setAdobeConsent returns Alloy's outcome", () => {
 
   it("the vector-shaped fallback settles on return (no object to answer for) and still applies the vector", async () => {
     const { handle, worker } = await boot();
-    await expect(handle.setAdobeConsent([{ standard: "IAB TCF", version: "2.0", value: "x" }, REFUSAL])).resolves.toEqual({});
+    await expect(handle.setAdobeConsent([{ ...REFUSAL, hook: () => 1 }])).resolves.toEqual({});
     expect(types(worker)).not.toContain("adobeConsent");
     expect(types(worker)).toContain("setConsent");
   });

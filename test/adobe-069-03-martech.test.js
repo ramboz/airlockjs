@@ -828,7 +828,7 @@ describe("069-03 AC3(c)/(timeouts): the handle's own rejection messages pass thr
     await init;
     const handle = m.getAirlockHandle();
     await expect(handle.setAdobeConsent([{ standard: "x", version: "1", value: {} }])).rejects.toThrow("setAdobeConsent carried no Adobe collect/personalize value");
-    await expect(handle.setAdobeConsent([{ standard: "IAB TCF", version: "2.0", value: "x" }, buildConsentObject({ collect: false })[0]])).resolves.toEqual({});
+    await expect(handle.setAdobeConsent([{ ...buildConsentObject({ collect: false })[0], hook: () => 1 }])).resolves.toEqual({});
     const p = m.updateUserConsent({ collect: true });
     const seen = p.then(() => "resolved", (e) => e.message);
     await vi.advanceTimersByTimeAsync(11000);

@@ -33,7 +33,7 @@
  */
 import { createAirlock, MAX_HELD_BEACONS } from "../../core/airlock.js";
 import { createWrappedSdkHost } from "../../core/wrapped-sdk-host.js";
-import { ALLOY_CONSENT_OPT_OUT, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
+import { ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
 import { shapeAlloyConsent } from "../../connectors/alloy/consent.js";
 import { hostOf } from "../../core/config-integrity.js";
 import { resolveConsent } from "../../core/consent.js";
@@ -1956,6 +1956,66 @@ export async function bootAlloy(opts = {}) {
     host.setConsent(consentRef);
   };
 
+  // ADR-0070 (TCF / Adobe 1.0 consent, vector boots): the Edge's own consent state decides. Registered arrays
+  // (oldest first) are the requests the seal lets out while pending; the mirror follows stock's per
+  // `standard.version` last-sent hashes (updated at call time, rolled back to the last saved on failure).
+  let edgeRegs = [];
+  let sentHashes = new Map();
+  const savedHashes = new Map();
+  const entryHashes = (array) => new Map(array.filter((c) => c && typeof c === "object").map((c) => [`${c.standard}.${c.version}`, canon(c)]));
+  const syncEdgeRegs = () => host.expectEdgeConsent(edgeRegs.map((x) => x.array));
+  const rollbackEdgeHashes = () => { sentHashes = new Map(savedHashes); };
+  const readEdgeVerdict = (parsed) => {
+    for (const h of Array.isArray(parsed && parsed.handle) ? parsed.handle : []) {
+      if (!h || h.type !== "state:store" || !Array.isArray(h.payload)) continue;
+      for (const e of h.payload) {
+        const m = e && typeof e.key === "string" && /^kndctr_.+_consent$/.test(e.key) && typeof e.value === "string" ? /(?:^|;)general=(in|out)(?:;|$)/.exec(e.value) : null;
+        if (m) return m[1];
+      }
+    }
+    return null;
+  };
+  // Seal-only: mutate the live ref and re-run parked requests; the chamber is never messaged, so Alloy sends no second set-consent.
+  const applyEdgeVerdict = (reg, verdict) => {
+    if (!consentRef) return;
+    if (verdict === "in") {
+      consentRef.analytics_storage = "granted";
+      if (reg.vector && reg.vector.personalization) consentRef.personalization = reg.vector.personalization;
+    } else {
+      consentRef.analytics_storage = "denied";
+      consentRef.personalization = "denied";
+      uninstallClicks.clear();
+      addOptOutGeneration();
+    }
+    host.reconsider();
+  };
+  // The exempt response: the verdict (only from the latest registration's answer) is applied first, then only the consent
+  // cookie entry is relayed, whatever the verdict, so the stripped request's fresh ECID never replaces the visitor's.
+  const finishEdgeResponse = (req, rawBody) => {
+    let sentConsent;
+    try { sentConsent = JSON.parse(req.body).consent; } catch { sentConsent = undefined; }
+    const at = edgeRegs.findIndex((x) => x.key === canon(sentConsent));
+    let parsed;
+    try { parsed = JSON.parse(rawBody); } catch { parsed = null; }
+    if (at >= 0) {
+      const reg = edgeRegs[at];
+      for (const [k, h] of entryHashes(reg.array)) savedHashes.set(k, h);
+      const latest = at === edgeRegs.length - 1;
+      edgeRegs = edgeRegs.slice(at + 1);
+      syncEdgeRegs();
+      if (latest) {
+        const verdict = readEdgeVerdict(parsed);
+        if (verdict) applyEdgeVerdict(reg, verdict);
+        else warnDiagnostic({ level: "warn", kind: "consent", disposition: "consent-verdict-missing", reason: "the Edge answered without a consent cookie entry — consent stays pending, events stay held" });
+      }
+    }
+    if (!parsed || !Array.isArray(parsed.handle)) return rawBody;
+    const handle = parsed.handle
+      .filter((h) => !(h && h.type === "identity:result"))
+      .map((h) => (h && h.type === "state:store" && Array.isArray(h.payload) ? { ...h, payload: h.payload.filter((e) => e && typeof e.key === "string" && /^kndctr_.+_consent$/.test(e.key)) } : h));
+    return JSON.stringify({ ...parsed, handle });
+  };
+
   const caps = {
     egress: {
       // The ADR-0010 capability's orchestrator-side implementation: the REAL
@@ -1984,20 +2044,23 @@ export async function bootAlloy(opts = {}) {
         } catch (e) {
           if (watch) watch.failed(e);
           restoreOnce();
+          if (req.edgeConsent) rollbackEdgeHashes();
           throw e;
         }
         // Any rejection after the answer (body read, headers, view cache) is also a failure Alloy never stores.
         try {
-          if (res.ok === false) restoreOnce();
+          if (res.ok === false) { restoreOnce(); if (req.edgeConsent) rollbackEdgeHashes(); }
           if (watch && res.ok === false) watch.failed(new Error(`HTTP ${res.status}`));
           const body = typeof res.text === "function" ? await res.text() : "";
           const headers = {};
           if (res.headers && typeof res.headers.forEach === "function") res.headers.forEach((v, k) => { headers[k] = v; });
           if (!headers["content-type"]) headers["content-type"] = "application/json";
           if (res.ok !== false) cacheViewPropositions(req.body, body);
+          if (req.edgeConsent && res.ok !== false) return { status: res.status, statusText: res.statusText, headers, body: finishEdgeResponse(req, body) };
           return { status: res.status, statusText: res.statusText, headers, body };
         } catch (e) {
           restoreOnce();
+          if (req.edgeConsent) rollbackEdgeHashes();
           throw e;
         }
       },
@@ -2239,6 +2302,7 @@ export async function bootAlloy(opts = {}) {
     consentHold,
     flushOnGrant: true,
     consentOptOut: ALLOY_CONSENT_OPT_OUT,
+    consentEdge: ALLOY_CONSENT_EDGE,
     payloadDenylist,
     payloadDenylistOverride,
     // spec 035-01 AC2/AC3 — the WRITE-side name-scope + validation gate, wired to
@@ -2855,7 +2919,48 @@ export async function bootAlloy(opts = {}) {
       if (disposed) return refuse("airlock: the handle is disposed");
       // No consent vector in this boot: nothing to apply and no Alloy call to wait for.
       if (!consentRef) return Promise.resolve({});
-      const r = classifyAdobeConsent(consent);
+      let r = classifyAdobeConsent(consent);
+      if (r.kind === "edge" && r.vector && r.vector.analytics_storage === "denied") {
+        // [.., Adobe 2.0 n, ..]: the refusal decides at once (deny-early); the Edge's answer cannot grant it.
+        for (const [k, h] of entryHashes(r.consent)) { sentHashes.set(k, h); savedHashes.set(k, h); }
+        edgeRegs = [];
+        syncEdgeRegs();
+        r = { kind: "send", vector: r.vector, consent: r.consent };
+      }
+      const awaitOutcome = () => {
+        const waitId = (consentCallId += 1);
+        const o = new Promise((resolve, reject) => {
+          const timer = setTimeout(() => { consentOutcomes.delete(waitId); reject(new Error(`the Alloy chamber did not answer setConsent within ${CONSENT_OUTCOME_TIMEOUT_MS} ms`)); }, CONSENT_OUTCOME_TIMEOUT_MS);
+          consentOutcomes.set(waitId, { resolve, reject, timer });
+        });
+        o.catch(() => {});
+        return { waitId, o };
+      };
+      if (r.kind === "edge") {
+        // Stock sends only when some per-`standard.version` hash differs (also from the last saved one, so a rollback can only add a reset).
+        const hashes = entryHashes(r.consent);
+        if (![...hashes].some(([k, h]) => sentHashes.get(k) !== h || savedHashes.get(k) !== h)) return Promise.resolve({});
+        const { waitId, o } = awaitOutcome();
+        const reg = { array: r.consent, key: canon(r.consent), vector: r.vector };
+        const before = new Map(sentHashes);
+        for (const [k, h] of hashes) sentHashes.set(k, h);
+        edgeRegs.push(reg);
+        syncEdgeRegs();
+        try { worker.postMessage({ type: "adobeConsent", id: waitId, consent: r.consent }); } catch (e) {
+          edgeRegs = edgeRegs.filter((x) => x !== reg);
+          syncEdgeRegs();
+          sentHashes = before;
+          const od = consentOutcomes.get(waitId); consentOutcomes.delete(waitId); if (od) clearTimeout(od.timer);
+          return refuse(`the consent object could not be posted (${e && e.message})`);
+        }
+        pageConsentObject = r.consent;
+        consentInputWired = true;
+        // The reset: pending until the Edge answers. One pending vector message (no applyVector: no clear(), no opt-out generation).
+        consentRef.analytics_storage = "pending";
+        if (r.vector && r.vector.personalization) consentRef.personalization = "pending";
+        host.setConsent(consentRef);
+        return o;
+      }
       if (r.kind === "none") {
         warnDiagnostic({ level: "warn", kind: "unsupported-consent", reason: "setAdobeConsent carried no Adobe collect/personalize value; nothing was applied" });
         return refuse("setAdobeConsent carried no Adobe collect/personalize value");
