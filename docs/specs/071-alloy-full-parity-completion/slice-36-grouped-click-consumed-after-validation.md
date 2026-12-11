@@ -101,7 +101,7 @@ No change to `core/wrapped-sdk-host.js`, `core/connector-host.js`, the connector
 
 ### Residuals (out of scope, said out loud)
 
-1. (Fixed by 071-38 for a rejected call; only the enqueue-to-verdict window remains.) `lastPageName` is set at enqueue (`index.js:2559`) even for a rejected named event; stock stores the page properties in the same post-validation hook (slice-08:30-37). The same verdict could fix it. Not part of the owner's decision (the click); recorded for the coordinator.
+1. (To be fixed by 071-38 (in progress) for a rejected call; only the enqueue-to-verdict window would remain.) `lastPageName` is set at enqueue (`index.js:2563`) even for a rejected named event; stock stores the page properties in the same post-validation hook (slice-08:30-37). The same verdict could fix it. Not part of the owner's decision (the click); recorded for the coordinator.
 2. Two named events enqueued back to back before the first settles: the second's recall found nothing, and stock would give it the click after the first's rejection. We cannot reproduce that without recall at run time, so the generation check refuses to restore and the click is lost, exactly as today. It is never attached to a later event (that would be behavior stock lacks). Fixing it needs recall at run time instead of enqueue, a wider change the owner did not authorize.
 3. `onBeforeEventSend` returning `false`, or throwing, drops the call before enqueue in the bridge, leaving the click saved; stock consumes it before the hook finalizes (carried, unverified, and the opposite direction). Unchanged.
 4. A call dropped by the consent hold ring or never answered by the worker keeps today's behavior.
