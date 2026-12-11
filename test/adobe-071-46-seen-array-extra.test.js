@@ -113,7 +113,9 @@ describe("071-46 shared references and array extra keys", () => {
 
   it("G46-f: a stack overflow keeps the JSON fallback when the object is reached again shallower", async () => {
     const D = chain(5000, 1);
-    await expectResolved(withDc({ a: nullProto({ D }), b: D }));
+    const e = await expectResolved(withDc({ a: nullProto({ D }), b: D }));
+    // cold overflow cleanup can truncate the copy (about 2800 deep in vitest), never to the half-built 0 of a stale entry
+    expect(depthOf(e.personalization.decisionContext.b)).toBeGreaterThan(1000);
   });
 
   it("G46-f2: a replayed stack overflow keeps the JSON fallback", async () => {
@@ -124,6 +126,15 @@ describe("071-46 shared references and array extra keys", () => {
   it("G46-g: a memoised overflow is not replayed on a shallower path", async () => {
     const X = chain(800, { f() {}, b: 1n });
     const e = await expectResolved(withDc({ a: nullProto({ p: chain(2000, X) }), b: X }));
-    expect(depthOf(e.personalization.decisionContext.b)).toBeGreaterThanOrEqual(0);
+    expect(depthOf(e.personalization.decisionContext.b)).toBeGreaterThan(300);
   }, 60000);
+
+  it("G46-h: stack headroom stays at base's: a 2500-deep decisionContext still keeps Date and Map values", async () => {
+    const e = await expectResolved(withDc({ c: chain(2500, { f() {}, d: new Date(0), m: new Map([[1, 2]]) }) }));
+    let o = e.personalization.decisionContext.c;
+    for (let i = 0; i < 2500; i += 1) o = o.n;
+    expect(o.d).toBeInstanceOf(Date);
+    expect(o.m).toBeInstanceOf(Map);
+    expect("f" in o).toBe(false);
+  });
 });
