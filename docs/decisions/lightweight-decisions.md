@@ -158,3 +158,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** Owner decision "R-G bridge clone: (b)" (071-35). Evidence under ADR-0060 ("clone-safe values", adr-0060-governed-adobe-sdk-command-bridge.md:53); closes R-G of 071-26 and the 071-29 bridge items.
 
 **Scope:** adapters/eds/alloy-bridge.js, connectors/alloy/connector.js; test/adobe-071-35-bridge-structured-clone.test.js
+
+### 2026-12-11 — Cold page-called display notification sends stock's default personalization query (R-D(b))
+
+**Decision:** When a page calls `sendEvent` (or the ruleset `collectEvent`) with a pure proposition notification on a cold view cache (no warm cache, no query sent yet, no apply in flight), the host marks it `viewCacheCold` and the Alloy connector turns `defaultPersonalizationEnabled` on, as stock Alloy a175b806 does. An explicit page `false` wins. Warm, host-internal (`notifyDisplayed`, redirect display), `push` and `pushCritical` notifications are unchanged. The query's answer is not rendered or returned.
+
+**Context:** Owner decision R-D(b) = FIX (071-37), accepting the new egress and a later live re-record of the 064-20 S4 fixture. No new message type, capability or contract (`viewCacheCold` is reused from 071-34), so no ADR.
+
+**Scope:** adapters/eds/index.js, connectors/alloy/connector.js; test/adobe-071-37-cold-display-notification.test.js

@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: done
 frame_review: false
 dependencies: [071-24, 071-26, 071-29, 071-30, 071-32, 071-34, 071-36]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-37 — a page-called display notification on a cold view cache sends stock's default personalization query (R-D(b))
 
-**Goal:** (Status: frame, base `ae012984803a4de7c59ce6144b6a7ea8f873f732` on `vendor-adobe`.) Owner decision (user-directed, verbatim, `owner-decisions-post-071-34.md`, sha256 `a8df171e…8555b`): "R-D(b) cold display-notification query: (b) FIX, going against C18's recommendation. The owner accepts the new egress and that the 064-20 S4 fixture will need a live re-record later. Do everything offline now: the code and tests, plus a clearly marked pending-re-record note on the affected fixture. The live re-record itself is NOT started by this decision; when it's ready, report it as its own blocker and I'll get explicit owner go for that live run."
+**Goal:** (Status: done, base `ae012984803a4de7c59ce6144b6a7ea8f873f732` on `vendor-adobe`.) Owner decision (user-directed, verbatim, `owner-decisions-post-071-34.md`, sha256 `a8df171e…8555b`): "R-D(b) cold display-notification query: (b) FIX, going against C18's recommendation. The owner accepts the new egress and that the 064-20 S4 fixture will need a live re-record later. Do everything offline now: the code and tests, plus a clearly marked pending-re-record note on the affected fixture. The live re-record itself is NOT started by this decision; when it's ready, report it as its own blocker and I'll get explicit owner go for that live run."
 
 **Plain summary.** When a page calls `alloy("sendEvent")` with a display notification and nothing has been fetched yet, stock Alloy also asks the server for personalization (a default query). Airlock sends only the notification. The fix: for that one case, the host marks the call cold and the connector turns the default query on. Warm calls, host-internal displays and everything else stay as they are. This is new egress, accepted by the owner. Tradeoff: the cold query's answer is not rendered or returned (residual 1); only its request shape matches stock.
 
