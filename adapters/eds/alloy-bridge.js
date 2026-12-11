@@ -95,11 +95,18 @@ function rejectOpaqueEntries(root) {
 
 // 071-42: JSON rewrites some entries stock rejects into ones it accepts (NaN/Infinity -> null; Date, toJSON object, boxed String -> string), so an array
 // holding any entry other than a string, null, undefined or a hole is copied per entry (`lenient` for each, so a Proxy array is not coerced by the JSON
-// fallback); undefined and holes become null, as in the JSON clone.
+// fallback); undefined and holes become null, as in the JSON clone. Entries are read once. An entry whose JSON fallback throws or yields a
+// null/string (a Proxy around a Date or toJSON object) is still an object to stock, so it is sent as {}.
 const scopesClone = (arr) => {
   const entries = Array.from(arr, (e) => e);
-  if (!entries.some((e) => e != null && typeof e !== "string")) return clone(arr);
-  return entries.map((e) => (e === undefined ? null : e === null || typeof e === "string" ? e : lenient(e)));
+  const lossy = entries.some((e) => e != null && typeof e !== "string");
+  return entries.map((e) => {
+    if (e === undefined) return null;
+    if (e === null || typeof e === "string" || !lossy) return e;
+    let c;
+    try { c = lenient(e); } catch { return {}; }
+    return c === null || typeof c === "string" ? {} : c;
+  });
 };
 
 function clonePersonalization(p) {

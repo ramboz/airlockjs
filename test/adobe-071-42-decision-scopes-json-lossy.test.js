@@ -1,7 +1,7 @@
 // 071-42 (R1, 071-41 D3 correction): an entry in a top-level array `decisionScopes` that JSON rewrites into something stock accepts
 // (NaN/Infinity/-Infinity -> null; a Date, an object whose prototype toJSON returns a string, a boxed String -> string) must reach Alloy as given,
 // like personalization.decisionScopes already does, so Alloy's arrayOf(string()) rejects it. Claim boundary: the bridge and the options it hands to its handle.
-// R42-* tests are RED at base eaabc252 (by assertion); G42-* tests are green before and after.
+// R42-* tests are RED at base eaabc252 (by assertion); G42-a, c, e are green before and after. G42-b and G42-d also pin new payloads (NaN beside a Proxy; BigInt) and fail at base.
 import { describe, it, expect, vi } from "vitest";
 import { createAlloyCommandBridge } from "../adapters/eds/index.js";
 
@@ -55,6 +55,16 @@ describe("071-42 decisionScopes JSON-lossy entries", () => {
     expect(sent[0].decisionScopes[0]).toBeNaN();
     expect(sent[1].decisionScopes[0]).toBeInstanceOf(Date);
     expect(typeof sent[2].decisionScopes[0]).toBe("object");
+  });
+
+  it("R42-7: a Proxy-wrapped or WeakMap-holding toJSON entry stays an object; a Proxy around a Date does not throw after the hook", async () => {
+    class Weak { constructor() { this.m = new WeakMap(); } toJSON() { return "wm"; } }
+    for (const bad of [new Proxy(new Tagged(), {}), new Weak(), new Proxy(new Date(0), {})]) {
+      const { alloy, sent } = bridge();
+      await alloy("sendEvent", { xdm: {}, decisionScopes: [bad] });
+      expect(typeof sent[0].decisionScopes[0]).toBe("object");
+      expect(sent[0].decisionScopes[0]).not.toBeNull();
+    }
   });
 
   it("R42-5: the hook still runs once and the event is sent once for such an array (no new rejection in the bridge)", async () => {
