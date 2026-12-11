@@ -13,7 +13,7 @@ last_verified: 2026-12-11
 1. **Shared object (residual 8).** A `decisionContext` such as `{a: np, b: s}` holds a null-proto object `np` that points at an object `s` with a throwing getter. Stock never reads inside `np` (it is a leaf), but it does read `s` through `b`, and rejects. We walk `s` first inside `np`, hit the throw, and `np`'s frame swallows it. The half-built copy of `s` stays in the shared `seen` map, so `b: s` reuses it and resolves. Fix: a frame that catches an error removes its half-built entry from `seen`, so a later reference walks the object again and fails as in stock. A leaf that swallows its error caches its fallback copy instead (never deletes), so every later reference gets the same fallback instead of a partial copy and is not re-walked.
 2. **Array extra keys (residual 6).** Stock's `flattenObject` walks `Object.keys`, which includes non-index own keys of an array. The rebuild only walks indices, so a throwing getter on `arr.x` (or on a `Proxy([])` wrapping one) is never read. Fix: after the index loop, also copy own enumerable non-index keys, with the same opaque-drop rule as object keys. `structuredClone` already keeps these keys on the success path, so only the rebuild path changes.
 
-**Main tradeoff:** one extra `Object.keys` pass on arrays that `structuredClone` already failed on, and one `Map.delete` on a non-leaf frame that already threw. A leaf must NOT delete: its fallback is cheap to cache, and re-walking it on every shared reference is exponential on a DAG of shared leaves (reviewer counterexample: patch with delete-in-leaf took 301ms at n=12 and 18.3s at n=18; stock and base about 0ms). The new rejections are plain rethrows of the error the read produced, so there is no new message. No new type, capability, contract or egress; `core/`, the worker, the seal and the connector have no diff.
+**Main tradeoff:** one extra `Object.keys` pass on arrays that `structuredClone` already failed on, and one `Map` entry per failed non-leaf frame (and one cached fallback per swallowed leaf). Both memos are needed for time: a leaf that deleted its entry would re-walk on every shared reference (reviewer counterexample, delete-in-leaf: 301ms at n=12, 18.3s at n=18; stock and base about 0ms), and a failed non-leaf that only deleted its entry would be re-walked, with its `structuredClone` retry, once per leaf that shares it (reviewer: `F(i+1) = {x: F(i)}` under k leaves, base vs delete-only: n=200/k=200 8ms vs 796ms; n=800/k=400 57ms vs 13.6s). The new rejections are plain rethrows of the error the read produced, so there is no new message. No new type, capability, contract or egress; `core/`, the worker, the seal and the connector have no diff.
 
 ### Stock evidence (two retained local copies, executed in node)
 
@@ -44,7 +44,7 @@ last_verified: 2026-12-11
 
 ### Decisions
 
-- **D1 — release the entry on a rethrow; cache the fallback on a swallow.** In the `catch` of `stripOpaque`: a non-leaf frame (it rethrows) does `seen.delete(v)` before `throw e`; a tolerant leaf frame computes its fallback (`clone(v)`, else `{}`), does `seen.set(v, fallback)` and returns it. So a later reference to a failed non-leaf re-walks and fails as in stock, while every later reference to a swallowed leaf gets the one fallback copy in O(1).
+- **D1 — memoize a rethrow; cache the fallback on a swallow.** `st` gains `failed: new Map()`. In the `catch` of `stripOpaque`: a non-leaf frame (it rethrows) first does `seen.delete(v)` and `st.failed.set(v, { e, at: st.at })` (after the existing `st.at` update), then `throw e`; a tolerant leaf frame computes its fallback (`clone(v)`, else `{}`), does `seen.set(v, fallback)` and returns it. At the top of a frame, before the `seen` lookup: `const f = st.failed.get(v); if (f) { st.at = f.at; throw f.e; }`. So a later reference to a failed non-leaf rethrows the stored verdict at once (a leaf above swallows it, a non-leaf path rejects, as in stock), a replayed stack-overflow `RangeError` keeps its recorded depth so the depth-gated JSON fallback still applies, and neither a swallowed leaf nor a failed object is ever walked twice.
 - **D2 — walk non-index own keys of arrays.** After the index loop: `for (const k of Object.keys(v)) { if (isIndex(k)) continue; const e = v[k]; if (!opaque(e)) out[k] = stripOpaque(e, seen, st, depth + 1); }`. `isIndex` is a real array-index test, `/^(0|[1-9]\d*)$/.test(k) && Number(k) < 4294967295`, not `String(k >>> 0) === k`, which misclassifies `"4294967295"`. An opaque value (function, Symbol) at a non-index key is dropped, like an object key; at an index slot it stays `null` as today.
 - **D3 — root arrays follow the same walk.** The non-index pass runs at depth 0 too, so a root-array `decisionContext` with a throwing enumerable non-index key now rejects (stock rejects every root array in its validator; the bridge still forwards a root array that has no throwing key, as since 071-35), and a root array that needs the rebuild gains its non-index keys in the payload.
 - **D4 — lightweight decision** under ADR-0060 appended to `docs/decisions/lightweight-decisions.md`.
@@ -60,6 +60,8 @@ last_verified: 2026-12-11
   - **G46-a.** `{b: s, a: np}` rejects; `{a: np, b: np2}` resolves; `{a: cyc, b: cyc}` (null-proto leaf cycle) resolves.
   - **G46-c.** An array `structuredClone` can copy (`Object.assign([1, 2n], {x: 5n})`) keeps `x` and the BigInt slot.
   - **G46-d.** A DAG of shared swallowed leaves resolves quickly: `s` an own throwing getter, `o0 = np({s})`, `o(i+1) = np({a: o(i), b: o(i), s})`, `decisionContext = {top: o(18)}`. Stock resolves (executed, 0ms). The test asserts the resolve and a wall-clock bound far above the fixed code's time (about 1ms) and far below the delete-in-leaf variant's (about 18s at n=18; n=12 already 301ms), so a leaf that deletes its entry is killed.
+  - **G46-e.** A failing non-leaf shared by many leaves resolves quickly: `F0 = {s}`, `F(i+1) = {x: F(i)}`, `decisionContext = {l0: np({f}), …, l199: np({f})}` with `f = F(200)`. Stock resolves (executed, 1ms; the leaves are never read). Time-bounded like G46-d (fixed code about 10-50ms; delete-only about 0.8s at this size and 13.6s at n=800/k=400, so the test uses n=800/k=400 and a bound of a few seconds).
+  - **G46-f.** A replayed stack overflow keeps the fallback: `{a: np({D}), b: D}` with `D = chain(5000, 1)` resolves (base-preserving pin, not stock parity: executed, stock's cold `flattenObject` rejects with `RangeError` at this depth, as in the 071-45 deep-5000 pin). Without the `st.at` restore the replay throws at once with `st.at` undefined and the call rejects.
   - All 071-35 to 071-45 tests stay green. In particular R45-2/R45-5 and G45-b/G45-f cover the depth gate (`st.at`), leaf tolerance and the 5000-deep pin.
 - **AC6.** All claims are verdicts and handle payloads only; no assertion pins stock message text.
 
@@ -67,10 +69,12 @@ last_verified: 2026-12-11
 
 | # | Mutation | Expected killer |
 |---|---|---|
-| M1 | drop `seen.delete(v)` | R46-1, R46-3 |
+| M1 | non-leaf frame keeps its entry (no `seen.delete`, and no failure memo) | R46-1 (`b: s` and `b: [s]` reuse the half-built copy and resolve) |
 | M2 | leaf branch caches the partial `out` instead of the fallback | R46-3 (`b` is `{k: 1}`, not `{}`) |
-| M2b | leaf branch also deletes (the first-draft D1) | G46-d (exponential: seconds at n=18) |
-| M3 | non-leaf branch keeps its entry (no `seen.delete`; leaf still caches the fallback) | R46-1 (`s` is the non-leaf that must release) |
+| M2b | leaf branch also deletes its entry (first-draft D1) | G46-d (exponential: seconds at n=18) |
+| M3 | non-leaf deletes but records no failure memo (the round-1 D1) | G46-e (quadratic re-walk: seconds at n=800/k=400) |
+| M3b | failure memo without the `st.at` restore (rethrows `f.e` only) | G46-f (the replayed overflow rejects) |
+| M3c | memo hit returns instead of rethrowing (caches `out`) | R46-1 |
 | M4 | drop the non-index loop | R46-2, R46-4, R46-5 |
 | M5 | non-index loop reads the value but skips the opaque check (descends into functions) | R46-4 (`f` must be absent) |
 | M6 | non-index loop also re-walks index keys (no `isIndex` skip) | Verdict- and payload-equivalent for stateless values; differs only for a stateful index getter (reviewer: index 0 getter that throws from its 4th read plus a function at slot 1: patch resolves `[3, null]`, M6 rejects). No parity row claims getter read counts (residual 3), so it is a documented non-claim, not a killed mutant |
@@ -91,7 +95,7 @@ last_verified: 2026-12-11
 3. Getter read counts differ from stock (stock re-reads `obj[key]` several times in `flattenObject`); not claimed.
 4. A root-array `decisionContext` without a throwing key is still forwarded (stock rejects every root array in its validator); unchanged since 071-35.
 5. Real-SDK texts and live behavior go to the H2 release live check.
-6. A `Proxy([])` whose `ownKeys` reports keys beyond its length (for example `["length", "5"]` with a matching descriptor and a throwing `get` for `"5"`) rejects in stock (executed, N = O: REJECT run "g") but resolves at base and after this slice: the index loop goes by `length` and the non-index pass skips `"5"` as an index. No full `Object.keys` parity for Proxies is claimed.
+6. A `Proxy([])` whose `ownKeys` reports keys beyond its length (for example `["length", "5"]` with a matching descriptor and a throwing `get` for `"5"`) rejects in stock (executed, N = O: REJECT run "g") but resolves at base and after this slice: the index loop goes by `length` and the non-index pass skips `"5"` as an index. No full `Object.keys` parity for Proxies is claimed. The inverse also holds: a Proxy over the holey array `[ , ]` whose `get` throws for `"0"` (or whose descriptor for `"0"` is non-enumerable) resolves in stock (executed, N = O: Object.keys omits the hole), while base and the patch reject, because the index loop reads up to `length`. This inverse gap was already true at base and is not changed.
 
 ### Holds
 
