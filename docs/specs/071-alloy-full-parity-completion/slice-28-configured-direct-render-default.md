@@ -42,7 +42,7 @@ RED at `cca881b6` with this test file: 15 R28 cases fail on the property; all G2
 
 ## Residuals (left open)
 
-- **B:** a renderless notification (`eventContext` returns null, `adapters/eds/index.js` ~`:2359` into `:1560`) and deliveries that answer it fall back to the boot default.
+- **B** (changed for the cold, queried page notification by 071-49: it now has a direct context and renders only with an explicit `renderDecisions:true`; every other renderless notification is as below): a renderless notification (`eventContext` returns null, `adapters/eds/index.js` ~`:2359` into `:1560`) and deliveries that answer it fall back to the boot default.
 - Reserved boxes stay hidden until the prehide timeout when a direct call does not opt in.
 - The bridge `sendEvent` without `true` and the martech `applyPropositions` path (which goes through the bridge `sendEvent`) no longer fill reserved boxes or report exposure.
 - Diagnostics stay silent on a flagless direct call (nothing is dropped or mis-wired; the data went to `onDecisions`).
