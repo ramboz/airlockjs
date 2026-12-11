@@ -15,7 +15,7 @@ Proposed (2026-12-11). Written for owner decision 3 of the 071 hold batch: "TCF-
 
 **What changes.** A page that calls `setConsent` with only an `IAB TCF 2.0` entry (ordinary EU page code) is a silent no-op today. Under the hold, events stay held forever; with `consentHold: false`, the page's refusal is ignored and events keep flowing. We would send the TCF entry to Adobe's Edge as stock Alloy does, and let the Edge's answer (`general=in` or `general=out`) decide whether the seal opens. We would not decode the TC string.
 
-**Why it matters.** The fail-open case: a visitor who refuses in the page's TCF banner is still measured on a `consentHold: false` boot. Stock Alloy would stop.
+**Why it matters.** Under the default hold, a TCF-only call leaves the page held forever and Adobe never learns the visitor's choice. (On `consentHold: false` boots a refusal is ignored today, as an Adobe `collect:"n"` is; see point 4 below. That is a property of that boot mode and this ADR does not change it.)
 
 **Main tradeoff.** We trust Adobe's Edge to read the TC string, so TCF consent resolves to one general verdict (analytics) and not to per-purpose control. Per-purpose TCF mapping needs a TC-string decoder and a vendor list, which this ADR defers.
 
@@ -27,9 +27,9 @@ Proposed (2026-12-11). Written for owner decision 3 of the 071 hold batch: "TCF-
 
 - **Validation.** `validateSetConsentOptions.js:19` accepts `consent: arrayOf(anything()).required().nonEmpty()`. A TCF entry, even with `value: "not-a-tc-string"`, passes; `[]` is rejected. Nothing reads `value`.
 - **Sent.** `createComponent.js:55-77` runs `consent.suspend()` (state goes `pending`), then, if the hash is new, `sendSetConsentRequest`. `injectSendSetConsentRequest.js:32` puts the array verbatim in `body.consent` (`createConsentRequestPayload.js:33-35`), action `privacy/set-consent` (`createConsentRequest.js:20-21`). The probe output shows `{standard, version, value, gdprApplies, gdprContainsPersonalData}` unchanged. The identity map is added only if the page passes one (`injectSendSetConsentRequest.js:33-39`); the ECID `query.identity.fetch` that the 068 amendment strips is added elsewhere by the Identity component.
-- **No client decode.** The only consent value the client understands is `general` (`constants/consentPurpose.js:13`: `GENERAL`; `createConsent.js:22-37`). The Edge decides. Stock's own functional tests assert that the Edge's reply sets cookie `general=in` or `general=out` for TCF input, `in` for `C224673.js:65` and `C224674.js:65`, and, for the event-level `xdm.consentStrings` route, `in` (`C224676.js:74`) or `out` (`C224678.js:75`).
+- **No client decode.** The only consent value the client understands is `general` (`constants/consentPurpose.js:13`: `GENERAL`; `createConsent.js:22-37`). The Edge decides. Stock's own functional tests assert that the Edge's reply sets cookie `general=in` or `general=out` for TCF input, `in` for `C224670.js:65` and `out` for `C224671.js:69` (via `setConsent`, no later Edge request: the direct grounding for this ADR). `C224673.js:65` and `C224674.js:65` are `gdprApplies:false` cases; the event-level `xdm.consentStrings` route gives `in` (`C224676.js:74`) or `out` (`C224678.js:75`).
 - **Verdict.** After the request, `readCookieIfQueueEmpty` (`createComponent.js:42-50`, `:82`, `:88`) reads the consent cookie. `in` runs the queue; `out` rejects it with `declinedConsent` (`createConsentStateMachine.js:36-42, 52-53, 82-100`). Probe: with no `Set-Cookie` the state stays `pending`.
-- **Hash.** `createConsentHashStore.js:14-16, 36-43` keys per `standard.version`, so `IAB TCF.2.0` and `Adobe.2.0` are separate entries; a repeated identical TCF call sends nothing.
+- **Hash.** `createConsentHashStore.js:14-16, 36-43` keys per `standard.version`, so `IAB TCF.2.0` and `Adobe.2.0` are separate entries; a repeated identical TCF call sends nothing. Probe case `repeatVisit`: with the hash stored and the cookie seeded, stock sends 0 requests and the state is already `in`. A verdict read only from a set-consent response never arrives for a returning visitor.
 
 **What the seal does today** ([ADR-0062](./adr-0062-stock-default-parity.md) exception (a) and its amendments, `core/wrapped-sdk-host.js`):
 
@@ -43,7 +43,7 @@ Proposed (2026-12-11). Written for owner decision 3 of the 071 hold batch: "TCF-
 | Boot | TCF-only `setConsent` | Result |
 |---|---|---|
 | Hold (default) | no vector, nothing applied | Events held until a vector arrives. Fail-closed, but no measurement and Adobe never learns the choice. |
-| `consentHold: false` | warns, nothing applied | Alloy keeps its default `in`; events flow after a refusal. **Fail-open.** |
+| `consentHold: false` | warns, nothing applied | No consent ref exists on this boot, so any refusal (TCF or Adobe `n`) is a no-op and events flow. A boot-mode property, not a TCF one. |
 
 ## Decision Options Considered
 
@@ -54,7 +54,7 @@ Forward the TCF entry to the Edge as stock does. When the Edge answers, derive t
 - **Seal before the Edge answers:** events stay held (pending). The set-consent itself needs a new exemption, because pending holds it; without one the Edge is never asked and nothing ever opens.
 - **After:** `general=in` grants `analytics_storage`; `general=out` denies it.
 - **Egress and privacy:** one extra request to the already-allowlisted Edge, carrying the visitor's own TC string. The risk is what rides with it (identity fetch, chamber-supplied fields) and who reports the verdict.
-- **Identity writes:** stay denied while pending. A granted verdict is what lets them through, as for Adobe consent.
+- **Identity writes:** not safe by default. Today `cookieWriteDenied` (`core/wrapped-sdk-host.js:258-264`, used `:779`) blocks only an explicit denial, so pending passes, and the set-consent response itself can carry a `kndctr_<org>_identity` entry (recorded in `s6-out.json`; stock tests `C224671`/`C224673` assert `identity:result`). A needs the fence in D point 5.
 - **Mixed call:** unspecified by A alone.
 - **Pinnable offline:** body shape (stock probe), request/response handling against a synthetic `state:store` response, seal ordering (hermetic tests).
 - **071-50 would touch:** the bridge (stop dropping the entry), the adapter handle (a TCF-aware path), the seal (a pending exemption and a verdict reader). A worker message for the entry.
@@ -85,9 +85,13 @@ Leave `consentToVector` as is; document that TCF alone is unsupported.
 A, with these constraints, because the seal is the only thing between an untrusted chamber and the Edge:
 
 1. **Recording request exemption.** While pending, the seal lets out one request: `privacy/set-consent` whose `consent` array equals a value the adapter registered from the page's call (the 068-03 check, widened from `collect: "n"` to "the registered consent array"). `query.identity.fetch` is stripped as in 068-02, and nothing else is forwarded except `consent` and `meta`. Held events stay held.
-2. **The main thread reads the verdict, not the chamber.** The dispatcher parses the real response of that one request for the `kndctr_<org>_consent` `state:store` entry. `general=in` sets `analytics_storage: "granted"`; `general=out` sets it `denied` (the existing 068 refusal path). A missing or unparseable verdict leaves it pending. A chamber `cookie-writeback` is never a consent signal.
+2. **The main thread reads the verdict, not the chamber.** The dispatcher parses the real response of that one request for the `kndctr_<org>_consent` `state:store` entry. `general=in` sets `analytics_storage: "granted"`; `general=out` sets it `denied`. No verdict is **pending for the page**: the dispatcher emits a diagnostic (`consent-verdict-missing`), nothing else opens, there is no retry and no timeout, so it fails closed. A chamber `cookie-writeback` is never a consent signal. Stock itself decides from the cookie jar, not the body handle; the body entry is our trusted proxy for what the jar will hold, and if the two disagree the chamber's own consent queue still holds (fail-safe).
 3. **TCF gives one verdict.** `general` maps to `analytics_storage` only. `personalization` stays whatever the vector already holds (pending by default). TCF purposes are not translated.
-4. **`consentHold: false` boots** get the same request and the verdict, so a TCF refusal is honoured there too: `out` denies, closing the fail-open row.
+4. **Vector boots only.** The seal has a consent ref only on boots that pass a consent input or hold (`consentRef` is null on `consentHold: false`, `adapters/eds/index.js:1933`; `applyVector` returns early at `:1951`; the seal's purposes are `[]` at `:2238`, `wrapped-sdk-host.js:516`). There is nothing for a verdict to deny, so a TCF refusal on `consentHold: false` stays a no-op, exactly like an Adobe `collect:"n"` (`setAdobeConsent`, `index.js:2857`; ADR-0064 point 3). This ADR neither changes nor fixes that; hold-off boots remain the page's explicit opt-out of the seal's consent control.
+5. **Identity fence.** (a) The seal applies the verdict *before* relaying the response to the chamber. (b) Unless the verdict is `in`, the dispatcher strips every `state:store` entry from the relayed response except the consent entry, and drops `kndctr_*` identity write-backs (cookie and storage). With `in`, writes follow the normal granted-vector rules.
+6. **The verdict updates the seal only.** It sets the live ref and re-runs parked requests (`wrapped-sdk-host.js` `setConsent`), but sends no vector message to the chamber. Otherwise `applyConsent` (`alloy-chamber.worker.js:650-662`) would call stock `setConsent` with an Adobe 2.0 `collect` y/n, a new hash, and stock would send a second `privacy/set-consent` it never sends itself. The chamber learns the state from the relayed consent cookie, as stock does.
+7. **Returning visitors.** The `IAB TCF.2.0` consent hash is deliberately **not** granted (064-27:42 stays as written, now by decision). The chamber's hash store then never persists it, so stock re-sends the TCF entry on every page load that calls `setConsent`, and there is always a request to carry a verdict. Cost: one extra small Edge call per page. The alternative, granting the hash and seeding the verdict from the stored `kndctr_<org>_consent` cookie at boot, trusts a cookie the chamber could have written; rejected for v1.
+8. **Strict regime.** The exemption is not applied under a declared ADR-0007 strict/no-processing regime (its AC3: "no beacon at all"). The TCF entry is then not forwarded and stays held. Whether strict should instead allow the record is an owner question below.
 
 **Mixed call, strictest wins, Edge adjudicates.**
 
@@ -95,35 +99,36 @@ A, with these constraints, because the seal is the only thing between an untrust
 |---|---|---|
 | `[TCF]` | pending | verdict (point 2) |
 | `[Adobe 2.0 n, TCF]` | denied at once (deny early) | Edge `out` agrees; `in` cannot widen a page-side denial |
-| `[Adobe 2.0 y, TCF]` | pending until the verdict | `general=in` grants; `out` denies (the Edge sees both) |
+| `[Adobe 2.0 y, TCF]` | pending until the verdict, including any `personalize.content` from the Adobe entry | `in` grants analytics and applies the entry's personalization; `out` denies both (the Edge sees both) |
 | `[Adobe 1.0 or 2.0, ...]` Adobe-only | unchanged (ADR-0064) | unchanged |
 | `[TCF, Adobe 2.0 ...]` (TCF first) | as above by content, not position | whole array sent as given |
 
 An Adobe 1.0 entry (`{general: "in"}`) has no `collect`, so it is treated like TCF: opaque, sent with the array, adjudicated by the Edge. The first-entry and single-Adobe-entry rules of ADR-0064 point 2 apply only to the vector-derivation step, and a mixed array is now sent whole as stock sends it.
 
-Why D beats A: A leaves the pending exemption and the verdict source unspecified, and those are exactly the new trust decisions. Why not B now: it re-implements an adjudication Adobe already performs and can disagree with it, and nothing in stock pins it. It stays the ADR-0007 follow-on for per-purpose control. Why not C: it leaves the fail-open row.
+Why D beats A: A leaves the pending exemption, the verdict source, the identity fence and returning visitors unspecified, and those are exactly the new trust decisions. Why not B now: it re-implements an adjudication Adobe already performs and can disagree with it, and nothing in stock pins it. It stays the ADR-0007 follow-on for per-purpose control. Why not C: it leaves the fail-open row.
 
-## Decision
+## Recommended Decision
 
-We will adopt Option D. A `setConsent` containing an `IAB TCF` entry (alone or with Adobe entries) is sent whole to the Edge as stock does. A registered-value, identity-stripped `privacy/set-consent` is exempt from the pending hold, and only the main thread's reading of that request's real response (`general=in|out`) moves `analytics_storage`. A page-side Adobe `n` denies at once and the Edge cannot widen it. No TC-string decoding in this ADR.
+We will adopt Option D (points 1-8 above). On vector boots, a `setConsent` containing an `IAB TCF` entry (alone or with Adobe entries) is sent whole to the Edge as stock does. A registered-value, identity-stripped `privacy/set-consent` is exempt from the pending hold, and only the main thread's reading of that request's real response (`general=in|out`) moves `analytics_storage`. The response is stripped of identity unless the verdict is `in`, the verdict updates the seal only, and the `IAB TCF.2.0` hash is not granted so returning visitors re-send. A page-side Adobe `n` denies at once and the Edge cannot widen it. No TC-string decoding in this ADR.
 
 ## Consequences
 
-**Easier:** ordinary EU pages work, in both boots. Adobe records the TCF choice. The 064-27 TCF consent-hash key (`IAB TCF.2.0`) can be granted once a TCF path exists (071-50).
+**Easier:** ordinary EU pages on vector boots work and Adobe records the TCF choice. A TCF refusal is honoured by the seal. 064-27 line 42 is closed as a decision: the TCF hash stays ungranted.
 
 **Harder:**
 - The seal gains a second pending exemption and a response reader on the main thread. This widens the trust surface the 068-03 review already flagged (`meta` still unchecked).
 - TCF consent is one general verdict. A page that wants "analytics yes, personalization no" via TCF gets no per-purpose enforcement until an Option B driver exists.
-- The verdict arrives after a network round trip, so events wait longer than on the Adobe path.
+- The verdict arrives after a network round trip, so events wait longer than on the Adobe path, and returning visitors pay one extra Edge call per page.
+- `consentHold: false` boots still ignore a TCF refusal (see point 4).
 
 **Implementation (slice 071-50), no code in this ADR:**
 - `adapters/eds/alloy-bridge.js`: `consentToVector`, `classifyAdobeConsent` and `setConsent` stop treating a TCF/Adobe-1.0 entry as "nothing applied"; mixed arrays are sent whole.
 - `adapters/eds/index.js` `setAdobeConsent`: register the array for the exemption; apply the deny-early vector.
-- `core/wrapped-sdk-host.js`: the pending exemption (extends `optOutExpected`), the response reader, `consentHold: false` handling.
-- Chamber/worker: no new message type expected beyond `adobeConsent` carrying the whole array; `applyConsent` must call stock `setConsent` with the array while the vector is pending (today it skips the call, `alloy-chamber.worker.js:650-657`).
-- `connectors/alloy/connector.js`: grant `IAB TCF.2.0` in the consent-hash storage set (064-27).
+- `core/wrapped-sdk-host.js`: the pending exemption (extends `optOutExpected`), the response reader and identity strip (point 5), a seal-only verdict update (point 6), the strict-regime check.
+- Chamber/worker: no new message type expected beyond `adobeConsent` carrying the whole array; `applyConsent` must call stock `setConsent` with the page's array while the vector is pending (today it skips the call, `alloy-chamber.worker.js:650-657`); the verdict itself sends no vector message (point 6).
+- 064-27: no storage grant; amend line 42 to say the TCF hash is deliberately not granted.
 
-**Pinnable offline (no live runs):** the stock probe (validation, body, hash key, state transitions); the recorded `state:store` consent entries from S6 (`general=in`, `general=out`); synthetic TCF-shaped set-consent request and response fixtures, labelled synthetic; hermetic seal tests (hold before verdict, exemption only for the registered value, identity stripped, chamber writeback not a signal, deny-early, `consentHold: false`). Not pinnable offline: a real Edge reply to a TCF string. That needs the once-per-release live check, and until then the TCF round trip is **synthetic**, not recorded.
+**Pinnable offline (no live runs):** the stock probe (validation, body, hash key, state transitions); the recorded `state:store` consent entries from S6 (`general=in`, `general=out`); synthetic TCF-shaped set-consent request and response fixtures, labelled synthetic; the probe's `repeatVisit` case (hash hit, nothing sent, init `in`), carried into 071-50 as a test (a returning visitor re-sends and gets a verdict); hermetic seal tests (hold before verdict, identity write-back while pending is dropped, the verdict applied before the response is relayed, no second set-consent from the verdict, missing verdict stays pending with a diagnostic, strict regime sends nothing, exemption only for the registered value, identity stripped, chamber writeback not a signal, deny-early, `consentHold: false` unchanged). Not pinnable offline: a real Edge reply to a TCF string. That needs the once-per-release live check, and until then the TCF round trip is **synthetic**, not recorded.
 
 ## Assumptions
 
@@ -135,5 +140,16 @@ We will adopt Option D. A `setConsent` containing an `IAB TCF` entry (alone or w
 ## Open questions
 
 - Should `general=in` from a TCF call also grant `personalization`? Recommended no (TCF personalization purposes are not visible to us); the owner may prefer to grant it for TCF.
-- The ADR-0007 strict/TCF no-processing regime (drop vs hold when denied) is untouched: denied still takes the 068 refusal path.
+- Under a declared strict/no-processing regime, should TCF recording be allowed (a consent record is not a beacon) or stay held per AC3? Recommended: held, until the owner says otherwise.
+- Should `consentHold: false` boots get a consent ref so refusals work there? Out of scope; it would amend ADR-0062 exception (a) and ADR-0064 point 3.
 - The sendEvent route (`xdm.consentStrings`, stock tests C224676/C224678) carries TCF with an event and is out of scope; it needs its own look.
+
+## Amends
+
+Accepting this ADR changes these owner-decided rules, for TCF-bearing `setConsent` calls on vector boots only:
+
+- **ADR-0062, 068-02** ("a pending state does not qualify" for the opt-out forward): new rule: a pending state qualifies for exactly one request, the registered-value, identity-stripped TCF `privacy/set-consent`.
+- **ADR-0062, 068-03** (refusal-shaped requests held while pending are "dropped, never parked"; `core/wrapped-sdk-host.js:575-576`): new rule: the registered TCF consent record is sent at once, not held or dropped. Other requests keep the rule.
+- **ADR-0064 point 2** (line 93: other standards are "not forwarded alone"): new rule: an `IAB TCF` entry, alone or mixed, is forwarded whole; the single/first-Adobe-entry conditions apply only to deriving the vector.
+- **064-27 line 42** ("add them when a TCF consent path exists"): new rule: the `IAB TCF.2.0` hash stays ungranted by decision (point 7).
+- **ADR-0062 exception (a) and ADR-0064 point 3** are not amended (point 4).

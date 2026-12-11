@@ -41,8 +41,9 @@ hashes.lookup([tcf("A"), adobe2]).save();
 out.hashKeys = [...store.keys()];
 
 // 4. State: the client never decodes the string. Consent stays pending until the Edge's consent cookie says in/out.
-const run = async (cookieAfterSend) => {
-  let cookie;
+// `persisted` simulates a returning visitor: the consent hash is already stored and the consent cookie is seeded.
+const run = async (cookieAfterSend, persisted = false) => {
+  let cookie = persisted ? cookieAfterSend : undefined;
   const sent = [];
   const consent = createConsent({ generalConsentState: createStateMachine({ logger: { info() {}, warn() {} } }), logger: { warn() {} } });
   const component = createComponent({
@@ -52,7 +53,7 @@ const run = async (cookieAfterSend) => {
     consent,
     sendSetConsentRequest: async ({ consentOptions }) => { sent.push(consentOptions); cookie = cookieAfterSend; },
     validateSetConsentOptions: validate,
-    consentHashStore: createConsentHashStore({ storage: { getItem: () => null, setItem() {}, clear() {} } }),
+    consentHashStore: persisted ? { lookup: () => ({ isNew: () => false, save() {} }) } : createConsentHashStore({ storage: { getItem: () => null, setItem() {}, clear() {} } }),
     doesIdentityCookieExist: () => true,
   });
   const before = consent.current().state;
@@ -60,5 +61,7 @@ const run = async (cookieAfterSend) => {
   return { before, after: consent.current().state, sentEntries: sent.length };
 };
 out.stateAfterEdgeCookie = { edgeSaysIn: await run("in"), edgeSaysOut: await run("out"), edgeSetsNoCookie: await run(undefined) };
+// 5. Repeat visit (hash hit, cookie seeded): stock sends nothing and the state is already resolved, so a verdict read from a set-consent response never arrives.
+out.repeatVisit = await run("in", true);
 
 console.log(JSON.stringify(out, null, 2));
