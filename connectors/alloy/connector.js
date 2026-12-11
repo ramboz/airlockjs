@@ -419,8 +419,10 @@ export function createAlloyConnector(config = {}) {
     const notification = isPropositionNotification(options.xdm) && !carriesPersonalizationQuery(params);
     let sendsScopes = false;
     if (notification) {
-      // 064-20: a display/interact notification is not a personalization query (recorded S4 2nd POST).
-      options.personalization = { defaultPersonalizationEnabled: false, sendDisplayEvent: false };
+      // 064-20: a warm or internal display/interact notification is not a personalization query (recorded S4 2nd POST).
+      // 071-37: the host marks a page-called notification on a cold cache (`viewCacheCold`); stock then sends the default query. An explicit page `false` wins.
+      const pageDefault = params.personalization && typeof params.personalization === "object" ? params.personalization.defaultPersonalizationEnabled : undefined;
+      options.personalization = { defaultPersonalizationEnabled: pageDefault !== false && params.viewCacheCold === true, sendDisplayEvent: false };
       // 071-26: the page's `decisionContext` goes to Alloy as given so its own validation rejects an invalid one, as stock does
       // (a valid one is unused without a query). Same object gate as `perCallPersonalization`.
       const pagePzn = params.personalization;

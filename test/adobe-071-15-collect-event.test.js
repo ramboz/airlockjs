@@ -177,6 +177,9 @@ describe("071-15 K1: collectEvent is the callback's second argument and rides ha
 
   it("a display collect resolves { propositions: [], decisions: [], destinations: [] } and carries no view-cache hint", async () => {
     const { handle, worker } = await boot();
+    // 071-37: stock would have queried before this display; deliver that query exchange so the host cache is warm.
+    worker.emit({ type: "intercepted-fetch", id: "warm", url: `${INTERACT}?configId=${DS}`, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ events: [{ query: { personalization: {} } }] }) });
+    await tick(30);
     const { collect } = await collectOf(handle, worker, prop("p1"));
     expect(await collect("display", [prop("p1")])).toEqual({ propositions: [], decisions: [], destinations: [] });
     const [e] = sent(worker);

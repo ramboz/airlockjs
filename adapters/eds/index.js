@@ -2107,7 +2107,7 @@ export async function bootAlloy(opts = {}) {
         _experience: { decisioning: { propositions: meta, propositionEventType: { [type]: 1 } } },
       },
       documentUnloading: true,
-    });
+    }, { page: true });
   };
   const callRulesetSubscriber = (sub, propositions) => {
     const matched = [];
@@ -2425,11 +2425,12 @@ export async function bootAlloy(opts = {}) {
   };
   const consentOpen = () => resolveConsent(consentRef, "analytics_storage") === "granted";
   /** Tells the connector (in the chamber) the host view cache is warm, so it adds no declared scopes: stock sends none for a call that passes none (064-29). */
-  const withCacheHint = (event, cacheWarm, cacheCold = false) => {
+  const withCacheHint = (event, cacheWarm, cacheCold = false, pageColdNotification = false) => {
     if (!event) return event;
     // Strip first: a page-supplied flag must never reach the connector, even on an event the host classes as a notification.
     const { viewCacheWarm: _ignored, viewCacheCold: _ignoredCold, ...params } = event.params || {};
-    if (isNotificationDescriptor(event)) return { ...event, params };
+    // 071-37: only a page-called display notification on a cold cache is marked, so stock's default query is sent for it.
+    if (isNotificationDescriptor(event)) return pageColdNotification ? { ...event, params: { ...params, viewCacheCold: true } } : { ...event, params };
     return { ...event, params: cacheWarm ? { ...params, viewCacheWarm: true } : cacheCold ? { ...params, viewCacheCold: true } : params };
   };
   let wake = null;
@@ -2454,15 +2455,15 @@ export async function bootAlloy(opts = {}) {
     } catch (err) { /* not a personalization request */ }
   };
   const runEntry = async (entry) => {
-    const { event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken } = entry;
+    const { event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageCall, noApplyAtCall } = entry;
     const outerCall = runningCall;
     runningCall = entry.display ? null : entry;
-    try { await runEntryBody({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken }); } finally {
+    try { await runEntryBody({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageCall, noApplyAtCall }); } finally {
       runningCall = outerCall;
       if (entry.markIssued) entry.markIssued();
     }
   };
-  const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken }) => {
+  const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageCall, noApplyAtCall }) => {
     const notification = isRenderlessNotification(event);
     if (gate) await drainDisplaysUntil(gate);
     const outerSlot = destSlot;
@@ -2487,7 +2488,7 @@ export async function bootAlloy(opts = {}) {
       sendStockContext();
       // 071-32: only what was held before this call is attached; a display this call holds joins the store afterwards.
       if (ctx && ctx.attachHeld) { attached = heldDisplays; heldDisplays = []; }
-      let toSend = withCacheHint(event, warm, cacheColdFor(warm, appliedAfterCall));
+      let toSend = withCacheHint(event, warm, cacheColdFor(warm, appliedAfterCall), !!pageCall && !!noApplyAtCall && !warm && !cacheStartedByCall);
       // A warm view cache answers a push naming a view without a request: render it and fold its display
       // notification into this event, as stock does.
       if (ctx && ctx.warm && ctx.viewName && ctx.render) toSend = await withViewDisplay(toSend, ctx.viewName);
@@ -2554,7 +2555,7 @@ export async function bootAlloy(opts = {}) {
       });
     }
   };
-  const enqueue = (event, { front = false, onDrop, onSettled, origin } = {}) => {
+  const enqueue = (event, { front = false, onDrop, onSettled, origin, pageCall = false } = {}) => {
     let clickToken;
     const prm = event && event.params;
     const nm = prm && ((prm.xdm && prm.xdm.web && prm.xdm.web.webPageDetails && prm.xdm.web.webPageDetails.name) || prm.page_title);
@@ -2572,7 +2573,8 @@ export async function bootAlloy(opts = {}) {
       const appliesAtCall = appliesIssued;
       const gated = !front && (!isNotificationDescriptor(event) || carriesQuery(event.params)) && applies.length;
       const entry = {
-        event, resolve, reject, display: front, onDrop, onSettled, origin, clickToken,
+        event, resolve, reject, display: front, onDrop, onSettled, origin, clickToken, pageCall,
+        noApplyAtCall: applies.length === 0,
         calledWarm: () => initializedAtCall || applies.some((a) => a.ok),
         // Decided from the call order alone: an apply issued after this call has warmed the chamber's Alloy cache, but stock runs this push first, cold.
         appliedAfterCall: () => appliesIssued > appliesAtCall,
@@ -2691,7 +2693,7 @@ export async function bootAlloy(opts = {}) {
   if (worker && typeof worker.addEventListener === "function") worker.addEventListener("message", onConsentOutcome);
   const pendingSends = new Set();
   /** A promise for one event's settled result: an event the ring drops, or one pending at dispose, resolves `{}`. */
-  const sendOne = (options) => new Promise((resolve, reject) => {
+  const sendOne = (options, { page = false } = {}) => new Promise((resolve, reject) => {
     const send = { done: () => { pendingSends.delete(send); resolve({}); } };
     pendingSends.add(send);
     const finish = (fn) => { if (!pendingSends.delete(send)) return; fn(); };
@@ -2700,6 +2702,7 @@ export async function bootAlloy(opts = {}) {
     if (prm.datasetId !== undefined) descriptor.params.datasetId = prm.datasetId;
     enqueue(descriptor, {
       origin: "direct",
+      pageCall: page,
       onDrop: () => finish(() => resolve({})),
       onSettled: (failure, driven, ctx, slot) => finish(() => {
         try {
@@ -2719,7 +2722,7 @@ export async function bootAlloy(opts = {}) {
      * configured (`placements`, `reservedPlacements` or `onDecisions`) they are data only: nothing renders (071-20). On a configured boot (071-28) the call likewise renders, fills reserved boxes and reports exposure only with an explicit `renderDecisions:true`; omitted or `false` makes no DOM mutation, and the answer still reaches `onDecisions`.
      * `destinations` (stock's `activation:pull` payloads) never need it.
      */
-    sendEvent: (options) => (disposed ? Promise.resolve({}) : sendOne(options)),
+    sendEvent: (options) => (disposed ? Promise.resolve({}) : sendOne(options, { page: true })),
     /**
      * 064-20: stock `applyPropositions` — render propositions the site holds (returned by a prior
      * response / `onDecisions`) on the main thread. Like stock it sends NO notification of its own; the

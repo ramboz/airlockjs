@@ -362,6 +362,9 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
 
   it("G28-g: collectEvent from a real ruleset subscriber callback keeps stock descriptor and result on configured boot", async () => {
     const { handle, worker } = await boot1();
+    // 071-37: stock would have queried before this display; deliver that query exchange so the host cache is warm.
+    worker.fire();
+    await tick(30);
     const sentMeta = [{ id: "rs1", scope: "__view__", scopeDetails: details("rs1") }];
     let collect;
     await handle.subscribeRulesetItems({
