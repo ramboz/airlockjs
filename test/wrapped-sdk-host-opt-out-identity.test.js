@@ -111,6 +111,15 @@ describe("071-52 the opt-out forward and the identityMap (core seal)", () => {
     expect(forwarded(dispatched, 1).identityMap).toEqual(small);
   });
 
+  it("R52-6b: two incomparable contained maps: the newest wins the tie", async () => {
+    const older = { CRM: [X] };
+    const newer = { ID: [Y] };
+    const { dispatched, fire } = make({ companions: co(older, newer) });
+    fire(1, wire({ ECID: [ECID], CRM: [X], ID: [Y] }));
+    await wait();
+    expect(forwarded(dispatched).identityMap).toEqual(newer);
+  });
+
   it("G52-4: a companion registered beside a different consent never rides another consent's refusal", async () => {
     const other = [{ standard: "Adobe", version: "2.0", value: { collect: { val: "n" }, other: 1 } }];
     const { dispatched, fire } = make({ expected: [other, CONSENT], companions: [{ identityMap: [{ CRM: [X] }] }, null] });

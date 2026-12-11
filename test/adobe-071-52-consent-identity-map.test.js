@@ -257,6 +257,29 @@ describe("071-52 AC3/AC4/AC6: the out refusal carries the registered map end to 
     handle.dispose();
   });
 
+  it("G52-15: mapA's request succeeds while mapB was appended to its generation: mapB's replay is held (stock's hash stops it; no second generation)", async () => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    await settle(alloy("setConsent", { consent: OUT, identityMap: MAP_A }));
+    await settle(alloy("setConsent", { consent: OUT, identityMap: MAP_B }));
+    worker.fire("a1", MAP_A);
+    await tick();
+    expect(sentBodies()).toHaveLength(1);
+    worker.fire("a2", MAP_B);
+    await tick();
+    expect(sentBodies()).toHaveLength(1);
+    handle.dispose();
+  });
+
+  it("R52-24: with a handle that has no setAdobeConsent, the bridge itself rejects a bad map before the vector is applied", async () => {
+    const setConsent = vi.fn();
+    const bridge = createAlloyCommandBridge({ setConsent });
+    for (const bad of [{ CRM: "u1" }, { CRM: [{ id: "u", foo: 1 }] }, [], "x", { CRM: [{ id: 1 }] }]) {
+      expect(await rejection(bridge("setConsent", { consent: OUT, identityMap: bad }))).toBeInstanceOf(Error);
+    }
+    expect(setConsent).not.toHaveBeenCalled();
+  });
+
   it("R52-23: repeat visit: out+mapA lingers unsent, then in, then out+mapB with an Alloy ECID: the request forwards mapB and retires the newer generation; a replay is held (064-34)", async () => {
     const { handle, worker, alloy } = await boot();
     await tick();
