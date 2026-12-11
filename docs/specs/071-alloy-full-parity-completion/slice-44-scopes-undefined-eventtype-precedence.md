@@ -45,9 +45,9 @@ last_verified: 2026-12-11
 - **G44-a.** `["a","a"]` and `[null,null]` still reject; `[undefined]` resolves.
 - **G44-b.** Strings, `null`, `NaN`, Proxy arrays and `[]` keep their handling; `["a", undefined, null]` serializes to `["a",null,null]`.
 - **G44-c.** `{type:"t", xdm:{}}`, `{type:"t"}` (no xdm) and an xdm without `eventType` seed `"t"`; `xdm.eventType:"x"` wins.
-- **G44-e.** An inherited `eventType` `"x"` and a non-enumerable own `eventType` `"x"`, each with `type:"t"`, give `"t"` (stock and base).
+- **G44-e.** An inherited `eventType` `"x"` and a non-enumerable own `eventType` `"x"`, and a Proxy whose `getOwnPropertyDescriptor` reports an enumerable `eventType` but whose `ownKeys` does not list it, each with `type:"t"`, give `"t"` (stock and base).
 - **G44-d.** `{type:""}` does not seed, with or without an xdm.
-- **G44-e.** The 071-35, 039, 041, 042 and 043 tests stay green (after revising the G41-a and G42-a `[null, ...]` pins in Phase B).
+- **G44-f.** The 071-35, 039, 041, 042 and 043 tests stay green (after revising the G41-a and G42-a `[null, ...]` pins in Phase B).
 
 ### Listed mutations (each alone, then reverted; run at the final commit; results recorded in Phase B)
 
@@ -60,6 +60,7 @@ last_verified: 2026-12-11
 | M5 | seed skipped when `xdm` is any object (drops the eventType check) | G44-c | pending |
 | M6 | seed skipped when `xdm` is null or absent | G44-c | pending |
 | X1 | seed skipped when `"eventType" in xdm` (instead of own enumerable keys) | G44-e | pending |
+| X2 | seed skipped when `hasOwnProperty("eventType") && propertyIsEnumerable("eventType")` (agrees on plain objects, differs on the Proxy) | G44-e (Proxy case) | pending |
 | M7 | `type: ""` seeds | G44-d | pending |
 
 ### Files to change
@@ -70,7 +71,7 @@ last_verified: 2026-12-11
 
 ### Residuals (out of scope)
 
-1. A `NaN` `eventType` becomes `null` through the clone (H4); stock rejects it with `string()`.
+1. A `NaN`, Symbol or function `eventType` is lost by the JSON clone (`NaN` becomes `null`; Symbol and function are dropped), so the call carries no `eventType`; stock rejects all three with `string()` (H4 clone posture). **Behavior change from D2:** at base `{type:"t", xdm:{eventType: Symbol()}}` and a function value gave `"t"` (the cloned xdm had no `eventType`); after D2 the own key suppresses the seed, so the event carries none. Not pinned as a rejection: that needs the H4 clone change.
 2. The real-SDK rejection text is unverified offline (live hold).
 
 ### Holds

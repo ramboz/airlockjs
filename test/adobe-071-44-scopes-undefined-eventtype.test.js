@@ -163,6 +163,13 @@ describe("071-44 R3: an explicit xdm.eventType wins over type", () => {
     const hidden = Object.defineProperty({}, "eventType", { value: "x", enumerable: false });
     expect((await sendXdm("t", inherited)).eventType).toBe("t");
     expect((await sendXdm("t", hidden)).eventType).toBe("t");
+    // ownKeys omits the key while getOwnPropertyDescriptor reports it enumerable: only Object.keys (not hasOwnProperty + propertyIsEnumerable) agrees with stock.
+    const liar = new Proxy({}, {
+      ownKeys: () => [],
+      getOwnPropertyDescriptor: (_t, k) => (k === "eventType" ? { value: "x", enumerable: true, configurable: true, writable: true } : undefined),
+      get: (_t, k) => (k === "eventType" ? "x" : undefined),
+    });
+    expect((await sendXdm("t", liar)).eventType).toBe("t");
   });
 
   it("G44-d: an empty type does not seed (G39-b), with or without an xdm eventType", async () => {
