@@ -47,6 +47,16 @@ describe("071-42 decisionScopes JSON-lossy entries", () => {
     expect(typeof sent[0].decisionScopes[0]).toBe("object");
   });
 
+  it("R42-6: a Proxy array with such entries is not coerced by the JSON fallback", async () => {
+    const { alloy, sent } = bridge();
+    await alloy("sendEvent", { xdm: {}, decisionScopes: new Proxy([NaN], {}) });
+    await alloy("sendEvent", { xdm: {}, decisionScopes: new Proxy([new Date(0)], {}) });
+    await alloy("sendEvent", { xdm: {}, decisionScopes: new Proxy([new String("a")], {}) });
+    expect(sent[0].decisionScopes[0]).toBeNaN();
+    expect(sent[1].decisionScopes[0]).toBeInstanceOf(Date);
+    expect(typeof sent[2].decisionScopes[0]).toBe("object");
+  });
+
   it("R42-5: the hook still runs once and the event is sent once for such an array (no new rejection in the bridge)", async () => {
     const { alloy, sent } = bridge();
     const hook = vi.fn();
@@ -78,6 +88,8 @@ describe("071-42 decisionScopes JSON-lossy entries", () => {
     expect(sent).toHaveLength(3);
     expect(sent[0].decisionScopes).toStrictEqual(["a"]);
     expect(sent[1].decisionScopes).toStrictEqual(["a", {}]);
+    expect(sent[2].decisionScopes[0]).toBeNaN();
+    expect(sent[2].decisionScopes[1]).toStrictEqual({});
   });
 
   it("G42-c: function and Symbol entries still reject DataCloneError (071-41)", async () => {
@@ -90,11 +102,12 @@ describe("071-42 decisionScopes JSON-lossy entries", () => {
     }
   });
 
-  it("G42-d: a BigInt entry rejects or reaches the handle as a bigint, never a string or null; plain numbers and objects reach Alloy as given", async () => {
+  it("G42-d: a BigInt entry reaches the handle as a bigint (base: TypeError from the JSON clone); plain numbers and objects reach Alloy as given", async () => {
     const { alloy, sent } = bridge();
     let err;
     try { await alloy("sendEvent", { xdm: {}, decisionScopes: [1n] }); } catch (e) { err = e; }
-    if (!err) expect(sent[0].decisionScopes[0]).toBe(1n);
+    expect(err).toBeUndefined();
+    expect(sent[0].decisionScopes[0]).toBe(1n);
     await alloy("sendEvent", { xdm: {}, decisionScopes: [5, { k: 1 }] });
     const last = sent[sent.length - 1].decisionScopes;
     expect(last).toStrictEqual([5, { k: 1 }]);

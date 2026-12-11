@@ -9,20 +9,20 @@ last_verified: 2026-12-11
 
 **Goal:** (Status: done; base `eaabc25286e4d08506cde262f63e4d07abdeebad` on `vendor-adobe`.) Source: Opus queue screen R1. Send the `lenient` (structuredClone) copy of an array `decisionScopes` when any entry is not a string, `null`, `undefined` or a hole, so entries the JSON clone rewrites into something stock accepts are rejected by Alloy.
 
-**Plain summary.** 071-41 D3 said other non-string entries reach Alloy through the JSON clone. That is true for ordinary numbers and plain objects, but not for entries JSON rewrites: `NaN`, `Infinity`, `-Infinity` become `null` (stock accepts `null`); a `Date`, an object whose `toJSON` returns a string, and a boxed `new String("a")` become strings (stock rejects the originals: `typeof` is `"object"`). The bridge already forwards `personalization.decisionScopes` with `structuredClone`, so `personalization:{decisionScopes:[NaN]}` rejects while the top-level form resolves. The fix reuses the same `lenient` copy for the top-level array when it holds any entry other than a string, `null`, `undefined` or a hole. For all other arrays the JSON clone stays, so valid-array bytes do not change. `lenient` falls back to the JSON clone for a Proxy, so Proxy arrays and entries stay accepted. **Main tradeoff:** one extra scan per call; no new message type, capability, contract or egress, and only a rejection stock makes.
+**Plain summary.** 071-41 D3 said other non-string entries reach Alloy through the JSON clone. That is true for ordinary numbers and plain objects, but not for entries JSON rewrites: `NaN`, `Infinity`, `-Infinity` become `null` (stock accepts `null`); a `Date`, an object whose `toJSON` returns a string, and a boxed `new String("a")` become strings (stock rejects the originals: `typeof` is `"object"`). The bridge already forwards `personalization.decisionScopes` with `structuredClone`, so `personalization:{decisionScopes:[NaN]}` rejects while the top-level form resolves. The fix reuses the same `lenient` copy, entry by entry, for the top-level array when it holds any entry other than a string, `null`, `undefined` or a hole. For all other arrays the JSON clone stays, so valid-array bytes do not change. The copy is per entry, and `lenient` falls back to the JSON clone only for a Proxy entry, so Proxy arrays and entries stay accepted without being coerced. **Main tradeoff:** one extra scan per call; no new message type, capability, contract or egress, and only a rejection stock makes.
 
 ### Current behavior (cites at HEAD `eaabc252`)
 
 1. `adapters/eds/alloy-bridge.js:75` `clone` is a JSON round-trip; `:190` sends `clone(decisionScopes)` for an array.
 2. `:84-94` / `:171` (the 071-41 walk) reject only functions and Symbols.
 3. `connectors/alloy/connector.js:460-472` forwards the raw list to Alloy.
-4. `:80` and `:162-163` already forward `personalization.decisionScopes` via `structuredClone`: the bridge is inconsistent with itself.
+4. `:80` (`FLAG_KEYS`), `:106` (`if (FLAG_KEYS.has(k)) out[k] = opaque(v) ? structuredClone(v) : lenient(v);`) and `:164` (`clonePersonalization`) already forward `personalization.decisionScopes` via `lenient`: the bridge is inconsistent with itself.
 
 ### Decisions (settled here)
 
-- **D1 — lenient copy when needed.** After the 071-41 walk passes, if the array has any present entry that is not a string, `null` or `undefined` (holes skipped), the payload is `lenient(decisionScopes)`; otherwise `clone(decisionScopes)`. G39-b, G41-a and G41-b bytes do not change.
-- **D2 — Proxy fallback.** `lenient` falls back to the JSON clone when `structuredClone` throws (Proxy array or entry), so 071-35 `:173` and G41-e stay accepted.
-- **D3 — not divergences.** A BigInt entry (`JSON.stringify` throws today; stock rejects it) and plain numbers or objects (reach Alloy and are rejected there) need no new rejection; guards only.
+- **D1 — lenient copy when needed.** After the 071-41 walk passes, if the array has any present entry that is not a string, `null` or `undefined` (holes skipped), the payload is copied per entry (`undefined` and holes to `null`, `null` and strings as is, every other entry through `lenient`); otherwise `clone(decisionScopes)`. G39-b, G41-a and G41-b bytes do not change.
+- **D2 — Proxy fallback per entry only.** The copy is per entry, so a Proxy array is accepted without the whole-array JSON fallback (which would coerce `NaN`, `Date` and boxed `String` inside it). `lenient` falls back to the JSON clone only for a Proxy entry, so 071-35 `:173` and G41-e stay accepted.
+- **D3 — not divergences.** A BigInt entry: at base `JSON.stringify` throws a `TypeError` from `clone` after the hook; with the fix it reaches Alloy as given and is rejected there, as in stock. Plain numbers or objects reach Alloy and are rejected there; guards only.
 - **D4 — hook order untouched** (H3); `xdm`/`data` validation out of scope (H4).
 - **D5 — lightweight decision** under ADR-0060 in `docs/decisions/lightweight-decisions.md`; 071-41 D3 wording corrected to point here.
 
@@ -36,9 +36,11 @@ last_verified: 2026-12-11
 | 4 | boxed `String` | string | object | R42-4 |
 | 5 | hook and send for such an array | run | unchanged: hook once, one send | R42-5 |
 | 6 | strings, `""`, `null`, `undefined`, holes, `[]` | JSON payload | unchanged | G42-a |
-| 7 | Proxy array or entry | accepted | unchanged | G42-b |
+| 7 | Proxy array or entry (clean) | accepted | unchanged | G42-b |
+| 7b | Proxy array holding `NaN`, `Date`, boxed `String` | coerced to `null`/string | number, `Date`, object | R42-6 |
 | 8 | function or Symbol entry | `DataCloneError` (071-41) | unchanged | G42-c |
-| 9 | BigInt, plain number, plain object | rejected / reaches Alloy | no divergence | G42-d |
+| 9 | BigInt | `TypeError` after the hook | reaches Alloy as a bigint | G42-d |
+| 9b | plain number, plain object | reach Alloy | unchanged | G42-d |
 | 10 | `{decisionScopes:["a",""],...}` bytes | as shown | byte-identical | G42-e |
 
 ### Acceptance criteria (R fails at base by assertion)
@@ -49,9 +51,10 @@ last_verified: 2026-12-11
 - **R42-4.** `[new String("a")]` reaches the handle with an object entry. At base a string.
 - **R42-5.** For `[NaN]` with a hook set, the hook runs once and one event is sent.
 - **G42-a.** `["a","",null,undefined]`, `[,"a"]`, `[undefined]`, `[]` give payloads `["a","",null,null]`, `[null,"a"]`, `[null]`, `[]`.
-- **G42-b.** `new Proxy(["a"], {})`, `["a", new Proxy({}, {})]` and `[NaN, new Proxy({}, {})]` resolve; the first two payloads are `["a"]` and `["a", {}]`.
+- **R42-6.** `new Proxy([NaN], {})`, `new Proxy([new Date(0)], {})` and `new Proxy([new String("a")], {})` reach the handle as a number, a `Date` and an object. At base (and with a whole-array `lenient`) they are `null`, a string and a string.
+- **G42-b.** `new Proxy(["a"], {})`, `["a", new Proxy({}, {})]` and `[NaN, new Proxy({}, {})]` resolve; the payloads are `["a"]`, `["a", {}]` and `[NaN, {}]`.
 - **G42-c.** `[NaN, fn]` and `[NaN, Symbol()]` still reject `DataCloneError`.
-- **G42-d.** `[1n]` rejects or reaches the handle as a bigint; `[5, {k:1}]` reaches the handle as given.
+- **G42-d.** `[1n]` reaches the handle as `1n`; `[5, {k:1}]` reaches the handle as given.
 - **G42-e.** the serialized event for `{decisionScopes:["a",""], renderDecisions:true, documentUnloading:true, type:"t"}` is byte-identical to base.
 - **G42-f.** the 071-35, 071-39 and 071-41 tests stay green; `core/`, the worker and the seal have no diff.
 
@@ -61,7 +64,8 @@ last_verified: 2026-12-11
 2. Trigger the lenient branch only for numbers (R42-2..4).
 3. Trigger it only for objects (R42-1).
 4. Use `structuredClone` with no Proxy fallback (G42-b).
-5. Use `lenient` for every array (G42-a: `undefined` and holes stay `undefined`, not `null`).
+4b. Whole-array `lenient` (killed by R42-6).
+5. Use the per-entry copy for every array (G42-a is unaffected for strings; a hole/`undefined` mapping error is killed by G42-a).
 6. Treat `undefined` or a hole as a lossy entry (G42-a).
 7. Run the lenient copy only when `personalization` is set (R42-1).
 

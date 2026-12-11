@@ -94,8 +94,13 @@ function rejectOpaqueEntries(root) {
 }
 
 // 071-42: JSON rewrites some entries stock rejects into ones it accepts (NaN/Infinity -> null; Date, toJSON object, boxed String -> string), so an array
-// holding any entry other than a string, null, undefined or a hole is forwarded with `lenient` (structuredClone; JSON fallback for a Proxy).
-const scopesClone = (arr) => (Array.from(arr, (e) => e).some((e) => e != null && typeof e !== "string") ? lenient(arr) : clone(arr));
+// holding any entry other than a string, null, undefined or a hole is copied per entry (`lenient` for each, so a Proxy array is not coerced by the JSON
+// fallback); undefined and holes become null, as in the JSON clone.
+const scopesClone = (arr) => {
+  const entries = Array.from(arr, (e) => e);
+  if (!entries.some((e) => e != null && typeof e !== "string")) return clone(arr);
+  return entries.map((e) => (e === undefined ? null : e === null || typeof e === "string" ? e : lenient(e)));
+};
 
 function clonePersonalization(p) {
   if (p === undefined || p === null || opaque(p)) return undefined;
