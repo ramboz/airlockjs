@@ -130,9 +130,9 @@ The run-stage rows were executed by feeding `{ type, ...decisionContext }` to ea
 3. `postMessage` depth limits (browser) for ~3000-7000-level values: reach nil offline; to H2.
 4. The real-SDK rejection texts for the new `DataCloneError` and plain-`Error` paths (R2, N1) are unverified offline; deferred to the H2 release live check.
 5. **Cycles (recorded, not implemented; coordinator decision (Option B), pending owner confirmation).** A cycle through plain objects or arrays rejects at stock's run stage (`flattenObject` recurses forever → `RangeError`) but resolves at base and after this slice; a cycle through a class instance resolves in all three. Executed (N = O): root cycle, nested plain cycle, and a cycle through an array: stock REJECT (run), ours RESOLVE; a class-instance cycle: RESOLVE everywhere. So the slice-35 :18 and slice-43 cycle premises ("stock accepts a cycle", rows 8 and 13, D4 "keeps cycles") hold at the validator stage only; amended in Phase B, and the 0b closure is stated for non-cyclic inputs.
-6. An array with an own enumerable throwing non-index key (or a `Proxy([])` wrapping one) rejects in stock (`Object.keys` reads it) and resolves here (the rebuild only walks indices). Executed: stock REJECT (run), base and plan RESOLVE. **Closed by 071-46.**
+6. An array with an own enumerable throwing non-index key (or a `Proxy([])` wrapping one) rejects in stock (`Object.keys` reads it) and resolves here (the rebuild only walks indices). Executed: stock REJECT (run), base and plan RESOLVE. **To be closed by 071-46.**
 7. A genuine user `RangeError` thrown from a `toJSON`-bearing object nested at least 1000 levels deep still resolves (inherent to a depth gate).
-8. Shared `seen` map plus leaf tolerance: `s={get a(){throw}}`, `np` a null-proto object with `np.s=s`, `decisionContext={a: np, b: s}`: stock and base REJECT, plan RESOLVE (order `{b:s, a:np}` rejects everywhere). **Closed by 071-46.**
+8. Shared `seen` map plus leaf tolerance: `s={get a(){throw}}`, `np` a null-proto object with `np.s=s`, `decisionContext={a: np, b: s}`: stock and base REJECT, plan RESOLVE (order `{b:s, a:np}` rejects everywhere). **To be closed by 071-46.**
 
 ### Holds
 
