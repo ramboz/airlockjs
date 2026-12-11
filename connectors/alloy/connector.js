@@ -211,6 +211,9 @@ export const ALLOY_CONSENT_OPT_OUT = Object.freeze({
   // ADR-0070: "*" matches any array element, so a refusal beside a TCF entry is found at any position.
   match: Object.freeze({ path: Object.freeze(["consent", "*", "value", "collect", "val"]), equals: "n" }),
   forward: Object.freeze(["consent", "meta"]),
+  // 071-52 (ADR-0062 amendment, owner decision H7): a top-level `identityMap` leaves only as the map the adapter registered from
+  // the page's own validated `setConsent` call (the wire map must contain it; anything Alloy added beside it is dropped).
+  forwardChecked: Object.freeze(["identityMap"]),
 });
 
 /**
@@ -221,7 +224,7 @@ export const ALLOY_CONSENT_OPT_OUT = Object.freeze({
  */
 export const ALLOY_CONSENT_EDGE = Object.freeze({
   path: "/privacy/set-consent",
-  dropPaths: Object.freeze([Object.freeze(["query", "identity", "fetch"])]),
+  dropPaths: Object.freeze([Object.freeze(["query", "identity", "fetch"]), Object.freeze(["identityMap"])]),
   filterEntries: Object.freeze({ path: Object.freeze(["meta", "state", "entries"]), keyPattern: "^kndctr_.+_consent$" }),
 });
 

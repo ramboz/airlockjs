@@ -179,7 +179,7 @@ function consoleDiagnostic(record) {
  *   egressPurposes?: readonly string[],
  *   consentHold?: false,
  *   flushOnGrant?: boolean,
- *   consentOptOut?: ({ path: string, match: { path: readonly (string | number)[], equals: string }, forward: readonly string[] } | null),
+ *   consentOptOut?: ({ path: string, match: { path: readonly (string | number)[], equals: string }, forward: readonly string[], forwardChecked?: readonly string[] } | null),
  *   consentEdge?: ({ path: string, dropPaths: readonly (readonly string[])[], filterEntries: { path: readonly string[], keyPattern: string } } | null),
  *   payloadDenylist?: (readonly string[] | null),
  *   payloadDenylistOverride?: (false | readonly string[]),
@@ -195,7 +195,7 @@ function consoleDiagnostic(record) {
  *   init: (initMsg?: Record<string, unknown>) => void,
  *   driveEvent: (event: object) => Promise<{ summary: object, ready: unknown[] }>,
  *   setConsent: (vector: (Record<string, string> | null)) => void,
- *   expectOptOutConsent: (values?: (readonly unknown[] | null)) => void,
+ *   expectOptOutConsent: (values?: (readonly unknown[] | null), companions?: (readonly ({ [key: string]: readonly unknown[] } | null)[] | null)) => void,
  *   getState: () => {
  *     phases: string[],
  *     writeBacks: string[],
@@ -385,6 +385,7 @@ export function createWrappedSdkHost({
   // 068-03: the `consent` values the adapter expects on an opt-out request (opaque to core).
   // None registered means no opt-out is forwarded.
   let optOutExpected = [];
+  let optOutCompanions = [];
   // ADR-0070: the `consent` arrays the adapter registered for the Edge-verdict path (oldest first).
   // While pending, a request on the declared path carrying one of them is forwarded stripped.
   let edgeExpected = [];
@@ -556,7 +557,7 @@ export function createWrappedSdkHost({
         // 068-02: after an explicit refusal (never pending), the connector's declared opt-out
         // signal is forwarded alone so the vendor records the refusal; all else stays held.
         if (denied && consentOptOut) {
-          const forwarded = optOutForward(m, consentOptOut, optOutExpected);
+          const forwarded = optOutForward(m, consentOptOut, optOutExpected, optOutCompanions);
           if (forwarded) {
             m = forwarded;
             // The gate runs again in the deferred recheck; report the forward once per request.
@@ -942,13 +943,18 @@ export function createWrappedSdkHost({
      * 068-03 — register the `consent` value(s) the adapter expects on a forwarded opt-out request.
      * Opaque to core. Each call replaces the previous registration; `null`, `undefined` or `[]`
      * clears it, and with nothing registered the opt-out is held. Values are deep-copied (JSON data).
+     * 071-52 (ADR-0062 amendment): `companions[i]` is `null` or `{ [key]: [map, …] }` (oldest first), the
+     * page-validated maps registered beside `values[i]` for a connector-declared `forwardChecked` key.
      * @param {readonly unknown[]|null} [values]
+     * @param {readonly ({ [key: string]: readonly unknown[] } | null)[]|null} [companions]
      */
-    expectOptOutConsent(values) {
+    expectOptOutConsent(values, companions) {
       try {
         optOutExpected = Array.isArray(values) ? structuredClone(values) : [];
+        optOutCompanions = Array.isArray(values) && Array.isArray(companions) ? structuredClone(companions) : [];
       } catch {
         optOutExpected = [];
+        optOutCompanions = [];
       }
     },
     /** Teardown: parked requests have no later consent decision to flush to, so they are dropped. */
@@ -1090,13 +1096,49 @@ function jsonEqual(a, b) {
  * @param {readonly unknown[]} expected
  * @returns {object|null}
  */
-function optOutForward(m, optOut, expected) {
+function optOutForward(m, optOut, expected, companions = []) {
   const parsed = optOutParse(m, optOut);
   if (!parsed || !Object.hasOwn(parsed, "consent")) return null;
   if (!expected.some((v) => jsonEqual(v, parsed.consent))) return null;
   const kept = {};
   for (const key of optOut.forward) if (Object.hasOwn(parsed, key)) kept[key] = parsed[key];
+  // 071-52: a checked key leaves only as the registered value the wire contains, never as the chamber built it.
+  for (const key of optOut.forwardChecked || []) {
+    if (!Object.hasOwn(parsed, key)) continue;
+    const candidates = [];
+    expected.forEach((v, i) => {
+      if (!jsonEqual(v, parsed.consent)) return;
+      const list = companions[i] && companions[i][key];
+      if (Array.isArray(list)) candidates.push(...list);
+    });
+    const chosen = pickContained(candidates, parsed[key]);
+    if (chosen !== undefined) kept[key] = chosen;
+  }
   return { ...m, body: JSON.stringify(kept) };
+}
+
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** `a` is contained in `b`: per key, `a`'s list is a sub-multiset of `b`'s (order-free, duplicates counted). */
+export function mapContainedIn(a, b) {
+  if (!isPlainObject(a) || !isPlainObject(b)) return false;
+  return Object.keys(a).every((k) => {
+    if (!Array.isArray(a[k]) || !Array.isArray(b[k])) return false;
+    const pool = [...b[k]];
+    return a[k].every((item) => {
+      const at = pool.findIndex((x) => jsonEqual(x, item));
+      if (at < 0) return false;
+      pool.splice(at, 1);
+      return true;
+    });
+  });
+}
+
+/** The maximal registered map the wire map contains (not strictly contained in another contained map); ties to the newest. */
+export function pickContained(registered, wire) {
+  const contained = registered.filter((r) => mapContainedIn(r, wire));
+  const maximal = contained.filter((r) => !contained.some((o) => mapContainedIn(r, o) && !mapContainedIn(o, r)));
+  return maximal.length ? maximal[maximal.length - 1] : undefined;
 }
 
 /**

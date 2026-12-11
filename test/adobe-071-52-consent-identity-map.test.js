@@ -55,7 +55,7 @@ beforeEach(() => {
   diags = []; fetchLog = []; respond = () => ({ handle: [] });
   vi.stubGlobal("Worker", Worker);
   vi.stubGlobal("window", {});
-  vi.stubGlobal("fetch", vi.fn((url, init) => { fetchLog.push({ url, init }); return Promise.resolve(toRes(respond(url, init))); }));
+  vi.stubGlobal("fetch", vi.fn((url, init) => { fetchLog.push({ url, init }); const r = respond(url, init); return r && typeof r.then === "function" ? r.then(toRes) : Promise.resolve(toRes(r)); }));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -68,7 +68,7 @@ const rejection = async (p) => { let err; await Promise.race([Promise.resolve(p)
 const sentBodies = () => fetchLog.filter((f) => String(f.url).includes("privacy/set-consent")).map((f) => JSON.parse(f.init.body));
 const BAD_MAPS = [
   ["a string", "abc"], ["a number", 5], ["true", true], ["an array", [1]], ["a non-array namespace", { CRM: "u1" }],
-  ["a bare id string", { CRM: ["u1"] }], ["a non-object identity", { CRM: [5] }], ["an identity without id", { CRM: [{}] }],
+  ["a bare id string", { CRM: ["u1"] }], ["a non-object identity", { CRM: [5] }], ["an identity with an unknown field", { CRM: [{ id: "u", foo: 1 }] }],
   ["a non-string id", { CRM: [{ id: 7 }] }], ["a bad authenticatedState", { CRM: [{ id: "u", authenticatedState: "maybe" }] }],
   ["a non-boolean primary", { CRM: [{ id: "u", primary: "yes" }] }], ["an empty string", ""], ["false", false],
 ];

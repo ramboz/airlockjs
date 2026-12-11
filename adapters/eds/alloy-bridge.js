@@ -213,7 +213,7 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nil = (v) => v === undefined || v === null;
 // Stock's isUnique coerces items to strings (`[null, "null"]` is a duplicate there); only same-value duplicates are mirrored here (a documented residual).
 const strList = (v) => nil(v) || (Array.isArray(v) && v.every((x) => nil(x) || typeof x === "string") && new Set(v).size === v.length);
-const identityMapRejected = (m) => {
+export const identityMapRejected = (m) => {
   if (nil(m)) return false;
   if (!isObj(m)) return true;
   return Object.values(m).some((list) => !Array.isArray(list) || list.some((e) => !nil(e) && (!isObj(e)
@@ -222,6 +222,13 @@ const identityMapRejected = (m) => {
     || !(nil(e.namespace) || (isObj(e.namespace) && Object.keys(e.namespace).every((k) => k === "code") && (nil(e.namespace.code) || typeof e.namespace.code === "string")))
     || Object.keys(e).some((k) => !["authenticatedState", "id", "namespace", "primary", "xid"].includes(k)))));
 };
+/** 071-52: stock puts only non-empty namespace lists on the wire (`addIdentity` per entry); the checked opt-out forward registers that form, or null when nothing is left. */
+export function wireIdentityMap(m) {
+  if (nil(m) || !isObj(m)) return null;
+  const out = {};
+  for (const [k, list] of Object.entries(m)) if (Array.isArray(list) && list.length) out[k] = clone(list);
+  return Object.keys(out).length ? out : null;
+}
 const STOCK_OPTION_KEYS = new Set(["type", "xdm", "data", "documentUnloading", "renderDecisions", "decisionScopes", "personalization", "datasetId", "mergeId", "edgeConfigOverrides", "initializePersonalization", "advertising"]);
 // 071-51: stock's `advertising: objectOf({handleAdvertisingData: enumOf(disabled, wait, auto)})` has no noUnknownFields, so extra inner keys are accepted.
 const advertisingRejected = (a) => !nil(a) && (!isObj(a) || !(nil(a.handleAdvertisingData) || ["disabled", "wait", "auto"].includes(a.handleAdvertisingData)));
@@ -382,11 +389,16 @@ export function createAlloyCommandBridge(handle, opts = {}) {
   };
 
   const setConsent = async (options = {}) => {
+    // 071-52: stock validates the options (identityMap included) before anything runs: a bad map rejects before any consent is applied.
+    let mapBad;
+    try { mapBad = identityMapRejected(options.identityMap); } catch { mapBad = true; }
+    if (mapBad) throw new Error("setConsent: identityMap is not a valid identity map");
+    const mapOpts = nil(options.identityMap) ? undefined : { identityMap: clone(options.identityMap) };
     let vector;
     try { vector = consentToVector(options.consent); } catch { vector = null; }
     if (!vector && !isEdgeConsent(options.consent)) diagnose({ level: "warn", kind: "unsupported-consent", reason: "setConsent carried no Adobe 2.0 collect/personalize value; nothing was applied" });
-    else if (!vector) await handle.setAdobeConsent?.(options.consent);
-    else if (typeof handle.setAdobeConsent === "function") await handle.setAdobeConsent(options.consent);
+    else if (!vector) await (mapOpts ? handle.setAdobeConsent?.(options.consent, mapOpts) : handle.setAdobeConsent?.(options.consent));
+    else if (typeof handle.setAdobeConsent === "function") await (mapOpts ? handle.setAdobeConsent(options.consent, mapOpts) : handle.setAdobeConsent(options.consent));
     else handle.setConsent(vector);
     return {};
   };

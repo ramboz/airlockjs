@@ -32,7 +32,7 @@
  * stays `aem-experimentation`'s; the airlock only reports the exposure.
  */
 import { createAirlock, MAX_HELD_BEACONS } from "../../core/airlock.js";
-import { createWrappedSdkHost } from "../../core/wrapped-sdk-host.js";
+import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host.js";
 import { ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
 import { shapeAlloyConsent } from "../../connectors/alloy/consent.js";
 import { hostOf } from "../../core/config-integrity.js";
@@ -112,7 +112,7 @@ const DEFAULT_ENDPOINTS = ["https://www.google-analytics.com/mp/collect"];
  */
 export { META_EGRESS_PURPOSES, LINKEDIN_EGRESS_PURPOSES, BING_EGRESS_PURPOSES };
 export { createAlloyCommandBridge, consentToVector, classifyAdobeConsent } from "./alloy-bridge.js";
-import { classifyAdobeConsent, isEdgeConsent } from "./alloy-bridge.js";
+import { classifyAdobeConsent, isEdgeConsent, identityMapRejected, wireIdentityMap } from "./alloy-bridge.js";
 
 /**
  * The DISTINCT GA4 event names the UC-2 interaction wiring emits (slice 004-04).
@@ -2398,25 +2398,61 @@ export async function bootAlloy(opts = {}) {
   let pageConsentObject = null;
   let optOutGenerations = [];
   let lastUpdateKey = null; // survives consumption: Alloy stores the last consent it sent and sends nothing for a repeat
-  const registerOptOutConsent = () => host.expectOptOutConsent(optOutGenerations.flat());
+  // 071-52 (ADR-0062 amendment): the page-validated identity maps (wire form, oldest first) registered beside a generation's page object.
+  // A same-consent repeat appends to the generation `lastUpdateKey` last produced, even once it was consumed: a failed request restores that very
+  // object, and stock then sends the later map's queued task.
+  const genMaps = new WeakMap();
+  let lastGeneration = null;
+  let pendingIdentityMap = null;
+  const registerOptOutConsent = () => {
+    const values = [];
+    const companions = [];
+    for (const g of optOutGenerations) {
+      const maps = genMaps.get(g) || [];
+      g.forEach((v, i) => { values.push(v); companions.push(i === 0 && g.length === 2 && maps.length ? { identityMap: maps } : null); });
+    }
+    host.expectOptOutConsent(values, companions);
+  };
   // Key-order-free, like the host's own comparison, so a re-serialised value still matches.
   const canon = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
   const addOptOutGeneration = () => {
     const values = consentRef ? [...(pageConsentObject ? [pageConsentObject] : []), shapeAlloyConsent(consentRef).consent] : [];
     const key = canon(values);
-    if (key === lastUpdateKey) return;
+    const map = pendingIdentityMap;
+    pendingIdentityMap = null;
+    if (key === lastUpdateKey) {
+      if (map && lastGeneration) {
+        const maps = genMaps.get(lastGeneration) || [];
+        if (!maps.some((x) => canon(x) === canon(map))) maps.push(map);
+        genMaps.set(lastGeneration, maps);
+        if (optOutGenerations.includes(lastGeneration)) registerOptOutConsent();
+      }
+      return;
+    }
     lastUpdateKey = key;
+    lastGeneration = values;
+    genMaps.set(values, map ? [map] : []);
     optOutGenerations.push(values);
     registerOptOutConsent();
   };
   const retireOptOutGenerations = (body) => {
     if (!optOutGenerations.length || typeof body !== "string") return null;
     let sent;
-    try { sent = JSON.parse(body).consent; } catch { return null; }
+    let sentMap;
+    try { const parsed = JSON.parse(body); sent = parsed.consent; sentMap = parsed.identityMap; } catch { return null; }
     if (sent === undefined) return null;
     const want = canon(sent);
-    const at = optOutGenerations.findIndex((g) => g.some((v) => canon(v) === want));
-    if (at < 0) return null;
+    const matching = [];
+    optOutGenerations.forEach((g, i) => { if (g.some((v) => canon(v) === want)) matching.push(i); });
+    if (!matching.length) return null;
+    // The seal forwards the maximal (ties: newest) registered map the request's map contains; retire the generation that holds it, so an
+    // Alloy-added ECID on the wire still pairs. With no such map, the oldest holder of the value, as before.
+    let at = matching[0];
+    if (sentMap && typeof sentMap === "object") {
+      const entries = matching.flatMap((i) => (genMaps.get(optOutGenerations[i]) || []).map((m) => ({ i, m })));
+      const chosen = pickContained(entries.map((e) => e.m), sentMap);
+      if (chosen !== undefined) at = entries.filter((e) => e.m === chosen).pop().i;
+    }
     const matched = optOutGenerations[at];
     optOutGenerations = optOutGenerations.slice(at + 1);
     registerOptOutConsent();
@@ -2925,10 +2961,17 @@ export async function bootAlloy(opts = {}) {
     // 064-30 (ADR-0064): the page's Adobe 2.0 object. ONE synchronous call: post the object to the chamber first
     // (it waits there for the very next vector message), then apply the vector DERIVED FROM THE SAME OBJECT, which
     // updates the seam's ref and posts the vector message. The object is never a seal signal: only the vector is.
-    setAdobeConsent: (consent) => {
+    setAdobeConsent: (consent, opts) => {
       // A caller that ignores the promise (the old fire-and-forget use) must not raise an unhandled rejection.
       const refuse = (message) => { const p = Promise.reject(new Error(message)); p.catch(() => {}); return p; };
       if (disposed) return refuse("airlock: the handle is disposed");
+      // 071-52 (D9): a malformed identityMap refuses in every boot mode, before anything is posted or applied (the chamber's vector retry would apply consent).
+      const rawMap = opts && typeof opts === "object" ? opts.identityMap : undefined;
+      let mapBad;
+      try { mapBad = identityMapRejected(rawMap); } catch { mapBad = true; }
+      if (mapBad) return refuse("airlock: setConsent identityMap is not a valid identity map");
+      let pageMap = null;
+      if (rawMap !== undefined && rawMap !== null) { try { pageMap = JSON.parse(JSON.stringify(rawMap)); } catch { return refuse("airlock: setConsent identityMap could not be copied"); } }
       // No consent vector in this boot: nothing to apply and no Alloy call to wait for.
       if (!consentRef) return Promise.resolve({});
       let r = classifyAdobeConsent(consent);
@@ -2940,6 +2983,11 @@ export async function bootAlloy(opts = {}) {
         syncEdgeRegs();
         r = { kind: "send", vector: r.vector, consent: r.consent };
       }
+      // 071-52 (D4/D6): a map rides only an Adobe 2.0 object call; a TCF / Adobe 1.0-bearing call and the vector fallback carry none.
+      let wireMap = null;
+      const dropMap = (why) => {
+        if (pageMap && wireIdentityMap(pageMap)) warnDiagnostic({ level: "warn", kind: "consent-identity-dropped", reason: why });
+      };
       const awaitOutcome = () => {
         const waitId = (consentCallId += 1);
         const o = new Promise((resolve, reject) => {
@@ -2963,6 +3011,7 @@ export async function bootAlloy(opts = {}) {
         edgeRegs = edgeRegs.filter((x) => x.key !== reg.key);
         edgeRegs.push(reg);
         syncEdgeRegs();
+        dropMap("the identity map is not sent with a TCF / Adobe 1.0 consent call");
         try { worker.postMessage({ type: "adobeConsent", id: waitId, consent: r.consent }); } catch (e) {
           edgeRegs = edgeRegs.filter((x) => x !== reg);
           syncEdgeRegs();
@@ -2995,15 +3044,21 @@ export async function bootAlloy(opts = {}) {
         outcome.catch(() => {});
       }
       let sent = false;
+      const carry = r.kind === "send" && !isEdgeConsent(r.consent);
       if (r.kind === "send") {
-        try { worker.postMessage({ type: "adobeConsent", id, consent: r.consent }); sent = true; } catch (e) { r.reason = `the consent object could not be posted (${e && e.message})`; }
+        if (carry) wireMap = wireIdentityMap(pageMap);
+        else dropMap("the identity map is not sent with a TCF / Adobe 1.0 consent call");
+        try { worker.postMessage({ type: "adobeConsent", id, consent: r.consent, ...(carry && pageMap ? { identityMap: pageMap } : {}) }); sent = true; } catch (e) { r.reason = `the consent object could not be posted (${e && e.message})`; }
       }
       if (!sent) {
+        wireMap = null;
+        dropMap("the vector-shaped fallback carries no identity map");
         warnDiagnostic({ level: "warn", kind: "consent-object-fallback", reason: `${r.reason}; the chamber drives Alloy's setConsent from the consent vector instead` });
         if (id !== null) { const o = consentOutcomes.get(id); consentOutcomes.delete(id); if (o) { clearTimeout(o.timer); o.resolve({}); } }
       }
       pageConsentObject = sent ? r.consent : null;
-      applyVector(r.vector);
+      pendingIdentityMap = sent ? wireMap : null;
+      try { applyVector(r.vector); } finally { pendingIdentityMap = null; }
       return outcome;
     },
     getState: () => ({ ...host.getState(), sdkConfig: structuredClone(config) }),

@@ -631,12 +631,15 @@ async function drive(event) {
 // retained vector.
 let waitingConsentObject = null;
 let waitingConsentId = null;
+let waitingConsentIdentityMap = null;
 // 069-01: the outcome of Alloy's own setConsent for the call that carried an object, for the page's promise. The host
 // treats it as untrusted: it settles that promise and never reaches the vector or the seal.
 const postConsentOutcome = (id, ok, message) => { if (id !== null) post("consent-outcome", { id, ok, ...(ok ? {} : { message }) }); };
 function applyConsent(vector) {
   const object = waitingConsentObject;
   const outcomeId = waitingConsentId;
+  const identityMap = waitingConsentIdentityMap;
+  waitingConsentIdentityMap = null;
   waitingConsentObject = null;
   waitingConsentId = null;
   // Merge the update into the retained ADR-0007 vector (a partial update from either
@@ -662,7 +665,7 @@ function applyConsent(vector) {
   }
   let objectFailure = null;
   Promise.resolve()
-    .then(() => self.alloy("setConsent", object ? { consent: object } : options))
+    .then(() => self.alloy("setConsent", object ? { consent: object, ...(identityMap ? { identityMap } : {}) } : options))
     .catch((e) => {
       if (!object) throw e;
       objectFailure = String((e && e.message) || e);
@@ -818,6 +821,8 @@ self.onmessage = (e) => {
   if (m.type === "adobeConsent") {
     waitingConsentObject = plainDataProblem(m.consent, "consent") ? null : m.consent;
     waitingConsentId = typeof m.id === "number" ? m.id : null;
+    // 071-52: the page's validated identity map rides the same message; plain data only, like the consent.
+    waitingConsentIdentityMap = m.identityMap && typeof m.identityMap === "object" && !plainDataProblem(m.identityMap, "identityMap") ? m.identityMap : null;
     return;
   }
   // AC4: the main-thread dispatcher's response to an intercepted fetch.
