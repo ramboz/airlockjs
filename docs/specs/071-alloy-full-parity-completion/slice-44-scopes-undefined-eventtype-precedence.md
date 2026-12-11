@@ -1,0 +1,77 @@
+---
+status: ready
+frame_review: false
+dependencies: [071-43]
+last_verified: 2026-12-11
+---
+
+## Slice 071-44 — a top-level `decisionScopes` keeps `undefined`/holes as `undefined`, and an explicit `xdm.eventType` wins over `type` (R4, R3; 071-42 residual 1, 071-43 residual 1)
+
+**Goal:** (Status: ready; base `fd6621a3c824904ce07c1a573b211a6dbead6d1b` on `vendor-adobe`.) Source: Opus queue screen R4 and R3 (`queue-screen-071-43.md`). Authority: owner decision 1 (R-G, "forwards bridge values to validation") and the spec-071 parity bar.
+
+**Plain summary.** Two small bridge-side differences from stock, both settled offline from retained stock source.
+1. A top-level `decisionScopes` entry that is `undefined` (or a hole) is sent to the handle as `null`. Stock checks uniqueness on `String(item)`, so `[undefined, null]` is accepted by stock but the bridge turns it into `[null, null]`, which the chamber rejects; `[undefined, "undefined"]` is rejected by stock but becomes `[null, "undefined"]`, which passes. Fix: keep `undefined` as `undefined`, as the nested `personalization` path already does.
+2. A `type` option overwrites an explicit `xdm.eventType` of `""`, `null`, `0`, `false` or an own `undefined`. In stock the user's xdm is merged after `type`, so the user's value wins (and `0` / `false` are rejected by `string()`). Fix: seed `type` only when the original `xdm` does not carry an `eventType`.
+**Main tradeoff:** none on the wire. `undefined` and `null` both serialize to `null`, so request bytes are identical; only the handle payload and the validation verdict change. No new message type, capability, contract or egress.
+
+### Stock evidence (pinned `a175b806` is not on disk; two retained copies bracket it)
+
+(N) = `probes/alloy-worker/node_modules/@adobe/alloy-core/src` (package `@adobe/alloy-core` 1.2.2, the alloy 2.35.0 line). (O) = `~/Projects/misc/alloy` (2.21.1).
+
+- `isUnique` keys on the string form of each item. (N) `utils/isUnique.js:21` `    if (item in storedVals) {` and `:24` `    storedVals[item] = true;`. (O) `src/utils/isUnique.js:21` and `:24` are the same text; (O) `node_modules/@adobe/alloy/libEs5/utils/isUnique.js:10` `    if (item in storedVals) {` and `:13` `    storedVals[item] = true;`. The list is validated with `arrayOf(string()).uniqueItems()` ((N) `components/DataCollector/validateUserEventOptions.js:40` `    decisionScopes: arrayOf(string()).uniqueItems(),`).
+- The user xdm is set, then `type` merged, then the user xdm merged again. (N) `components/DataCollector/index.js:42` `          event.setUserXdm(xdm);`, `:45-48` `          if (type) {` / `            event.mergeXdm({` / `              eventType: type,`. (O) `src/components/DataCollector/index.js:42` `          event.setUserXdm(xdm);` and the same `if (type)` merge below it. Finalize: (N) `core/createEvent.js:114-115` `      if (userXdm) {` / `        this.mergeXdm(userXdm);`; (O) `src/core/createEvent.js:117-118` same text.
+- `deepAssign` writes any non-object value over the target. (N) `utils/deepAssign.js:29` `    target[key] = source[key];`; (O) `src/utils/deepAssign.js:23` `    target[key] = source[key];`.
+- `eventType` is validated as a string: (N) `components/DataCollector/validateUserEventOptions.js:34` `      eventType: string(),`.
+
+### Current behavior (cites at HEAD `fd6621a3`)
+
+1. `adapters/eds/alloy-bridge.js:103` (`scopesClone`): `    if (e === undefined) return null;`; `:250` sends `decisionScopes: scopesClone(decisionScopes)`. The connector forwards the list as given (`connectors/alloy/connector.js:460-470`).
+2. `adapters/eds/alloy-bridge.js:238`: `    if (typeof type === "string" && type && !content.xdm.eventType) content.xdm.eventType = type;`, which reads the cloned xdm (the clone drops own `undefined` keys and the check is falsy-based).
+
+### Decisions
+
+- **D1 — `scopesClone` keeps `undefined`.** Holes become `undefined` through `Array.from`, as in `scopeListClone` (071-43 D3). Payload bytes after serialization are unchanged.
+- **D2 — seed `type` from the original `xdm`.** Skip seeding only when the original `xdm` is a non-null object and either `xdm.eventType !== undefined` or it has an own `eventType`. A missing, null or non-object `xdm`, and an object without the key, still seed. The check reads the original `xdm`, not `content.xdm`.
+- **D3 — unchanged.** `type: ""` does not seed (G39-b). The xdm clone, hook order and the 071-39 rules are not touched. `core/`, the worker and the seal have no diff.
+- **D4 — lightweight decision** under ADR-0060 in `docs/decisions/lightweight-decisions.md`.
+
+### Acceptance criteria (R fails at base by assertion; no assertion stringifies a value that may hold a Symbol)
+
+- **R44-1.** `decisionScopes:[undefined, null]` reaches the handle with length 2, `undefined` at 0, `null` at 1.
+- **R44-2.** `[, null]` has `undefined` at 0; `[undefined, "undefined"]` keeps `undefined` and the string.
+- **R44-3.** End to end with a fake Alloy applying `isUnique` keyed on `String(item)`: `[undefined, null]` and `["a", undefined, null]` resolve; `[undefined, "undefined"]` rejects (unique) and sends nothing.
+- **R44-4.** `{type:"t", xdm:{eventType: ""|null|0|false}}` reaches the handle as `""`, `null`, `0`, `false`; an own `undefined` stays absent.
+- **R44-5.** End to end with a fake Alloy applying `string()`: `eventType` `0` and `false` reject and send nothing; `""` and `null` resolve with that value.
+- **G44-a.** `["a","a"]` and `[null,null]` still reject; `[undefined]` resolves.
+- **G44-b.** Strings, `null`, `NaN`, Proxy arrays and `[]` keep their handling; `["a", undefined, null]` serializes to `["a",null,null]`.
+- **G44-c.** `{type:"t", xdm:{}}`, `{type:"t"}` (no xdm) and an xdm without `eventType` seed `"t"`; `xdm.eventType:"x"` wins.
+- **G44-d.** `{type:""}` does not seed, with or without an xdm.
+- **G44-e.** The 071-35, 039, 041, 042 and 043 tests stay green (after revising the G41-a and G42-a `[null, ...]` pins in Phase B).
+
+### Listed mutations (each alone, then reverted; run at the final commit; results recorded in Phase B)
+
+| # | Mutation | Expected killer | Result |
+|---|---|---|---|
+| M1 | `scopesClone` maps `undefined` to `null` again | R44-1, R44-3 | pending |
+| M2 | `scopesClone` keeps `undefined` but maps holes to `null` | R44-2 | pending |
+| M3 | seeding ignores the original xdm (reads `content.xdm.eventType` falsy) | R44-4 | pending |
+| M4 | seed skipped only when `xdm.eventType !== undefined` (no own-key check) | R44-4 (own `undefined` case: the mutant seeds `"t"`, the test expects the key absent) | pending |
+| M5 | seed skipped when `xdm` is any object (drops the eventType check) | G44-c | pending |
+| M6 | seed skipped when `xdm` is null or absent | G44-c | pending |
+| M7 | `type: ""` seeds | G44-d | pending |
+
+### Files to change
+
+1. `adapters/eds/alloy-bridge.js`: `scopesClone` and the seed line.
+2. Tests: `test/adobe-071-44-scopes-undefined-eventtype.test.js` (RED first); revise G41-a and G42-a pins.
+3. Docs: this slice, the spec row, `CHANGELOG.md`, lightweight-decisions, 071-42/071-43 residuals.
+
+### Residuals (out of scope)
+
+1. An inherited non-undefined `eventType` (`Object.create({eventType:"x"})`) is dropped by the JSON clone (H4 clone posture); `type` is not seeded either, so the event has no `eventType`, where stock's `deepAssign` copies own keys only and so seeds `type`.
+2. A `NaN` `eventType` becomes `null` through the clone (H4); stock rejects it with `string()`.
+3. The real-SDK rejection text is unverified offline (live hold).
+
+### Holds
+
+No live, browser, real-SDK, download, push or PR work. `AIRLOCK_REAL_CHROMIUM` stays unset.
