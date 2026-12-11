@@ -131,6 +131,28 @@ describe("071-37 host: which notifications are marked cold", () => {
     handle.dispose();
   });
 
+  it("G37-c: a notification called while an applyResponse is in flight is not marked", async () => {
+    const { handle, worker } = await boot();
+    const applied = handle.command("applyResponse", { responseBody: { handle: [] }, renderDecisions: false });
+    await tick(20);
+    const sending = handle.sendEvent(displayOptions());
+    await tick(20);
+    expect(events(worker)).toHaveLength(1);
+    expect(events(worker)[0].params).not.toHaveProperty("viewCacheCold");
+    const cmd = worker.messages.find((m) => m.type === "command");
+    worker.emit({ type: "command-result", id: cmd.id, result: { propositions: [] } });
+    await applied;
+    await sending;
+    handle.dispose();
+  });
+
+  it("G37-e: a notification that carries its own query (decisionScopes) is not marked cold", async () => {
+    const { handle, worker } = await boot();
+    await handle.sendEvent({ ...displayOptions(), decisionScopes: ["s"] });
+    expect(events(worker)[0].params).not.toHaveProperty("viewCacheCold");
+    handle.dispose();
+  });
+
   it("G37-f: a page-supplied viewCacheCold on a non-notification event is stripped", async () => {
     const { handle, worker } = await boot();
     await handle.sendEvent({ xdm: {}, viewCacheCold: true });
