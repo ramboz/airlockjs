@@ -1,13 +1,13 @@
 ---
-status: ready
-frame_review: false
+status: done
+frame_review: true
 dependencies: [071-45]
 last_verified: 2026-12-11
 ---
 
 ## Slice 071-47 — a non-object `xdm` or `data` rejects before the hook, as in stock (hold H4b)
 
-**Goal:** (Status: ready; base `464c9d226a5b6f9dc5dbaf1e4295c15f82d21745` on `vendor-adobe`.) Source: Opus queue screen after 071-46 (`queue-screen-071-46.md`), section 1 (READY = H4b). Authority: the spec-071 parity bar (make every rejection stock does make), inside owner decision 1 post-071-34 (R-G). Template: 071-45 D4 (a non-object top-level `options` already rejects with a bridge-written `Error`). Holds H1, H3, H4, H5, H6 are not touched.
+**Goal:** (Status: done; base `464c9d226a5b6f9dc5dbaf1e4295c15f82d21745` on `vendor-adobe`.) Source: Opus queue screen after 071-46 (`queue-screen-071-46.md`), section 1 (READY = H4b). Authority: the spec-071 parity bar (make every rejection stock does make), inside owner decision 1 post-071-34 (R-G). Template: 071-45 D4 (a non-object top-level `options` already rejects with a bridge-written `Error`). Holds H1, H3, H4, H5, H6 are not touched.
 
 **Plain summary.** When page code passes a string, number, boolean or array as `xdm` or `data` to `sendEvent`, stock Alloy rejects the call and sends nothing. The bridge resolves it, runs `onBeforeEventSend`, and egresses an event with `xdm: {}` and `data` dropped. That inflates Analytics and Edge hits with contentless events. Fix: in `sendEvent` in `adapters/eds/alloy-bridge.js`, right after the options destructure and before any clone or hook, reject when `xdm` or `data` is non-null and not an object-type value (stock `isObject` negated).
 

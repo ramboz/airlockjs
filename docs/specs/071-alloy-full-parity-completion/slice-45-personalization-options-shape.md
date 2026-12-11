@@ -136,7 +136,7 @@ The run-stage rows were executed by feeding `{ type, ...decisionContext }` to ea
 
 ### Holds
 
-H1, H3, H4/H4b (non-object `data`/`xdm`), H5, H6 are untouched. No live, browser, real-SDK, download, push or PR work. `AIRLOCK_REAL_CHROMIUM` stays unset.
+H1, H3, H4/H4b (non-object `data`/`xdm`), H5, H6 are untouched. H4b was closed by 071-47. No live, browser, real-SDK, download, push or PR work. `AIRLOCK_REAL_CHROMIUM` stays unset.
 
 
 ### Phase B results (executed, each mutant alone)

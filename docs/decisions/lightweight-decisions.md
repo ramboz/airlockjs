@@ -230,3 +230,12 @@ fields), so the documented shape and the helper output agree.
 **Context:** Executed verdicts of the local stock copies (1.2.2 and 2.21.1, identical) through the validator and `flattenObject`. Known gaps kept as residuals in the slice doc: unreliable cleanup after a stack overflow, a failing object cached inside a successful descendant, Proxy `ownKeys` gaps, and slower worst cases for shared `RangeError` shapes.
 
 **Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-46-seen-array-extra.test.js
+
+### 2026-12-11 — a non-object `xdm` or `data` rejects before the hook (071-47, hold H4b; evidence under ADR-0060)
+
+**Decision:** `sendEvent` in `adapters/eds/alloy-bridge.js` throws when `xdm` or `data` is non-nil and not an object (stock `isObject` negated: `typeof !== "object"` or an array), right after the options destructure, so the hook does not run and the handle is not called. `null` and `undefined` pass.
+
+**Context:** Executed verdicts of the local stock copies (1.2.2 and 2.21.1, identical) through `validateUserEventOptions`: every string, number, boolean, array, JSON-string and `Proxy([])` `xdm`, and every string, number, boolean and array `data`, rejects; Date, null-proto, boxed `String`, `Proxy({})` and `Map` resolve. At base the bridge resolved, ran the hook and egressed `xdm: {}` with `data` dropped. Within owner decision 1 post-071-34 (R-G) and the 071-45 D4 precedent. Not changed: H3 (hook before the chamber's own validation for other invalid shapes) and the Date/boxed-String-with-`type` verdict difference (G-edge).
+
+**Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-47-non-object-xdm-data.test.js
+
