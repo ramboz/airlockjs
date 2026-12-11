@@ -85,3 +85,5 @@ Implemented as framed (v2). `adapters/eds/index.js:1584-1585`: one `continue` fo
 Mutants run (each alone, then reverted; all killed): drop the `continue` (R40-1..4, G33-e); drop `!isPageWideScope` (R33-1, R33-2, G33-b, G40-c); drop `decision === redirectDecision` (G33-f, G40-b, G40-d); add an `htmlOfDecision` term (R40-2); route the redirect into the render branch instead of `continue` (R40-1, R40-2, R40-4, G33-e). No equivalent mutants.
 
 Supersession: 071-33 G33-e and its current-view residual (slice-33:22, :47) are closed here; the DONE slice-33 file is not edited.
+
+Incidental: `test/adobe-071-39-option-validation.test.js` G39-d (a pre-existing 071-39 flake: fixed 20 ms sleep before asserting 8 messages) now waits with a bounded `vi.waitFor` (2 s), settles, and re-asserts 8; it still fails if a push is dropped.

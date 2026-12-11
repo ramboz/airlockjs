@@ -223,7 +223,8 @@ describe("071-39 through bootAlloy: generic push never reaches the new carry pat
       const before = eventMessages().length;
       handle[send]({ event: "cart" });
       for (const extra of [{ type: 2 }, { renderDecisions: "x" }, { documentUnloading: 1 }, { invalidOptions: { renderDecisions: true, documentUnloading: true, type: "x" } }, { invalidOptions: null }, { invalidOptions: "x" }, { invalidOptions: [] }]) handle[send]({ event: "cart", ...extra });
-      await new Promise((r) => setTimeout(r, 20));
+      await vi.waitFor(() => expect(eventMessages().length - before, send).toBe(8), { timeout: 2000, interval: 5 });
+      await new Promise((r) => setTimeout(r, 30));
       const msgs = eventMessages().slice(before);
       expect(msgs.length, send).toBe(8);
       const base = await optionsFor(msgs[0]);
