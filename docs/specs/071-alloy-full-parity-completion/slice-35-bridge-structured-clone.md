@@ -5,9 +5,9 @@ dependencies: [071-24, 071-26, 071-29]
 last_verified: 2026-12-10
 ---
 
-## Slice 071-35 — the stock-shaped `alloy("sendEvent")` bridge hands Alloy the validated `personalization` values as the caller passed them, and forwards a non-object `personalization` and unknown top-level options for validation (R-G, 071-29 bridge items) — frame v2
+## Slice 071-35 — the stock-shaped `alloy("sendEvent")` bridge hands Alloy the validated `personalization` values as the caller passed them, and forwards a non-object `personalization` and unknown top-level options for validation (R-G, 071-29 bridge items) — frame v3
 
-**Goal:** (Status: FRAME v2; base `2fed264864a6d8eadd04cd475a6aab2505c6802e` on `vendor-adobe`; v1 `a7ce2adc` returned CHANGES, all folded.) Owner decision (user-directed, verbatim): "R-G bridge clone: (b). Authorize a bounded offline slice that switches to structuredClone and forwards bridge values to validation. It also closes the 071-29 bridge items."
+**Goal:** (Status: FRAME v3; base `2fed264864a6d8eadd04cd475a6aab2505c6802e` on `vendor-adobe`; v1 `a7ce2adc` and v2 `dd38b5ff` returned CHANGES, all folded.) Owner decision (user-directed, verbatim): "R-G bridge clone: (b). Authorize a bounded offline slice that switches to structuredClone and forwards bridge values to validation. It also closes the 071-29 bridge items."
 
 **Plain summary.** The bridge copies the caller's `personalization` through JSON, which rewrites values before Alloy sees them. A `Date` `decisionContext` becomes a string, so the call rejects where stock accepts. A function or `NaN` given as a flag, scope or surface is dropped or nulled, so the call passes where stock rejects. This slice copies with `structuredClone`, and the connector hands Alloy exactly the keys stock validates. The governing rule is **never add a rejection stock does not make**: where `structuredClone` would throw on a value stock accepts (a function or Proxy nested in a `decisionContext`), the bridge falls back to today's JSON copy. Plain JSON inputs are unchanged.
 
@@ -17,7 +17,7 @@ last_verified: 2026-12-10
 - Inside `personalization` the validated leaves are exactly: `defaultPersonalizationEnabled`, `sendDisplayEvent`, `includeRenderedPropositions` (`boolean()`, `:44-46`, `booleanValidator.js:17`); `decisionScopes` and `surfaces` (arrays of non-empty strings, 071-29/064-32); and `decisionContext: objectOf({})` (`:47`), which asserts `isObject` only (`createObjectOfValidator.js:18`): null/undefined pass, a Date passes, strings, numbers, booleans and arrays reject, and nothing nested is checked.
 - So stock **accepts** a `NaN`, `Infinity`, function, Date, Map, cycle or Proxy nested anywhere inside `decisionContext`, and rejects only a non-object `decisionContext`, a non-boolean flag, or a bad scope or surface entry (slice-26:16; slice-26 R26-1, R26-2 concern `decisionContext`).
 - Stock rejects unknown top-level options and a non-object `personalization` (slice-29:47 Residuals and Holds).
-- Unverified offline: stock error text, and `isObject`'s exact treatment of a Proxy, Map or function. Claims are "the call rejects" or "the call resolves", never the message.
+- Unverified offline: stock error text, and `isObject`'s exact treatment of a Proxy, Map or function; for that reason no rejection is added for a function `decisionContext` or `personalization` (row 3b). Claims are "the call rejects" or "the call resolves", never the message.
 
 ### Current behavior (airlock)
 
@@ -29,16 +29,17 @@ Connector, `connectors/alloy/connector.js`: `perCallPersonalization` (`:514-526`
 
 ### Input classes and outcomes (every changed class pinned; no "decide at RED")
 
-`V` = a validated leaf (three flags, `decisionScopes`, `surfaces`, a non-object `decisionContext` or non-object `personalization`); `DC` = a value inside an object-valued `decisionContext`; `U` = a non-validated nested key (never reaches Alloy).
+`V` = a validated leaf **value given itself** (a flag, `decisionScopes` or `surfaces`; stock's `boolean()` and string-array validators reject a function or Symbol, the one rejection this slice relies on); `DC` = a value inside an object-valued `decisionContext`; `U` = a non-validated nested key (never reaches Alloy).
 
 | # | Input | Today | After | Stock (carried) | Pin |
 |---|---|---|---|---|---|
 | 1 | `Date` at `decisionContext` or inside it | string; call rejects | `Date` reaches Alloy; call resolves | accepts | R35-1 |
 | 2 | `NaN` or `Infinity` as `V` | `null`, then skipped or nulled; call passes | number reaches Alloy; call rejects | rejects (not boolean, not string) | R35-3 |
 | 2b | `NaN`, `Infinity`, `undefined` inside `DC` | `null` or dropped; passes | reaches Alloy as the number; call resolves | accepts | G35-h |
-| 3 | function or Symbol as `V` (incl. a non-object `personalization`, `decisionContext` itself, a flag) | key vanishes or call passes | bridge rejects with `DataCloneError` before anything is enqueued | rejects | R35-2 |
+| 3 | function or Symbol as the value of a flag, `decisionScopes` or `surfaces` itself | key vanishes; call passes | bridge rejects with `DataCloneError` before anything is enqueued | rejects (`boolean()`, string-array validators) | R35-2 |
+| 3b | function or Symbol as `decisionContext` itself or as `personalization` itself | key vanishes or `personalization` not forwarded; passes | unchanged: JSON fallback, passes as today. Stock's `isObject` body is not available offline, so no rejection is added (never add a rejection stock may not make) | unverified | R35-7 |
 | 4 | function or Symbol inside `DC` | key vanishes; passes | `structuredClone` throws, so the bridge falls back to the JSON copy; passes as today | accepts | R35-7 |
-| 5 | Proxy as `personalization`, a flag container, `decisionContext`, or inside `DC` | JSON copy works; passes | `structuredClone` throws, falls back to the JSON copy; unchanged (martech-datalayer.js:24-25, :268 documents the same Proxy behavior) | accepts (unverified) | R35-7 |
+| 5 | Proxy as `personalization`, `decisionContext`, inside `DC`, or a Proxy array as `decisionScopes` or `surfaces` itself (`Array.isArray` is true, stock accepts) | JSON copy works; passes | `structuredClone` throws, falls back to the JSON copy; unchanged (martech-datalayer.js:24-25, :268 documents the same Proxy behavior) | accepts (unverified) | R35-7 |
 | 6 | BigInt inside `DC` | `TypeError`; call rejects | clones; call resolves | accepts | R35-8 |
 | 6b | BigInt as `V` | `TypeError`; rejects | reaches Alloy; Alloy rejects (not boolean or string) | rejects | R35-8 |
 | 7 | cycle inside `DC` | `TypeError`; rejects | clones (cycles are supported); call resolves | accepts | R35-8 |
@@ -52,7 +53,7 @@ Connector, `connectors/alloy/connector.js`: `perCallPersonalization` (`:514-526`
 | 15 | cycle or BigInt in `U` | `TypeError`; rejects | unchanged (`U` keeps the JSON copy; not a parity claim, the connector never forwards it) | accepts (unverified) | G35-i |
 | 16 | plain JSON in any key | JSON copy | deeply equal, same key order | n/a | G35-a |
 
-**Rule (so no new rejection against stock):** `V` keys use `structuredClone` strictly: a function or Symbol throws `DataCloneError`, because stock rejects those too. An object value of `personalization` is copied key by key: the six validated keys as above (a non-clonable value inside an array-valued `decisionScopes` or `surfaces` falls back to the JSON copy, so an element becomes `null` and Alloy's string-array validation rejects it as it does today); `decisionContext` tries `structuredClone`, falls back to the JSON copy only when `structuredClone` throws, and treats a function or Symbol `decisionContext` itself as `V`; `U` keys keep the JSON copy.
+**Rule (so no new rejection against stock):** an object `personalization` is copied key by key. A flag, `decisionScopes` or `surfaces` that is itself a function or Symbol throws `DataCloneError` (stock rejects it). Every other value of those keys, and `decisionContext` (including a function or Symbol), tries `structuredClone` and falls back to the JSON copy when it throws: a Proxy array stays accepted, an unclonable array element becomes `null` and Alloy's string-array validation rejects it as it does today, a function or Symbol `decisionContext` is dropped as today. A non-object `personalization` (string, number, boolean, array) is cloned and forwarded; a function or Symbol `personalization` falls back to today's behavior (not forwarded). `U` keys keep the JSON copy.
 
 ### Ordering and failure surface
 
@@ -60,14 +61,14 @@ The `personalization` and unknown-options copies run **before** `runBeforeEventS
 
 ### Unknown top-level options carrier
 
-The bridge copies every own enumerable option other than the consumed ones (`xdm`, `data`, `type`, `documentUnloading`, `decisionScopes`, `personalization`, `renderDecisions`, `edgeConfigOverrides`, `datasetId`) with strict `structuredClone` into one nested event field named **`unknownOptions`**; the event carries it only when non-empty. It rides `sendOne` -> `toDescriptor` (`adapters/eds/index.js:2615`) as `params.unknownOptions`; `withCacheHint` (`:2428-2434`) strips only the top-level `params.viewCacheWarm` and `params.viewCacheCold`, and the connector reads only `params.viewCacheWarm` and `params.viewCacheCold`, so a page option named `viewCacheWarm` or `viewCacheCold` stays inside `unknownOptions`, cannot set the host's cache hint, and is itself an unknown option Alloy rejects. The connector spreads `params.unknownOptions` into the options for Alloy's `sendEvent` first and writes every known option after it, so known keys win; the spread is gated on `unknownOptions` being a plain object.
+The bridge copies every own enumerable option other than the consumed ones (`xdm`, `data`, `type`, `documentUnloading`, `decisionScopes`, `personalization`, `renderDecisions`, `edgeConfigOverrides`, `datasetId`) with strict `structuredClone` into one nested event field named **`unknownOptions`**; the event carries it only when non-empty. It rides `sendOne` -> `toDescriptor` (`adapters/eds/index.js:2615`) as `params.unknownOptions`; `withCacheHint` (`:2428-2434`) strips only the top-level `params.viewCacheWarm` and `params.viewCacheCold`, and the connector reads only `params.viewCacheWarm` and `params.viewCacheCold`, so a page option named `viewCacheWarm` or `viewCacheCold` stays inside `unknownOptions`, cannot set the host's cache hint, and is itself an unknown option Alloy rejects. The connector spreads the filtered `params.unknownOptions` (see Intended connector change, item 3) into the options for Alloy's `sendEvent` first and writes every known option after it. Only genuinely unknown keys reach Alloy; known and host-owned keys never come from the carrier.
 
 ### Intended connector change (list, `connectors/alloy/connector.js`)
 
 1. `:423-433` (pure notification): when `params.personalization` is not undefined, not null and not a plain object, `options.personalization` is that value as given (instead of the wholesale replacement), so Alloy rejects the call; for an object value nothing changes (G26-a, G26-c, G30 stay green).
-2. `:438`, `:514-526` `perCallPersonalization`: a defined non-null non-object (string, number, boolean) or an array is returned as given instead of `undefined`, and `:459-473` hands it to Alloy as `personalization` with nothing merged (no `defaultPersonalizationEnabled` override, no scope merge, since stock fails validation first). `carriesPersonalizationQuery` (`:537-542`) is unchanged: such a value carries no query and the call is rejected by Alloy before any query matters.
-3. The `unknownOptions` spread described above, near the options build at `:400-416`.
-4. `viewCacheCold` and `viewCacheWarm` handling (`:455-473`) is unchanged.
+2. `:438`, `:514-526` `perCallPersonalization`: a defined non-null non-object (string, number, boolean) or an array is returned as given instead of `undefined`. The three spreads that would re-objectify it are guarded: `:466` (`viewCacheCold`: `{...callPzn, defaultPersonalizationEnabled:true}`), `:470` (notification-with-query: `{...options.personalization, sendDisplayEvent:false}`) and `:472` (boot scopes without `__view__`: `{defaultPersonalizationEnabled:false, ...callPzn}`) are skipped when `callPzn` is not a plain object, so Alloy receives the value as given and rejects (R35-4 per branch). `carriesPersonalizationQuery` (`:537-542`) is unchanged: such a value carries no query and Alloy rejects before any query matters.
+3. The `unknownOptions` handling near the options build (`:400-416`): spread only when `params.unknownOptions` is a plain object, after dropping every key the bridge consumes plus `edgeConfigOverrides`, `event`, `viewCacheWarm`, `viewCacheCold` and any key the connector writes (`:400-416`, `:455-473`), then write known options after it. A direct `handle.sendEvent` or `push` caller therefore cannot smuggle host-owned options (`edgeConfigOverrides`, `decisionScopes`, `personalization`) through the carrier.
+4. The `viewCacheCold` and `viewCacheWarm` decisions (`:455-473`) are otherwise unchanged; only the three spreads in item 2 gain the non-object guard.
 
 ### Host-wide posture: every affected entry point
 
@@ -80,12 +81,12 @@ The only constructor is `createAlloyCommandBridge` (`adapters/eds/alloy-bridge.j
 ### Acceptance criteria
 
 - **R35-1** A `Date` as `decisionContext` or nested in it reaches Alloy's `sendEvent` as a `Date` (connector fake Alloy, and through `bootAlloy` with a fake Worker) and the call resolves. Notification and non-notification branches both.
-- **R35-2** A function or Symbol as any `V` (a flag, `decisionScopes`, `surfaces`, `decisionContext`, `personalization`) rejects the call with `DataCloneError`; no event reaches the handle and the hook is not called.
+- **R35-2** A function or Symbol as the value of a flag, `decisionScopes` or `surfaces` rejects the call with `DataCloneError`; no event reaches the handle and the hook is not called.
 - **R35-3** `NaN` and `Infinity` given as a boolean flag or as a scope or surface entry reach Alloy as numbers; a fake Alloy that validates the stock keys rejects the call and nothing is sent.
-- **R35-4** A string, number, boolean or array `personalization` reaches Alloy as given (notification and non-notification) and the call rejects with nothing sent.
+- **R35-4** A string, number, boolean or array `personalization` reaches Alloy as given and the call rejects with nothing sent, in each connector branch: plain, notification, notification-with-query, `viewCacheCold`, and boot `decisionScopes` without `__view__`. It is never re-objectified (`"abc"` must not become `{0:"a",…}`).
 - **R35-5** An unknown top-level option (including with a function or Symbol value, which rejects with `DataCloneError`) is rejected, with nothing sent, and a call mixing it with valid options still rejects.
-- **R35-6** `unknownOptions` is absent from the event when there are no unknown options; a page option named `viewCacheWarm` or `viewCacheCold` does not set `params.viewCacheWarm` or `params.viewCacheCold` at the connector and the call rejects; known keys win over a same-named `unknownOptions` key.
-- **R35-7** A function, Symbol or Proxy nested inside an object `decisionContext` falls back to the JSON copy: the call resolves exactly as today.
+- **R35-6** `unknownOptions` is absent from the event when there are no unknown options; known keys never come from `unknownOptions`: at the connector every key of `unknownOptions` that the bridge consumes (`xdm`, `data`, `type`, `documentUnloading`, `decisionScopes`, `personalization`, `renderDecisions`, `datasetId`), plus `edgeConfigOverrides`, `event`, `viewCacheWarm`, `viewCacheCold` and any other key the connector writes, is dropped before the spread. Tests: `handle.sendEvent({unknownOptions:{edgeConfigOverrides:{datastreamId:"x"}}})`, `{unknownOptions:{decisionScopes:[…]}}` and `{unknownOptions:{personalization:{…}}}` change nothing (no override, no scope merge, no `scopesSent` effect), while a genuinely unknown key (`{unknownOptions:{foo:1}}`) still rejects at Alloy. A page option `viewCacheWarm` or `viewCacheCold` at the bridge does not set `params.viewCacheWarm` or `params.viewCacheCold`.
+- **R35-7** A function, Symbol or Proxy nested inside an object `decisionContext`; a Proxy `decisionContext`, `personalization`, or Proxy array `decisionScopes` or `surfaces`; and a function or Symbol as `decisionContext` itself or as `personalization` itself, fall back to the JSON copy: the call resolves exactly as today (a Proxy array of valid scopes still sends them).
 - **R35-8** BigInt and a cycle inside `decisionContext` clone and the call resolves (today: rejects with `TypeError`); a BigInt as a flag rejects at Alloy.
 - **R35-9** On a `DataCloneError` rejection the `onBeforeEventSend` hook is not called and the handle's `sendEvent` and `push` are not called.
 
@@ -100,6 +101,7 @@ The only constructor is `createAlloyCommandBridge` (`adapters/eds/alloy-bridge.j
 - **G35-g** The 071-29 and 071-30 connector behavior stays: non-boolean flags forwarded as given, `null` flags skipped, valid booleans as before, query-carrying notification shapes keep `sendDisplayEvent:false` (G29-a to G29-f, G30).
 - **G35-h** Plain data inside `decisionContext` (classes 2b, 8, 9, 10) resolves in both before and after; only the value Alloy sees may differ (pinned by assertion on the fake Alloy's received object).
 - **G35-i** A BigInt or cycle in a non-validated nested key (`U`) behaves as today.
+- **G35-k** A Proxy array of valid scopes as `decisionScopes` or `surfaces` still resolves and sends them (extends R35-7).
 - **G35-j** 071-24, 071-26, 071-29, 071-30 and 071-34 tests pass unchanged; R26-6 and 071-24's R-D(a) note are superseded for the bridge (no DONE doc is edited).
 
 ### RED plan
