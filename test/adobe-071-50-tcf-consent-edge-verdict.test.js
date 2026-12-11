@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { bootAlloy } from "../adapters/eds/index.js";
+import { bootAlloy, createAlloyCommandBridge } from "../adapters/eds/index.js";
 import { createAlloyConnector, ALLOY_CONSENT_OPT_OUT } from "../connectors/alloy/connector.js";
 
 // Slice 071-50 (ADR-0070): TCF / Adobe 1.0 consent forwarded to the Edge, whose answer is the verdict.
@@ -16,6 +16,7 @@ const entry = (extra = {}) => ({ type: "alloy", bundleUrl: "https://airlock.exam
 const cookieEntries = (extra = []) => [{ key: "kndctr_ORG_AdobeOrg_identity", value: "ORIGINAL" }, { key: "kndctr_ORG_AdobeOrg_consent", value: "general=in" }, ...extra];
 const setConsentBody = (consent) => JSON.stringify({ consent, query: { identity: { fetch: ["ECID"] } }, meta: { state: { domain: "x", cookiesEnabled: true, entries: cookieEntries() } } });
 
+let diags;
 let fetchLog;
 let respond;
 let setConsentFlow; // "stock": hash check then request
@@ -55,6 +56,7 @@ Worker.last = null;
 
 beforeEach(() => {
   fetchLog = [];
+  diags = [];
   respond = () => FX.responseIn;
   vi.stubGlobal("Worker", Worker);
   vi.stubGlobal("window", {});
@@ -71,13 +73,17 @@ afterEach(() => vi.unstubAllGlobals());
 const boot = async (extra) => { const handle = await bootAlloy(entry(extra)); return { handle, worker: Worker.last }; };
 const consentFetches = () => fetchLog.filter((f) => String(f.url).includes("privacy/set-consent"));
 const relayed = (w) => w.responses().map((r) => { try { return JSON.parse(r.body); } catch { return null; } });
-const diag = (handle) => handle;
+const bridges = new WeakMap();
+// The page's stock call: alloy("setConsent", { consent }) through the real command bridge.
+const setC = (handle, consent) => {
+  if (!bridges.has(handle)) bridges.set(handle, createAlloyCommandBridge(handle, { onDiagnostic: (d) => diags.push(d) }));
+  return Promise.resolve(bridges.get(handle)("setConsent", { consent }));
+};
 
 describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
   it("R50-1: a TCF-only setConsent posts the array whole, one pending vector message, one set-consent, no unsupported-consent warning", async () => {
-    const diags = [];
     const { handle, worker } = await boot({ onDiagnostic: (d) => diags.push(d) });
-    const p = handle.setConsent ? handle.setConsent({ consent: FX.tcfA }) : null;
+    const p = setC(handle, FX.tcfA);
     await Promise.race([p, tick(200)]);
     expect(worker.sent("adobeConsent").map((m) => m.consent)).toEqual([FX.tcfA]);
     expect(consentFetches().length).toBe(1);
@@ -87,7 +93,7 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
 
   it("R50-2: the exempt request drops the ECID fetch and stored entries other than consent, and omits credentials", async () => {
     const { handle } = await boot();
-    await Promise.race([handle.setConsent({ consent: FX.tcfA }), tick(200)]);
+    await Promise.race([setC(handle, FX.tcfA), tick(200)]);
     expect(consentFetches().length).toBe(1);
     const sent = consentFetches()[0];
     const body = JSON.parse(sent.init.body);
@@ -107,7 +113,7 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
 
   it("R50-4: Edge in grants analytics; the exemption relays only the consent entry and the original ECID survives", async () => {
     const { handle, worker } = await boot();
-    await Promise.race([handle.setConsent({ consent: FX.tcfA }), tick(200)]);
+    await Promise.race([setC(handle, FX.tcfA), tick(200)]);
     expect(relayed(worker).length).toBeGreaterThan(0);
     const rel = relayed(worker)[0];
     const handles = rel.handle;
@@ -119,16 +125,15 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
 
   it("R50-5: Edge out denies, and a missing verdict keeps the page pending", async () => {
     respond = () => FX.responseNoVerdict;
-    const diags = [];
     const { handle } = await boot({ onDiagnostic: (d) => diags.push(d) });
-    await Promise.race([handle.setConsent({ consent: FX.tcfA }), tick(200)]);
+    await Promise.race([setC(handle, FX.tcfA), tick(200)]);
     expect(diags.some((d) => d.disposition === "consent-verdict-missing")).toBe(true);
     handle.dispose();
   });
 
   it("R50-6: Adobe 1.0 alone is forwarded the same way", async () => {
     const { handle } = await boot();
-    await Promise.race([handle.setConsent({ consent: [{ standard: "Adobe", version: "1.0", value: { general: "in" } }] }), tick(200)]);
+    await Promise.race([setC(handle, [{ standard: "Adobe", version: "1.0", value: { general: "in" } }]), tick(200)]);
     expect(consentFetches().length).toBe(1);
     handle.dispose();
   });
@@ -136,24 +141,24 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
   it("R50-7: [TCF, Adobe 2.0 n] posts one message and the refusal matcher is content-based", async () => {
     expect(ALLOY_CONSENT_OPT_OUT.match.path).toContain("*");
     const { handle } = await boot();
-    await Promise.race([handle.setConsent({ consent: [...FX.tcfA, FX.adobeN] }), tick(200)]);
+    await Promise.race([setC(handle, [...FX.tcfA, FX.adobeN]), tick(200)]);
     expect(consentFetches().length).toBe(1);
     handle.dispose();
   });
 
   it("R50-8: the page's second identical TCF call sends nothing and resolves at once", async () => {
     const { handle, worker } = await boot();
-    await Promise.race([handle.setConsent({ consent: FX.tcfA }), tick(200)]);
+    await Promise.race([setC(handle, FX.tcfA), tick(200)]);
     const before = worker.messages.length;
-    await handle.setConsent({ consent: FX.tcfA });
+    await setC(handle, FX.tcfA);
     expect(worker.messages.length).toBe(before);
     handle.dispose();
   });
 
   it("R50-9: a stale verdict never applies: B then A, B's answer leaves requests held", async () => {
     const { handle, worker } = await boot();
-    Promise.resolve(handle.setConsent({ consent: FX.tcfB })).catch(() => {});
-    Promise.resolve(handle.setConsent({ consent: FX.tcfA })).catch(() => {});
+    Promise.resolve(setC(handle, FX.tcfB)).catch(() => {});
+    Promise.resolve(setC(handle, FX.tcfA)).catch(() => {});
     await tick(200);
     expect(worker.stockCalls.length).toBe(2);
     expect(consentFetches().length).toBe(2);
@@ -161,9 +166,8 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
   });
 
   it("G50-f: consentHold:false resolves {} silently with no request", async () => {
-    const diags = [];
     const { handle } = await boot({ consent: undefined, consentHold: false, onDiagnostic: (d) => diags.push(d) });
-    const r = await handle.setConsent({ consent: FX.tcfA });
+    const r = await setC(handle, FX.tcfA);
     expect(r ?? {}).toEqual({});
     expect(consentFetches().length).toBe(0);
     expect(diags.some((d) => d.kind === "unsupported-consent")).toBe(false);
@@ -172,7 +176,7 @@ describe("071-50 TCF / Adobe 1.0 setConsent via the Edge verdict", () => {
 
   it("G50-a: an Adobe 2.0-only call is unchanged and sends no edge-consent request", async () => {
     const { handle } = await boot();
-    await Promise.race([handle.setConsent({ consent: [FX.adobeY] }), tick(100)]);
+    await Promise.race([setC(handle, [FX.adobeY]), tick(100)]);
     expect(consentFetches().every((f) => f.init?.credentials !== "omit")).toBe(true);
     handle.dispose();
   });
