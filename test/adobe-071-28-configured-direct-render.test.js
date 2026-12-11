@@ -325,7 +325,13 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
     r.worker.answers.push({ onDisplay: true, decisions: [real(pageWide("pw", "#t", "personalized"))] });
     await r.handle.sendEvent(note);
     await tick(60);
-    expect(dom.els["#t"].textContent).toBe("personalized"); // renderless notification follows the boot default (residual B)
+    // 071-49: the cold notification now queries and returns the answer like stock; the configured boot is not a render default
+    expect(dom.els["#t"].textContent).toBe("orig");
+    dom.els["#t"].textContent = "orig";
+    r.worker.answers.push({ onDisplay: true, decisions: [real(pageWide("pw", "#t", "personalized"))] });
+    await r.handle.sendEvent({ ...note, renderDecisions: true });
+    await tick(60);
+    expect(dom.els["#t"].textContent).toBe("personalized");
     r.handle.dispose();
     dom.els["#t"].textContent = "orig";
     const u = await bootUnconfigured();
@@ -424,11 +430,15 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
     }
   });
 
-  it("G28-j: a flagless direct renderless notification answered with decisions follows the boot default", async () => {
+  it("G28-j (071-49): a flagless cold notification returns the answer unrendered on a configured boot; renderDecisions:true fills", async () => {
     const fill = vi.fn();
     const { handle, worker } = await boot1({ fill });
     worker.answers.push({ onDisplay: true, decisions: [real(pageHtml("rb", HTML))] });
     await handle.sendEvent({ xdm: { eventType: DISPLAY_TYPE, _experience: { decisioning: { propositions: [{ id: "x", scope: "__view__", scopeDetails: details("x") }], propositionEventType: { display: 1 } } } } });
+    await tick(70);
+    expect(fill).not.toHaveBeenCalled();
+    worker.answers.push({ onDisplay: true, decisions: [real(pageHtml("rb", HTML))] });
+    await handle.sendEvent({ renderDecisions: true, xdm: { eventType: DISPLAY_TYPE, _experience: { decisioning: { propositions: [{ id: "x", scope: "__view__", scopeDetails: details("x") }], propositionEventType: { display: 1 } } } } });
     await tick(70);
     expect(fill).toHaveBeenCalledTimes(1);
     handle.dispose();

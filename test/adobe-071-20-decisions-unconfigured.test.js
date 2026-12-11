@@ -217,11 +217,20 @@ describe("071-20 guards that hold before and after the change", () => {
     handle.dispose();
   });
 
-  it("G8: an unconfigured query-less display notification collects nothing even when the answer carries a real decision", async () => {
+  it("G8: an unconfigured display notification that sends no query (explicit defaultPersonalizationEnabled:false) collects nothing even when the answer carries a real decision", async () => {
+    const { handle, worker } = await boot();
+    worker.answers.push({ decisions: [real(json("n1", "x"))] });
+    const r = await handle.sendEvent({ xdm: DISPLAY, personalization: { defaultPersonalizationEnabled: false } });
+    expect(r).toEqual({ propositions: [], decisions: [], destinations: [] });
+    expect(worker.messages.filter((m) => m.type === "event")).toHaveLength(1);
+    handle.dispose();
+  });
+
+  it("G8b (071-49, reverses the cold half of base G8): a COLD page display notification now collects the answer, as stock returns the query's propositions", async () => {
     const { handle, worker } = await boot();
     worker.answers.push({ decisions: [real(json("n1", "x"))] });
     const r = await handle.sendEvent({ xdm: DISPLAY });
-    expect(r).toEqual({ propositions: [], decisions: [], destinations: [] });
+    expect(r.propositions.map((p) => p.id)).toEqual(["n1"]);
     expect(worker.messages.filter((m) => m.type === "event")).toHaveLength(1);
     handle.dispose();
   });

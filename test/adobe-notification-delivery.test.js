@@ -63,11 +63,19 @@ describe("064-32 follow-up: a query-bearing notification-shaped push delivers it
     expect(r.propositions.map((p) => p.id)).toEqual(["q2"]);
   });
 
-  it("leaves a notification with no query unchanged: nothing is collected and one event goes to the chamber", async () => {
+  it("leaves a notification that sends no query unchanged (explicit defaultPersonalizationEnabled:false): nothing is collected and one event goes to the chamber", async () => {
+    const { handle, worker } = await boot();
+    worker.answers.push({ decisions: [{ scope: "x", content: json("n1", "x") }] });
+    const r = await handle.sendEvent({ xdm: DISPLAY, personalization: { defaultPersonalizationEnabled: false } });
+    expect(r).toEqual({ propositions: [], decisions: [], destinations: [] });
+    expect(worker.messages.filter((m) => m.type === "event")).toHaveLength(1);
+  });
+
+  it("071-49 (reverses the cold half): a cold page display notification collects the answer, as stock returns the query's propositions", async () => {
     const { handle, worker } = await boot();
     worker.answers.push({ decisions: [{ scope: "x", content: json("n1", "x") }] });
     const r = await handle.sendEvent({ xdm: DISPLAY });
-    expect(r).toEqual({ propositions: [], decisions: [], destinations: [] });
+    expect(r.propositions.map((p) => p.id)).toEqual(["n1"]);
     expect(worker.messages.filter((m) => m.type === "event")).toHaveLength(1);
   });
 });
