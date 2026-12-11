@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [ADR-0066, 071-36]
 last_verified: 2026-12-11
 frame_review: false
@@ -11,7 +11,7 @@ frame_review: false
 
 Numbering note: jig template header comments in the 070/071 slice-01/02 files cite "ADR-0069" for jig's own record. This is the repository's `docs/decisions` ADR-0069; the two are unrelated.
 
-Proposed (2026-12-11), with the 071-36 frame. Accepted when the slice is DONE.
+Accepted (2026-12-11), with slice 071-36 DONE.
 
 ## Summary
 
@@ -51,7 +51,7 @@ We will take option A.
 
 1. `drive` posts `summary.validationRejected: boolean` on every `result`. `true` only when the first dropped reason matches `^(?:\[alloy\] )?Invalid sendEvent command options:`.
 2. The adapter reads it only as `=== true`. Absent, malformed, `fatal`, throw, or no answer all mean "not rejected" and keep today's consumed behavior.
-3. `recall` returns a single-use token tagged with a generation. The generation is bumped on every recall (even an empty one), every click save, an immediately-sent click, `clear()` and dispose. `restore(token)` puts the link back only if the generation is unchanged and `summary.dropped` is non-empty. A back-to-back event therefore makes it refuse (today's behavior), never attach the click to a wrong event.
+3. `recall` returns a single-use token tagged with a generation. The generation is bumped on every recall (even an empty one), every click save, an immediately-sent click, `clear()` and dispose. `restore(token)` puts the link back only if the generation is unchanged; the adapter (not `restore(token)`) also requires `summary.dropped` to be a non-empty array. A back-to-back event therefore makes it refuse (today's behavior), never attach the click to a wrong event.
 4. No timeout, no new message type, no change to `core/`.
 
 ## Consequences
