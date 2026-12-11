@@ -63,5 +63,20 @@ const run = async (cookieAfterSend, persisted = false) => {
 out.stateAfterEdgeCookie = { edgeSaysIn: await run("in"), edgeSaysOut: await run("out"), edgeSetsNoCookie: await run(undefined) };
 // 5. Repeat visit (hash hit, cookie seeded): stock sends nothing and the state is already resolved, so a verdict read from a set-consent response never arrives.
 out.repeatVisit = await run("in", true);
+// 6. Same-page repeated identical TCF call with the REAL hash store: the second call sends nothing.
+{
+  const mem = new Map();
+  const real = createConsentHashStore({ storage: { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v), clear: () => mem.clear() } });
+  let cookie, sent = 0;
+  const consent = createConsent({ generalConsentState: createStateMachine({ logger: { info() {}, warn() {} } }), logger: { warn() {} } });
+  const component = createComponent({
+    storedConsent: { read: () => (cookie ? { general: cookie } : {}), clear() {} }, taskQueue: createTaskQueue(), defaultConsent: "pending", consent,
+    sendSetConsentRequest: async () => { sent += 1; cookie = "in"; }, validateSetConsentOptions: validate, consentHashStore: real, doesIdentityCookieExist: () => true,
+  });
+  await component.commands.setConsent.run({ consent: [tcf("same")] });
+  await component.commands.setConsent.run({ consent: [tcf("same")] });
+  await component.commands.setConsent.run({ consent: [tcf("changed")] });
+  out.repeatedCall = { sentAfterThreeCalls: sent, note: "identical repeat sends nothing; a changed string sends again" };
+}
 
 console.log(JSON.stringify(out, null, 2));
