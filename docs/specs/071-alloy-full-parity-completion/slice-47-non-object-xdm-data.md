@@ -33,8 +33,10 @@ N = O on every row.
 
 ### Current behavior (cites at base `464c9d22`, `adapters/eds/alloy-bridge.js`)
 
-1. `sendEvent` destructures `xdm`/`data` (`:261`) and builds `content = { xdm: clone(xdm) || {}, ...(data === undefined ? {} : { data: clone(data) }) }` (`:283`). `clone` turns a string, number, boolean or array into `{}` or drops it, so the hook runs once and `handle.sendEvent` is called with `xdm: {}`.
-2. A function `data` already rejects by accident (the JSON copy throws); a function `xdm` likewise.
+1. `sendEvent` destructures `xdm`/`data` (`:261`) and builds `content = { xdm: clone(xdm) || {}, ...(data === undefined ? {} : { data: clone(data) }) }` (`:283`). `clone` is a JSON round trip, so `clone("abc")` is `"abc"`, `clone(0)` is `0` (then `|| {}` gives `{}` for a falsy `xdm`) and `clone([1])` is `[1]`.
+2. `runBeforeEventSend` (`adapters/eds/before-event-send.js:77`) takes `clone(content.xdm) || {}` and merges it with the stock context, which is where a primitive or array `xdm` becomes an object (`{}` plus context). The hook runs once. The bridge passes a non-object `data` to the handle unchanged (`:302-304`); it is lost downstream when the connector builds the Alloy call (the screen observed `xdm: {}`, `data: undefined` at Alloy).
+3. Only with `type` set: a primitive `xdm` (`"abc"`, `5`, `true`, JSON string) hits `content.xdm.eventType = type` (`:294`), a TypeError in strict mode, so those calls already reject at base with hook=0 and no handle call. An array `xdm` does not throw there. Date and boxed-String `xdm` with `type` also throw that TypeError at base and after the fix, while stock resolves them (residual 2).
+4. A function `data` or `xdm` already rejects by accident (the JSON copy throws).
 
 ### Decisions
 
@@ -42,15 +44,16 @@ N = O on every row.
 - **D2 — text.** The message follows the 071-45 D4 convention (bridge-written; the real-SDK text is held to H2). No stock message text is pinned.
 - **D3 — lightweight decision** under ADR-0060 appended to `docs/decisions/lightweight-decisions.md`.
 
-### Acceptance criteria (R rows fail at base by assertion)
+### Acceptance criteria (R rows fail at base by assertion; rows are built without `type` unless stated)
 
-- **AC1 (R47-1).** For each `xdm` ∈ {`"abc"`, `5`, `true`, `[1]`, `JSON.stringify({...})`, `new Proxy([], {})`} and `data` ∈ {`"abc"`, `5`, `true`, `[1]`}, `sendEvent` rejects, `handle.sendEvent` is not called and the hook does not run. RED at `464c9d22`: all resolve with the hook run once and the handle called once.
-- **AC2 (R47-2, egress).** At the connector level, the bridge event fed through `toDescriptor` and `connector.handle` with a fake Alloy makes no Alloy `sendEvent` call for an AC1 input. At base, one call is made with `xdm: {}`.
-- **AC3 (guards, green before and after).**
-  - `xdm`/`data` `null` and `undefined`, `{}`, a Date-valued field, null-proto `xdm`, `Proxy({})` `xdm`, `Map` `data`, `new Date()` as `xdm`, and boxed `String` `xdm` resolve.
-  - `data: () => 1` still rejects.
-  - The 071-44 eventType precedence rows and the 071-45 non-object-options rows stay green.
-- **AC4.** All claims are verdicts and handle calls only. No stock message text is pinned.
+1. **AC1 (R47-1).** For each `xdm` ∈ {`"abc"`, `5`, `true`, `0`, `false`, `""`, `[1]`, `JSON.stringify({...})`, `new Proxy([], {})`} and `data` ∈ {`"abc"`, `5`, `true`, `0`, `false`, `""`, `[1]`}, called without `type`, `sendEvent` rejects, `handle.sendEvent` is not called and the hook does not run. RED at `464c9d22`: all resolve with the hook run once and the handle called once. The falsy primitives (`0`, `false`, `""`) pin the `!= null` test against a truthiness check.
+2. **AC1b (guard, already rejects at base).** The same primitive `xdm` rows (`"abc"`, `5`, `true`, JSON string) with `type: "t"` reject at base (TypeError from `content.xdm.eventType = type`) and after the fix, hook=0, no handle call. Array `xdm` with `type` is not in this guard: it resolves at base and is covered by AC1 without `type`.
+3. **AC2 (R47-2, egress).** At the connector level, the bridge event fed through `toDescriptor` and `connector.handle` with a fake Alloy makes no Alloy `sendEvent` call for an AC1 input, because the bridge rejects first. At base, one call is made with `xdm: {}` and no `data`: the bridge hands the non-object `data` to the handle, and the connector's Alloy call drops it.
+4. **AC3 (guards, green before and after).** All rows run without `type`.
+   - `xdm`/`data` `null` and `undefined`, `{}`, a Date-valued field, null-proto `xdm`, `Proxy({})` `xdm`, `Map` `data`, `new Date()` as `xdm`, and boxed `String` `xdm` resolve.
+   - `data: () => 1` and a BigInt `xdm` (`1n`) reject before and after the fix (accidental rejection, stock rejects both).
+   - The 071-44 eventType precedence rows and the 071-45 non-object-options rows stay green.
+5. **AC4.** All claims are verdicts and handle calls only. No stock message text is pinned.
 
 ### Mutations (each alone, then reverted; run over the 071-35..47 tests in Phase B)
 
@@ -62,6 +65,7 @@ N = O on every row.
 | M4 | check `data` only | R47-1 `xdm` rows |
 | M5 | place the check after `runBeforeEventSend` | R47-1 (`hook` count 0) |
 | M6 | drop the `typeof v !== "object"` clause (arrays only) | R47-1 string/number/boolean rows |
+| M7 | truthiness check (`v && ...`) instead of `v != null` | R47-1 `0`, `false`, `""` rows |
 
 ### Files to change (Phase B)
 
@@ -72,7 +76,7 @@ N = O on every row.
 ### Residuals (out of scope)
 
 1. Real-SDK rejection text goes to the H2 release live check.
-2. A boxed `String` `xdm` copies as `{}` here and `{0:"a"}` in stock; a Date or `Map` as `xdm`/`data` resolves on both sides with different own-key copies (G-edge, screen 071-46; verdict matches).
+2. A boxed `String` `xdm` copies as `{}` here and `{0:"a"}` in stock; a Date or `Map` as `xdm`/`data` resolves on both sides with different own-key copies (G-edge, screen 071-46; verdict matches). With `type` set, a Date or boxed-String `xdm` rejects here (TypeError from `content.xdm.eventType = type`, before and after this slice) while stock resolves: an out-of-scope G-edge verdict difference, doc only.
 3. H3 (hook before the chamber's own validation for other invalid shapes) is unchanged.
 
 ### Holds
