@@ -1,0 +1,17 @@
+{
+  "SYNTHETIC": "Hand-built from the recorded shapes in ../adobe-capture/s6-in.json and s6-out.json; the TCF round trip itself was never recorded live (slice 071-50, deferred to the release batch).",
+  "org": "ORG@AdobeOrg",
+  "tcfA": [{ "standard": "IAB TCF", "version": "2.0", "value": "CPA", "gdprApplies": true }],
+  "tcfB": [{ "standard": "IAB TCF", "version": "2.0", "value": "CPB", "gdprApplies": true }],
+  "adobeY": { "standard": "Adobe", "version": "2.0", "value": { "collect": { "val": "y" }, "personalize": { "content": { "val": "y" } } } },
+  "adobeN": { "standard": "Adobe", "version": "2.0", "value": { "collect": { "val": "n" } } },
+  "responseIn": { "requestId": "r", "handle": [
+    { "type": "identity:result", "payload": [{ "id": "FRESH", "namespace": { "code": "ECID" } }] },
+    { "type": "state:store", "payload": [
+      { "key": "kndctr_ORG_AdobeOrg_identity", "value": "FRESHECID", "maxAge": 34128000 },
+      { "key": "kndctr_ORG_AdobeOrg_consent", "value": "general=in", "maxAge": 15552000 } ] } ] },
+  "responseOut": { "requestId": "r", "handle": [
+    { "type": "state:store", "payload": [
+      { "key": "kndctr_ORG_AdobeOrg_consent", "value": "general=out", "maxAge": 15552000 } ] } ] },
+  "responseNoVerdict": { "requestId": "r", "handle": [] }
+}

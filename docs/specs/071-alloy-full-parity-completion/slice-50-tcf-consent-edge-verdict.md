@@ -1,6 +1,6 @@
 ---
 status: ready
-frame_review: false
+frame_review: true
 dependencies: [071-49, 071-34, 068-02, 068-03, 064-30, 064-27, ADR-0070]
 last_verified: 2026-12-11
 ---
