@@ -95,13 +95,12 @@ function rejectOpaqueEntries(root) {
 
 // 071-42: JSON rewrites some entries stock rejects into ones it accepts (NaN/Infinity -> null; Date, toJSON object, boxed String -> string), so an array
 // is copied per entry (`lenient` for each non-string, non-null entry, so a Proxy array is not coerced by the JSON fallback); undefined and holes
-// become null, so an array of strings, null and undefined has the same bytes as the JSON clone. Entries are read once. An entry whose JSON fallback throws or yields a
+// stay undefined (071-44: stock's isUnique keys on String(item), so undefined and null are distinct), the same bytes as the JSON clone once serialized. Entries are read once. An entry whose JSON fallback throws or yields a
 // null/string (a Proxy around a Date or toJSON object) is still an object to stock, so it is sent as {}.
 const scopesClone = (arr) => {
   const entries = Array.from(arr, (e) => e);
   return entries.map((e) => {
-    if (e === undefined) return null;
-    if (e === null || typeof e === "string") return e;
+    if (e === undefined || e === null || typeof e === "string") return e;
     let c;
     try { c = lenient(e); } catch { return {}; }
     return c === null || typeof c === "string" ? {} : c;
@@ -235,7 +234,9 @@ export function createAlloyCommandBridge(handle, opts = {}) {
     if (renderDecisions != null && typeof renderDecisions !== "boolean") invalidOptions.renderDecisions = structuredClone(renderDecisions);
     if (documentUnloading != null && typeof documentUnloading !== "boolean") invalidOptions.documentUnloading = structuredClone(documentUnloading);
     const content = { xdm: clone(xdm) || {}, ...(data === undefined ? {} : { data: clone(data) }) };
-    if (typeof type === "string" && type && !content.xdm.eventType) content.xdm.eventType = type;
+    // 071-44: stock merges `type` and then the user xdm, so an own enumerable `eventType` (even "", null, 0, false) wins. Read the original xdm: the clone drops own undefined.
+    const userSetsEventType = xdm !== null && typeof xdm === "object" && Object.keys(xdm).includes("eventType");
+    if (typeof type === "string" && type && !userSetsEventType) content.xdm.eventType = type;
     const ran = runBeforeEventSend(content, { hook: onBeforeEventSend, context: onBeforeEventSend ? getContext() : undefined, contextGroups, diagnose });
     if (ran.dropped) {
       // Stock rejects the sendEvent promise with the hook's error wrapped like any command failure; `false` resolves empty.

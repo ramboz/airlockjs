@@ -80,16 +80,16 @@ describe("071-42 decisionScopes JSON-lossy entries", () => {
     expect(sent[0].decisionScopes[0]).toBeNaN();
   });
 
-  it("G42-a: strings, null, undefined and holes keep the JSON-clone payload", async () => {
+  it("G42-a: strings and null keep their payload; undefined and holes stay undefined (071-44)", async () => {
     const { alloy, sent } = bridge();
     await alloy("sendEvent", { xdm: {}, decisionScopes: ["a", "", null, undefined] });
     // eslint-disable-next-line no-sparse-arrays
     await alloy("sendEvent", { xdm: {}, decisionScopes: [, "a"] });
     await alloy("sendEvent", { xdm: {}, decisionScopes: [undefined] });
     await alloy("sendEvent", { xdm: {}, decisionScopes: [] });
-    expect(sent[0].decisionScopes).toStrictEqual(["a", "", null, null]);
-    expect(sent[1].decisionScopes).toStrictEqual([null, "a"]);
-    expect(sent[2].decisionScopes).toStrictEqual([null]);
+    expect(sent[0].decisionScopes).toStrictEqual(["a", "", null, undefined]);
+    expect(sent[1].decisionScopes).toStrictEqual([undefined, "a"]);
+    expect(sent[2].decisionScopes).toStrictEqual([undefined]);
     expect(sent[3].decisionScopes).toStrictEqual([]);
   });
 

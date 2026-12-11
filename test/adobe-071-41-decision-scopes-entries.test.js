@@ -41,7 +41,7 @@ describe("071-41 decisionScopes entries", () => {
     }
   });
 
-  it("G41-a: [undefined], strings, \"\" and null entries still pass with the JSON-clone payload", async () => {
+  it("G41-a: [undefined], strings, \"\" and null entries still pass; undefined stays undefined (071-44)", async () => {
     const { alloy, sent } = bridge();
     await alloy("sendEvent", { xdm: {}, decisionScopes: [undefined] });
     await alloy("sendEvent", { xdm: {}, decisionScopes: ["a", "", null, undefined] });
@@ -49,9 +49,9 @@ describe("071-41 decisionScopes entries", () => {
     // eslint-disable-next-line no-sparse-arrays
     await alloy("sendEvent", { xdm: {}, decisionScopes: [, "a"] });
     expect(sent).toHaveLength(4);
-    expect(sent[3].decisionScopes).toStrictEqual([null, "a"]);
-    expect(sent[0].decisionScopes).toStrictEqual([null]);
-    expect(sent[1].decisionScopes).toStrictEqual(["a", "", null, null]);
+    expect(sent[3].decisionScopes).toStrictEqual([undefined, "a"]);
+    expect(sent[0].decisionScopes).toStrictEqual([undefined]);
+    expect(sent[1].decisionScopes).toStrictEqual(["a", "", null, undefined]);
     expect(sent[2].decisionScopes).toStrictEqual([]);
   });
 

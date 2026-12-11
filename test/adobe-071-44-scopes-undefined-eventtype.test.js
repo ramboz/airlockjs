@@ -172,6 +172,12 @@ describe("071-44 R3: an explicit xdm.eventType wins over type", () => {
     expect((await sendXdm("t", liar)).eventType).toBe("t");
   });
 
+  it("G44-g: NaN becomes null (key kept), Symbol and function are dropped (key absent) by the clone; none seeds type (D2 behavior change, residual 1)", async () => {
+    expect((await sendXdm("t", { eventType: NaN })).eventType).toBeNull();
+    expect("eventType" in (await sendXdm("t", { eventType: Symbol("s") }))).toBe(false);
+    expect("eventType" in (await sendXdm("t", { eventType: () => {} }))).toBe(false);
+  });
+
   it("G44-d: an empty type does not seed (G39-b), with or without an xdm eventType", async () => {
     expect("eventType" in (await sendXdm("", {}))).toBe(false);
     expect("eventType" in (await sendXdm("", undefined))).toBe(false);

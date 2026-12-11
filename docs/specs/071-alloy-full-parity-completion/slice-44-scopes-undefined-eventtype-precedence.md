@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-43]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-44 — a top-level `decisionScopes` keeps `undefined`/holes as `undefined`, and an explicit `xdm.eventType` wins over `type` (R4, R3; 071-42 residual 1, 071-43 residual 1)
 
-**Goal:** (Status: ready; base `fd6621a3c824904ce07c1a573b211a6dbead6d1b` on `vendor-adobe`.) Source: Opus queue screen R4 and R3 (`queue-screen-071-43.md`). Authority: owner decision 1 (R-G, "forwards bridge values to validation") and the spec-071 parity bar.
+**Goal:** (Status: done; base `fd6621a3c824904ce07c1a573b211a6dbead6d1b` on `vendor-adobe`.) Source: Opus queue screen R4 and R3 (`queue-screen-071-43.md`). Authority: owner decision 1 (R-G, "forwards bridge values to validation") and the spec-071 parity bar.
 
 **Plain summary.** Two small bridge-side differences from stock, both settled offline from retained stock source.
 1. A top-level `decisionScopes` entry that is `undefined` (or a hole) is sent to the handle as `null`. Stock checks uniqueness on `String(item)`, so `[undefined, null]` is accepted by stock but the bridge turns it into `[null, null]`, which the chamber rejects; `[undefined, "undefined"]` is rejected by stock but becomes `[null, "undefined"]`, which passes. Fix: keep `undefined` as `undefined`, as the nested `personalization` path already does.
@@ -47,21 +47,22 @@ last_verified: 2026-12-11
 - **G44-c.** `{type:"t", xdm:{}}`, `{type:"t"}` (no xdm) and an xdm without `eventType` seed `"t"`; `xdm.eventType:"x"` wins.
 - **G44-e.** An inherited `eventType` `"x"` and a non-enumerable own `eventType` `"x"`, and a Proxy whose `getOwnPropertyDescriptor` reports an enumerable `eventType` but whose `ownKeys` does not list it, each with `type:"t"`, give `"t"` (stock and base).
 - **G44-d.** `{type:""}` does not seed, with or without an xdm.
+- **G44-g.** `eventType` `NaN` reaches the handle as `null`; a Symbol and a function leave it absent; `type` does not seed (residual 1).
 - **G44-f.** The 071-35, 039, 041, 042 and 043 tests stay green (after revising the G41-a and G42-a `[null, ...]` pins in Phase B).
 
-### Listed mutations (each alone, then reverted; run at the final commit; results recorded in Phase B)
+### Listed mutations (each alone, then reverted; run at the final commit over the 071-35/39/41/42/43/44 tests)
 
 | # | Mutation | Expected killer | Result |
 |---|---|---|---|
-| M1 | `scopesClone` maps `undefined` to `null` again | R44-1, R44-3 | pending |
-| M2 | `scopesClone` keeps `undefined` but maps holes to `null` | R44-2 | pending |
-| M3 | seeding ignores the original xdm (reads `content.xdm.eventType` falsy) | R44-4 | pending |
-| M4 | seed skipped only when `xdm.eventType !== undefined` (no own-key check) | R44-4 (own `undefined` case: the mutant seeds `"t"`, the test expects the key absent) | pending |
-| M5 | seed skipped when `xdm` is any object (drops the eventType check) | G44-c | pending |
-| M6 | seed skipped when `xdm` is null or absent | G44-c | pending |
-| X1 | seed skipped when `"eventType" in xdm` (instead of own enumerable keys) | G44-e | pending |
-| X2 | seed skipped when `hasOwnProperty("eventType") && propertyIsEnumerable("eventType")` (agrees on plain objects, differs on the Proxy) | G44-e (Proxy case) | pending |
-| M7 | `type: ""` seeds | G44-d | pending |
+| M1 | `scopesClone` maps `undefined` to `null` again | R44-1, R44-3 | KILLED: R44-1, R44-2, R44-3, G41-a, G42-a |
+| M2 | `scopesClone` keeps `undefined` but maps holes to `null` | R44-2 | KILLED: R44-1, R44-2, R44-3, G41-a, G42-a (this form maps every `undefined`, holes included, so it equals M1; the hole-only form `(e, i) => (i in arr ? e : null)` was run separately: KILLED by R44-2, G41-a, G42-a) |
+| M3 | seeding ignores the original xdm (reads `content.xdm.eventType` falsy) | R44-4 | KILLED: R44-4, R44-5, G44-g |
+| M4 | seed skipped only when `xdm.eventType !== undefined` (no own-key check) | R44-4 (own `undefined` case: the mutant seeds `"t"`, the test expects the key absent) | KILLED: R44-4 (own `undefined`), G44-e (the Proxy case and the non-enumerable case) |
+| M5 | seed skipped when `xdm` is any object (drops the eventType check) | G44-c | KILLED: G44-c, G44-e, G39-b, G41-b, G42-e |
+| M6 | seed skipped when `xdm` is null or absent | G44-c | KILLED: G44-c |
+| X1 | seed skipped when `"eventType" in xdm` (instead of own enumerable keys) | G44-e | KILLED: G44-e (inherited `eventType`) |
+| X2 | seed skipped when `hasOwnProperty("eventType") && propertyIsEnumerable("eventType")` (agrees on plain objects, differs on the Proxy) | G44-e (Proxy case) | KILLED: G44-e (Proxy case only; agrees with `Object.keys` on plain objects) |
+| M7 | `type: ""` seeds | G44-d | KILLED: G44-d, G39-b |
 
 ### Files to change
 
@@ -71,7 +72,7 @@ last_verified: 2026-12-11
 
 ### Residuals (out of scope)
 
-1. A `NaN`, Symbol or function `eventType` is lost by the JSON clone (`NaN` becomes `null`; Symbol and function are dropped), so the call carries no `eventType`; stock rejects all three with `string()` (H4 clone posture). **Behavior change from D2:** at base `{type:"t", xdm:{eventType: Symbol()}}` and a function value gave `"t"` (the cloned xdm had no `eventType`); after D2 the own key suppresses the seed, so the event carries none. Not pinned as a rejection: that needs the H4 clone change.
+1. A `NaN`, Symbol or function `eventType` is changed by the JSON clone (H4 clone posture): `NaN` reaches the handle as `eventType: null` (key kept); a Symbol or function is dropped (key absent). Stock rejects all three with `string()`. **Behavior change from D2:** at base `{type:"t", xdm:{eventType: NaN|Symbol()|fn}}` gave `"t"` (the cloned xdm had no or a falsy `eventType`); after D2 the own key suppresses the seed, so the event carries `null` (NaN) or none (Symbol, function). Pinned by G44-g; not turned into a rejection, which needs the H4 clone change.
 2. The real-SDK rejection text is unverified offline (live hold).
 
 ### Holds

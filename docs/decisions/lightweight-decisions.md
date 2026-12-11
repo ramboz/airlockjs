@@ -206,3 +206,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** Closes the 071-41/071-42 gap on the nested keys and corrects slice-35's "passes in both" note. A `decisionContext` too deep for `structuredClone` still falls back to the JSON copy, as before. A `decisionContext` fallback now keeps `Date`, `NaN`, `Map` and `Set` instead of JSON-ing them (stock accepts any object there). No new message type, capability or contract, so no ADR.
 
 **Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-43-personalization-scopes.test.js
+
+### 2026-12-11 — Top-level `decisionScopes` keeps `undefined`; an explicit `xdm.eventType` wins over `type` (071-44, R4 and R3; evidence under ADR-0060)
+
+**Decision:** `createAlloyCommandBridge`'s `sendEvent` sends `undefined` and holes of an array top-level `decisionScopes` as `undefined` (not `null`), as the nested `personalization` path does, and seeds `type` into `xdm.eventType` only when the original `xdm` has no own enumerable `eventType` key (`Object.keys(xdm).includes("eventType")`).
+
+**Context:** Authority: owner decision 1 (R-G, "forwards bridge values to validation"). Stock's `isUnique` keys on `String(item)` (retained copies: `@adobe/alloy-core` `utils/isUnique.js:21,24`; alloy `src/utils/isUnique.js:21,24`), so `[undefined, null]` is valid and `[undefined, "undefined"]` is not; the old `null` mapping flipped both verdicts. Stock merges `type` before the user xdm (`DataCollector/index.js:42-48`, `core/createEvent.js:114-115`) and `deepAssign` copies own enumerable keys only (`utils/deepAssign.js:20`), so the user's `eventType` wins whatever its value, and an inherited or non-enumerable one does not. The pinned `a175b806` tree is not on disk. Request bytes are unchanged. Closes 071-42 residual 1 and 071-43 residual 1; revises the G41-a and G42-a pins. Residual: a `NaN`, Symbol or function `eventType` is changed by the H4 clone (`null` or absent) and no longer seeds `type`; stock rejects all three.
+
+**Scope:** adapters/eds/alloy-bridge.js; test/adobe-071-44-scopes-undefined-eventtype.test.js

@@ -84,7 +84,7 @@ No equivalent mutants remain: the former "lenient only when lossy" gate was remo
 
 ### Residuals (out of scope)
 
-1. **Unverified, next release live check.** The reverse case `[undefined, null]` becomes `[null, null]` through the JSON clone, which a `uniqueItems()` check may reject while stock sees `undefined` and `null` as distinct. The pinned stock source is not available locally and is not downloaded; behavior is unchanged and the G41-a payload pin stays.
+1. **CLOSED by 071-44** (stock's `isUnique` keys on `String(item)`, retained copies cited in slice-44; the top-level path now keeps `undefined`). Original text: **Unverified, next release live check.** The reverse case `[undefined, null]` becomes `[null, null]` through the JSON clone, which a `uniqueItems()` check may reject while stock sees `undefined` and `null` as distinct. The pinned stock source is not available locally and is not downloaded; behavior is unchanged and the G41-a payload pin stays.
 2. The real-SDK rejection text is unverified offline (live hold).
 
 ### Holds
