@@ -234,8 +234,17 @@ export function createAlloyCommandBridge(handle, opts = {}) {
     if (renderDecisions != null && typeof renderDecisions !== "boolean") invalidOptions.renderDecisions = structuredClone(renderDecisions);
     if (documentUnloading != null && typeof documentUnloading !== "boolean") invalidOptions.documentUnloading = structuredClone(documentUnloading);
     const content = { xdm: clone(xdm) || {}, ...(data === undefined ? {} : { data: clone(data) }) };
-    // 071-44: stock merges `type` and then the user xdm, so an own enumerable `eventType` (even "", null, 0, false) wins. Read the original xdm: the clone drops own undefined.
-    const userSetsEventType = xdm !== null && typeof xdm === "object" && Object.keys(xdm).includes("eventType");
+    // 071-44: stock validates the options first, and its object validator reads `xdm.eventType` with a full property read and writes it back as an own key, so an
+    // own enumerable, inherited, non-enumerable or Proxy-`get` eventType (even "", null, 0, false) beats `type`. Read it once from the original xdm: the clone drops
+    // own undefined and anything not an own enumerable key. A value that was not an own key is carried into the cloned xdm so the hook and the handle see it.
+    const objXdm = xdm !== null && typeof xdm === "object";
+    const ownEventType = objXdm && Object.keys(xdm).includes("eventType");
+    const readEventType = objXdm ? xdm.eventType : undefined;
+    const userSetsEventType = ownEventType || readEventType !== undefined;
+    if (objXdm && !ownEventType && readEventType !== undefined) {
+      const carried = clone({ eventType: readEventType }).eventType;
+      if (carried !== undefined) content.xdm.eventType = carried;
+    }
     if (typeof type === "string" && type && !userSetsEventType) content.xdm.eventType = type;
     const ran = runBeforeEventSend(content, { hook: onBeforeEventSend, context: onBeforeEventSend ? getContext() : undefined, contextGroups, diagnose });
     if (ran.dropped) {

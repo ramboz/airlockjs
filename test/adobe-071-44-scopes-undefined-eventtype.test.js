@@ -158,24 +158,39 @@ describe("071-44 R3: an explicit xdm.eventType wins over type", () => {
     expect((await sendXdm(undefined, { eventType: "x" })).eventType).toBe("x");
   });
 
-  it("G44-e: an inherited or non-enumerable eventType is not an own enumerable key (stock's deepAssign walks Object.keys), so type still seeds", async () => {
+  it("G44-e: an inherited, non-enumerable or Proxy-get eventType wins over type, as in stock (its options validator reads the property and writes it back as an own key)", async () => {
     const inherited = Object.create({ eventType: "x" });
     const hidden = Object.defineProperty({}, "eventType", { value: "x", enumerable: false });
-    expect((await sendXdm("t", inherited)).eventType).toBe("t");
-    expect((await sendXdm("t", hidden)).eventType).toBe("t");
-    // ownKeys omits the key while getOwnPropertyDescriptor reports it enumerable: only Object.keys (not hasOwnProperty + propertyIsEnumerable) agrees with stock.
+    // ownKeys omits the key while get returns a value: only the property read (not Object.keys alone) agrees with stock.
     const liar = new Proxy({}, {
       ownKeys: () => [],
       getOwnPropertyDescriptor: (_t, k) => (k === "eventType" ? { value: "x", enumerable: true, configurable: true, writable: true } : undefined),
       get: (_t, k) => (k === "eventType" ? "x" : undefined),
     });
-    expect((await sendXdm("t", liar)).eventType).toBe("t");
+    expect((await sendXdm("t", inherited)).eventType).toBe("x");
+    expect((await sendXdm("t", hidden)).eventType).toBe("x");
+    expect((await sendXdm("t", liar)).eventType).toBe("x");
+  });
+
+  it("G44-h: the hook sees the carried inherited eventType, not type", async () => {
+    const { alloy } = bridge();
+    const seen = [];
+    await alloy("configure", { onBeforeEventSend: (c) => { seen.push(c.xdm.eventType); } });
+    await alloy("sendEvent", { type: "t", xdm: Object.create({ eventType: "x" }) });
+    expect(seen).toStrictEqual(["x"]);
+    // the hook sees the cloned value (NaN -> null, Symbol -> absent), like an own key
+    await alloy("sendEvent", { type: "t", xdm: Object.create({ eventType: NaN }) });
+    await alloy("sendEvent", { type: "t", xdm: Object.create({ eventType: Symbol("s") }) });
+    expect(seen.slice(1)).toStrictEqual([null, undefined]);
   });
 
   it("G44-g: NaN becomes null (key kept), Symbol and function are dropped (key absent) by the clone; none seeds type (D2 behavior change, residual 1)", async () => {
     expect((await sendXdm("t", { eventType: NaN })).eventType).toBeNull();
     expect("eventType" in (await sendXdm("t", { eventType: Symbol("s") }))).toBe(false);
     expect("eventType" in (await sendXdm("t", { eventType: () => {} }))).toBe(false);
+    // an inherited value is carried through the same clone posture
+    expect((await sendXdm("t", Object.create({ eventType: NaN }))).eventType).toBeNull();
+    expect("eventType" in (await sendXdm("t", Object.create({ eventType: Symbol("s") })))).toBe(false);
   });
 
   it("G44-d: an empty type does not seed (G39-b), with or without an xdm eventType", async () => {

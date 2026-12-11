@@ -20,7 +20,7 @@ last_verified: 2026-12-11
 
 - `isUnique` keys on the string form of each item. (N) `utils/isUnique.js:21` `    if (item in storedVals) {` and `:24` `    storedVals[item] = true;`. (O) `src/utils/isUnique.js:21` and `:24` are the same text; (O) `node_modules/@adobe/alloy/libEs5/utils/isUnique.js:24` `    if (item in storedVals) {` and `:27` `    storedVals[item] = true;`. The list is validated with `arrayOf(string()).uniqueItems()` ((N) `components/DataCollector/validateUserEventOptions.js:40` `    decisionScopes: arrayOf(string()).uniqueItems(),`).
 - The user xdm is set, then `type` merged, then the user xdm merged again. (N) `components/DataCollector/index.js:42` `          event.setUserXdm(xdm);`, `:45-48` `          if (type) {` / `            event.mergeXdm({` / `              eventType: type,`. (O) `src/components/DataCollector/index.js:42` `          event.setUserXdm(xdm);` and the same `if (type)` merge below it. Finalize: (N) `core/createEvent.js:114-115` `      if (userXdm) {` / `        this.mergeXdm(userXdm);`; (O) `src/core/createEvent.js:117-118` same text.
-- `deepAssign` writes any non-object value over the target. (N) `utils/deepAssign.js:29` `    target[key] = source[key];`; (O) `src/utils/deepAssign.js:23` `    target[key] = source[key];`. `deepAssign` only walks own enumerable keys: (N) `utils/deepAssign.js:20`, (O) `:17` (`Object.keys(source)`), so an inherited or non-enumerable `eventType` is never copied and `type` stays.
+- `deepAssign` writes any non-object value over the target. (N) `utils/deepAssign.js:29` `    target[key] = source[key];`; (O) `src/utils/deepAssign.js:23` `    target[key] = source[key];`; it walks own enumerable keys only: (N) `utils/deepAssign.js:20`, (O) `:17` (`Object.keys(source)`). But the options validator runs before `run` ((N/O) `validateCommandOptions.js:24`; `validateUserEventOptions` (N) `:33-34`, (O) `:31-32`) and `createObjectOfValidator.js:23` reads `value[subKey]` with a full property read and `:28-29` writes it back as an own enumerable key. So an inherited, non-enumerable or Proxy-`get` `eventType` becomes an own key before `deepAssign` and beats `type` (run against both copies by the reviewer: each gives `{"eventType":"x"}`; an inherited `0` is rejected, "Expected a string, but got 0").
 - `eventType` is validated as a string: (N) `components/DataCollector/validateUserEventOptions.js:34` `      eventType: string(),`.
 
 ### Current behavior (cites at HEAD `fd6621a3`)
@@ -31,7 +31,7 @@ last_verified: 2026-12-11
 ### Decisions
 
 - **D1 — `scopesClone` keeps `undefined`.** Holes become `undefined` through `Array.from`, as in `scopeListClone` (071-43 D3). Payload bytes after serialization are unchanged.
-- **D2 — seed `type` from the original `xdm`.** Skip seeding only when the original `xdm` is a non-null object and `Object.keys(xdm).includes("eventType")` (the own enumerable keys, as stock's `deepAssign` walks). A missing, null or non-object `xdm`, and an object without that key (including an inherited or non-enumerable `eventType`, and a Proxy `get` trap that invents a value for a key it does not list), still seed `type`, as in stock and at base. The check reads the original `xdm`, not `content.xdm`.
+- **D2 — seed `type` from the original `xdm`, stock-faithfully.** Skip seeding when `xdm` is a non-null object and either `Object.keys(xdm).includes("eventType")` (own enumerable key, including an own `undefined`) or a single property read `xdm.eventType !== undefined` (inherited, non-enumerable, Proxy `get`). When the value came only from the read, carry its JSON-clone into `content.xdm.eventType` (the `clone` drops it otherwise), so the hook and the handle see it. A missing, null or non-object `xdm`, and an object with neither, still seed `type`. The check reads the original `xdm`, not `content.xdm`.
 - **D3 — unchanged.** `type: ""` does not seed (G39-b). The xdm clone, hook order and the 071-39 rules are not touched. `core/`, the worker and the seal have no diff.
 - **D4 — lightweight decision** under ADR-0060 in `docs/decisions/lightweight-decisions.md`.
 
@@ -45,7 +45,7 @@ last_verified: 2026-12-11
 - **G44-a.** `["a","a"]` and `[null,null]` still reject; `[undefined]` resolves.
 - **G44-b.** Strings, `null`, `NaN`, Proxy arrays and `[]` keep their handling; `["a", undefined, null]` serializes to `["a",null,null]`.
 - **G44-c.** `{type:"t", xdm:{}}`, `{type:"t"}` (no xdm) and an xdm without `eventType` seed `"t"`; `xdm.eventType:"x"` wins.
-- **G44-e.** An inherited `eventType` `"x"` and a non-enumerable own `eventType` `"x"`, and a Proxy whose `getOwnPropertyDescriptor` reports an enumerable `eventType` but whose `ownKeys` does not list it, each with `type:"t"`, give `"t"` (stock and base).
+- **G44-e.** An inherited `eventType` `"x"`, a non-enumerable own `eventType` `"x"`, and a Proxy whose `get` trap returns `"x"` (liar, `getOwnPropertyDescriptor`/`ownKeys` disagree), each with `type:"t"`, give `"x"` (stock's validator read-and-write-back). **G44-h.** The hook sees the carried inherited `"x"` (and the cloned NaN/Symbol forms).
 - **G44-d.** `{type:""}` does not seed, with or without an xdm.
 - **G44-g.** `eventType` `NaN` reaches the handle as `null`; a Symbol and a function leave it absent; `type` does not seed (residual 1).
 - **G44-f.** The 071-35, 039, 041, 042 and 043 tests stay green (after revising the G41-a and G42-a `[null, ...]` pins in Phase B).
@@ -60,8 +60,10 @@ last_verified: 2026-12-11
 | M4 | seed skipped only when `xdm.eventType !== undefined` (no own-key check) | R44-4 (own `undefined` case: the mutant seeds `"t"`, the test expects the key absent) | KILLED: R44-4 (own `undefined`), G44-e (the Proxy case and the non-enumerable case) |
 | M5 | seed skipped when `xdm` is any object (drops the eventType check) | G44-c | KILLED: G44-c, G44-e, G39-b, G41-b, G42-e |
 | M6 | seed skipped when `xdm` is null or absent | G44-c | KILLED: G44-c |
-| X1 | seed skipped when `"eventType" in xdm` (instead of own enumerable keys) | G44-e | KILLED: G44-e (inherited `eventType`) |
-| X2 | seed skipped when `hasOwnProperty("eventType") && propertyIsEnumerable("eventType")` (agrees on plain objects, differs on the Proxy) | G44-e (Proxy case) | KILLED: G44-e (Proxy case only; agrees with `Object.keys` on plain objects) |
+| Y1 | seed skipped on the read clause only (drop the own-key clause) | R44-4 | KILLED: R44-4 (own `undefined`) |
+| Y2 | seed skipped on the own-key clause only (drop the read clause) | G44-e, G44-h | KILLED: G44-e, G44-h |
+| Y3 | drop the carry step | G44-e, G44-h | KILLED: G44-e, G44-h |
+| Y4 | carry the read value without cloning it | none | SURVIVED, equivalent only at this boundary: the carried value is re-cloned by the hook (`before-event-send.js:77`, `clone(content.xdm)`) and by the handle's JSON serialization, so for any `eventType` value the observable hook input and wire bytes are identical; it differs only in the in-memory `content.xdm` between those two steps, which no caller can observe. Pinned clone posture (inherited NaN -> null, Symbol -> absent) in G44-g/G44-h passes on both. |
 | M7 | `type: ""` seeds | G44-d | KILLED: G44-d, G39-b |
 
 ### Files to change
@@ -73,6 +75,7 @@ last_verified: 2026-12-11
 ### Residuals (out of scope)
 
 1. A `NaN`, Symbol or function `eventType` is changed by the JSON clone (H4 clone posture): `NaN` reaches the handle as `eventType: null` (key kept); a Symbol or function is dropped (key absent). Stock rejects all three with `string()`. **Behavior change from D2:** at base `{type:"t", xdm:{eventType: NaN|Symbol()|fn}}` gave `"t"` (the cloned xdm had no or a falsy `eventType`); after D2 the own key suppresses the seed, so the event carries `null` (NaN) or none (Symbol, function). Pinned by G44-g; not turned into a rejection, which needs the H4 clone change.
+2. The bridge does not reject a non-string inherited `eventType` (e.g. inherited `0`: stock rejects it, "Expected a string, but got 0"); the H2/H4 clone class, not changed here.
 2. The real-SDK rejection text is unverified offline (live hold).
 
 ### Holds
