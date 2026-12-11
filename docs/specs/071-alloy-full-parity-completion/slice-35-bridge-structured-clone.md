@@ -1,13 +1,13 @@
 ---
-status: FRAME
-frame_review: false
+status: DONE
+frame_review: true
 dependencies: [071-24, 071-26, 071-29]
-last_verified: 2026-12-10
+last_verified: 2026-12-11
 ---
 
-## Slice 071-35 — the stock-shaped `alloy("sendEvent")` bridge hands Alloy the validated `personalization` values as the caller passed them, and forwards a non-object `personalization` and unknown top-level options for validation (R-G, 071-29 bridge items) — frame v4
+## Slice 071-35 — the stock-shaped `alloy("sendEvent")` bridge hands Alloy the validated `personalization` values as the caller passed them, and forwards a non-object `personalization` and unknown top-level options for validation (R-G, 071-29 bridge items)
 
-**Goal:** (Status: FRAME v5; base `2fed264864a6d8eadd04cd475a6aab2505c6802e` on `vendor-adobe`; v1 `a7ce2adc`, v2 `dd38b5ff`, v3 `d53f45a8` and v4 `5ede5373` returned CHANGES, all folded.) Owner decision (user-directed, verbatim): "R-G bridge clone: (b). Authorize a bounded offline slice that switches to structuredClone and forwards bridge values to validation. It also closes the 071-29 bridge items."
+**Goal:** (Status: DONE; frame v5 passed review; base `2fed264864a6d8eadd04cd475a6aab2505c6802e` on `vendor-adobe`; v1 `a7ce2adc`, v2 `dd38b5ff`, v3 `d53f45a8` and v4 `5ede5373` returned CHANGES, all folded.) Owner decision (user-directed, verbatim): "R-G bridge clone: (b). Authorize a bounded offline slice that switches to structuredClone and forwards bridge values to validation. It also closes the 071-29 bridge items."
 
 **Plain summary.** The bridge copies the caller's `personalization` through JSON, which rewrites values before Alloy sees them. A `Date` `decisionContext` becomes a string, so the call rejects where stock accepts. A function or `NaN` given as a flag, scope or surface is dropped or nulled, so the call passes where stock rejects. This slice copies with `structuredClone`, and the connector hands Alloy exactly the keys stock validates. The governing rule is **never add a rejection stock does not make**: where `structuredClone` would throw on a value stock accepts (a function or Proxy nested in a `decisionContext`), the bridge falls back to today's JSON copy. Plain JSON inputs are unchanged.
 
@@ -33,13 +33,14 @@ Connector, `connectors/alloy/connector.js`: `perCallPersonalization` (`:514-526`
 
 | # | Input | Today | After | Stock (carried) | Pin |
 |---|---|---|---|---|---|
-| 1 | `Date` at `decisionContext` or inside it | string; call rejects | `Date` reaches Alloy; call resolves | accepts | R35-1 |
+| 1a | `Date` AS `decisionContext` | string fails `isObject`; call rejects | `Date` reaches Alloy; call resolves | accepts | R35-1 |
+| 1b | `Date` nested inside `decisionContext` | string; call passes | `Date` reaches Alloy; call passes | accepts | R35-1 |
 | 2 | `NaN` or `Infinity` as `V` | `null`, then skipped or nulled; call passes | number reaches Alloy; call rejects | rejects (not boolean, not string) | R35-3 |
 | 2b | `NaN`, `Infinity`, `undefined` inside `DC` | `null` or dropped; passes | reaches Alloy as the number; call resolves | accepts | G35-h |
 | 3 | function or Symbol as the value of a flag, `decisionScopes` or `surfaces` itself | key vanishes; call passes | bridge rejects with `DataCloneError` before anything is enqueued | rejects (`boolean()`, string-array validators) | R35-2 |
 | 3b | function or Symbol as `decisionContext` itself or as `personalization` itself | key vanishes or `personalization` not forwarded; passes | unchanged: JSON fallback, passes as today. Stock's `isObject` body is not available offline, so no rejection is added (never add a rejection stock may not make) | unverified | R35-7 |
 | 4 | function or Symbol inside `DC` | key vanishes; passes | `structuredClone` throws, so the bridge falls back to the JSON copy; passes as today | accepts | R35-7 |
-| 5 | Proxy as `personalization`, `decisionContext`, inside `DC`, or a Proxy array as `decisionScopes` or `surfaces` itself (`Array.isArray` is true, stock accepts) | JSON copy works; passes | `structuredClone` throws, falls back to the JSON copy; unchanged (martech-datalayer.js:24-25, :268 documents the same Proxy behavior) | accepts (unverified) | R35-7 |
+| 5 | Proxy as `personalization`, `decisionContext`, inside `DC`, or a Proxy array as `decisionScopes` or `surfaces` itself (`Array.isArray` is true, stock accepts) | JSON copy works; passes | a Proxy `personalization` is not cloned whole (the rule walks its keys, so only the values clone); a Proxy value that `structuredClone` rejects falls back to the JSON copy; outcome unchanged, and R35-7 asserts the outcome only (martech-datalayer.js:24-25, :268 documents the same Proxy behavior) | accepts (unverified) | R35-7 |
 | 6 | BigInt inside `DC` | `TypeError`; call rejects | clones; call resolves | accepts | R35-8 |
 | 6b | BigInt as `V` | `TypeError`; rejects | reaches Alloy; Alloy rejects (not boolean or string) | rejects | R35-8 |
 | 7 | cycle inside `DC` | `TypeError`; rejects | clones (cycles are supported); call resolves | accepts | R35-8 |
@@ -123,3 +124,9 @@ No new ADR. ADR-0060 (`docs/decisions/adr-0060-governed-adobe-sdk-command-bridge
 - R-H: the `onBeforeEventSend` hook still runs before Alloy-side validation failures (stock validates first); only clone failures are pre-hook.
 - Left open: `xdm` and `data` clone posture (hook-contract matter); non-array top-level `decisionScopes` and non-boolean `renderDecisions` still dropped; R-D(b), R-E, R-A, R-B, R-D, 069-01; stock citations unverified offline.
 - Holds: no live, browser or real-SDK run, no download, no push, no PR, no release. No DONE slice doc (071-11 to 071-34) or `docs/conventions.md` is edited.
+
+### Result
+
+DONE. `adapters/eds/alloy-bridge.js` copies the validated `personalization` values with `structuredClone` (lenient fallback to the JSON copy for a Proxy or a nested function or Symbol; strict for a function or Symbol given as a flag, `decisionScopes` or `surfaces` value), forwards a non-object `personalization` as given, and adds the `unknownOptions` event field (strict `structuredClone`). All of it runs before `onBeforeEventSend`. `connectors/alloy/connector.js` writes a non-object `personalization` over whatever the branches built and merges `params.unknownOptions` minus bridge-consumed keys, `edgeConfigOverrides` and keys already written. Tests: `test/adobe-071-35-bridge-structured-clone.test.js` (RED commit `1c078270`: 15 failures by assertion at base, 9 guards green; all 24 pass after the fix). Full suite: only the two known adobe-compat-report baseline failures.
+
+Implementation note: the connector applies the non-object `personalization` once after the branch logic instead of skipping each spread; the outcome (Alloy rejects, nothing re-objectified or dropped) is the same in every branch.

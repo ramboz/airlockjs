@@ -150,3 +150,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** Resolves the "one-sided governance-field cross-check" residual (docs/refinement-todo.md Sec Spec 048-03). NOT a new public contract: the pinned contracts/instrumentation-config.schema.json already declares top-level `additionalProperties: false`, and validateConfig documents itself as "a documented SUBSET of the schema" -- this tightens the runtime toward the already-pinned contract, it does not change the contract. Verified no existing caller passes an extra top-level key (full suite green after enforcement). Future agent: do NOT relax this back to lenient -- the two-sided drift guard depends on the runtime rejecting (and thus enumerating) unknown keys.
 
 **Scope:** adapters/eds/index.js validateConfig + the BOOT_CONFIG_TOP_LEVEL_FIELDS const; test/instrumentation-config-contract.test.js (the two-sided cross-check + the unknown-field rejection test)
+
+### 2026-12-11 — Adobe command bridge copies `personalization` with structuredClone and forwards unknown options (evidence under ADR-0060)
+
+**Decision:** `createAlloyCommandBridge`'s `sendEvent` copies the stock-validated `personalization` values with `structuredClone` (a Date, NaN, Infinity or BigInt reaches Alloy as given), falling back to the JSON copy where `structuredClone` throws on a value stock accepts (Proxy, nested function or Symbol); a function or Symbol given as a flag, `decisionScopes` or `surfaces` value stays strict and rejects with `DataCloneError`. A non-object `personalization` and unknown top-level options (event field `unknownOptions`, filtered at the connector of bridge-consumed and host-owned keys) are forwarded so Alloy's validation rejects them. Never add a rejection stock does not make. `xdm` and `data` keep the JSON copy.
+
+**Context:** Owner decision "R-G bridge clone: (b)" (071-35). Evidence under ADR-0060 ("clone-safe values", adr-0060-governed-adobe-sdk-command-bridge.md:53); closes R-G of 071-26 and the 071-29 bridge items.
+
+**Scope:** adapters/eds/alloy-bridge.js, connectors/alloy/connector.js; test/adobe-071-35-bridge-structured-clone.test.js
