@@ -525,6 +525,8 @@ export function createWrappedSdkHost({
     // queue itself (a stale consent cookie says "in" while page consent is
     // pending). Alloy's own `defaultConsent:"pending"` queue still holds
     // the normal case before it reaches this gate.
+    // Set only from edgeForward's own result, never from the chamber's message.
+    let edgeSent = false;
     function applyConsent(onHold) {
       if (!egressPurposes.length) return true;
       // AC1 (spec 034-01, ADR-0007) — COARSE-CONSENT SPLIT: consent gating is
@@ -577,6 +579,7 @@ export function createWrappedSdkHost({
           const forwarded = edgeForward(m, consentEdge, edgeExpected);
           if (forwarded) {
             m = forwarded;
+            edgeSent = true;
             if (!heldSeen.has(original)) diagnose({
               level: "warn",
               kind: "consent",
@@ -714,7 +717,7 @@ export function createWrappedSdkHost({
         state.mainDispatch.requests.push({ url: m.url, method: m.method, body: m.body, ...(Object.keys(init).length ? { init } : {}), ...(m.beacon ? { beacon: true } : {}) });
         let sent;
         try {
-          dispatched = { url: m.url, method: m.method, headers: m.headers, body: m.body, ...(Object.keys(init).length ? { init } : {}), ...(m.edgeConsent ? { edgeConsent: true } : {}) };
+          dispatched = { url: m.url, method: m.method, headers: m.headers, body: m.body, ...(Object.keys(init).length ? { init } : {}), ...(edgeSent ? { edgeConsent: true } : {}) };
           sent = caps.egress.dispatch(dispatched);
         } catch (err) {
           slot?.release();
@@ -1064,7 +1067,7 @@ function edgeForward(m, edge, expected) {
   }
   const headers = {};
   for (const [k, v] of Object.entries(m.headers || {})) if (k.toLowerCase() !== "cookie") headers[k] = v;
-  return { ...m, headers, body: JSON.stringify(parsed), init: { ...(m.init || {}), credentials: "omit" }, edgeConsent: true };
+  return { ...m, headers, body: JSON.stringify(parsed), init: { ...(m.init || {}), credentials: "omit" } };
 }
 
 /** Deep equality for JSON values: object key order is ignored, array order is kept. */

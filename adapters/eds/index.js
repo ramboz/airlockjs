@@ -112,7 +112,7 @@ const DEFAULT_ENDPOINTS = ["https://www.google-analytics.com/mp/collect"];
  */
 export { META_EGRESS_PURPOSES, LINKEDIN_EGRESS_PURPOSES, BING_EGRESS_PURPOSES };
 export { createAlloyCommandBridge, consentToVector, classifyAdobeConsent } from "./alloy-bridge.js";
-import { classifyAdobeConsent } from "./alloy-bridge.js";
+import { classifyAdobeConsent, isEdgeConsent } from "./alloy-bridge.js";
 
 /**
  * The DISTINCT GA4 event names the UC-2 interaction wiring emits (slice 004-04).
@@ -1991,6 +1991,15 @@ export async function bootAlloy(opts = {}) {
   };
   // The exempt response: the verdict (only from the latest registration's answer) is applied first, then only the consent
   // cookie entry is relayed, whatever the verdict, so the stripped request's fresh ECID never replaces the visitor's.
+  const relayConsentOnly = (rawBody) => {
+    let parsed;
+    try { parsed = JSON.parse(rawBody); } catch { return rawBody; }
+    if (!parsed || !Array.isArray(parsed.handle)) return rawBody;
+    const handle = parsed.handle
+      .filter((h) => !(h && h.type === "identity:result"))
+      .map((h) => (h && h.type === "state:store" && Array.isArray(h.payload) ? { ...h, payload: h.payload.filter((e) => e && typeof e.key === "string" && /^kndctr_.+_consent$/.test(e.key)) } : h));
+    return JSON.stringify({ ...parsed, handle });
+  };
   const finishEdgeResponse = (req, rawBody) => {
     let sentConsent;
     try { sentConsent = JSON.parse(req.body).consent; } catch { sentConsent = undefined; }
@@ -2009,11 +2018,7 @@ export async function bootAlloy(opts = {}) {
         else warnDiagnostic({ level: "warn", kind: "consent", disposition: "consent-verdict-missing", reason: "the Edge answered without a consent cookie entry — consent stays pending, events stay held" });
       }
     }
-    if (!parsed || !Array.isArray(parsed.handle)) return rawBody;
-    const handle = parsed.handle
-      .filter((h) => !(h && h.type === "identity:result"))
-      .map((h) => (h && h.type === "state:store" && Array.isArray(h.payload) ? { ...h, payload: h.payload.filter((e) => e && typeof e.key === "string" && /^kndctr_.+_consent$/.test(e.key)) } : h));
-    return JSON.stringify({ ...parsed, handle });
+    return relayConsentOnly(rawBody);
   };
 
   const caps = {
@@ -2056,7 +2061,8 @@ export async function bootAlloy(opts = {}) {
           if (res.headers && typeof res.headers.forEach === "function") res.headers.forEach((v, k) => { headers[k] = v; });
           if (!headers["content-type"]) headers["content-type"] = "application/json";
           if (res.ok !== false) cacheViewPropositions(req.body, body);
-          if (req.edgeConsent && res.ok !== false) return { status: res.status, statusText: res.statusText, headers, body: finishEdgeResponse(req, body) };
+          // Whatever the status, only the consent entry leaves an exempt response; only an OK one is a verdict.
+          if (req.edgeConsent) return { status: res.status, statusText: res.statusText, headers, body: res.ok !== false ? finishEdgeResponse(req, body) : relayConsentOnly(body) };
           return { status: res.status, statusText: res.statusText, headers, body };
         } catch (e) {
           restoreOnce();
@@ -2920,8 +2926,9 @@ export async function bootAlloy(opts = {}) {
       // No consent vector in this boot: nothing to apply and no Alloy call to wait for.
       if (!consentRef) return Promise.resolve({});
       let r = classifyAdobeConsent(consent);
-      if (r.kind === "edge" && r.vector && r.vector.analytics_storage === "denied") {
-        // [.., Adobe 2.0 n, ..]: the refusal decides at once (deny-early); the Edge's answer cannot grant it.
+      if ((r.kind === "edge" || r.kind === "send") && r.vector && r.vector.analytics_storage === "denied" && isEdgeConsent(r.consent)) {
+        // [.., Adobe 2.0 n, ..] beside a TCF / Adobe 1.0 entry: the refusal decides at once (deny-early); the Edge's answer cannot grant it,
+        // so every earlier registration is dropped (its stale `in` must not widen the refusal).
         for (const [k, h] of entryHashes(r.consent)) { sentHashes.set(k, h); savedHashes.set(k, h); }
         edgeRegs = [];
         syncEdgeRegs();
@@ -2939,7 +2946,9 @@ export async function bootAlloy(opts = {}) {
       if (r.kind === "edge") {
         // Stock sends only when some per-`standard.version` hash differs (also from the last saved one, so a rollback can only add a reset).
         const hashes = entryHashes(r.consent);
-        if (![...hashes].some(([k, h]) => sentHashes.get(k) !== h || savedHashes.get(k) !== h)) return Promise.resolve({});
+        // A last-saved difference is no reset while an outstanding registration already carries that very hash (an identical repeat in flight).
+        const outstanding = (k, h) => edgeRegs.some((x) => entryHashes(x.array).get(k) === h);
+        if (![...hashes].some(([k, h]) => sentHashes.get(k) !== h || (savedHashes.get(k) !== h && !outstanding(k, h)))) return Promise.resolve({});
         const { waitId, o } = awaitOutcome();
         const reg = { array: r.consent, key: canon(r.consent), vector: r.vector };
         const before = new Map(sentHashes);
