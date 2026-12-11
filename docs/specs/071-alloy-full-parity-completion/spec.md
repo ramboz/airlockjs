@@ -66,3 +66,4 @@ Rules and Paths: 071-01 makes the register, 071-02 closes the first shared gap. 
 - [071-38 — a validation-rejected named event leaves the remembered page name unchanged (R1; reuses the ADR-0069 verdict)](slice-38-rejected-event-keeps-page-name.md) — DONE
 - [071-39 — a non-conforming top-level `decisionScopes`, `renderDecisions`, `documentUnloading` or `type` reaches Alloy and is rejected, as in stock (R2; 071-35 residual)](slice-39-top-level-option-validation.md) — DONE
 - [071-40 — a selected current-view redirect on a reserved scope renders alone: no box fill, no exposure, only the view loop navigates; a redirect-only reserved case reports `renderAttempted` true (R3; 071-33 residual)](slice-40-current-view-redirect-renders-alone.md) — DONE
+- [071-41 — a function or Symbol entry in an array `decisionScopes` is rejected before the hook runs, as in stock (R1; 071-39 residual 2)](slice-41-decision-scopes-entries.md) — READY
