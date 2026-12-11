@@ -1,7 +1,6 @@
 ---
 status: Proposed
-dependencies: [adr-0006, adr-0007, adr-0026, adr-0062, adr-0064]
-see_also: [064-27, 071-50]
+dependencies: [ADR-0006, ADR-0007, ADR-0026, ADR-0062, ADR-0064, 064-27]
 last_verified: 2026-12-11
 frame_review: false
 ---
@@ -28,7 +27,7 @@ Proposed (2026-12-11). Written for owner decision 3 of the 071 hold batch: "TCF-
 
 - **Validation.** `validateSetConsentOptions.js:19` accepts `consent: arrayOf(anything()).required().nonEmpty()`. A TCF entry, even with `value: "not-a-tc-string"`, passes; `[]` is rejected. Nothing reads `value`.
 - **Sent.** `createComponent.js:55-77` runs `consent.suspend()` (state goes `pending`), then, if the hash is new, `sendSetConsentRequest`. `injectSendSetConsentRequest.js:32` puts the array verbatim in `body.consent` (`createConsentRequestPayload.js:33-35`), action `privacy/set-consent` (`createConsentRequest.js:20-21`). The probe output shows `{standard, version, value, gdprApplies, gdprContainsPersonalData}` unchanged. The identity map is added only if the page passes one (`injectSendSetConsentRequest.js:33-39`); the ECID `query.identity.fetch` that the 068 amendment strips is added elsewhere by the Identity component.
-- **No client decode.** The only consent value the client understands is `general` (`consentPurpose.js`: `GENERAL`; `createConsent.js:22-37`). The Edge decides. Stock's own functional tests assert that the Edge's reply sets cookie `general=in` or `general=out` for TCF input, including `gdprApplies: false` opt-out (`test/functional/specs/Privacy/IAB/C224673.js:65`, `C224674.js:65`) and for the event-level `xdm.consentStrings` route (`C224676.js:73`, `C224678.js:75`).
+- **No client decode.** The only consent value the client understands is `general` (`constants/consentPurpose.js:13`: `GENERAL`; `createConsent.js:22-37`). The Edge decides. Stock's own functional tests assert that the Edge's reply sets cookie `general=in` or `general=out` for TCF input, `in` for `C224673.js:65` and `C224674.js:65`, and, for the event-level `xdm.consentStrings` route, `in` (`C224676.js:74`) or `out` (`C224678.js:75`).
 - **Verdict.** After the request, `readCookieIfQueueEmpty` (`createComponent.js:42-50`, `:82`, `:88`) reads the consent cookie. `in` runs the queue; `out` rejects it with `declinedConsent` (`createConsentStateMachine.js:36-42, 52-53, 82-100`). Probe: with no `Set-Cookie` the state stays `pending`.
 - **Hash.** `createConsentHashStore.js:14-16, 36-43` keys per `standard.version`, so `IAB TCF.2.0` and `Adobe.2.0` are separate entries; a repeated identical TCF call sends nothing.
 
@@ -121,7 +120,7 @@ We will adopt Option D. A `setConsent` containing an `IAB TCF` entry (alone or w
 - `adapters/eds/alloy-bridge.js`: `consentToVector`, `classifyAdobeConsent` and `setConsent` stop treating a TCF/Adobe-1.0 entry as "nothing applied"; mixed arrays are sent whole.
 - `adapters/eds/index.js` `setAdobeConsent`: register the array for the exemption; apply the deny-early vector.
 - `core/wrapped-sdk-host.js`: the pending exemption (extends `optOutExpected`), the response reader, `consentHold: false` handling.
-- Chamber/worker: no new message type expected beyond `adobeConsent` carrying the whole array; `applyConsent` must call stock `setConsent` with the array while the vector is pending (today it skips the call, `worker.js:655-659`).
+- Chamber/worker: no new message type expected beyond `adobeConsent` carrying the whole array; `applyConsent` must call stock `setConsent` with the array while the vector is pending (today it skips the call, `alloy-chamber.worker.js:650-657`).
 - `connectors/alloy/connector.js`: grant `IAB TCF.2.0` in the consent-hash storage set (064-27).
 
 **Pinnable offline (no live runs):** the stock probe (validation, body, hash key, state transitions); the recorded `state:store` consent entries from S6 (`general=in`, `general=out`); synthetic TCF-shaped set-consent request and response fixtures, labelled synthetic; hermetic seal tests (hold before verdict, exemption only for the registered value, identity stripped, chamber writeback not a signal, deny-early, `consentHold: false`). Not pinnable offline: a real Edge reply to a TCF string. That needs the once-per-release live check, and until then the TCF round trip is **synthetic**, not recorded.

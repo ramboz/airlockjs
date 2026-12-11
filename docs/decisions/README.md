@@ -58,6 +58,7 @@
 - [ADR-0067: Shared gap placement and delivery boundary](adr-0067-shared-gap-placement-and-delivery-boundary.md) — The [Alloy delivery plan](../delivery/alloy-delivery-plan.md) runs several lanes in parallel: an adopter demo, full pinned Alloy parity completion and a later library port. (2026-12-08, Proposed)
 - [ADR-0068: Endpoint-ceiling typed tail token](adr-0068-endpoint-ceiling-typed-tail-token.md) — Lets the ceiling admit the recorded dpm `/ibs:` ID-sync, whose per-user value sits in the path, via a typed, anchored tail token. (2026-12-09, Accepted)
 - [ADR-0069: Chamber reports Alloy's validation verdict on its result message](adr-0069-chamber-validation-verdict.md) — Lets a grouped click be consumed only after Alloy validates the event, via one additive `summary.validationRejected` boolean. (2026-12-11, Accepted)
+- [ADR-0070: A TCF `setConsent` is recorded with the Edge, and the Edge's verdict opens the seal](adr-0070-tcf-consent-edge-verdict.md) — forward the IAB TCF entry whole as stock does, exempt that one registered request from the pending hold, and let the main thread's read of the Edge's `general=in|out` move `analytics_storage`; no TC-string decode (ADR-0007 Option B stays deferred). (2026-12-11, Proposed)
 
 ## Format
 
