@@ -4,7 +4,7 @@ import { createAlloyConnector } from "../connectors/alloy/connector.js";
 
 // Slice 071-52 (hold H7, ADR-0062 amendment): setConsent identityMap. Real bootAlloy + command bridge + a hermetic fake chamber worker
 // that, like stock, puts the page's map (plus an optional Alloy-added ECID) on the set-consent wire and lets each test decide when a request fires.
-// SYNTHETIC: no real SDK, no stock message text. R52-* are RED at base 686f44f5 by assertion; G52-* are green before and after (R52-15b / G52-20 renamed after review).
+// SYNTHETIC: no real SDK, no stock message text. R52-* are RED at base 686f44f5 by assertion; G52-* are green before and after (R52-15b / G52-20 renamed after review; R52-16/17/19/22 fail at base).
 const DS = "12345678-1234-1234-1234-123456789012";
 const SETC = `https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=${DS}`;
 const PENDING = { analytics_storage: "pending", personalization: "pending" };
@@ -309,7 +309,7 @@ describe("071-52 AC3/AC4/AC6: the out refusal carries the registered map end to 
     handle.dispose();
   });
 
-  it("G52-13: the out response's kndctr identity write-back is dropped at the seal (cookie-consent), and an in write-back is not", async () => {
+  it("G52-13: the out response's kndctr identity write-back is dropped at the seal (cookie-consent)", async () => {
     const writes = [];
     vi.stubGlobal("document", { get cookie() { return ""; }, set cookie(v) { writes.push(String(v)); } });
     const { handle, worker, alloy } = await boot();
@@ -429,6 +429,24 @@ describe("071-52 review v1: AC7 a failed request re-sends the same body with the
     handle.dispose();
   });
 
+  it("R52-25b: while the failed generation is restored, a request with a different map forwards consent+meta without identityMap", async () => {
+    const { handle, worker, alloy } = await boot();
+    await tick();
+    await settle(alloy("setConsent", { consent: OUT, identityMap: MAP_A }));
+    respond = () => ({ __status: 500, body: {} });
+    worker.fire("f1", MAP_A);
+    await tick();
+    respond = () => ({ handle: [] });
+    worker.fire("f2", MAP_Z);
+    await tick();
+    const bodies = sentBodies();
+    const last = bodies[bodies.length - 1];
+    expect(last).toBeDefined();
+    expect(last.consent).toBeDefined();
+    expect(Object.hasOwn(last, "identityMap")).toBe(false);
+    handle.dispose();
+  });
+
   it("R52-26: after the host's own timeout (egress.onTimeout) the re-send forwards the map again", async () => {
     const { handle, worker, alloy } = await boot();
     await tick();
@@ -447,7 +465,7 @@ describe("071-52 review v1: AC7 a failed request re-sends the same body with the
 });
 
 describe("071-52 review v1: AC1/AC2/AC13 the reject leaves everything untouched", () => {
-  it("G52-16: a bad map rejects with no diagnostic, no state change and no chamber message; a bad map beside a bad consent rejects without the consent warning", async () => {
+  it("R52-16: a bad map rejects with no diagnostic, no state change and no chamber message; a bad map beside a bad consent rejects without the consent warning", async () => {
     const { handle, worker, alloy } = await boot();
     await tick();
     const stateBefore = JSON.stringify(handle.getState());
@@ -461,7 +479,7 @@ describe("071-52 review v1: AC1/AC2/AC13 the reject leaves everything untouched"
     handle.dispose();
   });
 
-  it("G52-17: a handle.setAdobeConsent reject leaves the consent state unchanged", async () => {
+  it("R52-17: a handle.setAdobeConsent reject leaves the consent state unchanged", async () => {
     const { handle, worker } = await boot();
     await tick();
     const stateBefore = JSON.stringify(handle.getState());
@@ -484,7 +502,7 @@ describe("071-52 review v1: AC1/AC2/AC13 the reject leaves everything untouched"
 });
 
 describe("071-52 review v1: AC6 in/out interleaving", () => {
-  it("G52-19: in+mapA, out+mapB, in+mapC: only mapB rides the refusal", async () => {
+  it("R52-19: in+mapA, out+mapB, in+mapC: only mapB rides the refusal", async () => {
     const { handle, worker, alloy } = await boot();
     await tick();
     const A = { CRM: [{ id: "amap" }] };
@@ -525,7 +543,7 @@ describe("071-52 review v1: AC10 boot modes", () => {
     handle.dispose();
   });
 
-  it("G52-22: strict regime behaves as a vector boot: out + map forwards the checked map", async () => {
+  it("R52-22: strict regime behaves as a vector boot: out + map forwards the checked map", async () => {
     const { handle, worker, alloy } = await boot({ consentStrict: true });
     await tick();
     await settle(alloy("setConsent", { consent: OUT, identityMap: MAP_A }));
