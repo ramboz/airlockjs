@@ -1,0 +1,226 @@
+// Pure checker for docs/delivery/acceptance-map.md (slice 071-55). Takes text and
+// small accessors so the mutant probe can run it on in-memory variants.
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+export const MAP = "docs/delivery/acceptance-map.md";
+export const REVIEW = "docs/delivery/acceptance-review-071-55.md";
+const SPEC_DIR = "docs/specs/071-alloy-full-parity-completion";
+
+
+export const PIN = "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8";
+export const CAVEAT = "release closeout blockers 3 and 4 remain open";
+export const OPEN_CATEGORIES = [
+  "live-only", "media", "push", "conversation", "streaming",
+  "no-evidence", "partial", "unanchored", "residual",
+];
+export const LIVE_ONLY = ["SR-38", "SR-39", "SR-40"];
+export const DIFFERENTIAL_ITEMS = ["CMD-04", "CMD-10", "CMD-11", "CMD-12", "WIRE-02", "PERS-01", "LIFE-01", "LAUNCH-01"];
+const FAMILY_ITEMS = ["MED-01", "PUSH-01", "CONV-01", "STRM-01"];
+
+const RETIRED = [
+  "SR-04", "SR-09", "SR-16", "SR-19", "SR-21", "SR-22", "SR-23", "SR-24", "SR-25", "SR-26", "SR-29", "SR-31",
+  "E-04", "E-17", "E-27", "E-36", "S-04", "S-08", "S-12", "S-15", "S-16", "S-19",
+  "S-04.2", "E-23", "E-24", "E-08", "E-09", "E-38", "S-11",
+  "SR-30", "SR-34", "E-06", "SR-28", "SR-32", "SR-33", "E-40", "E-19",
+  "SR-02", "SR-05", "SR-10", "SR-11", "SR-12", "SR-14", "SR-27", "SR-03", "SR-08", "E-31", "SR-17", "E-28",
+];
+
+const range = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => `${p}.${a + i}`);
+export const FAMILY = [
+  "SR-15", ...range("SR-15", 1, 2), ...range("SR-16", 1, 26), ...range("SR-17", 1, 28), "SR-18",
+  ...range("SR-19", 1, 3), "SR-20", ...range("SR-24", 1, 2), ...range("SR-32", 1, 4), ...range("SR-33", 1, 3),
+  ...range("SR-34", 1, 3), "E-22", "E-25", "E-26", ...range("E-27", 1, 5), ...range("E-28", 1, 5), "E-29", "E-30",
+  "E-31.1", "E-31.2", "E-32", "E-06.5", "E-06.7", "E-06.8", "E-06.10", "S-10", "S-20", "S-21",
+  "S-12.1", "S-12.2", "S-12.3",
+];
+// Keyword hits that name datastreamId, unsubscribe, beacons or ordinary words, not the families.
+export const KEYWORD_FALSE_POSITIVES = ["E-05", "E-06.1", "E-06.2", "E-39", "S-12.4", "SR-03.2", "SR-06", "SR-25.3", "SR-25.7"];
+const KEYWORD = /streamingMedia|pushNotifications|BrandConcierge|conversation|onStreamResponse|stickyConversationSession|streamTimeout|vapid|push|media|stream/i;
+
+const ID_RE = /^(?:SR|E|S)-\d+(?:\.\d+)?$/;
+
+export function parseRegister(text) {
+  const defined = new Map();
+  const rows = new Map();
+  const items = new Set();
+  for (const line of text.split("\n")) {
+    const im = line.match(/^- ([A-Z]+-\d\d): /);
+    if (im) items.add(im[1]);
+    const m = line.match(/^\|\s*((?:SR|E|S)-\d+(?:\.\d+)?)\s*\|(.*)$/);
+    if (!m || defined.has(m[1])) continue;
+    defined.set(m[1], m[2]);
+    rows.set(m[1], m[2].split("|").map((c) => c.trim()));
+  }
+  const owner = new Map();
+  for (const [id, cells] of rows) {
+    const o = cells.find((c) => items.has(c));
+    if (o) owner.set(id, o);
+  }
+  const ownerOf = (id) => owner.get(id) ?? owner.get(id.replace(/\.\d+$/, "")) ?? null;
+  const active = [...defined.keys()].filter((i) => !RETIRED.includes(i));
+  return { defined, rows, active, ownerOf };
+}
+
+export function parseMap(text) {
+  const rows = [];
+  for (const line of text.split("\n")) {
+    if (!line.startsWith("|")) continue;
+    const cells = line.split("|").slice(1, -1).map((c) => c.trim().replace(/^`|`$/g, ""));
+    if (cells.length >= 8 && ID_RE.test(cells[0])) {
+      const [id, disposition, category, slice, file, name, commit, note] = cells;
+      rows.push({ id, disposition, category, slice, file, name, commit, note });
+    }
+  }
+  return rows;
+}
+
+export function parseReview(text) {
+  const verdicts = new Map();
+  for (const line of text.split("\n")) {
+    const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+    if (cells.length >= 2 && ID_RE.test(cells[0]) && /^(PASS|FAIL)$/.test(cells[1])) {
+      verdicts.set(cells[0], [...(verdicts.get(cells[0]) ?? []), cells[1]]);
+    }
+  }
+  return verdicts;
+}
+
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// ctx: { register, map, status, review, specMd, readFile(rel), exists(rel), covers(sha, slice) -> true|false|null }
+export function checkAcceptance(ctx) {
+  const err = { "R55-1": [], "R55-2": [], "R55-3": [], "R55-4": [], "R55-5": [], "R55-6": [], "R55-7": [], "R55-8": [] };
+  const notes = [];
+  const reg = parseRegister(ctx.register);
+  const rows = parseMap(ctx.map);
+  const activeSet = new Set(reg.active);
+  const count = (p) => reg.active.filter((i) => i.startsWith(`${p}-`)).length;
+
+  // R55-1: derived active set and exactly-once coverage.
+  const stats = [reg.defined.size, RETIRED.length, reg.active.length, count("SR"), count("E"), count("S")];
+  if (stats.join() !== "353,49,304,206,66,32") err["R55-1"].push(`register tally ${stats.join("/")} != 353/49/304/206/66/32`);
+  const seen = new Map();
+  for (const r of rows) seen.set(r.id, (seen.get(r.id) ?? 0) + 1);
+  for (const id of reg.active) if (seen.get(id) !== 1) err["R55-1"].push(`${id} appears ${seen.get(id) ?? 0} times`);
+  for (const id of seen.keys()) if (!activeSet.has(id) && !RETIRED.includes(id)) err["R55-1"].push(`${id} is not an active ID`);
+  // R55-2
+  for (const id of seen.keys()) if (RETIRED.includes(id)) err["R55-2"].push(`${id} is retired`);
+
+  const accepted = rows.filter((r) => r.disposition === "accepted");
+  const open = rows.filter((r) => r.disposition === "open");
+  for (const r of rows) if (!["accepted", "open"].includes(r.disposition)) err["R55-7"].push(`${r.id} disposition ${r.disposition}`);
+
+  // R55-3 / R55-4 / R55-7 per accepted row.
+  const reviews = parseReview(ctx.review);
+  for (const r of accepted) {
+    const bad = (k, m) => err[k].push(`${r.id}: ${m}`);
+    const fileOk = /^test\/[^/]+\.test\.js$/.test(r.file) && ctx.exists(r.file);
+    if (!fileOk) bad("R55-3", `test file ${r.file} missing or outside the vitest include set`);
+    let testText = "";
+    if (fileOk) {
+      testText = ctx.readFile(r.file);
+      const titled = new RegExp(`(?<![.\\w])(?:it|test)\\(\\s*(["'\`])${esc(r.name)}\\1`).test(testText);
+      if (!r.name || !titled) bad("R55-3", `test name "${r.name}" not a plain it/test title in ${r.file}`);
+      if (/describe\.(skip|skipIf|runIf|todo)\(/.test(testText)) bad("R55-3", `${r.file} has a skipped or gated describe`);
+    }
+    const sm = /^071-(\d\d)$/.exec(r.slice);
+    if (!sm) bad("R55-4", `slice ${r.slice} is not a 071 slice`);
+    else {
+      const dir = "docs/specs/071-alloy-full-parity-completion";
+      const sliceFile = ctx.sliceFile?.(sm[1]);
+      const fm = sliceFile ? /^---\n([\s\S]*?)\n---/.exec(ctx.readFile(sliceFile))?.[1] ?? "" : "";
+      if (!/^status:\s*done\s*$/m.test(fm)) bad("R55-4", `${r.slice} slice file is not status: done`);
+      if (!new RegExp(`^- \\[${esc(r.slice)} [^\\n]*— DONE\\s*$`, "m").test(ctx.specMd)) bad("R55-4", `${r.slice} row in ${dir}/spec.md is not DONE`);
+      if (!/^[0-9a-f]{7,40}$/.test(r.commit)) bad("R55-4", `review commit ${r.commit} is not a sha`);
+      else {
+        const c = ctx.covers(r.commit, r.slice);
+        if (c === false) bad("R55-4", `commit ${r.commit} has no Jig-Review: pass covering ${r.slice}`);
+        if (c === null) notes.push(`review-commit check skipped for ${r.id}: git object ${r.commit} not present`);
+      }
+    }
+    // R55-7 anchor provenance.
+    const a = r.note;
+    if (!a || !a.startsWith("test/fixtures/adobe-capture/") || /synthetic|PENDING/i.test(a) || !ctx.exists(a)) bad("R55-7", `anchor "${a}" is not a committed capture fixture`);
+    else {
+      let j = null;
+      try { j = JSON.parse(ctx.readFile(a)); } catch { /* handled below */ }
+      const loads = j?.capture?.alloy_loads;
+      if (!Array.isArray(loads) || !loads.length || !loads.every((l) => l.sha256 === PIN)) bad("R55-7", `anchor ${a} capture.alloy_loads is empty or not the pin`);
+      if (testText && !testText.includes(path.basename(a))) bad("R55-7", `${r.file} does not reference ${path.basename(a)}`);
+    }
+    if (r.category !== "-") bad("R55-7", `accepted row category ${r.category} must be -`);
+    const own = reg.ownerOf(r.id);
+    if (DIFFERENTIAL_ITEMS.includes(own)) bad("R55-7", `owner ${own} is a differential item`);
+    // R55-8
+    const v = reviews.get(r.id) ?? [];
+    if (!v.includes("PASS") || v.includes("FAIL")) err["R55-8"].push(`${r.id} has no PASS-only review line`);
+  }
+  if (!ctx.map.includes("acceptance-review-071-55.md")) err["R55-8"].push("map header does not cite acceptance-review-071-55.md");
+
+  for (const r of open) {
+    if (!OPEN_CATEGORIES.includes(r.category)) err["R55-7"].push(`${r.id}: open category "${r.category}" not in the closed set`);
+    if (!r.note || r.note === "-") err["R55-7"].push(`${r.id}: open row has no reason`);
+  }
+
+  // R55-5: forced-open set, its sub-assertions, and the open rows.
+  const forced = new Set([...LIVE_ONLY, ...FAMILY]);
+  if (FAMILY.length !== 102 || new Set(FAMILY).size !== 102) err["R55-5"].push(`family set size ${new Set(FAMILY).size}, expected 102`);
+  for (const id of forced) if (!activeSet.has(id)) err["R55-5"].push(`${id} in the forced set is not active`);
+  const mixed = new Set(["E-06.5", "E-06.7", "E-06.8", "E-06.10", "S-12.1", "S-12.2", "S-12.3"]);
+  for (const id of reg.active) {
+    if (FAMILY_ITEMS.includes(reg.ownerOf(id)) && !FAMILY.includes(id)) err["R55-5"].push(`${id} is owned by ${reg.ownerOf(id)} but not in the family set`);
+    if (!FAMILY.includes(id) && !KEYWORD_FALSE_POSITIVES.includes(id) && KEYWORD.test(reg.defined.get(id) ?? "")) err["R55-5"].push(`${id} matches the family keyword scan but is neither listed nor a reviewed false positive`);
+  }
+  for (const id of FAMILY) if (!mixed.has(id) && activeSet.has(id) && !FAMILY_ITEMS.includes(reg.ownerOf(id))) err["R55-5"].push(`${id} listed but its owner ${reg.ownerOf(id)} is not a family item`);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  for (const id of forced) {
+    const r = byId.get(id);
+    if (!r) continue;
+    if (r.disposition !== "open") err["R55-5"].push(`${id} must be open, is ${r.disposition}`);
+    if (LIVE_ONLY.includes(id) && r.category !== "live-only") err["R55-5"].push(`${id} category must be live-only`);
+  }
+  for (const id of reg.active) {
+    if (DIFFERENTIAL_ITEMS.includes(reg.ownerOf(id)) && byId.get(id)?.disposition === "accepted") err["R55-7"].push(`${id} owned by differential item ${reg.ownerOf(id)} is accepted`);
+  }
+
+  // R55-6: counts and the qualified caveat.
+  const n = accepted.length;
+  const grab = (text, re) => { const m = re.exec(text); return m ? Number(m[1]) : null; };
+  const regN = grab(ctx.register, /\*\*Accepted on head evidence: (\d+) of 304\*\*/);
+  const mapN = grab(ctx.map, /Accepted on head evidence: (\d+) of 304/);
+  const mapOpen = grab(ctx.map, /Open: (\d+) of 304/);
+  const statusM = /\|\s*(\d+)% \((\d+) of 304\)/.exec(ctx.status);
+  if (regN !== n) err["R55-6"].push(`register header says ${regN}, map accepts ${n}`);
+  if (mapN !== n) err["R55-6"].push(`map tally says ${mapN}, rows accept ${n}`);
+  if (mapOpen !== open.length) err["R55-6"].push(`map open tally ${mapOpen}, rows ${open.length}`);
+  if (n + open.length !== 304) err["R55-6"].push(`accepted + open = ${n + open.length}, denominator is 304`);
+  if (!statusM || Number(statusM[2]) !== n) err["R55-6"].push(`status.md Track 2 says ${statusM?.[2]}, map accepts ${n}`);
+  else if (Number(statusM[1]) !== Math.floor((n / 304) * 100)) err["R55-6"].push(`status.md percent ${statusM[1]} != floor(${n}/304)`);
+  const spec55 = /^- \[071-55[^\n]*$/m.exec(ctx.specMd)?.[0] ?? "";
+  for (const [where, text] of [["register", ctx.register], ["status.md", ctx.status], ["map", ctx.map]]) {
+    if (!text.includes(CAVEAT)) err["R55-6"].push(`${where} lacks the caveat "${CAVEAT}"`);
+  }
+  if (!spec55.includes("release closeout blockers 3 and 4 remain open")) err["R55-6"].push("spec.md 071-55 row lacks the caveat");
+  return { err, notes, accepted: n, open: open.length };
+}
+
+export function diskCtx(root) {
+  const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
+  return {
+    register: read("docs/delivery/gap-register.md"),
+    map: read(MAP),
+    status: read("docs/delivery/status.md"),
+    review: read(REVIEW),
+    specMd: read(`${SPEC_DIR}/spec.md`),
+    readFile: read,
+    exists: (p) => fs.existsSync(path.join(root, p)),
+    sliceFile: (nn) => fs.readdirSync(path.join(root, SPEC_DIR)).filter((f) => f.startsWith(`slice-${nn}-`)).map((f) => `${SPEC_DIR}/${f}`)[0],
+    covers(sha, slice) {
+      const r = spawnSync("git", ["log", "-1", "--format=%B", sha], { cwd: root, encoding: "utf8" });
+      if (r.status !== 0) return null;
+      return r.stdout.split("\n").some((l) => /^Jig-Review: pass /.test(l) && new RegExp(`covers:[^\\s]*\\b${slice}\\b`).test(l));
+    },
+  };
+}

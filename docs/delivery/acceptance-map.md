@@ -1,0 +1,333 @@
+# Acceptance map (071-55)
+
+> Accepted on head evidence: 0 of 304 (SR 206, E 66, S 32); release closeout blockers 3 and 4 remain open.
+> Head 86ea0f577879f8e31e9cb1dd161da30cb49955cc. Rule and checks: [slice 071-55](../specs/071-alloy-full-parity-completion/slice-55-acceptance-count.md).
+> Independent per-ID review: [acceptance-review-071-55.md](acceptance-review-071-55.md).
+
+Accepted on head evidence: 0 of 304
+Open: 304 of 304
+
+This is a qualified measure, not release acceptance. Closeout blockers 3 and 4
+(`docs/releases/adobe-compatibility-closeout.md:181-187`) are not redefined or resolved here.
+Compared-clean and differential results are not acceptance. Candidate accepted rows: **0**.
+
+## Why zero
+
+The acceptance rule requires a replayed recorded real-tag capture (Alloy 2.31.1, sha256
+`7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`) asserted by a test that runs in the default
+SDK-free vitest. Every test that replays `test/fixtures/adobe-capture/` through the real chamber sits inside
+`describe.runIf(AIRLOCK_REAL_CHROMIUM === "1")`, so it is skipped by default; the ungated tests check fixture
+arithmetic, manifests, hashes or CLI plumbing only. No row can honestly be accepted at this head. Rows stay open
+rather than being accepted on source-derived or gated evidence. When a replay becomes ungated (or the gate is
+accepted as run evidence by a later rule change), rows move to accepted by editing this table and the review file.
+
+Categories (closed set for open rows): live-only, media, push, conversation, streaming, no-evidence, partial,
+unanchored (evidence exists but is not an ungated capture replay, or is differential-owned), residual.
+Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, S-12.4, SR-03.2, SR-06, SR-25.3, SR-25.7.
+
+| ID | Disposition | Category | Slice | Test file | Test name | Review commit | Anchor / reason |
+|---|---|---|---|---|---|---|---|
+| SR-01 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-02.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-02.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-03.1 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-03.2 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-03.3 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-03.4 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-04.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-04.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-04.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-04.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-04.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-05.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.3 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.4 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.5 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.6 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.7 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.8 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.9 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.10 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.11 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.12 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.13 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.14 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.15 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.16 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.17 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.18 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.19 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.20 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.21 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.22 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.23 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.24 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.25 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.26 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-05.27 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-06 | open | unanchored | - | - | - | - | Differential-owned (CMD-04): compared-clean/differential results are not acceptance. |
+| SR-07 | open | unanchored | - | - | - | - | Differential-owned (CMD-10): compared-clean/differential results are not acceptance. |
+| SR-08.1 | open | unanchored | - | - | - | - | Differential-owned (CMD-11): compared-clean/differential results are not acceptance. |
+| SR-08.2 | open | unanchored | - | - | - | - | Differential-owned (CMD-11): compared-clean/differential results are not acceptance. |
+| SR-08.3 | open | unanchored | - | - | - | - | Differential-owned (CMD-11): compared-clean/differential results are not acceptance. |
+| SR-09.1 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
+| SR-09.2 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
+| SR-09.3 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
+| SR-09.4 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
+| SR-09.5 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
+| SR-09.6 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
+| SR-10.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-10.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-10.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-11.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-11.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-11.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-12.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-12.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-12.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-12.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-12.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-12.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-13 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-14.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-14.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-14.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-14.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-15 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-15.1 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-15.2 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.1 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.2 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.3 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.4 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.5 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.6 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.7 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.8 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.9 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.10 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.11 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.12 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.13 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.14 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.15 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.16 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.17 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.18 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.19 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.20 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.21 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.22 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.23 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.24 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.25 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-16.26 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.1 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.2 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.3 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.4 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.5 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.6 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.7 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.8 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.9 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.10 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.11 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.12 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.13 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.14 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.15 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.16 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.17 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.18 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.19 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.20 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.21 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.22 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.23 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.24 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.25 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.26 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.27 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-17.28 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-18 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-19.1 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-19.2 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-19.3 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-20 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-21.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-21.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-21.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-21.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-22.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-22.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-22.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-23.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-23.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-23.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-23.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-24.1 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-24.2 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-25.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-25.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-25.3 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-25.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-25.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-25.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-25.7 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-26.1 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| SR-26.2 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| SR-26.3 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| SR-26.4 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| SR-26.5 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| SR-26.6 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| SR-26.7 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| SR-26.8 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| SR-27.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-27.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-28.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-28.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-28.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-28.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-29.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-29.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-29.3 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-29.4 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-29.5 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-29.6 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-29.7 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-30.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-30.2 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-30.3 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-30.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-30.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-30.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-30.7 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-30.8 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-31.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-31.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-31.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-32.1 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-32.2 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-32.3 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-32.4 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-33.1 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-33.2 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-33.3 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-34.1 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-34.2 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-34.3 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-35.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-35.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-35.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-36 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-37 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-38 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
+| SR-39 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
+| SR-40 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
+| SR-41.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-41.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-41.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-41.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-41.5 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-41.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-41.7 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| E-01 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-02 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-03 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-04.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-04.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-04.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-04.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-04.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-04.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-04.7 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-04.8 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-05 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| E-06.1 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| E-06.2 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| E-06.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-06.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-06.5 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-06.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-06.7 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-06.8 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-06.9 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-06.10 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-07 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| E-10 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-11 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-12 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-13 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-14 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-15 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-16 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-17.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-17.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-18 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-19.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-19.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-19.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-19.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-20 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-21 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-22 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-25 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-26 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-27.1 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-27.2 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-27.3 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-27.4 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-27.5 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-28.1 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-28.2 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-28.3 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-28.4 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-28.5 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-29 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-30 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-31.1 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-31.2 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-32 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-33 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-34 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-35 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| E-36.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-36.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-37 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| E-39 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-41 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-42 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-01 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-02 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-03 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-04.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-04.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-04.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-04.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-05 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-06 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-07 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-08.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| S-08.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| S-09 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| S-10 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| S-12.1 | open | unanchored | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). |
+| S-12.2 | open | unanchored | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). |
+| S-12.3 | open | unanchored | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). |
+| S-12.4 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| S-13 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| S-14 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-15.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| S-15.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| S-15.3 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| S-16.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| S-16.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| S-17 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| S-18 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-19.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-19.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-20 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| S-21 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| S-22 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
