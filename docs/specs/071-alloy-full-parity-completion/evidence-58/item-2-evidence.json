@@ -2,7 +2,7 @@
   "item": 2,
   "title": "S4 cold notification",
   "outcome": "fail",
-  "cause": "renderAttempted or decisions differ from the propositions",
+  "cause": "the runner's equality test (JSON.stringify of propositions equals JSON.stringify of decisions) cannot be satisfied, because the adapter strips renderAttempted from decisions; the AC14 condition (decisions match propositions by ID, per slice-49) was not observed because no IDs were recorded, so this is a missing observation under AC3, not a product mismatch. Any future rerun needs a runner fix and a fresh review first",
   "observations": [
     {
       "outcome": "resolved",
