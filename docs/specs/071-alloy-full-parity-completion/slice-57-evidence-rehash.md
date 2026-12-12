@@ -17,8 +17,15 @@ last_verified: 2026-12-12
 
 1. **Rows file is hashed again.** `rig/adobe-compat-rows.mjs` is part of `productSha256`. A test (written first, RED) shows a change to that file changes `productSha256`.
 2. **No exclusion.** `PRODUCT_EXCLUDE` and the tests that pin an exclusion or a no-reference rule are removed; no test pins an exclusion.
-3. **Exactly one guarded run.** One run with `AIRLOCK_REAL_CHROMIUM=1`, `AIRLOCK_OFFLINE=1` and `vitest.offline.config.js`; `AIRLOCK_ALLOY_BUNDLE` is the pinned copy (sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`, verified before the run); no network, no downloads. The code is committed before the run so the evidence tree is the committed tree. An infrastructure failure is not rerun.
+3. **Exactly one guarded run.** One run with `AIRLOCK_REAL_CHROMIUM=1`, `AIRLOCK_OFFLINE=1` and `vitest.offline.config.js`; `AIRLOCK_ALLOY_BUNDLE` is the pinned copy (sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`, verified before the run); no network, no downloads. The code is committed before the run so the evidence tree is the committed tree. An infrastructure failure is not rerun. A per-run record is committed with the evidence (`docs/delivery/offline-replay-evidence/run-record-071-57.md`): head SHA and tree, UTC start and end time, the exact full command including `AIRLOCK_OFFLINE=1` (also set by `vitest.offline.config.js:9`), pass/fail totals, and an explicit statement that no other guarded run occurred. `evidence.json`'s `command` includes `AIRLOCK_OFFLINE=1`.
 4. **Evidence regenerated.** Every evidence hash, including `guardSha256`, comes from that run and is reproducible at the evidence tree. The guard shows nonFixture=0 and synthetic=0 for the accepted tests and their file's `<hook>` entry.
-5. **Honest count.** SR-14.1 and SR-41.2 are re-confirmed or reopened on the new evidence. The count is consistent in the acceptance map, status board, gap register, CHANGELOG, specs README, spec.md and slices 56 and 57; release closeout blockers 3 and 4 remain open.
-6. **Slice 56 corrected.** Slice 56's text about the exclusion points at 071-57.
-7. **Spec index.** `spec.md` lists 071-57.
+5. **Failure outcome.** If the single run fails, SR-14.1 and SR-41.2 reopen, the count is 0/304, the failure is disclosed in this slice, and there are no retries. A failure of the guard test itself is a run failure, not an infrastructure failure. (The run was done once and both rows passed.)
+6. **Honest count.** SR-14.1 and SR-41.2 are re-confirmed or reopened on the new evidence. The count is consistent in the acceptance map, status board, gap register, CHANGELOG, specs README, spec.md and slices 56 and 57; release closeout blockers 3 and 4 remain open.
+7. **Slice 56 corrected.** Slice 56's text about the exclusion points at 071-57.
+8. **Spec index.** `spec.md` lists 071-57.
+9. **Fresh review.** The head carries `Jig-Review: pass tree:<tree> opus-fresh-reviewer covers:071-57` from a fresh Opus review.
+10. **Fast-forward.** `c8a5cab5db42b5a8e1bddc89df613aee1c0105d3` is an ancestor of the head.
+
+## Frame amendment
+
+This frame was amended after the guarded run (commit `7e03f80d`, evidence generated), at coordinator C27's request, to add the run-record, failure-outcome, review and ancestry criteria. The run was not repeated.
