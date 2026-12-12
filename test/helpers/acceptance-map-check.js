@@ -90,15 +90,15 @@ export function parseReview(text) {
 // True when the named title lies lexically inside a describe.skip/skipIf/runIf/todo block
 // (block end = the next line closing at the describe's own indentation).
 function gatedAt(text, name) {
-  const at = text.indexOf(name);
-  if (at < 0) return false;
+  const ats = [];
+  for (let i = text.indexOf(name); i >= 0; i = text.indexOf(name, i + 1)) ats.push(i);
+  if (!ats.length) return false;
   const re = /^([ \t]*)describe\.(?:skip|skipIf|runIf|todo)\(/gm;
   let m;
   while ((m = re.exec(text))) {
-    if (m.index > at) break;
     const end = new RegExp(`^${m[1]}\\}\\);`, "m").exec(text.slice(m.index + m[0].length));
     const stop = end ? m.index + m[0].length + end.index : text.length;
-    if (at < stop) return true;
+    if (ats.some((at) => at > m.index && at < stop)) return true;
   }
   return false;
 }
