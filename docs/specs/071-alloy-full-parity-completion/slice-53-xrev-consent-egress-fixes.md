@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-50, 071-52, 068-02, 068-03, ADR-0062, ADR-0070]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-53 — a late TCF `in` verdict cannot re-grant after a later page-side refusal; the TCF exempt body is rebuilt from an allowlist; the opt-out forward filters identity cookie entries (fresh cross-slice review findings 1, 2, 3, 5)
 
-**Goal:** (Status: ready; base `f042a07db67d12b788d52ce5891d624291d56cda` on `vendor-adobe`.) Source: the fresh cross-slice review of 071-36..52 (verdict FAIL; findings file sha256 `0c3f63448dcd42d55473be28db623e568a902d09b1356f9a0610ea4f26f0e362`). Owner mandate: fix every finding through a writer slice. This slice takes findings 1, 2, 3 and 5. Finding 4 (scope cloner nit) is a separate later slice and is not touched here. Authority: ADR-0070 (not changed in decision; one wording amendment, finding 3), ADR-0062 (residual narrowing note, finding 5).
+**Goal:** (Status: done; base `f042a07db67d12b788d52ce5891d624291d56cda` on `vendor-adobe`.) Source: the fresh cross-slice review of 071-36..52 (verdict FAIL; findings file sha256 `0c3f63448dcd42d55473be28db623e568a902d09b1356f9a0610ea4f26f0e362`). Owner mandate: fix every finding through a writer slice. This slice takes findings 1, 2, 3 and 5. Finding 4 (scope cloner nit) is a separate later slice and is not touched here. Authority: ADR-0070 (not changed in decision; one wording amendment, finding 3), ADR-0062 (residual narrowing note, finding 5).
 
 **Plain summary.** (1) The page sends a TCF consent call, then a separate Adobe-only "no" (or `handle.setConsent` denied) while the TCF reply is still in flight. When the TCF reply says `in`, the adapter grants consent again and opens the seal, although the page refused later. Fix: any page-side change that leaves analytics refused marks the pending TCF registrations stale (kept for hashes and `outstanding()`) and bumps a consent epoch; a verdict `in` from a registration of an older epoch is ignored. (2) The TCF request that leaves before consent is decided is cleaned by deleting known identity fields. Fix: rebuild it from a short allowlist so nothing unknown can ride along. (3) The ADR says a TCF verdict touches only analytics, but `out` also refuses personalization; reword the ADR to match the code (the safe direction). (5) The refusal forward leaves `meta.state.entries` unfiltered; apply the same consent-cookie-only filter.
 
@@ -89,4 +89,4 @@ H2 (live batch), H3, H4, H6 untouched. No live, browser, real-SDK, download, pus
 
 ### Outcome
 
-Phase B (pending impl review). New file `test/adobe-071-53-xrev-consent-egress.test.js`: at base f042a07d 6 R rows fail by assertion (R53-1, R53-2, R53-11, R53-6, R53-7, R53-8) and the 9 G rows pass (G53-3, 3b, d, e, e2, 5, 7, 12 and the edited G50-au); with the fix all pass. G50-au is a dated labelled edit to the stock `meta.configOverrides` shape (harness `bodyExtra.meta` now merges into `meta`). `probes/xrev-consent-egress-mutants.mjs`: all 19 mutants killed (M1, M1b, M1c, M1d, M2, M2c, M3, M3b-d, M3e1-5, M3f, M3g, M4, M4b). The `stale` flag and the epoch each suffice alone for a registration that existed at the refusal, so they are mutated together (M1/M2). Full SDK-free vitest: only the accepted failures (adobe-compat-report x2, dom-chamber-host-prism ENOENT); eslint clean. ADR-0070 (point 3 wording, amendment) and ADR-0062 (residual narrowing) amended.
+Done (impl review v1 PASS, fixup 12c77b93). New file `test/adobe-071-53-xrev-consent-egress.test.js`: at base f042a07d 6 R rows fail by assertion (R53-1, R53-2, R53-11, R53-6, R53-7, R53-8) and the 9 G rows pass (G53-3, 3b, d, e, e2, 5, 7, 12 and the edited G50-au); with the fix all pass. G50-au is a dated labelled edit to the stock `meta.configOverrides` shape (harness `bodyExtra.meta` now merges into `meta`). `probes/xrev-consent-egress-mutants.mjs`: all 19 mutants killed (M1, M1b, M1c, M1d, M2, M2c, M3, M3b-d, M3e1-5, M3f, M3g, M4, M4b). The `stale` flag and the epoch each suffice alone for a registration that existed at the refusal, so they are mutated together (M1/M2). Full SDK-free vitest: only the accepted failures (adobe-compat-report x2, dom-chamber-host-prism ENOENT); eslint clean. ADR-0070 (point 3 wording, amendment) and ADR-0062 (residual narrowing) amended.
