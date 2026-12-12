@@ -23,6 +23,7 @@ export const REPLAY_FILES = [
   "test/adobe-storage-grant.test.js",
   "test/adobe-071-56-offline-guard.test.js",
   "test/adobe-071-60-row-replays.test.js",
+  "test/adobe-071-61-row-replays.test.js",
 ];
 
 if (!process.env.AIRLOCK_ALLOY_BUNDLE) throw new Error("set AIRLOCK_ALLOY_BUNDLE to the pinned bundle on disk; the run never downloads");
