@@ -9,7 +9,7 @@ last_verified: 2026-12-11
 
 **Goal:** (Status: ready; base `f042a07db67d12b788d52ce5891d624291d56cda` on `vendor-adobe`.) Source: the fresh cross-slice review of 071-36..52 (verdict FAIL; findings file sha256 `0c3f63448dcd42d55473be28db623e568a902d09b1356f9a0610ea4f26f0e362`). Owner mandate: fix every finding through a writer slice. This slice takes findings 1, 2, 3 and 5. Finding 4 (scope cloner nit) is a separate later slice and is not touched here. Authority: ADR-0070 (not changed in decision; one wording amendment, finding 3), ADR-0062 (residual narrowing note, finding 5).
 
-**Plain summary.** (1) The page sends a TCF consent call, then a separate Adobe-only "no" (or `handle.setConsent` denied) while the TCF reply is still in flight. When the TCF reply says `in`, the adapter grants consent again and opens the seal, although the page refused later. Fix: any page-side change that leaves analytics refused marks the pending TCF registrations stale (kept for hashes and retries) and bumps a consent epoch; a verdict `in` from a registration of an older epoch is ignored. (2) The TCF request that leaves before consent is decided is cleaned by deleting known identity fields. Fix: rebuild it from a short allowlist so nothing unknown can ride along. (3) The ADR says a TCF verdict touches only analytics, but `out` also refuses personalization; reword the ADR to match the code (the safe direction). (5) The refusal forward leaves `meta.state.entries` unfiltered; apply the same consent-cookie-only filter.
+**Plain summary.** (1) The page sends a TCF consent call, then a separate Adobe-only "no" (or `handle.setConsent` denied) while the TCF reply is still in flight. When the TCF reply says `in`, the adapter grants consent again and opens the seal, although the page refused later. Fix: any page-side change that leaves analytics refused marks the pending TCF registrations stale (kept for hashes and `outstanding()`) and bumps a consent epoch; a verdict `in` from a registration of an older epoch is ignored. (2) The TCF request that leaves before consent is decided is cleaned by deleting known identity fields. Fix: rebuild it from a short allowlist so nothing unknown can ride along. (3) The ADR says a TCF verdict touches only analytics, but `out` also refuses personalization; reword the ADR to match the code (the safe direction). (5) The refusal forward leaves `meta.state.entries` unfiltered; apply the same consent-cookie-only filter.
 
 **Main tradeoff.** The epoch also makes a late `in` after a page refusal a no-op even if the Edge-side cookie ends `in`; the local seal stays refused (fail-safe), and the page can grant again with an explicit call. No decision of an accepted ADR changes.
 
@@ -32,7 +32,7 @@ last_verified: 2026-12-11
 
 | # | Mechanism | Answer | AC |
 |---|---|---|---|
-| 1 | Separate Adobe-only `n` after a TCF call | D1/D2: registrations marked stale, epoch bumped, late `in` ignored (kept for hashes/retries) | AC1 |
+| 1 | Separate Adobe-only `n` after a TCF call | D1/D2: registrations marked stale, epoch bumped, late `in` ignored (kept for hashes and `outstanding()`) | AC1 |
 | 2 | `handle.setConsent` denied after a TCF call | Same door (`applyVector`) | AC2 |
 | 3 | Personalization-only or explicit `pending` update during a TCF flight | No stale marking; the verdict still applies (M1b widened trigger kills) | AC3 |
 | 4 | Later TCF call after the refusal | New registration at the new epoch: a legitimate verdict applies as in 071-50 | AC4 (G53-d) |
@@ -55,7 +55,7 @@ last_verified: 2026-12-11
 5. **AC5 (G).** The 071-50 mixed deny-early rows stay green.
 6. **AC6 (R).** XP2: a chamber exempt request carrying `events` with an `identityMap`, an unknown top-level key (`exfil`), extra `query.*` and `meta.*` keys forwards exactly `{consent, query: {}, meta: {state: {...allowed}}}`; none of the injected values appears in the forwarded body. RED at base: all forwarded.
 7. **AC7 (G for the stock fields, which are forwarded at base; R for the malformed-shape rows and for the moved G50-au fixture only if it fails at base, otherwise G).** A stock-shaped exempt body forwards `consent`, filtered entries (the `meta.state.entries` key is omitted when the chamber body has none), `domain`, `cookiesEnabled`, `meta.configOverrides`, `meta.sdkConfig.datastream.original` and `meta.queueTimeMillis` (G). R: non-conforming shapes of those (a non-plain `configOverrides`, an `sdkConfig` with extra keys, a non-number `queueTimeMillis`) are dropped; credentials omitted, Cookie header dropped. G50-au edited per D3.
-8. **AC8 (R).** An opt-out request whose `meta.state.entries` holds `kndctr_x_identity` and `kndctr_x_consent` forwards only the consent entry; `consent`, `meta` other keys and the checked `identityMap` unchanged (071-52 rows stay green). RED at base: both entries forwarded.
+8. **AC8 (R).** An opt-out request whose `meta.state.entries` holds `kndctr_x_identity` and `kndctr_x_consent` forwards only the consent entry; `consent`, `meta` other keys and the checked `identityMap` unchanged (071-52 rows stay green), and the forwarded request keeps its `credentials` init unchanged (not omitted; kills M4b). RED at base: both entries forwarded.
 9. **AC9 (G).** `relayConsentOnly` and the verdict-missing/failed-request diagnostics stay as in 071-50.
 10. **AC10.** The 071-5x, `wrapped-sdk-host-opt-out-identity` and `alloy-adobe-consent` suites stay green (G50-au edited per D3); docs updated (ADR-0070 wording, ADR-0062 note, this slice, spec index, README board, CHANGELOG).
 11. **AC11 (R).** `[TCF A]` deferred, then `[Adobe n]`, then `[TCF A]` again, then the first reply `in`: the repeat posts no second chamber/Edge request, analytics stays denied, the interact stays held. RED at base: the late `in` grants.
@@ -63,7 +63,7 @@ last_verified: 2026-12-11
 
 ### AC → test map plan
 
-Extend `test/adobe-071-50-tcf-consent-edge-verdict.test.js` harness helpers in a new `test/adobe-071-53-xrev-consent-egress.test.js` (AC1-AC4, AC5 re-run). Host-level AC6-AC8 in the same file with real `createWrappedSdkHost` (copying the 071-52 host harness pattern) and the 068-03 opt-out cases. Labels in test names: `R53-n` (red at base), `G53-n` (guard).
+Extend `test/adobe-071-50-tcf-consent-edge-verdict.test.js` harness helpers in a new `test/adobe-071-53-xrev-consent-egress.test.js` (AC1-AC4, AC5 re-run). Host-level AC6-AC8 in the same file with real `createWrappedSdkHost` (copying the 071-52 host harness pattern) and the 068-03 opt-out cases. AC9 (relay consent-only, verdict-missing diagnostic) and the AC11/AC12 sequences go in the adapter file (`R53-11`, `G53-12`; AC12 uses the host reject path through the real `bootAlloy` fetch), AC10 is the suite run. Labels in test names: `R53-n` (red at base), `G53-n` (guard).
 
 ### Mutations (each alone, reverted; `probes/xrev-consent-egress-mutants.mjs`, every mutant killed)
 
