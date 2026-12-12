@@ -4,26 +4,27 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "e68725e04193b2e30670e7b63cfaec93393f415e",
-  "tree": "169219aa22ccacb30808a4ae4a7f70050c18c3ee",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "9444bcf91df80591f366ad7591e390c929ed2da7",
+  "tree": "0b206e8899c80006c9bcca484761bc146a8e379a",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "5a1ce2c49d57ec124e99f56003403e7e6ffb86ae8ca6ef7cb44a7474639af128",
+  "reportSha256": "dbab84534290f577f6d520053203cf2e3ed1bf66c55dccd49982dba862dbe632",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "cab649ea99038fe5c30664df4c97cb1618bb843a092db3488d91affa1321cc65",
-    "adobe-069-01-handle-results-chromium.test.js.json": "9b2c22235579d69a2ec70da16ccbbda0df53ddb1c9091543645ab44055779b6c",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "ac62e3275d00cf2f73d14cb1af047831d6527915308af1671cd074de5218ca3b",
+    "adobe-069-01-handle-results-chromium.test.js.json": "4af6ccfa2cd6fe3a7b5c06d7b0d50e2b68de2fd39c39923106af19d4d5706601",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "6a2db78ac8df419a887759160176daa70aef4111d87f19cdacc0004c31e6be81",
-    "adobe-b1-replay.test.js.json": "37311c649eed5f785d2a7ccd00df086c058ede0550ecfa4d12a26f0472355d9e",
-    "adobe-b2-egress.test.js.json": "639168f7feee905670a60378357e38559cb1e69b6c4e33f73b8223f0c8b2dd9d",
-    "adobe-b3-commands.test.js.json": "37a9c970aaa8a5bba35faa37f34d7a80d0bdf10f1b1f91e87fa19e4d55747e66",
-    "adobe-b4-personalization.test.js.json": "cb123faa0174f51756d05458b52d6eddcf3c486a2142450934bb9049e47808ef",
+    "adobe-071-61-row-replays.test.js.json": "82d1dc15ef242998b26b5ecd65c53643c54892e33824a1264979367ded88f600",
+    "adobe-b1-replay.test.js.json": "4f02184cee62ac9c840628fb1dce48e6321f18b1626de5e22850d353f38d7d5a",
+    "adobe-b2-egress.test.js.json": "4016c3ecc386566bdaa1c257afb6b054b4956a85d2441aa1273e6d0d9b175b63",
+    "adobe-b3-commands.test.js.json": "2687966ed145541327123dda9d2f0463dc8768522dc035048ff5f90c8e86b3b7",
+    "adobe-b4-personalization.test.js.json": "4ad3fdd6ca805c291281c18c39bcf6d2ec9f7755c9bf522f1731e87f544d7b64",
     "adobe-b5-martech.test.js.json": "6aef0060956e6ac388e1b2f31dec5bbbfc2df37adb64a9465969bf2fc957b71a",
-    "adobe-b6-surface.test.js.json": "204bf6c25d0ff5083efb9983cde233f075ea0d60bd046fdb5e80a6c4860ad945",
-    "adobe-h1-host-command.test.js.json": "9cd1fde941525f7595412cd1e926e58744981c21bda52e8a0df0b8f788ec81df",
-    "adobe-storage-grant.test.js.json": "c1983343da3d7d26c8dcf20ece527f7af16cebd464d0e4af40421475f5bdb68a"
+    "adobe-b6-surface.test.js.json": "cdea8b21009f9502db02b77ad37c801889d11f237cb61468f0f1204ad42a2d14",
+    "adobe-h1-host-command.test.js.json": "5a4f4c6274b6d4ce5bcd515f9fbe2c4a2a7538cde395ef819a400db622472dd7",
+    "adobe-storage-grant.test.js.json": "6235b0fe79a3b3b2b55513be05de818dbb90b44f0dcb0d518cfb063b3e384e85"
   },
   "bindings": {
     "testFiles": {
@@ -32,6 +33,7 @@
       "test/adobe-069-02-datalayer-chromium.test.js": "ca856acef269a787e0b4ec2a51feccbaab48be3f30161e4e8dca375fc332af7c",
       "test/adobe-071-56-offline-guard.test.js": "61e108bb55f22b73f8972144671b78d632ff9294256071913711c4d034bd5a42",
       "test/adobe-071-60-row-replays.test.js": "66b6deca3bde1472c1c13a2015fcc47c21cb8ad953054d03680c7383ca55711d",
+      "test/adobe-071-61-row-replays.test.js": "41b3545fd2d5beedf98418bb7277558d557d421c45986dfa1b2023227ac60817",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "6373b2fb2f26a2fd6f9afd5067772242158b20be3f383e889c565bbc7b955a70",
@@ -43,10 +45,10 @@
     },
     "fixturesSha256": "80a9b78ed1b4bb2c2fb9f6fa785f2721c947786f66401dd8abe9774c1a4fe3dc",
     "guardSha256": "d2d0d5b05da2ce91a9301efa1a93bec2a4c7b0d581bb07a0ae04cc9c31dcc167",
-    "productSha256": "1f003142d53170819b9270aa7b9644dd695b27d1b8348530abf51b69076c3668"
+    "productSha256": "01302f914075c5386d7bd671d016a15326343c3abc4220dcaedf52657accc048"
   },
   "totals": {
-    "passed": 157,
+    "passed": 168,
     "failed": 103,
     "skipped": 42
   },
@@ -423,6 +425,94 @@
       "file": "test/adobe-071-60-row-replays.test.js",
       "fullName": "071-60 recorded-capture replays (real Chromium) SR-14: getLibraryInfo reports the effective build 071-60 SR-14.4 libraryInfo.components is the registered component list",
       "title": "071-60 SR-14.4 libraryInfo.components is the registered component list",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) SR-25: routing of the interact URL 071-61 SR-25.2 the interact path starts with the default edgeBasePath",
+      "title": "071-61 SR-25.2 the interact path starts with the default edgeBasePath",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) SR-25: routing of the interact URL 071-61 SR-25.4 the orgId is not in the interact URL and namespaces the cookie names",
+      "title": "071-61 SR-25.4 the orgId is not in the interact URL and namespaces the cookie names",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) SR-25: routing of the interact URL 071-61 SR-25.5 the first request goes to the ID domain and falls back to edgeDomain after demdex fails",
+      "title": "071-61 SR-25.5 the first request goes to the ID domain and falls back to edgeDomain after demdex fails",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) SR-25: routing of the interact URL 071-61 SR-25.6 a stored location hint adds a path segment after edgeBasePath",
+      "title": "071-61 SR-25.6 a stored location hint adds a path segment after edgeBasePath",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) E-14: demdex failure retried on edgeDomain 071-61 E-14 the second egress targets edge.adobedc.net after the demdex request fails",
+      "title": "071-61 E-14 the second egress targets edge.adobedc.net after the demdex request fails",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) SR-10/SR-11/SR-36: identity 071-61 SR-10.2 getIdentity with an identity cookie resolves without a network request",
+      "title": "071-61 SR-10.2 getIdentity with an identity cookie resolves without a network request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) SR-10/SR-11/SR-36: identity 071-61 SR-11.1 appendIdentityToUrl appends adobe_mc with TS, MCMID and the org, URL-encoded",
+      "title": "071-61 SR-11.1 appendIdentityToUrl appends adobe_mc with TS, MCMID and the org, URL-encoded",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) SR-10/SR-11/SR-36: identity 071-61 SR-11.3 an existing identity cookie supplies the ECID for appendIdentityToUrl without a network request",
+      "title": "071-61 SR-11.3 an existing identity cookie supplies the ECID for appendIdentityToUrl without a network request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) SR-10/SR-11/SR-36: identity 071-61 SR-36 getIdentity().edge exposes the region from x-adobe-edge",
+      "title": "071-61 SR-36 getIdentity().edge exposes the region from x-adobe-edge",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) S-01/S-03: cookies written from the response 071-61 S-01 a state:store handle writes the cookie value and lifetime (SameSite not asserted: the host drops it)",
+      "title": "071-61 S-01 a state:store handle writes the cookie value and lifetime (SameSite not asserted: the host drops it)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-61-row-replays.test.js",
+      "fullName": "071-61 recorded-capture replays (real Chromium) S-01/S-03: cookies written from the response 071-61 S-03 the legacy AMCV MCMID cookie is written when ID migration is on",
+      "title": "071-61 S-03 the legacy AMCV MCMID cookie is written when ID migration is on",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0

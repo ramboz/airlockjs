@@ -1,0 +1,9 @@
+# 071-61 guarded offline run record
+
+- Executed at commit `9444bcf91df80591f366ad7591e390c929ed2da7`, tree `0b206e8899c80006c9bcca484761bc146a8e379a` (committed tree, no tracked changes at run time).
+- Start 2026-12-12T23:49:39Z, end 2026-12-12T23:56:57Z (UTC, wall clock around the runner).
+- Command (full): `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 AIRLOCK_ALLOY_BUNDLE=<pinned copy, sha256 7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8> node rig/offline-replay-run.mjs`, which runs `npx vitest run <14 replay files> --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json`. The bundle hash was verified before the run; nothing was downloaded.
+- Totals: 168 passed, 103 failed, 42 skipped (the 071-60 run had 157 passed; the 11 new passes are the 071-61 tests; the 103 failures are the same synthetic and b5 tests as before). Runner exit 0; vitest exit code 1 is recorded in `evidence.json`, as the pre-existing failures cause.
+- The 11 tried rows (SR-25.2, SR-25.4, SR-25.5, SR-25.6, SR-36, E-14, SR-10.2, SR-11.1, SR-11.3, S-01, S-03): executed, passed, nonFixtureRequests 0, syntheticFulfils 0. SR-25.2 and S-01 passed their narrow assertions but are not accepted (see the acceptance review). The ledger for `test/adobe-071-61-row-replays.test.js` has no `<hook>` entry.
+- No other guarded run occurred for 071-61. Before the run, the new test file was run directly through `vitest` under `AIRLOCK_OFFLINE=1` (no network) while it was written (three runs: the first failed only because the pinned bundle path was not yet set, the second failed S-01 on SameSite, the third passed); those development runs wrote no evidence.
+- The runner wipes the evidence directory; `run-record-071-57.md` and `run-record-071-60.md` were restored from git afterwards.
