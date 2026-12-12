@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-41, 071-42, 071-43, 071-53]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-54 — one scope-list cloner instead of two near-duplicates (fresh cross-slice review finding 4)
 
-**Goal:** (Status: ready; base `348a69d6e98bda374ee2511c16841a02fd7cfdff` on `vendor-adobe`.) Source: the fresh cross-slice review of 071-36..52 (findings file sha256 `0c3f63448dcd42d55473be28db623e568a902d09b1356f9a0610ea4f26f0e362`). Findings 1, 2, 3, 5 were fixed in 071-53. This slice takes only finding 4 (NIT).
+**Goal:** (Status: done; base `348a69d6e98bda374ee2511c16841a02fd7cfdff` on `vendor-adobe`.) Source: the fresh cross-slice review of 071-36..52 (findings file sha256 `0c3f63448dcd42d55473be28db623e568a902d09b1356f9a0610ea4f26f0e362`). Findings 1, 2, 3, 5 were fixed in 071-53. This slice takes only finding 4 (NIT).
 
 **Plain summary.** `adapters/eds/alloy-bridge.js` has two cloners for decision-scope arrays: `scopesClone` (top-level `decisionScopes`, 071-42) and `scopeListClone` (`personalization.decisionScopes` / `surfaces`, 071-43). Their per-entry copy loop is identical. Merge them into one helper with a mode flag; both call sites keep exactly the same accept/reject behavior and output. The finding's second half (the `{}` sentinel makes Alloy's message quote `{}`) cannot be aligned cheaply; see Residuals.
 
@@ -21,7 +21,7 @@ last_verified: 2026-12-11
 
 ### Decisions
 
-- **D1.** One helper `cloneScopeList(arr, whole)`; the per-entry copy lives once (`copyScopeEntries`). `whole = false` is the 071-42 mode (per-entry only); `whole = true` is the 071-43 mode (opaque walk, whole `structuredClone`, per-entry fallback). Call sites pass the mode; no other change.
+- **D1.** One helper `scopeListClone(arr, whole)` with the per-entry copy loop inline (no separate per-entry function). `whole = false` is the 071-42 mode (per-entry only); `whole = true` is the 071-43 mode (opaque walk, whole `structuredClone`, per-entry fallback). Call sites pass the mode; no other change.
 - **D1b (amendment 2026-12-11, frame review v1).** The top-level opaque walk at `alloy-bridge.js:327` (pre-hook) and the `scopeListClone(…, false)` call (post-hook) stay where they are; top-level mode does no opaque walk inside the helper (a function/Symbol entry already rejects pre-hook, guarded by G54-3).
 - **D2 (error text).** Stock's validator quotes `JSON.stringify(value)` of the original (alloy-core `src/utils/validation/utils.js:163-169`; entry level, e.g. `'decisionScopes[0]': Expected a string, but got {}.` for ours versus the original JSON for stock). Ours reaches the same validator with the `{}` sentinel, so the quoted value is `{}`. Aligning it would require a sentinel whose JSON form is the original, which does not survive the worker boundary (`structuredClone` drops `toJSON`) and risks the accept/reject outcome. Not done; recorded as Residual 1. Accept/reject is unchanged.
 
@@ -50,3 +50,7 @@ M1 top-level site in whole mode; M1b personalization site per-entry; M2 whole br
 ### Holds
 
 H2 (live batch), H3, H4, H6 untouched. No live, browser, real-SDK, download, push or PR work.
+
+### Outcome
+
+Done (impl review v1 PASS). New `test/adobe-071-54-scope-cloner-merge.test.js` (G54-1..5, all green at base and after); `probes/scope-cloner-merge-mutants.mjs` kills 7/7; 071-4* suites green; full SDK-free vitest only the accepted failures; eslint clean.
