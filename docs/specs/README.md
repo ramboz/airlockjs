@@ -297,6 +297,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-53 — a late TCF `in` verdict cannot re-grant after a later page-side refusal; TCF exempt body allowlisted; opt-out forward filters identity entries (cross-slice review fixes) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-54 — one scope-list cloner instead of two near-duplicates (cross-slice review finding 4) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-55 — acceptance count: every one of the 304 required outcomes mapped to reviewed head evidence under a written rule (2 of 304 accepted on head evidence (recounted by 071-56: SR-14.1, SR-41.2); release closeout blockers 3 and 4 remain open) or open with a reason | done |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-58 — step-3 live batch: five owner-authorised live checks run once each against the real Edge with redacted evidence; H2, 071-47 bridge text, ADR-0070 TCF round trip and `initializePersonalization` pass, S4 cold notification stays open as fail (missing observation, AC3) | done |  |
 
 ## Deferred slices
 

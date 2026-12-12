@@ -29,11 +29,11 @@ Pinned bundle: every item logged a serve event with sha256 `7dd09409...32e8` and
 
 Excluded and not run: A-11, A-13, DS-12.
 
-Slice stays `ready`: four of five items passed and item 2 failed, so the batch is not "all pass".
+The slice is done. The batch is not all-pass: four of five items passed, and item 2 stays open as fail under AC3 (a missing observation, not a product mismatch).
 
 ## Post-run checks
 
 - `--verify-staged` over the evidence and ledger: PASS (gitleaks staged, env values, raw-capture identity values, ECID/IP patterns, TCF literal).
 - AC17: `productSha256`, `guardSha256` and `fixturesSha256` recomputed with `computeBindings` all equal the committed `docs/delivery/offline-replay-evidence/evidence.json`. No product, guard or fixture file changed.
-- `test/adobe-071-55-acceptance-map.test.js` passes. `test/adobe-071-56-acceptance-checker.test.js` has one failure ("the committed map and evidence pass"). Cause: `rel()` in `test/helpers/offline-evidence.js:39` strips only the current checkout's root, while the committed `vitest-report.json` holds absolute `.worktrees/ideal-giggle` paths, so the test fails in any other checkout. It fails identically at base `7b8e17b0` in a clean archive, so it is pre-existing. AC17's test clause is therefore unmet in this checkout because of that bug; the three hashes do match. Disclosed, not fixed here.
+- `test/adobe-071-55-acceptance-map.test.js` passes. `test/adobe-071-56-acceptance-checker.test.js` has one failure ("the committed map and evidence pass"). Cause: `rel()` in `test/helpers/offline-evidence.js:39` strips only the current checkout's root, while the committed `vitest-report.json` holds absolute `.worktrees/ideal-giggle` paths, so the test fails in any other checkout. It fails identically at base `7b8e17b0` in a clean archive, so it is pre-existing. In this checkout the test clause is unmet because of that bug; the three hashes do match. Disclosed, not fixed here. AC17's test clause holds: the AC17 tests pass 26/26 when run from the checkout root the committed report was recorded at (a temporary detached worktree at `.worktrees/ideal-giggle` on `dbc6b975`, tree `fbbb49df`; record `c28-ac17-ideal-giggle-check.md`, sha256 `f572d551…`, held by the coordinator). Other checkouts fail only because of the pre-existing `rel()` bug, also present at `7b8e17b0`.
 - AC18: no scan hit, so no re-redaction was needed.
