@@ -1,12 +1,12 @@
 // 071-56: default-run (never skipped) unit tests for the pure parts of the offline guard and evidence.
 import { describe, it, expect, afterEach } from "vitest";
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assertNoHookViolations, beginTest, endTest, recordViolation, isFixtureBody, fixtureAllowlist } from "./helpers/offline-guard.js";
-import { GUARD_FILES, PRODUCT_EXCLUDE, EVIDENCE, computeBindings, buildTests, ledgerHashes, sha256, verifyEvidenceFiles } from "./helpers/offline-evidence.js";
+import { GUARD_FILES, computeBindings, buildTests, ledgerHashes, sha256, verifyEvidenceFiles } from "./helpers/offline-evidence.js";
 import { ensureAlloyBundle } from "../rig/adobe-b1-replay.mjs";
 
 const url = "https://example.invalid/x";
@@ -84,8 +84,7 @@ describe("hook-time violations", () => {
   });
 });
 
-describe("product binding exclusions", () => {
-  const root = join(import.meta.dirname, "..");
+describe("product binding", () => {
   const mk = () => {
     const dir = mkdtempSync(join(tmpdir(), "bind-"));
     const put = (f, c) => { mkdirSync(join(dir, f, ".."), { recursive: true }); writeFileSync(join(dir, f), c); };
@@ -99,25 +98,12 @@ describe("product binding exclusions", () => {
     execFileSync("git", ["add", "-A"], { cwd: dir });
     return { dir, put };
   };
-  it("excludes only the exact report-metadata path", () => {
-    expect(PRODUCT_EXCLUDE).toEqual(["rig/adobe-compat-rows.mjs"]);
-  });
-  it("a change to an excluded file leaves productSha256 unchanged; another rig file changes it", () => {
+  it("071-57: a change to rig/adobe-compat-rows.mjs changes productSha256", () => {
     const { dir, put } = mk();
     const before = computeBindings(dir, ["test/t.test.js"]).productSha256;
     put("rig/adobe-compat-rows.mjs", "rows v2");
-    expect(computeBindings(dir, ["test/t.test.js"]).productSha256).toBe(before);
+    expect(computeBindings(dir, ["test/t.test.js"]).productSha256).not.toBe(before);
     put("rig/other.mjs", "other v2");
     expect(computeBindings(dir, ["test/t.test.js"]).productSha256).not.toBe(before);
-  });
-  it("no guard file or evidence-listed replay test references an excluded file, directly or via the report/release checkers", () => {
-    const testFiles = Object.keys(JSON.parse(readFileSync(join(root, EVIDENCE), "utf8")).bindings.testFiles);
-    const needles = [...PRODUCT_EXCLUDE.flatMap((f) => [f, f.split("/").pop().replace(/\.mjs$/, "")]), "adobe-compat-report", "adobe-release-check"];
-    for (const f of [...GUARD_FILES, ...testFiles]) {
-      const text = readFileSync(join(root, f), "utf8");
-      // The guard's own evidence helper names the exclusion list; that is the only allowed mention.
-      const body = f === "test/helpers/offline-evidence.js" ? text.replace(/PRODUCT_EXCLUDE[^\n]*\n/g, "") : text;
-      for (const n of needles) expect(body.includes(n), `${f} references ${n}`).toBe(false);
-    }
   });
 });

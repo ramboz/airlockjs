@@ -9,8 +9,6 @@ export const EVIDENCE_DIR = "docs/delivery/offline-replay-evidence";
 export const EVIDENCE = `${EVIDENCE_DIR}/evidence.json`;
 export const GUARD_FILES = ["test/helpers/offline-guard.js", "test/helpers/offline-setup.js", "test/helpers/offline-evidence.js", "vitest.offline.config.js", "rig/adobe-b1-replay.mjs"];
 export const PRODUCT_DIRS = ["adapters", "core", "connectors", "drivers", "contracts", "rig"];
-// Report metadata, not loaded by any offline replay (exact paths, no globs).
-export const PRODUCT_EXCLUDE = ["rig/adobe-compat-rows.mjs"];
 export const FIXTURES_DIR = "test/fixtures/adobe-capture";
 
 export const sha256 = (v) => createHash("sha256").update(v).digest("hex");
@@ -29,7 +27,7 @@ export const treeSha = (root) => execFileSync("git", ["rev-parse", "HEAD^{tree}"
 
 /** Hashes of everything an offline replay result depends on besides the test files themselves. */
 export function computeBindings(root, testFiles) {
-  const product = execFileSync("git", ["ls-files", ...PRODUCT_DIRS], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean).filter((f) => !f.startsWith("rig/out/") && !PRODUCT_EXCLUDE.includes(f)).sort();
+  const product = execFileSync("git", ["ls-files", ...PRODUCT_DIRS], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean).filter((f) => !f.startsWith("rig/out/")).sort();
   return {
     testFiles: Object.fromEntries(testFiles.map((f) => [f, fileHash(root, f)])),
     fixturesSha256: combine(root, walk(root, FIXTURES_DIR)),
