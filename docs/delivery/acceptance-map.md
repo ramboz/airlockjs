@@ -13,7 +13,7 @@ This is a qualified measure, not release acceptance. Closeout blockers 3 and 4
 Compared-clean and differential results are not acceptance. Accepted rows: **0**. The 071-56 offline replays executed, but no row has an executed passed replay that asserts that row's behavior.
 
 ## Why zero
-
+Zero rows are accepted because no row has an executed, passed, row-bound, fixture-only offline replay assertion under current evidence. The 071-55 gate reason (replays skipped by default) was lifted by the owner decision, and 071-56 built the network guard and ran the replays. In that run some fixture-only replays did pass and assert real behavior: the four s4 replays at `test/adobe-b3-commands.test.js:100-107` (decisionScopes `[SCOPE, "__view__"]`, SR-41.2) and the getLibraryInfo version check at `:82` (SR-14.1). They stay open: the tests carry no R56-6 row binding (row ID beside the anchor), and the run's evidence was superseded and deleted (guard, classifier and product hashes changed after it), so no current executed evidence exists. SR-13 was reviewed and reversed (its test checks a UUID format only). Other passes are hermetic fake-DOM tests or sit in SYNTHETIC-body tests the guard rejects. A row can be accepted only after a fresh run records new evidence and the test binds the row. Differential or compared-clean results are never acceptance.
 Zero rows are accepted because no row has an executed, passed, row-bound, fixture-only offline replay assertion. The 071-55 gate reason (replays skipped by default) was lifted by the owner decision, and 071-56 built the network guard and ran the replays. The result: the only fixture-only passing tests either assert other behavior (the one candidate, SR-13, was reviewed and reversed: its test checks a UUID format, not that the id is usable as an `eventMergeId`), are hermetic fake-DOM tests rather than replays, or sit in SYNTHETIC-body tests the guard rejects. The evidence file of that run was superseded (the guard, classifier and product hashes changed after it) and was deleted; a row can be accepted only after a fresh run records new evidence. Differential or compared-clean results are never acceptance.
 
 Categories (closed set for open rows): live-only, media, push, conversation, streaming, no-evidence, partial,
@@ -85,7 +85,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-12.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-12.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-13 | open | no-replay-assertion | - | - | - | - | createEventMergeId usability as an eventMergeId is not asserted: test/adobe-b3-commands.test.js only checks a UUID format (line 80) and its event uses the hardcoded id "airlock064-merge-1" (line 69); the version assertion at line 82 belongs to SR-14.1. |
-| SR-14.1 | open | no-evidence | - | - | - | - | Residual: not separately reviewed (outside the 84). test/adobe-b3-commands.test.js:82 asserts getLibraryInfo version "2.31.1" in an executed offline replay, but no per-ID review accepted it. |
+| SR-14.1 | open | asserted-in-superseded-evidence | - | - | - | - | Asserted in superseded evidence: test/adobe-b3-commands.test.js:82 checks getLibraryInfo version "2.31.1" in a fixture-only replay that passed, but the test has no R56-6 row binding and no current executed evidence exists. Not separately reviewed (outside the 84). |
 | SR-14.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-14.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-14.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -222,7 +222,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-39 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
 | SR-40 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
 | SR-41.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-41.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-41.2 | open | asserted-in-superseded-evidence | - | - | - | - | Asserted in superseded evidence: the four s4 replays at test/adobe-b3-commands.test.js:100-107 passed fixture-only and assert decisionScopes [SCOPE, "__view__"], but the tests have no R56-6 row binding and no current executed evidence exists. Not separately reviewed (outside the 84). |
 | SR-41.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.5 | open | no-replay-assertion | - | - | - | - | cited by test/adobe-071-24-decision-context.test.js, a non-Chromium unit test of per-call decision context; no executed offline replay asserts it. |

@@ -90,3 +90,10 @@ Each row was checked against the candidate tests below (taken from the supersede
 | S-16.1 | SYNTHETIC AC1 rendering describe (b4 :364). No executed offline replay asserts script-action injection. |
 | S-16.2 | SYNTHETIC AC1 rendering describe (b4 :364). No executed offline replay asserts script-action injection. |
 | S-17 | none. No executed offline replay asserts in-app message iframe insertion. |
+
+## Residual rows asserted in superseded evidence (outside the 84; not accepted)
+
+| ID | Candidate and why it stays open |
+|---|---|
+| SR-14.1 | `test/adobe-b3-commands.test.js:82` asserts getLibraryInfo version "2.31.1"; it passed fixture-only in the superseded run. No R56-6 row binding in the test, no current executed evidence, no per-ID review. |
+| SR-41.2 | The four s4 replays at `test/adobe-b3-commands.test.js:100-107` assert decisionScopes `[SCOPE, "__view__"]`; they passed fixture-only in the superseded run. No R56-6 row binding, no current executed evidence, no per-ID review. |

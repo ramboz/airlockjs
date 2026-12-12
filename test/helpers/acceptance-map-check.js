@@ -21,7 +21,7 @@ export const CAVEAT = "release closeout blockers 3 and 4 remain open";
 export const OPEN_CATEGORIES = [
   "live-only", "media", "push", "conversation", "streaming",
   "no-evidence", "partial", "unanchored", "residual",
-  "differential", "synthetic", "no-replay-assertion",
+  "differential", "synthetic", "no-replay-assertion", "asserted-in-superseded-evidence",
 ];
 export const LIVE_ONLY = ["SR-38", "SR-39", "SR-40"];
 export const DIFFERENTIAL_ITEMS = ["CMD-04", "CMD-10", "CMD-11", "CMD-12", "WIRE-02", "PERS-01", "LIFE-01", "LAUNCH-01"];
