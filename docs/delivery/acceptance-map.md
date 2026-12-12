@@ -85,7 +85,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-12.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-12.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-13 | open | no-replay-assertion | - | - | - | - | createEventMergeId usability as an eventMergeId is not asserted: test/adobe-b3-commands.test.js only checks a UUID format (line 80) and its event uses the hardcoded id "airlock064-merge-1" (line 69); the version assertion at line 82 belongs to SR-14.1. |
-| SR-14.1 | accepted | - | 071-56 | test/adobe-b3-commands.test.js | SR-14.1 getLibraryInfo reports the pinned build version | - | test/fixtures/adobe-capture/s3-base.json; assert: libraryInfo.version).toBe("2.31.1") |
+| SR-14.1 | accepted | - | 071-56 | test/adobe-b3-commands.test.js | SR-14.1 getLibraryInfo reports the pinned build version | c756b17072a7e37cf5133a2faf759f9caca507f3 | test/fixtures/adobe-capture/s3-base.json; assert: libraryInfo.version).toBe("2.31.1") |
 | SR-14.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-14.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-14.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -222,7 +222,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-39 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
 | SR-40 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
 | SR-41.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-41.2 | accepted | - | 071-56 | test/adobe-b3-commands.test.js | s4-base: SR-41.2 the first interact carries the scope and __view__ as recorded | - | test/fixtures/adobe-capture/s4-base.json; assert: q.decisionScopes).toEqual([SCOPE, "__view__"]) |
+| SR-41.2 | accepted | - | 071-56 | test/adobe-b3-commands.test.js | s4-base: SR-41.2 the first interact carries the scope and __view__ as recorded | c756b17072a7e37cf5133a2faf759f9caca507f3 | test/fixtures/adobe-capture/s4-base.json; assert: q.decisionScopes).toEqual([SCOPE, "__view__"]) |
 | SR-41.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.5 | open | no-replay-assertion | - | - | - | - | cited by test/adobe-071-24-decision-context.test.js, a non-Chromium unit test of per-call decision context; no executed offline replay asserts it. |
