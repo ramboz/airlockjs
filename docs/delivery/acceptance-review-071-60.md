@@ -1,6 +1,6 @@
 # Per-ID acceptance review (071-60)
 
-Per-ID review of the 11 rows added by [slice 071-60](../specs/071-alloy-full-parity-completion/slice-60-h1-replay-batch.md). A row stays accepted only with a `PASS` line and no `FAIL`. The verdict lines below are the slice author's draft; the independent fresh Opus review (coordinator C29) confirms or replaces them before the `Jig-Review` trailer is added.
+Per-ID review of the 11 rows added by [slice 071-60](../specs/071-alloy-full-parity-completion/slice-60-h1-replay-batch.md). A row stays accepted only with a `PASS` line and no `FAIL`. Verdicts are those of the independent fresh Opus review (coordinator C29, v1, saved outside the repo).
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `e68725e04193b2e30670e7b63cfaec93393f415e`, tree `169219aa22ccacb30808a4ae4a7f70050c18c3ee`; run record: [run-record-071-60.md](offline-replay-evidence/run-record-071-60.md). Every entry below has status `passed`, nonFixtureRequests `0`, syntheticFulfils `0`.
 
 | ID | Verdict | Evidence entry | Row text checked against the test body |
@@ -12,9 +12,9 @@ Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/eviden
 | SR-30.2 | PASS | "071-60 SR-30.2 ..." | `xdm.device` equals the recording for s1-base and s1-viewport. |
 | SR-30.3 | PASS | "071-60 SR-30.3 ..." | `xdm.environment` equals the recording for s1-base and s1-viewport. |
 | SR-30.4 | PASS | "071-60 SR-30.4 ..." | `placeContext` on the page-view event only (s1-base, s1-timezone); offset matches the timezone. |
-| SR-30.7 | PASS | "071-60 SR-30.7 ..." | timestamp and implementationDetails on every sent event (s1-base, s3-base); a narrower context list is not claimed. |
-| SR-14.2 | PASS | "071-60 SR-14.2 ..." | `libraryInfo.configs` equals the recorded `getLibraryInfo` step with the capture's `clickCollectionEnabled: false`. |
+| SR-30.7 | FAIL | "071-60 SR-30.7 ..." | only the default context list is replayed; no fixture narrows `context`, so "always collected, whatever is listed" is not proven. Row stays open. |
+| SR-14.2 | FAIL | "071-60 SR-14.2 ..." | function-valued serialization is exercised only on Alloy's internal default; airlock does not forward page function options into the chamber (adapters/eds/index.js:1870-1880, alloy-bridge.js:14,292). Row stays open. |
 | SR-14.3 | PASS | "071-60 SR-14.3 ..." | `libraryInfo.commands` equals the recording and is sorted. |
 | SR-14.4 | PASS | "071-60 SR-14.4 ..." | `libraryInfo.components` equals the recording. |
 
-Count: **13 of 304** accepted; 291 open; release closeout blockers 3 and 4 remain open.
+Count: **11 of 304** accepted; 293 open; release closeout blockers 3 and 4 remain open.

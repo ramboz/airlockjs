@@ -2,14 +2,14 @@
 status: ready
 frame_review: false
 dependencies: [071-57]
-last_verified: 2026-12-14
+last_verified: 2026-12-12
 ---
 
-## Slice 071-60 — H1 replay batch: 11 high-confidence rows accepted by fixture-only offline Chromium replays
+## Slice 071-60 — H1 replay batch: 11 rows tried, 9 accepted by fixture-only offline Chromium replays
 
-**Goal:** Accept the 11 rows SR-25.3, SR-27.1, SR-28.3, SR-30.1, SR-30.2, SR-30.3, SR-30.4, SR-30.7, SR-14.2, SR-14.3 and SR-14.4 under the 071-56 rule: an executed, passed, row-bound, fixture-only, offline headless-Chromium replay under the network guard, plus an independent per-ID review.
+**Goal:** Try the 11 rows SR-25.3, SR-27.1, SR-28.3, SR-30.1, SR-30.2, SR-30.3, SR-30.4, SR-30.7, SR-14.2, SR-14.3 and SR-14.4 under the 071-56 rule: an executed, passed, row-bound, fixture-only, offline headless-Chromium replay under the network guard, plus an independent per-ID review.
 
-**Plain summary.** These rows describe values already visible in the recorded `s1-*`, `s3-base` and `s8-non200` captures (the interact URL's `configId`, the consent and identity query, the default web/device/environment/placeContext context, timestamp and implementation details, and `getLibraryInfo`). The slice adds one test file that replays those fixtures offline and asserts each value against both the replay and the recording, then runs the guarded replays once and restamps only the rows that pass. Main tradeoff: the count moves from 2 to at most 13 of 304, and each narrow assertion says exactly what it proves and no more.
+**Plain summary.** These rows describe values already visible in the recorded `s1-*`, `s3-base` and `s8-non200` captures (the interact URL's `configId`, the consent and identity query, the default web/device/environment/placeContext context, timestamp and implementation details, and `getLibraryInfo`). The slice adds one test file that replays those fixtures offline and asserts each value against both the replay and the recording, then runs the guarded replays once and restamps only the rows that pass. Main tradeoff: the count moves from 2 to 11 of 304 (9 rows accepted; SR-30.7 and SR-14.2 stay open after review), and each narrow assertion says exactly what it proves and no more.
 
 **Decision record.** Owner decision, relayed by coordinator C29: "GO on the 3 high-confidence batches only (about 31 rows). Run them as serial Sonnet slices, each with a fresh Opus review and the normal publish gate." No live grants: no network or vendor call; replays are fixture-only. The 11 rows were rated high by the step-0 mapping and its Opus review.
 
@@ -25,6 +25,10 @@ last_verified: 2026-12-14
 8. **Honest count.** The count is consistent in the acceptance map, status board, gap register, CHANGELOG, specs README and spec.md; release closeout blockers 3 and 4 remain open.
 9. **Fresh review.** The head carries `Jig-Review: pass tree:<tree> <reviewer> covers:071-60` from a fresh Opus per-ID review.
 10. **Verification.** `bash oracle.sh` composite 1.0000; the SDK-free vitest suite shows only the known failures; eslint, build and gitleaks are clean.
+
+## Review outcome
+
+The independent Opus review passed 9 rows and failed two, which stay open: SR-30.7 ("always collected, whatever is listed": only the default context list is replayed, no fixture narrows `context`) and SR-14.2 (function-valued config entries are exercised only on Alloy's internal default; airlock does not forward page function options into the chamber, a probable real gap noted in the gap register). Their row-bound tests stay in the test file and the evidence; they do not count.
 
 ## Development note
 

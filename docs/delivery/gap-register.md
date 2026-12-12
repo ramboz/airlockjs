@@ -10,7 +10,7 @@ The 123 inventory rows map to **54 items** for placement and ownership. The **30
 outcome IDs** in the current canonical tally are the frozen denominator for parity, not the
 item or inventory totals. The [scorecard](status.md) adopted the denominator after reconciliation.
 
-- **Accepted on head evidence: 13 of 304** (release closeout blockers 3 and 4 remain open; 071-56 accepted SR-14.1 and SR-41.2 and 071-60 accepted 11 more, 291 stay open; see the map). 16 items are candidates (compared-clean in the inventory), but closeout blockers
+- **Accepted on head evidence: 11 of 304** (release closeout blockers 3 and 4 remain open; 071-56 accepted SR-14.1 and SR-41.2 and 071-60 accepted 9 more, 293 stay open; see the map). 16 items are candidates (compared-clean in the inventory), but closeout blockers
   3 and 4 (applicability on the measured head; source/build identity) are open. Compared-clean and
   differential results are not acceptance; "51 of 123" is not a progress figure.
 - **A-11, A-13 and DS-12 stay live-only, required and open.** No live grant exists (the V19 hosted
@@ -25,7 +25,7 @@ item or inventory totals. The [scorecard](status.md) adopted the denominator aft
 This header is the one current tally. Every earlier running total (208, 232, 239, 247, 263, 271, 273) and
 "pending baseline" or "denominator pending" phrase below is historical, kept for the change trail, and
 superseded by this header. The frozen membership is every distinct ID in the first column of an E, S or SR
-definition table, less the retirement IDs below. **Accepted on head evidence: 13 of 304** (071-55 baseline 86ea0f57 was 0; recounted by 071-56: SR-14.1 and SR-41.2 accepted; 071-60 added 11 rows; release closeout blockers 3 and 4 remain open; see [acceptance-map.md](acceptance-map.md)); no retained acceptance
+definition table, less the retirement IDs below. **Accepted on head evidence: 11 of 304** (071-55 baseline 86ea0f57 was 0; recounted by 071-56: SR-14.1 and SR-41.2 accepted; 071-60 added 9 rows; release closeout blockers 3 and 4 remain open; see [acceptance-map.md](acceptance-map.md)); no retained acceptance
 applies to a current outcome without applicable evidence. Any membership change requires a dated
 change-log entry naming the affected IDs and rationale, and a matching status change.
 
@@ -1682,4 +1682,4 @@ Closure batches 1–3 have no combined range: batch 1 lacks the qualifying fixtu
 - 2026-12-10: SR-03.2 (and SR-09.6 residual) source-fact note (071-20, RED `78931522`, FIX `d95ee736`, comments/G1 naming `d0ff8cda`; slice IN_PROGRESS): unconfigured boots resolve `sendEvent` with the answer's real propositions and decisions as data, nothing rendered; residuals R1 render boundary (new Open decision 7), R2 warm-view-cache data not guaranteed, R3 no live claim; 071-19 live summaries now say published at `669453682a14f655c11df5893b4d34775b9df22c`; SR-16.26 rows gain pinned-stock evidence (docs only, media stays held); product change only, no acceptance, 304 required / 0 accepted unchanged.
 - 2026-12-11: 071-55 acceptance-count pass. Every one of the 304 active IDs has one disposition in [acceptance-map.md](acceptance-map.md); result **0 accepted on head evidence, 304 open** at baseline head 86ea0f57 (recounted by 071-56: still 0), release closeout blockers 3 and 4 remain open. Reason: every real-chamber capture replay is Chromium-gated and skipped in the SDK-free vitest, so no row meets the written rule. Live-only (SR-38/39/40) and media/push/conversation/streaming rows stay open. Denominator unchanged; earlier "Accepted: 0" wording kept above as history.
 - 2026-12-11: 071-56 offline-replay acceptance (owner decision `owner-decision-offline-chromium.md`, sha256 0f2de15b…0888f). Guarded offline replays executed; SR-14.1 and SR-41.2 accepted on head evidence (b3 replays, row-bound, per-ID reviewed): **2 of 304 accepted**, 302 open; release closeout blockers 3 and 4 remain open.
-- 2026-12-12: 071-60 H1 replay batch. One guarded offline run (tree `169219aa`) passed 11 row-bound replays (SR-25.3, SR-27.1, SR-28.3, SR-30.1 to SR-30.4, SR-30.7, SR-14.2 to SR-14.4): **13 of 304 accepted**, 291 open; release closeout blockers 3 and 4 remain open.
+- 2026-12-12: 071-60 H1 replay batch. One guarded offline run (tree `169219aa`) passed 11 row-bound replays; 9 accepted (SR-25.3, SR-27.1, SR-28.3, SR-30.1 to SR-30.4, SR-14.3, SR-14.4): **11 of 304 accepted**, 293 open; SR-30.7 and SR-14.2 stay open (review FAIL). Probable real gap under SR-14.2: airlock does not forward page function-valued config options into the chamber (adapters/eds/index.js:1870-1880, alloy-bridge.js:14,292), so `getLibraryInfo().configs` would differ from stock when a page sets a hook; release closeout blockers 3 and 4 remain open.
