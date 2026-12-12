@@ -21,7 +21,7 @@ const M = [
   ["M3b allow top-level events", [WH, RET, "return { consent: parsed.consent, query: {}, meta, events: parsed.events };"]],
   ["M3c allow an unknown top-level key", [WH, RET, "return { consent: parsed.consent, query: {}, meta, exfil: parsed.exfil };"]],
   ["M3d keep all of meta", [WH, RET, "return { consent: parsed.consent, query: {}, meta: parsed.meta };"]],
-  ["M3e1 drop configOverrides", [WH, "meta.configOverrides = co;", ""]],
+  ["M3e1 drop configOverrides", [WH, "meta.configOverrides = co;", "{}"]],
   ["M3e2 drop sdkConfig", [WH, "meta.sdkConfig = { datastream: { original: orig } };", ""]],
   ["M3e3 drop queueTimeMillis", [WH, "meta.queueTimeMillis = src.queueTimeMillis;", ""]],
   ["M3e4 drop state.domain", [WH, "state.domain = st.domain;", ""]],
