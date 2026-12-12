@@ -27,18 +27,18 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 
 | ID | Disposition | Category | Slice | Test file | Test name | Review commit | Anchor / reason |
 |---|---|---|---|---|---|---|---|
-| SR-01 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-02.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-02.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-01 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-02.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-02.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-03.1 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
 | SR-03.2 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
 | SR-03.3 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
 | SR-03.4 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| SR-04.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-04.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-04.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-04.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-04.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-04.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-04.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-04.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-04.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-04.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-05.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | SR-05.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | SR-05.3 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
@@ -77,23 +77,23 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-09.4 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
 | SR-09.5 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
 | SR-09.6 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
-| SR-10.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-10.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-10.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-11.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-11.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-11.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-12.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-12.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-12.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-12.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-12.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-12.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-13 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-14.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-14.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-14.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-14.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-10.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-10.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-10.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-11.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-11.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-11.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-12.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-12.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-12.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-12.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-12.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-12.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-13 | open | unanchored | - | - | - | - | Behavior asserted by test/adobe-b3-commands.test.js "createEventMergeId returns a UUID and getLibraryInfo reports the pinned build", but that replay is Chromium-gated (runIf) and not ungated evidence. |
+| SR-14.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-14.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-14.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-14.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-15 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-15.1 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-15.2 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
@@ -155,26 +155,26 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-19.1 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-19.2 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-19.3 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-20 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-21.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-21.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-21.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-21.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-22.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-22.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-22.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-23.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-23.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-23.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-23.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-20 | open | streaming | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-21.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-21.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-21.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-21.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-22.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-22.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-22.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-23.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-23.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-23.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-23.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-24.1 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-24.2 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-25.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-25.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-25.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-25.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-25.3 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| SR-25.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-25.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-25.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-25.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-25.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-25.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-25.7 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
 | SR-26.1 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
 | SR-26.2 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
@@ -184,12 +184,12 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-26.6 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
 | SR-26.7 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
 | SR-26.8 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
-| SR-27.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-27.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-28.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-28.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-28.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-28.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-27.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-27.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-28.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-28.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-28.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-28.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-29.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | SR-29.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | SR-29.3 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
@@ -197,17 +197,17 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-29.5 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | SR-29.6 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | SR-29.7 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-30.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-30.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-30.2 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
 | SR-30.3 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| SR-30.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-30.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-30.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-30.7 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-30.8 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-31.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-31.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-31.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-30.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-30.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-30.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-30.7 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-30.8 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-31.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-31.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-31.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-32.1 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-32.2 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-32.3 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
@@ -218,60 +218,60 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-34.1 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-34.2 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-34.3 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-35.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-35.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-35.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-36 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-37 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-35.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-35.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-35.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-36 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-37 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-38 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
 | SR-39 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
 | SR-40 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
-| SR-41.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-41.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-41.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| SR-41.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-41.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-41.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-41.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-41.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.5 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| SR-41.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| SR-41.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.7 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| E-01 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-02 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-03 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-04.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-04.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-04.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-04.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-04.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-04.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-04.7 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-04.8 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-01 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-02 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-03 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-04.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-04.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-04.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-04.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-04.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-04.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-04.7 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-04.8 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-05 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
 | E-06.1 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
 | E-06.2 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| E-06.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-06.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-06.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-06.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-06.5 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-06.6 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-06.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-06.7 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | E-06.8 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-06.9 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-06.9 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-06.10 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | E-07 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| E-10 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-11 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-12 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-13 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-14 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-15 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-16 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-17.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-17.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-18 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-19.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-19.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-19.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-19.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-20 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-21 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-10 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-11 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-12 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-13 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-14 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-15 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-16 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-17.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-17.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-18 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-19.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-19.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-19.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-19.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-20 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-21 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-22 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | E-25 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | E-26 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
@@ -290,25 +290,25 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | E-31.1 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | E-31.2 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | E-32 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-33 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-34 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-33 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-34 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-35 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
-| E-36.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-36.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-36.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-36.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-37 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| E-39 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-41 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| E-42 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-01 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-02 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-03 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-04.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-04.3 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-04.4 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-04.5 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-05 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-06 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-07 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| E-39 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-41 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| E-42 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-01 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-02 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-03 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-04.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-04.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-04.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-04.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-05 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-06 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-07 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | S-08.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | S-08.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | S-09 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
@@ -318,16 +318,16 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | S-12.3 | open | unanchored | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). |
 | S-12.4 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
 | S-13 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| S-14 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-14 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | S-15.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | S-15.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | S-15.3 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | S-16.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | S-16.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
 | S-17 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| S-18 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-19.1 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
-| S-19.2 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-18 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-19.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| S-19.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | S-20 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | S-21 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| S-22 | open | no-evidence | - | - | - | - | No test or 071 slice cites this ID. |
+| S-22 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |

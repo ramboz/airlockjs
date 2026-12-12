@@ -20,9 +20,10 @@ const setRow = (map, id, line) => map.split("\n").map((l) => (l.startsWith(`| ${
 const countFix = (ctx, n) => ({
   ...ctx,
   map: ctx.map.replace(/Accepted on head evidence: \d+ of 304/g, `Accepted on head evidence: ${n} of 304`).replace(/Open: \d+ of 304/, `Open: ${304 - n} of 304`),
-  register: ctx.register.replace(/\*\*Accepted on head evidence: \d+ of 304\*\*/, `**Accepted on head evidence: ${n} of 304**`),
-  status: ctx.status.replace(/\| \d+% \(\d+ of 304\)/, `| ${Math.floor((n / 304) * 100)}% (${n} of 304)`),
-  review: `${ctx.review}\n| ${GOOD} | PASS | ${ANCHOR} | ok |\n`,
+  register: ctx.register.replace(/\*\*Accepted on head evidence: \d+ of 304\*\*/g, `**Accepted on head evidence: ${n} of 304**`),
+  status: ctx.status.replace(/\| \d+% \(\d+ of 304\)/, `| ${Math.floor((n / 304) * 100)}% (${n} of 304)`).replace(/\d+ of 304 accepted on head evidence/g, `${n} of 304 accepted on head evidence`),
+  specMd: ctx.specMd.replace(/(- \[071-55[^\n]*?)\d+ of 304 accepted/, `$1${n} of 304 accepted`),
+  readme: ctx.readme.replace(/(071-55 [^\n]*?)\d+ of 304 accepted/, `$1${n} of 304 accepted`),
 });
 const withAccepted = (ids, over = {}) => {
   let ctx = { ...real };
@@ -38,6 +39,8 @@ const accept = (id) => withAccepted([GOOD, id]);
 const ownedBy = (item) => reg.active.find((i) => reg.ownerOf(i) === item && !FAMILY.includes(i));
 const child = (parent) => reg.active.find((i) => i.startsWith(`${parent}.`));
 
+const gatedFile = "test/adobe-b3-commands.test.js";
+const gatedName = "createEventMergeId returns a UUID and getLibraryInfo reports the pinned build";
 const mutants = {
   M1: () => accept("SR-38"),
   M1b: () => accept("SR-17.1"),
@@ -49,18 +52,27 @@ const mutants = {
   M5: () => withAccepted([GOOD], { slice: "071-55" }),
   M6: () => withAccepted([GOOD], { commit: "-" }),
   M7: () => mutate(base, (c) => ({ ...c, register: c.register.replace(/Accepted on head evidence: 1 of 304/, "Accepted on head evidence: 2 of 304") })),
+  M7b: () => mutate(base, (c) => ({ ...c, register: c.register.replace(/(Accepted on head evidence: 1 of 304[\s\S]*?)Accepted on head evidence: 1 of 304/, "$1Accepted on head evidence: 2 of 304") })),
   M8: () => mutate(base, (c) => ({ ...c, status: c.status.replace("(1 of 304)", "(2 of 304)") })),
-  M9: () => mutate(base, (c) => ({ ...c, status: c.status.replace(/\| 0% \(1 of 304\)/, "| 5% (1 of 304)") })),
-  M10: () => mutate(base, (c) => ({ ...c, review: "" })),
+  M8b: () => mutate(base, (c) => ({ ...c, status: c.status.replace(/Last update: ([^\n]*?)1 of 304 accepted/, "Last update: $12 of 304 accepted") })),
+  M8c: () => mutate(base, (c) => ({ ...c, status: c.status.replace(/\| 0% \(1 of 304\)/, "| 5% (1 of 304)") })),
+  M9: () => mutate(base, (c) => ({ ...c, map: c.map.replace("Open: 303 of 304", "Open: 303 of 305") .replace(/\| ID \|/, "| ID |") + `\n| SR-99 | open | no-evidence | - | - | - | - | extra |\n` })),
+  M10: () => withAccepted([GOOD], { note: "-" }),
   M11: () => accept(ownedBy("CMD-10") ?? "SR-07"),
-  M11b: () => accept(child("SR-08") ?? "SR-08.2"),
-  M11c: () => accept(child("SR-09") ?? "SR-09.1"),
+  M11b: () => accept("SR-08.2"),
+  M11c: () => accept("SR-09.1"),
   M12: () => mutate(base, (c) => ({ ...c, register: c.register.split("\n").filter((l) => !l.startsWith(`| ${GOOD} |`)).join("\n") })),
-  M13: () => mutate(base, (c) => ({ ...c, map: c.map.replace(/open \| no-evidence/, "open | bogus") })),
+  M13: () => mutate(base, (c) => ({ ...c, review: "" })),
+  M13b: () => mutate(base, (c) => ({ ...c, review: `${c.review}\n| ${GOOD} | FAIL | x | y |` })),
   M14: () => mutate(base, (c) => ({ ...c, map: c.map.replace("release closeout blockers 3 and 4 remain open", "") })),
+  M14b: () => mutate(base, (c) => ({ ...c, map: c.map.replace(/open \| no-evidence/, "open | bogus") })),
   M15: () => withAccepted([GOOD], { note: "test/fixtures/adobe-capture/s4-PENDING-RERECORD.md" }),
   M16: () => withAccepted([GOOD], { note: "test/fixtures/adobe-capture/s12-owner.json" }),
-  M17: () => mutate(base, (c) => ({ ...c, review: `${c.review}\n| ${GOOD} | FAIL | x | y |` })),
+  M16b: () => mutate(base, (c) => ({ ...c, readFile: (f) => (f === ANCHOR ? JSON.stringify({ capture: { alloy_loads: [{ sha256: "00" }] } }) : real.readFile(f)) })),
+  M17: () => withAccepted([GOOD], { note: "test/fixtures/adobe-capture/s3-base.json" }),
+  M18: () => mutate(base, (c) => ({ ...c, specMd: c.specMd.replace(/(- \[071-55[^\n]*?)1 of 304/, "$12 of 304") })),
+  M19: () => mutate(base, (c) => ({ ...c, readme: c.readme.replace(/(071-55 [^\n]*?)1 of 304/, "$12 of 304") })),
+  M20: () => withAccepted([GOOD], { file: gatedFile, name: gatedName }),
 };
 
 const b = checkAcceptance(base);

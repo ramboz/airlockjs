@@ -87,6 +87,22 @@ export function parseReview(text) {
   return verdicts;
 }
 
+// True when the named title lies lexically inside a describe.skip/skipIf/runIf/todo block
+// (block end = the next line closing at the describe's own indentation).
+function gatedAt(text, name) {
+  const at = text.indexOf(name);
+  if (at < 0) return false;
+  const re = /^([ \t]*)describe\.(?:skip|skipIf|runIf|todo)\(/gm;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m.index > at) break;
+    const end = new RegExp(`^${m[1]}\\}\\);`, "m").exec(text.slice(m.index + m[0].length));
+    const stop = end ? m.index + m[0].length + end.index : text.length;
+    if (at < stop) return true;
+  }
+  return false;
+}
+
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // ctx: { register, map, status, review, specMd, readFile(rel), exists(rel), covers(sha, slice) -> true|false|null }
@@ -123,7 +139,7 @@ export function checkAcceptance(ctx) {
       testText = ctx.readFile(r.file);
       const titled = new RegExp(`(?<![.\\w])(?:it|test)\\(\\s*(["'\`])${esc(r.name)}\\1`).test(testText);
       if (!r.name || !titled) bad("R55-3", `test name "${r.name}" not a plain it/test title in ${r.file}`);
-      if (/describe\.(skip|skipIf|runIf|todo)\(/.test(testText)) bad("R55-3", `${r.file} has a skipped or gated describe`);
+      if (r.name && gatedAt(testText, r.name)) bad("R55-3", `test "${r.name}" sits inside a skipped or gated describe in ${r.file}`);
     }
     const sm = /^071-(\d\d)$/.exec(r.slice);
     if (!sm) bad("R55-4", `slice ${r.slice} is not a 071 slice`);
@@ -188,11 +204,14 @@ export function checkAcceptance(ctx) {
   // R55-6: counts and the qualified caveat.
   const n = accepted.length;
   const grab = (text, re) => { const m = re.exec(text); return m ? Number(m[1]) : null; };
-  const regN = grab(ctx.register, /\*\*Accepted on head evidence: (\d+) of 304\*\*/);
+  const regAll = [...ctx.register.matchAll(/\*\*Accepted on head evidence: (\d+) of 304\*\*/g)].map((m) => Number(m[1]));
+  const regN = regAll.length >= 2 && regAll.every((v) => v === n) ? n : (regAll.find((v) => v !== n) ?? null);
+  const statusLast = grab(ctx.status, /Last update:[^\n]*?(\d+) of 304 accepted on head evidence/);
   const mapN = grab(ctx.map, /Accepted on head evidence: (\d+) of 304/);
   const mapOpen = grab(ctx.map, /Open: (\d+) of 304/);
   const statusM = /\|\s*(\d+)% \((\d+) of 304\)/.exec(ctx.status);
-  if (regN !== n) err["R55-6"].push(`register header says ${regN}, map accepts ${n}`);
+  if (regN !== n) err["R55-6"].push(`register bold counts ${regAll.join("/")} (need at least two, each ${n})`);
+  if (statusLast !== n) err["R55-6"].push(`status.md Last update says ${statusLast}, map accepts ${n}`);
   if (mapN !== n) err["R55-6"].push(`map tally says ${mapN}, rows accept ${n}`);
   if (mapOpen !== open.length) err["R55-6"].push(`map open tally ${mapOpen}, rows ${open.length}`);
   if (n + open.length !== 304) err["R55-6"].push(`accepted + open = ${n + open.length}, denominator is 304`);
@@ -202,7 +221,10 @@ export function checkAcceptance(ctx) {
   for (const [where, text] of [["register", ctx.register], ["status.md", ctx.status], ["map", ctx.map]]) {
     if (!text.includes(CAVEAT)) err["R55-6"].push(`${where} lacks the caveat "${CAVEAT}"`);
   }
-  if (!spec55.includes("release closeout blockers 3 and 4 remain open")) err["R55-6"].push("spec.md 071-55 row lacks the caveat");
+  if (!spec55.includes(CAVEAT)) err["R55-6"].push("spec.md 071-55 row lacks the caveat");
+  if (!spec55.includes(`${n} of 304`)) err["R55-6"].push(`spec.md 071-55 row lacks "${n} of 304"`);
+  const readme55 = /^\|[^\n]*071-55 [^\n]*$/m.exec(ctx.readme ?? "")?.[0] ?? "";
+  if (!readme55.includes(CAVEAT) || !readme55.includes(`${n} of 304`)) err["R55-6"].push(`specs README 071-55 row lacks "${n} of 304" or the caveat`);
   return { err, notes, accepted: n, open: open.length };
 }
 
@@ -214,6 +236,7 @@ export function diskCtx(root) {
     status: read("docs/delivery/status.md"),
     review: read(REVIEW),
     specMd: read(`${SPEC_DIR}/spec.md`),
+    readme: read("docs/specs/README.md"),
     readFile: read,
     exists: (p) => fs.existsSync(path.join(root, p)),
     sliceFile: (nn) => fs.readdirSync(path.join(root, SPEC_DIR)).filter((f) => f.startsWith(`slice-${nn}-`)).map((f) => `${SPEC_DIR}/${f}`)[0],
