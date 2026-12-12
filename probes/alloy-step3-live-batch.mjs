@@ -553,6 +553,13 @@ function writeRecords(item, result, ctx) {
   writeFileSync(join(ROOT, `${EVIDENCE_DIR}/item-${item}-run-record.md`), record);
 }
 
+/** The only stdout line for a finished item: the cause (which can embed Edge error bodies) lives in the redacted record. */
+export function outcomeLine(item, result) {
+  return `item ${item} ${result.outcome}${result.cause ? " (cause in the redacted run record)" : ""}`;
+}
+
+export const FATAL_LINE = "step3 runner error (details withheld; they may carry identity values)";
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes("--verify-staged")) process.exit(verify("staged") ? 0 : 1);
@@ -583,8 +590,13 @@ async function main() {
     result = { item, outcome: "fail", cause: `infrastructure: ${e && e.message}`, observations: [], started: utcNow(), ended: utcNow(), served: [], requests: requestLog.map((r) => `${r.side} ${r.method} ${r.host}${r.path}`) };
   }
   writeRecords(item, result, loadContext());
-  console.log(`item ${item} ${result.outcome}${result.cause ? `: ${result.cause}` : ""}`);
+  console.log(outcomeLine(item, result));
   process.exit(0);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const fatal = () => { console.error(FATAL_LINE); process.exit(1); };
+  process.on("unhandledRejection", fatal);
+  process.on("uncaughtException", fatal);
+  await main().catch(fatal);
+}

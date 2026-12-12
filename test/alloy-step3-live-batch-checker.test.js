@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { addedLines, allowedTarget, envKeyNames, extractIdentityValues, makeRedactor, rawIdentityValues, readTcString, scanAdded, secretValues } from "../probes/alloy-step3-live-batch.mjs";
+import { addedLines, allowedTarget, envKeyNames, FATAL_LINE, extractIdentityValues, makeRedactor, outcomeLine, rawIdentityValues, readTcString, scanAdded, secretValues } from "../probes/alloy-step3-live-batch.mjs";
 
 const ORG = "ABCDEF1234567890@AdobeOrg";
 const env = { ALLOY_ORG_ID: ORG, ALLOY_DATASTREAM_ID: "ds-synthetic-0001", OTHER: "nope" };
@@ -143,5 +143,23 @@ describe("--verify-diff end to end", () => {
     const bad = run(diff("a.md", `leak ${ORG}`), e);
     expect(bad.status).toBe(1);
     expect(bad.stdout + bad.stderr).not.toContain("ABCDEF1234567890");
+  });
+});
+
+describe("stdout never carries a failure cause", () => {
+  it("prints the outcome only, even when the cause embeds env or identity values", () => {
+    const cause = `infrastructure: Edge said ${ORG} ${env.ALLOY_DATASTREAM_ID} ${ECID} ${IP4}`;
+    const line = outcomeLine(4, { outcome: "fail", cause });
+    expect(line).toBe("item 4 fail (cause in the redacted run record)");
+    for (const v of [ORG, env.ALLOY_DATASTREAM_ID, ECID, IP4]) expect(line).not.toContain(v);
+    expect(outcomeLine(1, { outcome: "pass" })).toBe("item 1 pass");
+  });
+  it("the cause is redacted in the record path", () => {
+    const redact = makeRedactor({ secrets: secretValues([], env), rawValues: [], tcString: TC });
+    const out = redact(`Edge said ${ORG} ${env.ALLOY_DATASTREAM_ID} ${ECID} ${IP4} ${TC}`);
+    for (const v of [ORG, env.ALLOY_DATASTREAM_ID, ECID, IP4, TC]) expect(out).not.toContain(v);
+  });
+  it("the fatal line is fixed text", () => {
+    expect(FATAL_LINE).not.toMatch(/\$\{/);
   });
 });
