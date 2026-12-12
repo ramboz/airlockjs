@@ -14,7 +14,7 @@ const PENDING = { analytics_storage: "pending", personalization: "pending" };
 const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 const entry = (extra = {}) => ({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: DS, orgId: "ORG@AdobeOrg", consent: PENDING, onDecisions: () => {}, ...extra });
 const cookieEntries = (extra = []) => [{ key: "kndctr_ORG_AdobeOrg_identity", value: "ORIGINAL" }, { key: "kndctr_ORG_AdobeOrg_consent", value: "general=in" }, ...extra];
-const setConsentBody = (consent) => JSON.stringify({ ...(Worker.bodyExtra || {}), consent, query: { identity: { fetch: ["ECID"] } }, meta: { state: { domain: "x", cookiesEnabled: true, entries: cookieEntries() } } });
+const setConsentBody = (consent) => JSON.stringify({ ...(Worker.bodyExtra || {}), consent, query: { identity: { fetch: ["ECID"] } }, meta: { ...((Worker.bodyExtra || {}).meta || {}), state: { domain: "x", cookiesEnabled: true, entries: cookieEntries() } } });
 
 let diags;
 let fetchLog;
@@ -913,11 +913,12 @@ describe("071-50 review v2: retries, deny-early mirror, exempt body", () => {
     handle.dispose();
   });
 
-  it("G50-au (AC2 nit 1): configOverrides on the exempt request are forwarded unchanged", async () => {
-    Worker.bodyExtra = { configOverrides: { com_adobe_analytics: { reportSuites: ["rs1"] } } };
+  // 071-53 (2026-12-11, dated edit): stock puts configOverrides at meta.configOverrides (alloy-core createRequestPayload), not top level.
+  it("G50-au (AC2 nit 1): meta.configOverrides on the exempt request are forwarded unchanged", async () => {
+    Worker.bodyExtra = { meta: { configOverrides: { com_adobe_analytics: { reportSuites: ["rs1"] } } } };
     const { handle } = await boot();
     await Promise.race([settle(setC(handle, FX.tcfA)), tick(150)]);
-    expect(JSON.parse(consentFetches()[0].init.body).configOverrides).toEqual({ com_adobe_analytics: { reportSuites: ["rs1"] } });
+    expect(JSON.parse(consentFetches()[0].init.body).meta.configOverrides).toEqual({ com_adobe_analytics: { reportSuites: ["rs1"] } });
     handle.dispose();
   });
 

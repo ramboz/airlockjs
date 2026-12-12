@@ -89,4 +89,4 @@ H2 (live batch), H3, H4, H6 untouched. No live, browser, real-SDK, download, pus
 
 ### Outcome
 
-Pending (frame).
+Phase B (pending impl review). New file `test/adobe-071-53-xrev-consent-egress.test.js`: at base f042a07d 6 R rows fail by assertion (R53-1, R53-2, R53-11, R53-6, R53-7, R53-8) and the 9 G rows pass (G53-3, 3b, d, e, e2, 5, 7, 12 and the edited G50-au); with the fix all pass. G50-au is a dated labelled edit to the stock `meta.configOverrides` shape (harness `bodyExtra.meta` now merges into `meta`). `probes/xrev-consent-egress-mutants.mjs`: all 19 mutants killed (M1, M1b, M1c, M1d, M2, M2c, M3, M3b-d, M3e1-5, M3f, M3g, M4, M4b). The `stale` flag and the epoch each suffice alone for a registration that existed at the refusal, so they are mutated together (M1/M2). Full SDK-free vitest: only the accepted failures (adobe-compat-report x2, dom-chamber-host-prism ENOENT); eslint clean. ADR-0070 (point 3 wording, amendment) and ADR-0062 (residual narrowing) amended.

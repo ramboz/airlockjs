@@ -214,6 +214,8 @@ export const ALLOY_CONSENT_OPT_OUT = Object.freeze({
   // 071-52 (ADR-0062 amendment, owner decision H7): a top-level `identityMap` leaves only as the map the adapter registered from
   // the page's own validated `setConsent` call (the wire map must contain it; anything Alloy added beside it is dropped).
   forwardChecked: Object.freeze(["identityMap"]),
+  // 071-53 (ADR-0062 amendment): stored `meta.state.entries` leave filtered to the consent cookie entry, as on the ADR-0070 request.
+  filterEntries: Object.freeze({ path: Object.freeze(["meta", "state", "entries"]), keyPattern: "^kndctr_.+_consent$" }),
 });
 
 /**

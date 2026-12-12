@@ -1952,6 +1952,11 @@ export async function bootAlloy(opts = {}) {
     consentInputWired = true;
     Object.assign(consentRef, v);
     if (resolveConsent(consentRef, "analytics_storage") !== "granted") uninstallClicks.clear();
+    // 071-53: a page-side refusal outranks any Edge answer still in flight; the registrations stay (hashes, outstanding()) but can no longer grant.
+    if (consentRef.analytics_storage === "denied") {
+      consentEpoch += 1;
+      for (const x of edgeRegs) x.stale = true;
+    }
     addOptOutGeneration();
     host.setConsent(consentRef);
   };
@@ -1960,6 +1965,7 @@ export async function bootAlloy(opts = {}) {
   // (oldest first) are the requests the seal lets out while pending; the mirror follows stock's per
   // `standard.version` last-sent hashes (updated at call time, rolled back to the last saved on failure).
   let edgeRegs = [];
+  let consentEpoch = 0;
   let sentHashes = new Map();
   const savedHashes = new Map();
   const entryHashes = (array) => new Map(array.filter((c) => c && typeof c === "object").map((c) => [`${c.standard}.${c.version}`, canon(c)]));
@@ -1985,6 +1991,10 @@ export async function bootAlloy(opts = {}) {
   const applyEdgeVerdict = (reg, verdict) => {
     if (!consentRef) return;
     if (verdict === "in") {
+      if (reg.stale || reg.epoch !== consentEpoch) {
+        warnDiagnostic({ level: "warn", kind: "consent", disposition: "consent-verdict-ignored", reason: "the Edge answered in after the page refused consent — the refusal stands" });
+        return;
+      }
       consentRef.analytics_storage = "granted";
       if (reg.vector && reg.vector.personalization) consentRef.personalization = reg.vector.personalization;
     } else {
@@ -3004,7 +3014,7 @@ export async function bootAlloy(opts = {}) {
         const outstanding = (k, h) => edgeRegs.some((x) => entryHashes(x.array).get(k) === h);
         if (![...hashes].some(([k, h]) => sentHashes.get(k) !== h || (savedHashes.get(k) !== h && !outstanding(k, h)))) return Promise.resolve({});
         const { waitId, o } = awaitOutcome();
-        const reg = { array: r.consent, key: canon(r.consent), vector: r.vector };
+        const reg = { array: r.consent, key: canon(r.consent), vector: r.vector, epoch: consentEpoch, stale: false };
         const before = new Map(sentHashes);
         for (const [k, h] of hashes) sentHashes.set(k, h);
         // A dead earlier registration with the same value (its request failed) must not shadow this one in finishEdgeResponse.

@@ -1063,17 +1063,44 @@ function edgeForward(m, edge, expected) {
     for (const key of path.slice(0, -1)) node = node && typeof node === "object" ? node[key] : undefined;
     if (node && typeof node === "object") delete node[path[path.length - 1]];
   }
-  let holder = parsed;
-  const fpath = edge.filterEntries.path;
-  for (const key of fpath.slice(0, -1)) holder = holder && typeof holder === "object" ? holder[key] : undefined;
-  const last = fpath[fpath.length - 1];
-  if (holder && typeof holder === "object" && Array.isArray(holder[last])) {
-    const re = new RegExp(edge.filterEntries.keyPattern);
-    holder[last] = holder[last].filter((e) => e && typeof e.key === "string" && re.test(e.key));
-  }
+  const body = edgeAllowBody(parsed, edge);
   const headers = {};
   for (const [k, v] of Object.entries(m.headers || {})) if (k.toLowerCase() !== "cookie") headers[k] = v;
-  return { ...m, headers, body: JSON.stringify(parsed), init: { ...(m.init || {}), credentials: "omit" } };
+  return { ...m, headers, body: JSON.stringify(body), init: { ...(m.init || {}), credentials: "omit" } };
+}
+
+const filterStateEntries = (entries, pattern) => {
+  const re = new RegExp(pattern);
+  return entries.filter((e) => e && typeof e.key === "string" && re.test(e.key));
+};
+const isPlainJson = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const jsonLeaf = (v, depth) => {
+  if (v === null || ["string", "number", "boolean"].includes(typeof v)) return typeof v !== "number" || Number.isFinite(v);
+  if (depth <= 0) return false;
+  if (Array.isArray(v)) return v.every((x) => jsonLeaf(x, depth - 1));
+  return isPlainJson(v) && Object.values(v).every((x) => jsonLeaf(x, depth - 1));
+};
+
+/**
+ * 071-53 — rebuild the exempt body from an allowlist (nothing the chamber added beside it leaves): `consent`,
+ * `query: {}`, and `meta` reduced to state.domain / state.cookiesEnabled / the key-filtered state.entries (omitted when absent)
+ * and the stock consent-call fields configOverrides (a bounded plain JSON object), sdkConfig.datastream.original and queueTimeMillis.
+ */
+function edgeAllowBody(parsed, edge) {
+  const meta = {};
+  const src = isPlainJson(parsed.meta) ? parsed.meta : {};
+  const st = isPlainJson(src.state) ? src.state : {};
+  const state = {};
+  if (typeof st.domain === "string") state.domain = st.domain;
+  if (typeof st.cookiesEnabled === "boolean") state.cookiesEnabled = st.cookiesEnabled;
+  if (Array.isArray(st.entries)) state.entries = filterStateEntries(st.entries, edge.filterEntries.keyPattern);
+  if (Object.keys(state).length) meta.state = state;
+  const co = src.configOverrides;
+  if (isPlainJson(co) && jsonLeaf(co, 4) && JSON.stringify(co).length <= 4096) meta.configOverrides = co;
+  const orig = isPlainJson(src.sdkConfig) && isPlainJson(src.sdkConfig.datastream) ? src.sdkConfig.datastream.original : undefined;
+  if (typeof orig === "string") meta.sdkConfig = { datastream: { original: orig } };
+  if (typeof src.queueTimeMillis === "number" && Number.isFinite(src.queueTimeMillis)) meta.queueTimeMillis = src.queueTimeMillis;
+  return { consent: parsed.consent, query: {}, meta };
 }
 
 /** Deep equality for JSON values: object key order is ignored, array order is kept. */
@@ -1114,6 +1141,10 @@ function optOutForward(m, optOut, expected, companions = []) {
     const chosen = pickContained(candidates, parsed[key]);
     if (chosen !== undefined) kept[key] = chosen;
   }
+  // 071-53: stored entries leave filtered to the declared key pattern, as on the Edge-verdict request (credentials are kept: ADR-0062 forwards the refusal so Adobe can link it).
+  const fe = optOut.filterEntries;
+  const st = kept.meta && isPlainJson(kept.meta) && isPlainJson(kept.meta.state) ? kept.meta.state : null;
+  if (fe && st && Array.isArray(st.entries)) kept.meta = { ...kept.meta, state: { ...st, entries: filterStateEntries(st.entries, fe.keyPattern) } };
   return { ...m, body: JSON.stringify(kept) };
 }
 
