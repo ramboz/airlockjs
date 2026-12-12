@@ -1,15 +1,16 @@
 # Acceptance map (071-55)
 
-> Accepted on head evidence: 0 of 304 (SR 206, E 66, S 32); release closeout blockers 3 and 4 remain open.
+> Accepted on head evidence: 1 of 304 (SR 206, E 66, S 32); release closeout blockers 3 and 4 remain open.
 > Head 86ea0f577879f8e31e9cb1dd161da30cb49955cc. Rule and checks: [slice 071-55](../specs/071-alloy-full-parity-completion/slice-55-acceptance-count.md).
-> Independent per-ID review: [acceptance-review-071-55.md](acceptance-review-071-55.md).
+> Independent per-ID review: [acceptance-review-071-55.md](acceptance-review-071-55.md) and [acceptance-review-071-56.md](acceptance-review-071-56.md).
+> Rule change (071-56): offline headless-Chromium replays of recorded fixtures count when executed and passed under the network guard; see [slice 071-56](../specs/071-alloy-full-parity-completion/slice-56-offline-replay-acceptance.md) and [the decision record](../decisions/owner-decision-offline-chromium.md) (sha256 0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f).
 
-Accepted on head evidence: 0 of 304
-Open: 304 of 304
+Accepted on head evidence: 1 of 304
+Open: 303 of 304
 
 This is a qualified measure, not release acceptance. Closeout blockers 3 and 4
 (`docs/releases/adobe-compatibility-closeout.md:181-187`) are not redefined or resolved here.
-Compared-clean and differential results are not acceptance. Candidate accepted rows: **0**.
+Compared-clean and differential results are not acceptance. Accepted rows: **1** (SR-13, via the 071-56 offline replay).
 
 ## Why zero
 
@@ -22,7 +23,7 @@ rather than being accepted on source-derived or gated evidence. When a replay be
 accepted as run evidence by a later rule change), rows move to accepted by editing this table and the review file.
 
 Categories (closed set for open rows): live-only, media, push, conversation, streaming, no-evidence, partial,
-unanchored (evidence exists but is not an ungated capture replay, or is differential-owned), residual.
+unanchored (retired by 071-56: no row is left in it), residual, plus the 071-56 categories differential (differential-owned, compared-clean is not acceptance), synthetic (only SYNTHETIC or non-fixture-body tests) and no-replay-assertion (cited, but no executed passed offline replay asserts the row).
 Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, S-12.4, SR-03.2, SR-06, SR-25.3, SR-25.7.
 
 | ID | Disposition | Category | Slice | Test file | Test name | Review commit | Anchor / reason |
@@ -30,53 +31,53 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-01 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-02.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-02.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-03.1 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| SR-03.2 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| SR-03.3 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| SR-03.4 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-03.1 | open | synthetic | - | - | - | - | Only asserted by the 069-01 chromium tests, which serve SYNTHETIC bodies; the offline guard fails them (synthetic fulfils) and they cannot accept a row. |
+| SR-03.2 | open | synthetic | - | - | - | - | Only asserted by the 069-01 chromium tests, which serve SYNTHETIC bodies; the offline guard fails them (synthetic fulfils) and they cannot accept a row. |
+| SR-03.3 | open | synthetic | - | - | - | - | Only asserted by the 069-01 chromium tests, which serve SYNTHETIC bodies; the offline guard fails them (synthetic fulfils) and they cannot accept a row. |
+| SR-03.4 | open | synthetic | - | - | - | - | Only asserted by the 069-01 chromium tests, which serve SYNTHETIC bodies; the offline guard fails them (synthetic fulfils) and they cannot accept a row. |
 | SR-04.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-04.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-04.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-04.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-04.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-05.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.3 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.4 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.5 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.6 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.7 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.8 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.9 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.10 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.11 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.12 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.13 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.14 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.15 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.16 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.17 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.18 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.19 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.20 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.21 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.22 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.23 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.24 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.25 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.26 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-05.27 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-06 | open | unanchored | - | - | - | - | Differential-owned (CMD-04): compared-clean/differential results are not acceptance. |
-| SR-07 | open | unanchored | - | - | - | - | Differential-owned (CMD-10): compared-clean/differential results are not acceptance. |
-| SR-08.1 | open | unanchored | - | - | - | - | Differential-owned (CMD-11): compared-clean/differential results are not acceptance. |
-| SR-08.2 | open | unanchored | - | - | - | - | Differential-owned (CMD-11): compared-clean/differential results are not acceptance. |
-| SR-08.3 | open | unanchored | - | - | - | - | Differential-owned (CMD-11): compared-clean/differential results are not acceptance. |
-| SR-09.1 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
-| SR-09.2 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
-| SR-09.3 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
-| SR-09.4 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
-| SR-09.5 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
-| SR-09.6 | open | unanchored | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. |
+| SR-05.1 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.2 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.3 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.4 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.5 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.6 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.7 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.8 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.9 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.10 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.11 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.12 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.13 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.14 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.15 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.16 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.17 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.18 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.19 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.20 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.21 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.22 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.23 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.24 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.25 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.26 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-05.27 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-06 | open | differential | - | - | - | - | Differential-owned (CMD-04): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-07 | open | differential | - | - | - | - | Differential-owned (CMD-10): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-08.1 | open | differential | - | - | - | - | Differential-owned (CMD-11): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-08.2 | open | differential | - | - | - | - | Differential-owned (CMD-11): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-08.3 | open | differential | - | - | - | - | Differential-owned (CMD-11): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-09.1 | open | differential | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-09.2 | open | differential | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-09.3 | open | differential | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-09.4 | open | differential | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-09.5 | open | differential | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-09.6 | open | differential | - | - | - | - | Differential-owned (CMD-12): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | SR-10.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-10.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-10.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -89,7 +90,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-12.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-12.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-12.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-13 | open | unanchored | - | - | - | - | Behavior asserted by test/adobe-b3-commands.test.js "createEventMergeId returns a UUID and getLibraryInfo reports the pinned build", but that replay is Chromium-gated (runIf) and not ungated evidence. |
+| SR-13 | accepted | - | 071-56 | test/adobe-b3-commands.test.js | createEventMergeId returns a UUID and getLibraryInfo reports the pinned build | - | test/fixtures/adobe-capture/s3-base.json; assert: libraryInfo.version).toBe("2.31.1") |
 | SR-14.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-14.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-14.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -171,35 +172,35 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-24.2 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-25.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-25.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-25.3 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-25.3 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
 | SR-25.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-25.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-25.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-25.7 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| SR-26.1 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
-| SR-26.2 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
-| SR-26.3 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
-| SR-26.4 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
-| SR-26.5 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
-| SR-26.6 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
-| SR-26.7 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
-| SR-26.8 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| SR-25.7 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| SR-26.1 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-26.2 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-26.3 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-26.4 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-26.5 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-26.6 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-26.7 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-26.8 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | SR-27.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-27.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-28.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-28.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-28.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-28.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-29.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-29.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-29.3 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-29.4 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-29.5 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-29.6 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| SR-29.7 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| SR-29.1 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-29.2 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-29.3 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-29.4 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-29.5 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-29.6 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| SR-29.7 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | SR-30.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-30.2 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| SR-30.3 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-30.2 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| SR-30.3 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
 | SR-30.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-30.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-30.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -230,9 +231,9 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-41.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-41.5 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-41.5 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
 | SR-41.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-41.7 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| SR-41.7 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
 | E-01 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-02 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-03 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -244,9 +245,9 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | E-04.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-04.7 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-04.8 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| E-05 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| E-06.1 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| E-06.2 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| E-05 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| E-06.1 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| E-06.2 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
 | E-06.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-06.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-06.5 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
@@ -255,7 +256,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | E-06.8 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | E-06.9 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-06.10 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-07 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| E-07 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
 | E-10 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-11 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-12 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -292,10 +293,10 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | E-32 | open | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | E-33 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-34 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| E-35 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| E-35 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | E-36.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-36.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| E-37 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| E-37 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | E-39 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-41 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-42 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -309,22 +310,22 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | S-05 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | S-06 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | S-07 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| S-08.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| S-08.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| S-09 | open | unanchored | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. |
+| S-08.1 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| S-08.2 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| S-09 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | S-10 | open | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| S-12.1 | open | unanchored | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). |
-| S-12.2 | open | unanchored | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). |
-| S-12.3 | open | unanchored | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). |
-| S-12.4 | open | unanchored | - | - | - | - | Cited by a 071 slice, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
-| S-13 | open | unanchored | - | - | - | - | Cited by a test, but no ungated capture replay anchors it; capture replays are Chromium-gated. |
+| S-12.1 | open | partial | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
+| S-12.2 | open | partial | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
+| S-12.3 | open | partial | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
+| S-12.4 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| S-13 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
 | S-14 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| S-15.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| S-15.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| S-15.3 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| S-16.1 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| S-16.2 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
-| S-17 | open | unanchored | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. |
+| S-15.1 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| S-15.2 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| S-15.3 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| S-16.1 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| S-16.2 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
+| S-17 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | S-18 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | S-19.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | S-19.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |

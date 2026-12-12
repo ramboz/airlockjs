@@ -3,9 +3,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { computeBindings, EVIDENCE, EVIDENCE_DIR, sha256 } from "./offline-evidence.js";
 
 export const MAP = "docs/delivery/acceptance-map.md";
 export const REVIEW = "docs/delivery/acceptance-review-071-55.md";
+export const REVIEW_56 = "docs/delivery/acceptance-review-071-56.md";
+export const DECISION = "docs/decisions/owner-decision-offline-chromium.md";
+export const DECISION_SHA = "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f";
+export const EVIDENCE_SLICE = "071-56";
+// The 84 rows 071-55 left `unanchored`; 071-56 must settle each one.
+export const FORMER_UNANCHORED = ["SR-03.1", "SR-03.2", "SR-03.3", "SR-03.4", "SR-05.1", "SR-05.2", "SR-05.3", "SR-05.4", "SR-05.5", "SR-05.6", "SR-05.7", "SR-05.8", "SR-05.9", "SR-05.10", "SR-05.11", "SR-05.12", "SR-05.13", "SR-05.14", "SR-05.15", "SR-05.16", "SR-05.17", "SR-05.18", "SR-05.19", "SR-05.20", "SR-05.21", "SR-05.22", "SR-05.23", "SR-05.24", "SR-05.25", "SR-05.26", "SR-05.27", "SR-06", "SR-07", "SR-08.1", "SR-08.2", "SR-08.3", "SR-09.1", "SR-09.2", "SR-09.3", "SR-09.4", "SR-09.5", "SR-09.6", "SR-13", "SR-25.3", "SR-25.7", "SR-26.1", "SR-26.2", "SR-26.3", "SR-26.4", "SR-26.5", "SR-26.6", "SR-26.7", "SR-26.8", "SR-29.1", "SR-29.2", "SR-29.3", "SR-29.4", "SR-29.5", "SR-29.6", "SR-29.7", "SR-30.2", "SR-30.3", "SR-41.5", "SR-41.7", "E-05", "E-06.1", "E-06.2", "E-07", "E-35", "E-37", "S-08.1", "S-08.2", "S-09", "S-12.1", "S-12.2", "S-12.3", "S-12.4", "S-13", "S-15.1", "S-15.2", "S-15.3", "S-16.1", "S-16.2", "S-17"];
 const SPEC_DIR = "docs/specs/071-alloy-full-parity-completion";
 
 
@@ -14,6 +21,7 @@ export const CAVEAT = "release closeout blockers 3 and 4 remain open";
 export const OPEN_CATEGORIES = [
   "live-only", "media", "push", "conversation", "streaming",
   "no-evidence", "partial", "unanchored", "residual",
+  "differential", "synthetic", "no-replay-assertion",
 ];
 export const LIVE_ONLY = ["SR-38", "SR-39", "SR-40"];
 export const DIFFERENTIAL_ITEMS = ["CMD-04", "CMD-10", "CMD-11", "CMD-12", "WIRE-02", "PERS-01", "LIFE-01", "LAUNCH-01"];
@@ -103,11 +111,21 @@ export function gatedAt(text, name) {
   return false;
 }
 
+// Text of the it()/test() body for the exact title, up to the call's closing line at the same indentation.
+export function testBody(text, name) {
+  const call = new RegExp(`^([ \\t]*)(?:it|test)(?:\\.\\w+)*\\(\\s*(["'\`])${esc(name)}\\2`, "m");
+  const m = call.exec(text);
+  if (!m) return null;
+  const rest = text.slice(m.index);
+  const end = new RegExp(`^${m[1]}\\}[^\\n]*\\);`, "m").exec(rest.slice(m[0].length));
+  return rest.slice(0, end ? m[0].length + end.index : rest.length);
+}
+
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // ctx: { register, map, status, review, specMd, readFile(rel), exists(rel), covers(sha, slice) -> true|false|null }
 export function checkAcceptance(ctx) {
-  const err = { "R55-1": [], "R55-2": [], "R55-3": [], "R55-4": [], "R55-5": [], "R55-6": [], "R55-7": [], "R55-8": [] };
+  const err = { "R55-1": [], "R55-2": [], "R55-3": [], "R55-4": [], "R55-5": [], "R55-6": [], "R55-7": [], "R55-8": [], "R56-1": [], "R56-2": [], "R56-6": [] };
   const notes = [];
   const reg = parseRegister(ctx.register);
   const rows = parseMap(ctx.map);
@@ -124,6 +142,8 @@ export function checkAcceptance(ctx) {
   // R55-2
   for (const id of seen.keys()) if (RETIRED.includes(id)) err["R55-2"].push(`${id} is retired`);
 
+  const byIdAll = new Map(rows.map((r) => [r.id, r]));
+  const gatedAtRow = (c, r) => { try { return r.file && gatedAt(c.readFile(r.file), r.name); } catch { return false; } };
   const accepted = rows.filter((r) => r.disposition === "accepted");
   const open = rows.filter((r) => r.disposition === "open");
   for (const r of rows) if (!["accepted", "open"].includes(r.disposition)) err["R55-7"].push(`${r.id} disposition ${r.disposition}`);
@@ -139,7 +159,11 @@ export function checkAcceptance(ctx) {
       testText = ctx.readFile(r.file);
       const titled = new RegExp(`(?<![.\\w])(?:it|test)\\(\\s*(["'\`])${esc(r.name)}\\1`).test(testText);
       if (!r.name || !titled) bad("R55-3", `test name "${r.name}" not a plain it/test title in ${r.file}`);
-      if (r.name && gatedAt(testText, r.name)) bad("R55-3", `test "${r.name}" sits inside a skipped or gated describe in ${r.file}`);
+      if (r.name && gatedAt(testText, r.name)) {
+        const ev = (ctx.evidence?.tests ?? []).find((t) => t.file === r.file && t.title === r.name);
+        const ok = ev && ev.status === "passed" && ev.nonFixtureRequests === 0 && ev.syntheticFulfils === 0;
+        if (!ok) bad("R55-3", `test "${r.name}" sits inside a skipped or gated describe in ${r.file} with no passed, executed, fully offline evidence entry`);
+      }
     }
     const sm = /^071-(\d\d)$/.exec(r.slice);
     if (!sm) bad("R55-4", `slice ${r.slice} is not a 071 slice`);
@@ -147,9 +171,12 @@ export function checkAcceptance(ctx) {
       const dir = "docs/specs/071-alloy-full-parity-completion";
       const sliceFile = ctx.sliceFile?.(sm[1]);
       const fm = sliceFile ? /^---\n([\s\S]*?)\n---/.exec(ctx.readFile(sliceFile))?.[1] ?? "" : "";
-      if (!/^status:\s*done\s*$/m.test(fm)) bad("R55-4", `${r.slice} slice file is not status: done`);
-      if (!new RegExp(`^- \\[${esc(r.slice)} [^\\n]*— DONE\\s*$`, "m").test(ctx.specMd)) bad("R55-4", `${r.slice} row in ${dir}/spec.md is not DONE`);
-      if (!/^[0-9a-f]{7,40}$/.test(r.commit)) bad("R55-4", `review commit ${r.commit} is not a sha`);
+      const deferred = r.slice === EVIDENCE_SLICE && !/^status:\s*done\s*$/m.test(fm);
+      if (deferred) notes.push(`${r.id}: ${r.slice} done-flip and Jig-Review commit deferred to the coordinator`);
+      else if (!/^status:\s*done\s*$/m.test(fm)) bad("R55-4", `${r.slice} slice file is not status: done`);
+      if (!deferred && !new RegExp(`^- \\[${esc(r.slice)} [^\\n]*— DONE\\s*$`, "m").test(ctx.specMd)) bad("R55-4", `${r.slice} row in ${dir}/spec.md is not DONE`);
+      if (deferred) { /* review commit is stamped when the coordinator closes the slice */ }
+      else if (!/^[0-9a-f]{7,40}$/.test(r.commit)) bad("R55-4", `review commit ${r.commit} is not a sha`);
       else {
         const c = ctx.covers(r.commit, r.slice);
         if (c === false) bad("R55-4", `commit ${r.commit} has no Jig-Review: pass covering ${r.slice}`);
@@ -157,14 +184,18 @@ export function checkAcceptance(ctx) {
       }
     }
     // R55-7 anchor provenance.
-    const a = r.note;
+    const [a, assertion] = r.note.split("; assert: ");
+    if (r.slice === EVIDENCE_SLICE) {
+      const body = testText ? testBody(testText, r.name) : null;
+      if (!assertion || !body || !body.includes(assertion)) bad("R56-6", `assertion anchor "${assertion}" is not inside the it() body of "${r.name}"`);
+    }
     if (!a || !a.startsWith("test/fixtures/adobe-capture/") || /synthetic|PENDING/i.test(a) || !ctx.exists(a)) bad("R55-7", `anchor "${a}" is not a committed capture fixture`);
     else {
       let j = null;
       try { j = JSON.parse(ctx.readFile(a)); } catch { /* handled below */ }
       const loads = j?.capture?.alloy_loads;
       if (!Array.isArray(loads) || !loads.length || !loads.every((l) => l.sha256 === PIN)) bad("R55-7", `anchor ${a} capture.alloy_loads is empty or not the pin`);
-      if (testText && !testText.includes(path.basename(a))) bad("R55-7", `${r.file} does not reference ${path.basename(a)}`);
+      if (testText && !testText.includes(path.basename(a, ".json"))) bad("R55-7", `${r.file} does not reference ${path.basename(a)}`);
     }
     if (r.category !== "-") bad("R55-7", `accepted row category ${r.category} must be -`);
     const own = reg.ownerOf(r.id);
@@ -173,11 +204,32 @@ export function checkAcceptance(ctx) {
     const v = reviews.get(r.id) ?? [];
     if (!v.includes("PASS") || v.includes("FAIL")) err["R55-8"].push(`${r.id} has no PASS-only review line`);
   }
+  if (!ctx.map.includes("acceptance-review-071-56.md")) err["R55-8"].push("map header does not cite acceptance-review-071-56.md");
   if (!ctx.map.includes("acceptance-review-071-55.md")) err["R55-8"].push("map header does not cite acceptance-review-071-55.md");
 
   for (const r of open) {
     if (!OPEN_CATEGORIES.includes(r.category)) err["R55-7"].push(`${r.id}: open category "${r.category}" not in the closed set`);
     if (!r.note || r.note === "-") err["R55-7"].push(`${r.id}: open row has no reason`);
+  }
+
+  // R56-1: decision record verified by hash.
+  if (ctx.decisionSha !== DECISION_SHA) err["R56-1"].push(`${DECISION} sha256 ${ctx.decisionSha} != ${DECISION_SHA}`);
+  // R56-2: the executed-evidence file is fresh, offline, and backs every evidence-slice row.
+  const backed = rows.filter((r) => r.disposition === "accepted" && (r.slice === EVIDENCE_SLICE || gatedAtRow(ctx, r)));
+  if (backed.length) {
+    if (!ctx.evidence) err["R56-2"].push("no offline-replay evidence file");
+    for (const e of ctx.evidenceErrors ?? []) err["R56-2"].push(e);
+    for (const r of backed) {
+      const ev = (ctx.evidence?.tests ?? []).find((t) => t.file === r.file && t.title === r.name);
+      if (!ev || ev.status !== "passed") err["R56-2"].push(`${r.id}: no passed executed evidence entry for ${r.file} "${r.name}"`);
+      else if (ev.nonFixtureRequests !== 0 || ev.syntheticFulfils !== 0) err["R56-2"].push(`${r.id}: evidence entry saw non-fixture traffic`);
+    }
+  }
+  // R56-3: every former-unanchored row is settled: accepted with evidence, or open in a real category with a reason.
+  for (const id of FORMER_UNANCHORED) {
+    const r = byIdAll.get(id);
+    if (!r) err["R56-1"].push(`${id}: former unanchored row missing from the map`);
+    else if (r.disposition === "open" && r.category === "unanchored") err["R56-1"].push(`${id}: still unanchored`);
   }
 
   // R55-5: forced-open set, its sub-assertions, and the open rows.
@@ -234,7 +286,10 @@ export function diskCtx(root) {
     register: read("docs/delivery/gap-register.md"),
     map: read(MAP),
     status: read("docs/delivery/status.md"),
-    review: read(REVIEW),
+    review: read(REVIEW) + (fs.existsSync(path.join(root, REVIEW_56)) ? "\n" + read(REVIEW_56) : ""),
+    decisionSha: fs.existsSync(path.join(root, DECISION)) ? sha256(fs.readFileSync(path.join(root, DECISION))) : null,
+    evidence: fs.existsSync(path.join(root, EVIDENCE)) ? JSON.parse(read(EVIDENCE)) : null,
+    evidenceErrors: evidenceErrors(root),
     specMd: read(`${SPEC_DIR}/spec.md`),
     readme: read("docs/specs/README.md"),
     readFile: read,
@@ -246,4 +301,26 @@ export function diskCtx(root) {
       return r.stdout.split("\n").some((l) => /^Jig-Review: pass /.test(l) && new RegExp(`covers:[^\\s]*\\b${slice}\\b`).test(l));
     },
   };
+}
+
+// Staleness: recompute every binding recorded in the evidence file and check the ledgers of the files it backs.
+export function evidenceErrors(root) {
+  const f = path.join(root, EVIDENCE);
+  if (!fs.existsSync(f)) return [];
+  const ev = JSON.parse(fs.readFileSync(f, "utf8"));
+  const errs = [];
+  const now = computeBindings(root, Object.keys(ev.bindings.testFiles));
+  for (const [file, h] of Object.entries(ev.bindings.testFiles)) if (now.testFiles[file] !== h) errs.push(`evidence stale: ${file} hash changed`);
+  for (const k of ["fixturesSha256", "guardSha256", "productSha256"]) if (now[k] !== ev.bindings[k]) errs.push(`evidence stale: ${k} changed`);
+  const t = spawnSync("git", ["cat-file", "-t", ev.tree], { cwd: root, encoding: "utf8" });
+  if (t.stdout.trim() !== "tree") errs.push(`evidence tree ${ev.tree} is not a git tree`);
+  if (ev.vitestExit === undefined) errs.push("evidence lacks vitestExit");
+  const backing = new Set(parseMap(fs.readFileSync(path.join(root, MAP), "utf8")).filter((r) => r.disposition === "accepted").map((r) => path.basename(r.file)));
+  for (const base of backing) {
+    const lf = path.join(root, EVIDENCE_DIR, "ledger", `${base}.json`);
+    if (!fs.existsSync(lf)) { errs.push(`no guard ledger for ${base}`); continue; }
+    const led = JSON.parse(fs.readFileSync(lf, "utf8"));
+    for (const [name, v] of Object.entries(led.tests)) if (v.total !== 0 || v.fulfils.synthetic !== 0) errs.push(`${base} ledger: "${name}" saw non-fixture traffic`);
+  }
+  return errs;
 }

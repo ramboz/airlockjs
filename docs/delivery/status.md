@@ -2,7 +2,7 @@
 
 # Delivery status
 
-Last update: 2026-12-11, 071-55 acceptance count: 0 of 304 accepted on head evidence (release closeout blockers 3 and 4 remain open; map in acceptance-map.md). Previous: 2026-12-09, SR-09 071-12/13 DONE at source `6541248c` after the docs reconciliation PASS at `6033f982` (earlier `4f0bd608` and `bfa708f6` NEEDS-CHANGES kept as history). Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
+Last update: 2026-12-11, 071-56 offline-replay acceptance: 1 of 304 accepted on head evidence (release closeout blockers 3 and 4 remain open; map in acceptance-map.md). Previous: 2026-12-09, SR-09 071-12/13 DONE at source `6541248c` after the docs reconciliation PASS at `6033f982` (earlier `4f0bd608` and `bfa708f6` NEEDS-CHANGES kept as history). Lifecycle state lives in the [spec board](../specs/README.md), not here. Reporting rules: [delivery plan](alloy-delivery-plan.md#reporting).
 
 ## Overall
 
@@ -37,7 +37,7 @@ Denominator (frozen): **304 required outcomes** in the [gap register](gap-regist
 
 | Percent | RAG | Outcome | Next or blocker |
 |---|---|---|---|
-| 0% (0 of 304) accepted on head evidence at 86ea0f57; release closeout blockers 3 and 4 remain open | red (acceptance blocked) | Register and configuration characterization complete. Reviewed implementations (viewport, orientation, diagnostics, click grouping, dataset option, governed images, ID-sync admissions, SR-09 grouping) are implemented but still lack qualifying stock comparisons | Next executable: read-only SR-09 replay and explicit-empty screening (adapter-only; a new bridge, API shape or storage retires it). The replay part became 071-13 (DONE at source `6541248c`, no acceptance); explicit `[]` filters were held as C4 and are now implemented by 071-14 (source `2b4f6b05`, no acceptance, published at `42a0394b`; basis was b4 control-edit authority resolved by owner approval, not a contract decision). C5 (`Promise<{unsubscribe}>` return and `collectEvent`) is now implemented by 071-15 (source `5f3e0196`, no acceptance, published at `8f4e574f`). Recorded stock evidence, contract decisions (function values) and live authority remain required for the rest |
+| 0% (1 of 304) accepted on head evidence via the 071-56 offline replay; release closeout blockers 3 and 4 remain open | red (acceptance blocked) | Register and configuration characterization complete. Reviewed implementations (viewport, orientation, diagnostics, click grouping, dataset option, governed images, ID-sync admissions, SR-09 grouping) are implemented but still lack qualifying stock comparisons | Next executable: read-only SR-09 replay and explicit-empty screening (adapter-only; a new bridge, API shape or storage retires it). The replay part became 071-13 (DONE at source `6541248c`, no acceptance); explicit `[]` filters were held as C4 and are now implemented by 071-14 (source `2b4f6b05`, no acceptance, published at `42a0394b`; basis was b4 control-edit authority resolved by owner approval, not a contract decision). C5 (`Promise<{unsubscribe}>` return and `collectEvent`) is now implemented by 071-15 (source `5f3e0196`, no acceptance, published at `8f4e574f`). Recorded stock evidence, contract decisions (function values) and live authority remain required for the rest |
 
 | Milestone | Outcomes | State | Blocker | Evidence |
 |---|---|---|---|---|

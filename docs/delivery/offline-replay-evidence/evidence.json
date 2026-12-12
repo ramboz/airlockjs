@@ -1,0 +1,2359 @@
+{
+  "schema": "airlock.offline-replay-evidence.v1",
+  "decision": {
+    "record": "docs/decisions/owner-decision-offline-chromium.md",
+    "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
+  },
+  "head": "2cd2872f99dc9d5a8161f45d4844296bebc5e0ca",
+  "tree": "39b310dd9eba262cbbb2cfaf90741e752651178e",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "vitestExit": 1,
+  "reportSha256": "de2bdd10b4bcc1fe85d3c0542237f5a1c185cba56bd58e00ad9919d7aa863838",
+  "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
+  "bindings": {
+    "testFiles": {
+      "test/adobe-064-34-consent-refusal-chromium.test.js": "5c6a420432ce39dc5e08707fe05351fdb4912fc24437013b5d0abfbe11a50b09",
+      "test/adobe-069-01-handle-results-chromium.test.js": "48133a5cec4cac14ef2eed8d3c02fdd8f2412dafa7f349d2a5c27ac96f5af759",
+      "test/adobe-069-02-datalayer-chromium.test.js": "ca856acef269a787e0b4ec2a51feccbaab48be3f30161e4e8dca375fc332af7c",
+      "test/adobe-071-56-offline-guard.test.js": "f7970d9ce503756fc20f1cbda92c7173385182726dd0e9918fbebd3812f27bd4",
+      "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
+      "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
+      "test/adobe-b3-commands.test.js": "786464757fa7d4f69ae9cca2a50918cd2cf6a76b5cf9a3eb808bc34f2f39026f",
+      "test/adobe-b4-personalization.test.js": "b94140200ec9631621888e5aa96e7fc213eedf105ac080063c2fbd2fb9b3059d",
+      "test/adobe-b5-martech.test.js": "ae9b85bc93f7f3d5bcc4a5b64c6b2b9e7be50c7468650da52653561ad95542c7",
+      "test/adobe-b6-surface.test.js": "308d030fa7e55732954f85b88d15cbe124cac671560a6b720ef16da4ff8f90f3",
+      "test/adobe-h1-host-command.test.js": "9c7d7417398c4fe00812a0d1c7ace536f23c54d4059e248953b684cff6480103",
+      "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
+    },
+    "fixturesSha256": "80a9b78ed1b4bb2c2fb9f6fa785f2721c947786f66401dd8abe9774c1a4fe3dc",
+    "guardSha256": "72a5db4654104c0b60cc92b06f222e2c9e85ced0c58edf5ba987f2f03fe46a11",
+    "productSha256": "247eaba1f7eb89311677f33c21d10298e02e2049705c59dc1e6ee339d48bcd7a"
+  },
+  "totals": {
+    "passed": 169,
+    "failed": 121,
+    "skipped": 0
+  },
+  "tests": [
+    {
+      "file": "test/adobe-064-34-consent-refusal-chromium.test.js",
+      "fullName": "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) a page refusal forwards the object stock Alloy puts on the wire, unchanged",
+      "title": "a page refusal forwards the object stock Alloy puts on the wire, unchanged",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-064-34-consent-refusal-chromium.test.js",
+      "fullName": "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) two updates in one tick: both refusals reach the wire, in order, as stock sends them",
+      "title": "two updates in one tick: both refusals reach the wire, in order, as stock sends them",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-069-01-handle-results-chromium.test.js",
+      "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC1: sendEvent resolves { propositions, decisions } as stock does (scoped JSON, named view render:false, named view render:true)",
+      "title": "AC1: sendEvent resolves { propositions, decisions } as stock does (scoped JSON, named view render:false, named view render:true)",
+      "status": "failed",
+      "nonFixtureRequests": 20,
+      "syntheticFulfils": 20
+    },
+    {
+      "file": "test/adobe-069-01-handle-results-chromium.test.js",
+      "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC1: the recorded S10 interact answer resolves identically in both arms (it carries no propositions or decisions: an empty personalization:decisions payload)",
+      "title": "AC1: the recorded S10 interact answer resolves identically in both arms (it carries no propositions or decisions: an empty personalization:decisions payload)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-069-01-handle-results-chromium.test.js",
+      "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC1: a rejected command rejects with a plain Error carrying stock's message",
+      "title": "AC1: a rejected command rejects with a plain Error carrying stock's message",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-069-01-handle-results-chromium.test.js",
+      "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC2: the hook sees stock's argument shape with the context merged in, and an edit to a context field reaches the wire",
+      "title": "AC2: the hook sees stock's argument shape with the context merged in, and an edit to a context field reaches the wire",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-069-01-handle-results-chromium.test.js",
+      "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC3: a throwing hook drops the event and rejects like stock; a false verdict drops it and resolves like stock",
+      "title": "AC3: a throwing hook drops the event and rejects like stock; a false verdict drops it and resolves like stock",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-069-01-handle-results-chromium.test.js",
+      "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC4: applyPropositions({ viewName }) with propositions adds the cached view as stock does; an unknown view renders nothing and sends nothing",
+      "title": "AC4: applyPropositions({ viewName }) with propositions adds the cached view as stock does; an unknown view renders nothing and sends nothing",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-069-01-handle-results-chromium.test.js",
+      "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) 064-32 follow-up: a query-bearing notification-shaped push returns decisions, renders the DOM and sends one display, as stock does; the unfiltered query surfaces match",
+      "title": "064-32 follow-up: a query-bearing notification-shaped push returns decisions, renders the DOM and sends one display, as stock does; the unfiltered query surfaces match",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-069-01-handle-results-chromium.test.js",
+      "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC4 (finding): stock 2.31.1 rejects { viewName } alone (its validator needs propositions) and renders nothing, and so does the wrapper; the handle renders the cached view",
+      "title": "AC4 (finding): stock 2.31.1 rejects { viewName } alone (its validator needs propositions) and renders nothing, and so does the wrapper; the handle renders the cached view",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-069-01-handle-results-chromium.test.js",
+      "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC5: setAdobeConsent settles with Alloy's own outcome (resolve, and the rejection message on a failed set-consent)",
+      "title": "AC5: setAdobeConsent settles with Alloy's own outcome (resolve, and the rejection message on a failed set-consent)",
+      "status": "failed",
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC3: getState() and getState(path) equal real ACDL's on the corpus, both side by side",
+      "title": "AC3: getState() and getState(path) equal real ACDL's on the corpus, both side by side",
+      "status": "failed",
+      "nonFixtureRequests": 28,
+      "syntheticFulfils": 28
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC1/AC6: with ACDL absent the data layer installs no window global and loads no ACDL; the proxy writes only its one name",
+      "title": "AC1/AC6: with ACDL absent the data layer installs no window global and loads no ACDL; the proxy writes only its one name",
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC6: the proxy on the default name takes over a page array that already holds entries and keeps the same instance",
+      "title": "AC6: the proxy on the default name takes over a page array that already holds entries and keeps the same instance",
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC6: real ACDL that loads after the proxy replaces push: forwarding stops with the diagnostic, no event is sent twice",
+      "title": "AC6: real ACDL that loads after the proxy replaces push: forwarding stops with the diagnostic, no event is sent twice",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC4: events map to the stock run's sendEvent bodies (xdm, data, configOverrides, order) with analytics true",
+      "title": "AC4: events map to the stock run's sendEvent bodies (xdm, data, configOverrides, order) with analytics true",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC4: with analytics false neither arm sends an event and both keep the state",
+      "title": "AC4: with analytics false neither arm sends an event and both keep the state",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC4: shouldProcessEvent false drops the event and a throwing one drops it too (stock's listener error is page-visible, ours is a hook-threw diagnostic)",
+      "title": "AC4: shouldProcessEvent false drops the event and a throwing one drops it too (stock's listener error is page-visible, ours is a hook-threw diagnostic)",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC7: scanBlocks() produces the blocks state of the stock run (real ACDL beside)",
+      "title": "AC7: scanBlocks() produces the blocks state of the stock run (real ACDL beside)",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC5: the eager phase differs from stock: stock shallow-merges non-event entries, the data layer deep-merges (owned and recorded)",
+      "title": "AC5: the eager phase differs from stock: stock shallow-merges non-event entries, the data layer deep-merges (owned and recorded)",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC3: push, fold, snapshot and drain scale with state: measured on the recorded S10 state and on a 100x copy (push + fold + snapshot + drain)",
+      "title": "AC3: push, fold, snapshot and drain scale with state: measured on the recorded S10 state and on a 100x copy (push + fold + snapshot + drain)",
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-069-02-datalayer-chromium.test.js",
+      "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC7: a block class that is not a valid bare selector (`md:hero`) is escaped and indexed",
+      "title": "AC7: a block class that is not a valid bare selector (`md:hero`) is escaped and indexed",
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) navigation to a non-fixture origin fails the run",
+      "title": "navigation to a non-fixture origin fails the run",
+      "status": "passed",
+      "nonFixtureRequests": 1,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) a subresource request to a non-fixture origin fails the run",
+      "title": "a subresource request to a non-fixture origin fails the run",
+      "status": "passed",
+      "nonFixtureRequests": 1,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) fetch/XHR to a non-fixture origin fails the run",
+      "title": "fetch/XHR to a non-fixture origin fails the run",
+      "status": "passed",
+      "nonFixtureRequests": 1,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) a request issued from a worker fails the run",
+      "title": "a request issued from a worker fails the run",
+      "status": "passed",
+      "nonFixtureRequests": 1,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) a WebSocket to a non-fixture origin fails the run",
+      "title": "a WebSocket to a non-fixture origin fails the run",
+      "status": "passed",
+      "nonFixtureRequests": 1,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) a page that tries to register a service worker cannot (blocked at the context)",
+      "title": "a page that tries to register a service worker cannot (blocked at the context)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) Chromium background networking is disabled at launch",
+      "title": "Chromium background networking is disabled at launch",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) a page-level handler that fulfils a non-fixture body is recorded and the test is ineligible",
+      "title": "a page-level handler that fulfils a non-fixture body is recorded and the test is ineligible",
+      "status": "passed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) a page-level handler that continue()s fails the run (it would reach the network)",
+      "title": "a page-level handler that continue()s fails the run (it would reach the network)",
+      "status": "passed",
+      "nonFixtureRequests": 1,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) a context-level handler that continue()s fails the run",
+      "title": "a context-level handler that continue()s fails the run",
+      "status": "passed",
+      "nonFixtureRequests": 1,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) a loopback harness origin does not proxy: route.fetch() to it fails the run",
+      "title": "a loopback harness origin does not proxy: route.fetch() to it fails the run",
+      "status": "passed",
+      "nonFixtureRequests": 1,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (real Chromium) a fulfil of a recorded fixture body is allowed and classified as fixture",
+      "title": "a fulfil of a recorded fixture body is allowed and classified as fixture",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (Node side) a non-loopback socket from the vitest process fails the run",
+      "title": "a non-loopback socket from the vitest process fails the run",
+      "status": "passed",
+      "nonFixtureRequests": 1,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-56-offline-guard.test.js",
+      "fullName": "071-56 offline guard (Node side) a loopback socket is allowed",
+      "title": "a loopback socket is allowed",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set s1-viewport",
+      "title": "s1-viewport",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set s1-referrer",
+      "title": "s1-referrer",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set s1-locale",
+      "title": "s1-locale",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set s1-timezone",
+      "title": "s1-timezone",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set s1-edge-domain",
+      "title": "s1-edge-domain",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set s1-repeat-1",
+      "title": "s1-repeat-1",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set s1-repeat-2",
+      "title": "s1-repeat-2",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set locale differs only in the Accept-Language header",
+      "title": "locale differs only in the Accept-Language header",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) s1-base: the chamber's request equals the recorded stock request",
+      "title": "s1-base: the chamber's request equals the recorded stock request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) s1-repeat-1: the chamber's request equals the recorded stock request",
+      "title": "s1-repeat-1: the chamber's request equals the recorded stock request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) s1-repeat-2: the chamber's request equals the recorded stock request",
+      "title": "s1-repeat-2: the chamber's request equals the recorded stock request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) s1-viewport: the chamber's request equals the recorded stock request",
+      "title": "s1-viewport: the chamber's request equals the recorded stock request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) s1-referrer: the chamber's request equals the recorded stock request",
+      "title": "s1-referrer: the chamber's request equals the recorded stock request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) s1-locale: the chamber's request equals the recorded stock request",
+      "title": "s1-locale: the chamber's request equals the recorded stock request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) s1-timezone: the chamber's request equals the recorded stock request",
+      "title": "s1-timezone: the chamber's request equals the recorded stock request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) s1-edge-domain: the chamber's request equals the recorded stock request",
+      "title": "s1-edge-domain: the chamber's request equals the recorded stock request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) s2-base: the chamber's request equals the recorded stock request",
+      "title": "s2-base: the chamber's request equals the recorded stock request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) s2-repeat: the chamber's request equals the recorded stock request",
+      "title": "s2-repeat: the chamber's request equals the recorded stock request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) S2 returning feeds the recorded cookies into meta.state.entries",
+      "title": "S2 returning feeds the recorded cookies into meta.state.entries",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) S5 fresh asks identity/acquire with the recorded body",
+      "title": "S5 fresh asks identity/acquire with the recorded body",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) S5 returning makes no request: the ECID comes from the seeded cookies",
+      "title": "S5 returning makes no request: the ECID comes from the seeded cookies",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) without the before-state the same page asks the edge instead (the seed is what S2 and S5-returning rely on)",
+      "title": "without the before-state the same page asks the edge instead (the seed is what S2 and S5-returning rely on)",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) AC1: a reduced `context` is the site's opt-in; the denylist stays on context [web] sends no device or environment, only web",
+      "title": "context [web] sends no device or environment, only web",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b1-replay.test.js",
+      "fullName": "064-17 replay through the real chamber (real Chromium) AC1: a reduced `context` is the site's opt-in; the denylist stays on a denylisted url becomes the documented host-root difference, not a failure",
+      "title": "a denylisted url becomes the documented host-root difference, not a failure",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s0-headed: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "title": "s0-headed: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s0-headless: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "title": "s0-headless: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s3-base: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "title": "s3-base: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s3-repeat: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "title": "s3-repeat: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s11-s1: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "title": "s11-s1: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s11-s3: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "title": "s11-s3: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC5: every spec 064 section 2.2 destination crosses the seal identity/acquire on demdex (S5 fresh) is no longer held",
+      "title": "identity/acquire on demdex (S5 fresh) is no longer held",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC5: every spec 064 section 2.2 destination crosses the seal a returning profile reaches edge.adobedc.net with the location-hint path (S2)",
+      "title": "a returning profile reaches edge.adobedc.net with the location-hint path (S2)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC5: every spec 064 section 2.2 destination crosses the seal S6 transport (s6-in): set-consent leaves on the recorded host and path",
+      "title": "S6 transport (s6-in): set-consent leaves on the recorded host and path",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC5: every spec 064 section 2.2 destination crosses the seal S6 transport (s6-out): set-consent leaves on the recorded host and path",
+      "title": "S6 transport (s6-out): set-consent leaves on the recorded host and path",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC3: edge domain kind a first-party edge domain is honored when the host sets it, with the same tenant pin",
+      "title": "a first-party edge domain is honored when the host sets it, with the same tenant pin",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC3: edge domain kind without the host option the default Adobe edge domain is used",
+      "title": "without the host option the default Adobe edge domain is used",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC3: edge domain kind credentials: include is applied on the main thread: a wildcard CORS answer fails the request",
+      "title": "credentials: include is applied on the main thread: a wildcard CORS answer fails the request",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) a seal hold does not trigger Alloy's other-host fallback a consent-held request (stale 'in' cookie, page consent pending) is held once, with no second try",
+      "title": "a consent-held request (stale 'in' cookie, page consent pending) is held once, with no second try",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC6: S8 error shapes cross the bridge blocked network: both hosts fail, the chamber sees status 0 (a rejected fetch), nothing is silent",
+      "title": "blocked network: both hosts fail, the chamber sees status 0 (a rejected fetch), nothing is silent",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC6: S8 error shapes cross the bridge non-200: the recorded 400 and its body reach the chamber unchanged",
+      "title": "non-200: the recorded 400 and its body reach the chamber unchanged",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged a beacon on an allowed destination is bridged as a keepalive POST",
+      "title": "a beacon on an allowed destination is bridged as a keepalive POST",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged a beacon off the allowlist is held with a visible diagnostic",
+      "title": "a beacon off the allowlist is held with a visible diagnostic",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged an IMG load in the chamber is held at the endpoint ceiling, not tagged and not sent",
+      "title": "an IMG load in the chamber is held at the endpoint ceiling, not tagged and not sent",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged a IFRAME load in the chamber is tagged with its reason, not swallowed",
+      "title": "a IFRAME load in the chamber is tagged with its reason, not swallowed",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged a SCRIPT load in the chamber is tagged with its reason, not swallowed",
+      "title": "a SCRIPT load in the chamber is tagged with its reason, not swallowed",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fetch B, fetch C: A B C",
+      "title": "slow Blob beacon A, fetch B, fetch C: A B C",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fast Blob beacon B, fetch C: A B C",
+      "title": "slow Blob beacon A, fast Blob beacon B, fetch C: A B C",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fetch B, string-body beacon C: A B C",
+      "title": "slow Blob beacon A, fetch B, string-body beacon C: A B C",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them a Blob read that fails still posts its beacon in place, and later calls are not held",
+      "title": "a Blob read that fails still posts its beacon in place, and later calls are not held",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them a body whose text() is not a promise posts in place and does not wedge later calls",
+      "title": "a body whose text() is not a promise posts in place and does not wedge later calls",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them with no Blob pending, calls post in call order as before",
+      "title": "with no Blob pending, calls post in call order as before",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them consent revoked while a Blob is being read: the seal still holds the beacon when it is posted",
+      "title": "consent revoked while a Blob is being read: the seal still holds the beacon when it is posted",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC4: an unknown handle type is loud emits an error diagnostic for a type outside the known list",
+      "title": "emits an error diagnostic for a type outside the known list",
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-b2-egress.test.js",
+      "fullName": "064-18 egress bridge (real Chromium) AC4: an unknown handle type is loud the recorded corpus raises none: every observed type is on the known list",
+      "title": "the recorded corpus raises none: every observed type is on the known list",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 AC2: function-valued options are never dropped silently (hermetic) a function-valued option is reported with its name before boot continues",
+      "title": "a function-valued option is reported with its name before boot continues",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 AC2: function-valued options are never dropped silently (hermetic) 071-08: grouped mode no longer reports the link filters as unsupported",
+      "title": "071-08: grouped mode no longer reports the link filters as unsupported",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 AC1: the 17-row command matrix has an owner for every row (hermetic) rows 1-17 each name a slice owner",
+      "title": "rows 1-17 each name a slice owner",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) s3-base: the interact compares clean",
+      "title": "s3-base: the interact compares clean",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) s3-repeat: the interact compares clean",
+      "title": "s3-repeat: the interact compares clean",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) s11-s3: the interact compares clean",
+      "title": "s11-s3: the interact compares clean",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) createEventMergeId returns a UUID and getLibraryInfo reports the pinned build",
+      "title": "createEventMergeId returns a UUID and getLibraryInfo reports the pinned build",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) applyResponse runs worker-native on a recorded body (row 4)",
+      "title": "applyResponse runs worker-native on a recorded body (row 4)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC4 S4: decision scopes ride the interact (request side; rendering is B4's) s4-base: the first interact carries the scope and __view__ as recorded",
+      "title": "s4-base: the first interact carries the scope and __view__ as recorded",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC4 S4: decision scopes ride the interact (request side; rendering is B4's) s4-repeat: the first interact carries the scope and __view__ as recorded",
+      "title": "s4-repeat: the first interact carries the scope and __view__ as recorded",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC4 S4: decision scopes ride the interact (request side; rendering is B4's) s4-active-base: the first interact carries the scope and __view__ as recorded",
+      "title": "s4-active-base: the first interact carries the scope and __view__ as recorded",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC4 S4: decision scopes ride the interact (request side; rendering is B4's) s4-active-repeat: the first interact carries the scope and __view__ as recorded",
+      "title": "s4-active-repeat: the first interact carries the scope and __view__ as recorded",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC3/AC4 S5: identity (rows 5 and 6) fresh: getIdentity and appendIdentityToUrl are worker-native after the one acquire",
+      "title": "fresh: getIdentity and appendIdentityToUrl are worker-native after the one acquire",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC3/AC4 S5: identity (rows 5 and 6) returning: nothing is sent, the stored ECID is the identity",
+      "title": "returning: nothing is sent, the stored ECID is the identity",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC4 S6: the consent hold with the recorded consent state (row 8) s6-in: nothing leaves while pending; on grant the set-consent and both queued events go as recorded",
+      "title": "s6-in: nothing leaves while pending; on grant the set-consent and both queued events go as recorded",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC4 S6: the consent hold with the recorded consent state (row 8) s6-pending-in: a three-second wait while pending sends nothing, then the grant behaves like s6-in",
+      "title": "s6-pending-in: a three-second wait while pending sends nothing, then the grant behaves like s6-in",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC4 S6: the consent hold with the recorded consent state (row 8) s6-out: queued events are dropped; only the opt-out set-consent n is forwarded, without the identity fetch (068-02)",
+      "title": "s6-out: queued events are dropped; only the opt-out set-consent n is forwarded, without the identity fetch (068-02)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC4 S7: page view, link click and SPA view (row 3, section 2.2 lifecycle) s7-base: the three interacts compare clean",
+      "title": "s7-base: the three interacts compare clean",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) AC4 S7: page view, link click and SPA view (row 3, section 2.2 lifecycle) s7-repeat: the three interacts compare clean",
+      "title": "s7-repeat: the three interacts compare clean",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b3-commands.test.js",
+      "fullName": "064-19 command coverage (real Chromium) 067-03 residual (resolved by 068-01): a request held under pending consent is flushed once on grant the seam holds the stale-cookie request once; the grant sends it exactly once",
+      "title": "the seam holds the stale-cookie request once; the grant sends it exactly once",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 the renderer (hermetic) builds the recorded display and interact notification shapes",
+      "title": "builds the recorded display and interact notification shapes",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 the renderer (hermetic) refuses customCode and non-http redirects instead of running them",
+      "title": "refuses customCode and non-http redirects instead of running them",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-25 click metas (hermetic) two click items of one proposition matching the same element report it once",
+      "title": "two click items of one proposition matching the same element report it once",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-24 redirect ordering (hermetic) prehides BODY, sends the display, then replaces, exactly once",
+      "title": "prehides BODY, sends the display, then replaces, exactly once",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-24 redirect ordering (hermetic) a display that never settles does not block navigation and is diagnosed as held",
+      "title": "a display that never settles does not block navigation and is diagnosed as held",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-24 redirect ordering (hermetic) a failed display (not sent, or rejected) navigates once and is diagnosed as failed",
+      "title": "a failed display (not sent, or rejected) navigates once and is diagnosed as failed",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-24 redirect ordering (hermetic) a throwing diagnostic sink still navigates",
+      "title": "a throwing diagnostic sink still navigates",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-24 redirect ordering (hermetic) a navigation that throws shows BODY again and lets later renders proceed",
+      "title": "a navigation that throws shows BODY again and lets later renders proceed",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-24 redirect ordering (hermetic) an immediate navigation that throws (no display wiring) is not reported as redirected",
+      "title": "an immediate navigation that throws (no display wiring) is not reported as redirected",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-24 redirect ordering (hermetic) two redirect items in one proposition navigate and display once",
+      "title": "two redirect items in one proposition navigate and display once",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-24 redirect ordering (hermetic) renders only the first redirect (stock onlyRenderThis): other propositions and later redirects are not rendered",
+      "title": "renders only the first redirect (stock onlyRenderThis): other propositions and later redirects are not rendered",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-28 delivery tracking (hermetic) settled waits for every tracked delivery, not only the last one",
+      "title": "settled waits for every tracked delivery, not only the last one",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-28 delivery tracking (hermetic) settled also waits for a delivery tracked while it waits, and a rejected delivery never rejects it",
+      "title": "settled also waits for a delivery tracked while it waits, and a rejected delivery never rejects it",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-28 delivery tracking (hermetic) settled resolves at once when nothing is in flight",
+      "title": "settled resolves at once when nothing is in flight",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC3 S4 through the production path (M1) s4-base: request bodies compare clean, display notification included",
+      "title": "s4-base: request bodies compare clean, display notification included",
+      "status": "failed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC3 S4 through the production path (M1) s4-repeat: request bodies compare clean, display notification included",
+      "title": "s4-repeat: request bodies compare clean, display notification included",
+      "status": "failed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC3 S4 through the production path (M1) s4-active-base: request bodies compare clean, display notification included",
+      "title": "s4-active-base: request bodies compare clean, display notification included",
+      "status": "failed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC3 S4 through the production path (M1) s4-active-repeat: request bodies compare clean, display notification included",
+      "title": "s4-active-repeat: request bodies compare clean, display notification included",
+      "status": "failed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC3 S7 through the production path (push, then the stock-shaped link click and SPA view) s7-base: the three interacts compare clean",
+      "title": "s7-base: the three interacts compare clean",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC3 S7 through the production path (push, then the stock-shaped link click and SPA view) s7-repeat: the three interacts compare clean",
+      "title": "s7-repeat: the three interacts compare clean",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a push naming a cached view renders it and carries its display notification in that event, as stock",
+      "title": "a push naming a cached view renders it and carries its display notification in that event, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) the first response renders nothing of the cache without renderDecisions, and only the named view with it, as stock",
+      "title": "the first response renders nothing of the cache without renderDecisions, and only the named view with it, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 14,
+      "syntheticFulfils": 14
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) returning to a view re-renders it once per push, and an unknown view sends the empty view notification, as stock",
+      "title": "returning to a view re-renders it once per push, and an unknown view sends the empty view notification, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 28,
+      "syntheticFulfils": 28
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) declared decisionScopes ride the first event only, as stock; a later event carries none",
+      "title": "declared decisionScopes ride the first event only, as stock; a later event carries none",
+      "status": "failed",
+      "nonFixtureRequests": 16,
+      "syntheticFulfils": 16
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a ruleset item and a view proposition in the same event render and notify the view once, as stock",
+      "title": "a ruleset item and a view proposition in the same event render and notify the view once, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 14,
+      "syntheticFulfils": 14
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a failed request on a cold cache sends no empty-view display, as stock",
+      "title": "a failed request on a cold cache sends no empty-view display, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) every DOM action type renders as stock does",
+      "title": "every DOM action type renders as stock does",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) remove renders as stock does",
+      "title": "remove renders as stock does",
+      "status": "failed",
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) sanitizes inserted markup where stock re-executes scripts (the documented difference)",
+      "title": "sanitizes inserted markup where stock re-executes scripts (the documented difference)",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a redirect item navigates with location.replace to the same URL as stock",
+      "title": "a redirect item navigates with location.replace to the same URL as stock",
+      "status": "failed",
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) several inserted nodes keep their order after insertAfter, as stock",
+      "title": "several inserted nodes keep their order after insertAfter, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) an html-content-item carrying selector and type renders as a dom-action, as stock",
+      "title": "an html-content-item carrying selector and type renders as a dom-action, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a json-content-item renders nothing and sends no DOM change, as stock",
+      "title": "a json-content-item renders nothing and sends no DOM change, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) renderDecisions:false renders nothing and sends no display notification, as stock",
+      "title": "renderDecisions:false renders nothing and sends no display notification, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) refuses executable setAttribute vectors and isolates a failing item from the rest of the batch",
+      "title": "refuses executable setAttribute vectors and isolates a failing item from the rest of the batch",
+      "status": "failed",
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) prehidingStyle is applied before the answer and removed after rendering, like stock",
+      "title": "prehidingStyle is applied before the answer and removed after rendering, like stock",
+      "status": "failed",
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) applyPropositions with metadata renders the held propositions like stock and notifies nothing itself",
+      "title": "applyPropositions with metadata renders the held propositions like stock and notifies nothing itself",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) external link (click on a nested element): the auto-collected request body is stock's",
+      "title": "external link (click on a nested element): the auto-collected request body is stock's",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) download link: the auto-collected request body is stock's",
+      "title": "download link: the auto-collected request body is stock's",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) internal link: the auto-collected request body is stock's",
+      "title": "internal link: the auto-collected request body is stock's",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) clickCollectionEnabled:false collects no link clicks",
+      "title": "clickCollectionEnabled:false collects no link clicks",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) a click on a rendered click element is ONE event: the link click with propositionInteract merged in, viewName and the item's trackingLabel, as stock (AC1, AC2, AC4)",
+      "title": "a click on a rendered click element is ONE event: the link click with propositionInteract merged in, viewName and the item's trackingLabel, as stock (AC1, AC2, AC4)",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) a click that is not a link still sends the propositionInteract event alone, as stock (AC1, AC4)",
+      "title": "a click that is not a link still sends the propositionInteract event alone, as stock (AC1, AC4)",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) with clickCollectionEnabled:false a click on a click item still sends the interact, without link details, as stock (AC1, AC4)",
+      "title": "with clickCollectionEnabled:false a click on a click item still sends the interact, without link details, as stock (AC1, AC4)",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) a click item whose selector uses :eq(n) reports its interact, as stock (AC1, AC4)",
+      "title": "a click item whose selector uses :eq(n) reports its interact, as stock (AC1, AC4)",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) a click item is left out of the display notification, as stock; a proposition with only a click item notifies nothing (AC5)",
+      "title": "a click item is left out of the display notification, as stock; a proposition with only a click item notifies nothing (AC5)",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) AJO auto-collect: a click inside a rendered AJO element sends the interact with its token and items, as stock; TGT and 'never' do not (AC3)",
+      "title": "AJO auto-collect: a click inside a rendered AJO element sends the interact with its token and items, as stock; TGT and 'never' do not (AC3)",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) AJO 'decoratedElementsOnly' collects only elements with a label or token, as stock (AC3)",
+      "title": "AJO 'decoratedElementsOnly' collects only elements with a label or token, as stock (AC3)",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) one event that renders page-wide and view propositions carries their display notifications in ONE display event, as stock (AC6)",
+      "title": "one event that renders page-wide and view propositions carries their display notifications in ONE display event, as stock (AC6)",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-24 redirect display notification vs pinned stock Alloy 2.31.1 (SYNTHETIC redirect answer, no capture) prehides the body, sends the display with keepalive, then navigates, as stock",
+      "title": "prehides the body, sends the display with keepalive, then navigates, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-24 redirect display notification vs pinned stock Alloy 2.31.1 (SYNTHETIC redirect answer, no capture) the display request body compares clean against stock, keepalive flag included",
+      "title": "the display request body compares clean against stock, keepalive flag included",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-24 redirect display notification vs pinned stock Alloy 2.31.1 (SYNTHETIC redirect answer, no capture) a failed display still navigates, and the failure is diagnosed",
+      "title": "a failed display still navigates, and the failure is diagnosed",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-24 redirect display notification vs pinned stock Alloy 2.31.1 (SYNTHETIC redirect answer, no capture) a held display (its destination is outside the declared endpoints) still navigates after the bounded wait, and the hold is diagnosed",
+      "title": "a held display (its destination is outside the declared endpoints) still navigates after the bounded wait, and the hold is diagnosed",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: a push naming a view applied by applyResponse renders it and sends its display once, folded into that one event, as stock",
+      "title": "AC1: a push naming a view applied by applyResponse renders it and sends its display once, folded into that one event, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: an applied response with no view propositions still initializes the cache (a push is answered by the empty view display), as stock",
+      "title": "AC1: an applied response with no view propositions still initializes the cache (a push is answered by the empty view display), as stock",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC3: a warmed view-scoped redirect displays and navigates when its view is pushed, as stock",
+      "title": "AC3: a warmed view-scoped redirect displays and navigates when its view is pushed, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: view propositions reaching onDecisions carry renderAttempted as stock's result propositions do",
+      "title": "AC2: view propositions reaching onDecisions carry renderAttempted as stock's result propositions do",
+      "status": "failed",
+      "nonFixtureRequests": 24,
+      "syntheticFulfils": 24
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: a view applied twice keeps the earlier views and replaces the one it names, as stock",
+      "title": "AC1: a view applied twice keeps the earlier views and replaces the one it names, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 16,
+      "syntheticFulfils": 16
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: the first push after applyResponse carries no declared scopes when the call passes none, and the scopes are spent, as stock",
+      "title": "AC1: the first push after applyResponse carries no declared scopes when the call passes none, and the scopes are spent, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: a first push after applyResponse that passes decisionScopes still carries them, as stock",
+      "title": "AC1: a first push after applyResponse that passes decisionScopes still carries them, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: a scoped first push naming a view the fetch answer lacks ends in the empty-view state stock reaches",
+      "title": "AC2: a scoped first push naming a view the fetch answer lacks ends in the empty-view state stock reaches",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5: a push called after an applyResponse (still in flight) sees the warmed cache, as stock runs its commands in order",
+      "title": "AC5: a push called after an applyResponse (still in flight) sees the warmed cache, as stock runs its commands in order",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache",
+      "title": "AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache",
+      "status": "failed",
+      "nonFixtureRequests": 52,
+      "syntheticFulfils": 52
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does",
+      "title": "AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does",
+      "status": "failed",
+      "nonFixtureRequests": 96,
+      "syntheticFulfils": 96
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC3: a proposition-notification push that passes scopes sends the personalization query, warm or cold, as stock",
+      "title": "AC3: a proposition-notification push that passes scopes sends the personalization query, warm or cold, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 16,
+      "syntheticFulfils": 16
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC4: placements, then applyResponse, then a push passing no scopes fetches none of the declared scopes, as stock",
+      "title": "AC4: placements, then applyResponse, then a push passing no scopes fetches none of the declared scopes, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5: a push enqueued before an applyResponse finishes runs first with the declared scopes and a cold cache, as stock",
+      "title": "AC5: a push enqueued before an applyResponse finishes runs first with the declared scopes and a cold cache, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 4): with no declared scopes, a push called before an applyResponse still sends the default view query, as stock",
+      "title": "AC5 (round 4): with no declared scopes, a push called before an applyResponse still sends the default view query, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 5): a cold push that passes its own scopes, called before an applyResponse, also queries the default view, as stock",
+      "title": "AC5 (round 5): a cold push that passes its own scopes, called before an applyResponse, also queries the default view, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 4): an applyResponse that fails does not warm the push called behind it when a later apply succeeds, as stock",
+      "title": "AC5 (round 4): an applyResponse that fails does not warm the push called behind it when a later apply succeeds, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not",
+      "title": "AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not",
+      "status": "failed",
+      "nonFixtureRequests": 28,
+      "syntheticFulfils": 28
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 b (aborted navigation): a push called behind an unawaited applyResponse that redirects is sent before the redirect display, as stock",
+      "title": "AC5 b (aborted navigation): a push called behind an unawaited applyResponse that redirects is sent before the redirect display, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 b (aborted navigation): a push called after an awaited applyResponse that redirects is sent after the display, and still sent",
+      "title": "AC5 b (aborted navigation): a push called after an awaited applyResponse that redirects is sent after the display, and still sent",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 b (real navigation): a push called behind an unawaited applyResponse that redirects is sent before the redirect display, as stock",
+      "title": "AC5 b (real navigation): a push called behind an unawaited applyResponse that redirects is sent before the redirect display, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 b (real navigation): a push called after an awaited applyResponse that redirects is sent after the display, and still sent",
+      "title": "AC5 b (real navigation): a push called after an awaited applyResponse that redirects is sent after the display, and still sent",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) stock control: the gate barrier is a no-op (no zero-delay timer after the display) and the push is received",
+      "title": "stock control: the gate barrier is a no-op (no zero-delay timer after the display) and the push is received",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"issue\"",
+      "title": "a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"issue\"",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"gate\"",
+      "title": "a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"gate\"",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"both\"",
+      "title": "a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"both\"",
+      "status": "failed",
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read fulfilled after 150 ms)",
+      "title": "T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read fulfilled after 150 ms)",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read fulfilled after 20 ms)",
+      "title": "T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read fulfilled after 20 ms)",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read rejected after 100 ms)",
+      "title": "T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read rejected after 100 ms)",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T2f: the chamber's fatal follows the beacon an earlier event reserved on the bridge",
+      "title": "T2f: the chamber's fatal follows the beacon an earlier event reserved on the bridge",
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T1: a documentUnloading beacon whose Blob body is read late is dispatched before the redirect navigates",
+      "title": "T1: a documentUnloading beacon whose Blob body is read late is dispatched before the redirect navigates",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b4-personalization.test.js",
+      "fullName": "064-20 personalization and host DOM (real Chromium) M3 and row 11/12: ruleset items as data (SYNTHETIC ruleset answer, no capture) subscribeRulesetItems delivers evaluated items to the main-thread callback as data",
+      "title": "subscribeRulesetItems delivers evaluated items to the main-thread callback as data",
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: aem-martech through the airlock wrapper (real Chromium) AC2 (recorded S10): the airlock run sends set-consent, one interact, two collects, in the recorded order",
+      "title": "AC2 (recorded S10): the airlock run sends set-consent, one interact, two collects, in the recorded order",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: aem-martech through the airlock wrapper (real Chromium) AC2 (recorded S10): the interact body is the recorded one with the explicit decision scope",
+      "title": "AC2 (recorded S10): the interact body is the recorded one with the explicit decision scope",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: aem-martech through the airlock wrapper (real Chromium) AC2 (recorded S10): the set-consent body equals the recording: the page's consent object is stock's (064-30)",
+      "title": "AC2 (recorded S10): the set-consent body equals the recording: the page's consent object is stock's (064-30)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: aem-martech through the airlock wrapper (real Chromium) AC2 (SYNTHETIC, no collect capture): every request of the airlock run equals the stock run's (host and body)",
+      "title": "AC2 (SYNTHETIC, no collect capture): every request of the airlock run equals the stock run's (host and body)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: aem-martech through the airlock wrapper (real Chromium) AC3 (D10, Launch): the POC journey loads no Launch property; no request leaves for a Launch host",
+      "title": "AC3 (D10, Launch): the POC journey loads no Launch property; no request leaves for a Launch host",
+      "status": "passed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC1/AC2b (recorded S10): the library run sends the recorded requests and equals the stock run (SYNTHETIC collect bodies)",
+      "title": "AC1/AC2b (recorded S10): the library run sends the recorded requests and equals the stock run (SYNTHETIC collect bodies)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC1/AC2b: no window.alloy, no ACDL file, no alloy.min.js on the main thread, no data layer proxy",
+      "title": "AC1/AC2b: no window.alloy, no ACDL file, no alloy.min.js on the main thread, no data layer proxy",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC3g: defaultConsent \"out\" matches stock at the request level (nothing leaves until collect is granted)",
+      "title": "AC3g: defaultConsent \"out\" matches stock at the request level (nothing leaves until collect is granted)",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): trackPageView:false is the journey default sends the stock run's requests",
+      "title": "AC6 (SYNTHETIC, no capture): trackPageView:false is the journey default sends the stock run's requests",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): trackPageView:true sends the stock run's requests",
+      "title": "AC6 (SYNTHETIC, no capture): trackPageView:true sends the stock run's requests",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): performanceOptimized:false sends the stock run's requests",
+      "title": "AC6 (SYNTHETIC, no capture): performanceOptimized:false sends the stock run's requests",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, default path (martechEager page view, martechLazy none, martechDelayed): requests and body styles equal stock",
+      "title": "AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, default path (martechEager page view, martechLazy none, martechDelayed): requests and body styles equal stock",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, trackPageView:false (no offer, so no display event): requests and body styles equal stock",
+      "title": "AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, trackPageView:false (no offer, so no display event): requests and body styles equal stock",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, performanceOptimized:false (the __view__ fetch, body hidden then restored): requests and body styles equal stock",
+      "title": "AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, performanceOptimized:false (the __view__ fetch, body hidden then restored): requests and body styles equal stock",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC3g: with defaultConsent \"out\" and a delayed grant, nothing leaves before the grant and the requests equal stock",
+      "title": "AC3g: with defaultConsent \"out\" and a delayed grant, nothing leaves before the grant and the requests equal stock",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC4g: a page hook that deletes implementationDetails gets it refilled by the chamber; the bodies are compared with stock",
+      "title": "AC4g: a page hook that deletes implementationDetails gets it refilled by the chamber; the bodies are compared with stock",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC1 (boot path): martechConfig.airlock (no pre-booted handle) boots the chamber and sends the stock run's requests",
+      "title": "AC1 (boot path): martechConfig.airlock (no pre-booted handle) boots the chamber and sends the stock run's requests",
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC4a: the combined { propositions, viewName } applyPropositions form, with a warmed view cache, gives the stock run's whole result and DOM",
+      "title": "AC4a: the combined { propositions, viewName } applyPropositions form, with a warmed view cache, gives the stock run's whole result and DOM",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC1 (069-05): personalization off, martechLazy called before awaiting sendEvent, sends the stock run's requests",
+      "title": "AC1 (069-05): personalization off, martechLazy called before awaiting sendEvent, sends the stock run's requests",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC4 (069-05): personalization off, the event after martechLazy carries stock's events and event order (the page view and the event are independent sends, bug 007)",
+      "title": "AC4 (069-05): personalization off, the event after martechLazy carries stock's events and event order (the page view and the event are independent sends, bug 007)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC9 (069-05): personalization off, an event sent before martechLazy: stock rejects it (alloy not configured yet), the library queues and sends it",
+      "title": "AC9 (069-05): personalization off, an event sent before martechLazy: stock rejects it (alloy not configured yet), the library queues and sends it",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC3 (069-05): a synthetic offer renders and is reported as stock does, trackPageView:false (requests equal stock's)",
+      "title": "AC3 (069-05): a synthetic offer renders and is reported as stock does, trackPageView:false (requests equal stock's)",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC8 (069-05): trackPageView:true, the offer renders and is reported once in both arms; stock sends it as a separate display after the page view, the library bundles it into the page view",
+      "title": "AC8 (069-05): trackPageView:true, the offer renders and is reported once in both arms; stock sends it as a separate display after the page view, the library bundles it into the page view",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC2 (069-05): an offer rendered after personalizationTimeout (block decorated late) sends the late propositionDisplay as stock does",
+      "title": "AC2 (069-05): an offer rendered after personalizationTimeout (block decorated late) sends the late propositionDisplay as stock does",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC11 (069-05): an answer that arrives after personalizationTimeout is not applied and not reported, as stock",
+      "title": "AC11 (069-05): an answer that arrives after personalizationTimeout is not applied and not reported, as stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC6 (069-05): the library fetches only its declared scopes; stock adds __view__, the page surface and the dom-action schema",
+      "title": "AC6 (069-05): the library fetches only its declared scopes; stock adds __view__, the page surface and the dom-action schema",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC7 (069-05): the library renders only into a declared placement; with none for the scope it renders nothing (stock renders any selector)",
+      "title": "AC7 (069-05): the library renders only into a declared placement; with none for the scope it renders nothing (stock renders any selector)",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized true: how martechLazy settles and what is sent, library versus stock",
+      "title": "AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized true: how martechLazy settles and what is sent, library versus stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized false: how martechLazy settles and what is sent, library versus stock",
+      "title": "AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized false: how martechLazy settles and what is sent, library versus stock",
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (an invalid edgeDomain), performanceOptimized true: how martechLazy settles and what is sent, library versus stock",
+      "title": "AC10 (069-05): a failed boot (an invalid edgeDomain), performanceOptimized true: how martechLazy settles and what is sent, library versus stock",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (an invalid edgeDomain), performanceOptimized false: how martechLazy settles and what is sent, library versus stock",
+      "title": "AC10 (069-05): a failed boot (an invalid edgeDomain), performanceOptimized false: how martechLazy settles and what is sent, library versus stock",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: the alloy command wrapper (hermetic) sendEvent maps to push, carries the per-call options, and lets onBeforeEventSend edit or drop the event",
+      "title": "sendEvent maps to push, carries the per-call options, and lets onBeforeEventSend edit or drop the event",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: the alloy command wrapper (hermetic) diagnoses a callback it cannot carry and per-event config overrides, and never forwards the overrides",
+      "title": "diagnoses a callback it cannot carry and per-event config overrides, and never forwards the overrides",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: the alloy command wrapper (hermetic) reports the dropped edgeConfigOverrides, a throwing hook (event dropped) and a consent value it cannot map",
+      "title": "reports the dropped edgeConfigOverrides, a throwing hook (event dropped) and a consent value it cannot map",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: the alloy command wrapper (hermetic) sendEvent never renders unless the page asks (stock default is false)",
+      "title": "sendEvent never renders unless the page asks (stock default is false)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: the alloy command wrapper (hermetic) setConsent maps Adobe 2.0 collect and personalize onto the vector; applyPropositions and other commands go to the handle",
+      "title": "setConsent maps Adobe 2.0 collect and personalize onto the vector; applyPropositions and other commands go to the handle",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: the alloy command wrapper (hermetic) the test-only queue shim drains the loader's queue stub in order and replaces it",
+      "title": "the test-only queue shim drains the loader's queue stub in order and replaces it",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: the alloy command wrapper (hermetic) the test-only queue shim routes a sync throw and a rejected command to reject",
+      "title": "the test-only queue shim routes a sync throw and a rejected command to reject",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 064-21: the alloy command wrapper (hermetic) the bridge neither reads nor writes a page global, at creation or on any command",
+      "title": "the bridge neither reads nor writes a page global, at creation or on any command",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "bug 006: a stock arm is a pure stock page (real Chromium) boot: false loads no adapter, constructs no Worker and requests no chamber; the default still boots one",
+      "title": "boot: false loads no adapter, constructs no Worker and requests no chamber; the default still boots one",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "bug 007: the page-view collect and the event interact are matched against stock in either start order (hermetic) accepts both witnessed stock orders against either library order",
+      "title": "accepts both witnessed stock orders against either library order",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "bug 007: the page-view collect and the event interact are matched against stock in either start order (hermetic) rejects a changed event, a changed body field and a changed event order inside a request",
+      "title": "rejects a changed event, a changed body field and a changed event order inside a request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "bug 007: the page-view collect and the event interact are matched against stock in either start order (hermetic) rejects a missing request and a duplicated request",
+      "title": "rejects a missing request and a duplicated request",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "bug 007: the page-view collect and the event interact are matched against stock in either start order (hermetic) rejects stock that is not consent plus one collect and one interact",
+      "title": "rejects stock that is not consent plus one collect and one interact",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "bug 007: the page-view collect and the event interact are matched against stock in either start order (hermetic) rejects a consent ordering violation",
+      "title": "rejects a consent ordering violation",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b6-surface.test.js",
+      "fullName": "064-22 out-of-default-surface dispositions (real Chromium) Media, push (AC1) and the 064-19 function-valued options: unconfigured in the default chamber rejects each command with Alloy's own 'not configured' error and sends nothing",
+      "title": "rejects each command with Alloy's own 'not configured' error and sends nothing",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b6-surface.test.js",
+      "fullName": "064-22 out-of-default-surface dispositions (real Chromium) Media, push (AC1) and the 064-19 function-valued options: unconfigured in the default chamber createMediaSession also rejects as unconfigured (data form; the function form is incompatible per 064-19 AC2)",
+      "title": "createMediaSession also rejects as unconfigured (data form; the function form is incompatible per 064-19 AC2)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b6-surface.test.js",
+      "fullName": "064-22 out-of-default-surface dispositions (real Chromium) AC3: BrandConcierge streaming fetch is held at the seal the conversation request is not on the allowlist, so it is held visibly and Alloy gives up",
+      "title": "the conversation request is not on the allowlist, so it is held visibly and Alloy gives up",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b6-surface.test.js",
+      "fullName": "064-22 out-of-default-surface dispositions (real Chromium) AC2: Assurance request side (synthetic page inputs, source-derived) adds adobeAepValidationToken=<session>|<clientId> and the query crosses the seal",
+      "title": "adds adobeAepValidationToken=<session>|<clientId> and the query crosses the seal",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b6-surface.test.js",
+      "fullName": "064-22 out-of-default-surface dispositions (real Chromium) AC2: Assurance request side (synthetic page inputs, source-derived) adds nothing when the page has no validation session",
+      "title": "adds nothing when the page has no validation session",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b6-surface.test.js",
+      "fullName": "064-22 out-of-default-surface dispositions (real Chromium) AC4: DS-17 to DS-20 client side (source-derived request fields) decisionScopes and personalization.surfaces reach the interact body",
+      "title": "decisionScopes and personalization.surfaces reach the interact body",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-b6-surface.test.js",
+      "fullName": "064-22 out-of-default-surface dispositions (real Chromium) Audiences activation pixels: governed by the seam, held off the ceiling a URL destination is held at the endpoint ceiling and never leaves the chamber",
+      "title": "a URL destination is held at the endpoint ceiling and never leaves the chamber",
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-b6-surface.test.js",
+      "fullName": "064-22 out-of-default-surface dispositions (real Chromium) Audiences activation pixels: governed by the seam, held off the ceiling hideReferrer:true waits for a page BODY the chamber lacks: nothing leaves (and nothing is tagged)",
+      "title": "hideReferrer:true waits for a page BODY the chamber lacks: nothing leaves (and nothing is tagged)",
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the allowlist and the error envelope (hermetic) allows exactly the five commands",
+      "title": "allows exactly the five commands",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the allowlist and the error envelope (hermetic) rebuilds an error as a plain Error and never a TypeError",
+      "title": "rebuilds an error as a plain Error and never a TypeError",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the allowlist and the error envelope (hermetic) flags functions, symbols and class instances as non-data",
+      "title": "flags functions, symbols and class instances as non-data",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) refuses a name off the allowlist with a plain Error and posts nothing",
+      "title": "refuses a name off the allowlist with a plain Error and posts nothing",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) rejects an empty or non-string name with a plain Error",
+      "title": "rejects an empty or non-string name with a plain Error",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) rejects non-data options with a plain Error before posting",
+      "title": "rejects non-data options with a plain Error before posting",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) holds calls until the chamber is configured, then posts them in call order",
+      "title": "holds calls until the chamber is configured, then posts them in call order",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) rejects an error answer as a plain Error",
+      "title": "rejects an error answer as a plain Error",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) rejects waiting calls when configure fails, and later calls",
+      "title": "rejects waiting calls when configure fails, and later calls",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) rejects in-flight calls on a lost chamber but not on a sendEvent fatal",
+      "title": "rejects in-flight calls on a lost chamber but not on a sendEvent fatal",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) a fatal load error rejects a call waiting for boot, with a plain Error",
+      "title": "a fatal load error rejects a call waiting for boot, with a plain Error",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) a fatal load error after the call was posted rejects it in flight, with a plain Error",
+      "title": "a fatal load error after the call was posted rejects it in flight, with a plain Error",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) a renderer failure rejects applyResponse with a plain Error",
+      "title": "a renderer failure rejects applyResponse with a plain Error",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) dispose rejects pending calls and later calls",
+      "title": "dispose rejects pending calls and later calls",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) 064-29 AC6: a failure while applyResponse stores its view propositions is a warn diagnostic and never fails the command",
+      "title": "064-29 AC6: a failure while applyResponse stores its view propositions is a warn diagnostic and never fails the command",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the main-thread entry (hermetic) applyResponse renders on the main thread only when renderDecisions is true",
+      "title": "applyResponse renders on the main thread only when renderDecisions is true",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) S5 fresh: getIdentity and appendIdentityToUrl match the recording, with the one acquire",
+      "title": "S5 fresh: getIdentity and appendIdentityToUrl match the recording, with the one acquire",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) S5 returning: nothing is sent, the stored ECID is the identity",
+      "title": "S5 returning: nothing is sent, the stored ECID is the identity",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) S3: applyResponse on a recorded body returns the stock-shaped result headless",
+      "title": "S3: applyResponse on a recorded body returns the stock-shaped result headless",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) SYNTHETIC differential vs stock 2.31.1: getLibraryInfo and createEventMergeId have the stock shape",
+      "title": "SYNTHETIC differential vs stock 2.31.1: getLibraryInfo and createEventMergeId have the stock shape",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) a name off the allowlist rejects with a plain Error and sends nothing",
+      "title": "a name off the allowlist rejects with a plain Error and sends nothing",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) concurrent calls settle independently and share one Alloy instance",
+      "title": "concurrent calls settle independently and share one Alloy instance",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) a command on a disposed handle rejects",
+      "title": "a command on a disposed handle rejects",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) consent 'pending': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
+      "title": "consent 'pending': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) consent 'denied': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
+      "title": "consent 'denied': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) consent 'granted': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
+      "title": "consent 'granted': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) consent 'stale in cookie on a pending page': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
+      "title": "consent 'stale in cookie on a pending page': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) no consent input (hold on, no vector): the labelled ADR-0062 hold difference, with a warning and a later command still settling",
+      "title": "no consent input (hold on, no vector): the labelled ADR-0062 hold difference, with a warning and a later command still settling",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) a command parked under pending consent stays pending, then resolves once consent is granted",
+      "title": "a command parked under pending consent stays pending, then resolves once consent is granted",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) applyResponse with renderDecisions:true renders through the 064-20 renderer; without it nothing renders (SYNTHETIC body)",
+      "title": "applyResponse with renderDecisions:true renders through the 064-20 renderer; without it nothing renders (SYNTHETIC body)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) SYNTHETIC differential vs stock 2.31.1: applyResponse on the recorded S3 body has stock's keys and types throughout",
+      "title": "SYNTHETIC differential vs stock 2.31.1: applyResponse on the recorded S3 body has stock's keys and types throughout",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) a boot-level renderDecisions:true does not change applyResponse with no personalization configured (the option is not even wired): omitted renders nothing and sends nothing (SYNTHETIC body)",
+      "title": "a boot-level renderDecisions:true does not change applyResponse with no personalization configured (the option is not even wired): omitted renders nothing and sends nothing (SYNTHETIC body)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) a boot-level renderDecisions:true does not change applyResponse with personalization configured, where the boot option is wired: omitted renders nothing and sends nothing (SYNTHETIC body)",
+      "title": "a boot-level renderDecisions:true does not change applyResponse with personalization configured, where the boot option is wired: omitted renders nothing and sends nothing (SYNTHETIC body)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) applyResponse with renderDecisions:true: two recorded gaps against stock: no display notification, and `decisions` keeps the rendered proposition",
+      "title": "applyResponse with renderDecisions:true: two recorded gaps against stock: no display notification, and `decisions` keeps the rendered proposition",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) the production worker refuses a raw command message for an unlisted name or evaluateRulesets and never calls Alloy",
+      "title": "the production worker refuses a raw command message for an unlisted name or evaluateRulesets and never calls Alloy",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-h1-host-command.test.js",
+      "fullName": "064-26 the five commands through the real chamber (real Chromium) an Alloy validation error crosses as a plain Error with stock's name and message",
+      "title": "an Alloy validation error crosses as a plain Error with stock's name and message",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-storage-grant.test.js",
+      "fullName": "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) consent hashes: stored on load 1, reused on load 2, as stock stock Alloy writes the hash and skips the second set-consent (the reference)",
+      "title": "stock Alloy writes the hash and skips the second set-consent (the reference)",
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
+    },
+    {
+      "file": "test/adobe-storage-grant.test.js",
+      "fullName": "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) consent hashes: stored on load 1, reused on load 2, as stock airlock persists the same hash value in page localStorage and sends no second set-consent",
+      "title": "airlock persists the same hash value in page localStorage and sends no second set-consent",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-storage-grant.test.js",
+      "fullName": "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) Assurance clientId: generated once, reused across loads, as stock stock reuses one clientId across both loads (the reference)",
+      "title": "stock reuses one clientId across both loads (the reference)",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-storage-grant.test.js",
+      "fullName": "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) Assurance clientId: generated once, reused across loads, as stock airlock persists the clientId in page localStorage and reuses it on the next load",
+      "title": "airlock persists the clientId in page localStorage and reuses it on the next load",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-storage-grant.test.js",
+      "fullName": "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) outside the grant stays blocked a site narrowing the grant drops the consent-hash write at the seal, visibly, and persists nothing",
+      "title": "a site narrowing the grant drops the consent-hash write at the seal, visibly, and persists nothing",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    },
+    {
+      "file": "test/adobe-storage-grant.test.js",
+      "fullName": "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) outside the grant stays blocked a page key outside the stock set is left alone while the granted hash is written",
+      "title": "a page key outside the stock set is left alone while the granted hash is written",
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
+    }
+  ]
+}
