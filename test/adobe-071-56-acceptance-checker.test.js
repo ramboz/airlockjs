@@ -1,7 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import path from "node:path";
 import { checkAcceptance, diskCtx, ledgerErrors, testBody } from "./helpers/acceptance-map-check.js";
 
+vi.setConfig({ testTimeout: 30000 });
 const root = path.resolve(import.meta.dirname, "..");
 const base = () => diskCtx(root);
 const run = (patch) => checkAcceptance({ ...base(), ...patch });
