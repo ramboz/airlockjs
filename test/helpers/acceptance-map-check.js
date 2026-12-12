@@ -282,6 +282,8 @@ export function checkAcceptance(ctx) {
     if (!text.includes(CAVEAT)) err["R55-6"].push(`${where} lacks the caveat "${CAVEAT}"`);
   }
   if (!spec55.includes(CAVEAT)) err["R55-6"].push("spec.md 071-55 row lacks the caveat");
+  const spec56 = /^- \[071-56[^\n]*$/m.exec(ctx.specMd)?.[0] ?? "";
+  if (!spec56.includes(`${n} of 304`)) err["R55-6"].push(`spec.md 071-56 row lacks "${n} of 304"`);
   if (!spec55.includes(`${n} of 304`)) err["R55-6"].push(`spec.md 071-55 row lacks "${n} of 304"`);
   const readme55 = /^\|[^\n]*071-55 [^\n]*$/m.exec(ctx.readme ?? "")?.[0] ?? "";
   if (!readme55.includes(CAVEAT) || !readme55.includes(`${n} of 304`)) err["R55-6"].push(`specs README 071-55 row lacks "${n} of 304" or the caveat`);
@@ -331,9 +333,17 @@ export function evidenceErrors(root) {
   for (const base of backing) {
     const led = readLedgers(path.join(root, EVIDENCE_DIR))[base];
     if (!led) { errs.push(`no guard ledger for ${base}`); continue; }
-    const titles = acceptedRows.filter((r) => path.basename(r.file) === base).map((r) => r.name);
-    // Only the accepted rows' own tests must be clean; other tests in the file may use synthetic fulfils and stay unaccepted.
-    for (const [name, v] of Object.entries(led)) if (titles.some((t) => name.endsWith(t)) && (v.total !== 0 || v.fulfils.synthetic !== 0)) errs.push(`${base} ledger: "${name}" saw non-fixture traffic`);
+    errs.push(...ledgerErrors(led, acceptedRows.filter((r) => path.basename(r.file) === base).map((r) => r.name), base));
+  }
+  return errs;
+}
+
+/** A file backing an accepted row: the accepted tests' own entries and the file's "<hook>" entry must have no violations. Other tests in the file may use synthetic fulfils and stay unaccepted. */
+export function ledgerErrors(led, titles, base) {
+  const dirty = (v) => v.total !== 0 || v.fulfils.synthetic !== 0;
+  const errs = [];
+  for (const [name, v] of Object.entries(led)) {
+    if ((titles.some((t) => name.endsWith(t)) || name === "<hook>") && dirty(v)) errs.push(`${base} ledger: "${name}" saw non-fixture traffic`);
   }
   return errs;
 }

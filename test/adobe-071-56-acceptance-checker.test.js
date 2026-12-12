@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import path from "node:path";
-import { checkAcceptance, diskCtx, testBody } from "./helpers/acceptance-map-check.js";
+import { checkAcceptance, diskCtx, ledgerErrors, testBody } from "./helpers/acceptance-map-check.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const base = () => diskCtx(root);
@@ -66,5 +66,20 @@ describe("071-56 offline-replay acceptance checker", () => {
     const text = 'describe("x", () => {\n  it("a", () => {\n    foo();\n  });\n  it("b", () => {\n    bar();\n  });\n});\n';
     expect(testBody(text, "a")).toContain("foo()");
     expect(testBody(text, "a")).not.toContain("bar()");
+  });
+  describe("ledger rule", () => {
+    const clean = { total: 0, fulfils: { synthetic: 0 } };
+    const dirtyV = { total: 1, fulfils: { synthetic: 0 } };
+    it("passes when the accepted test and the hook are clean, even if another test is dirty", () => {
+      expect(ledgerErrors({ "suite the accepted": clean, "<hook>": clean, "suite other": dirtyV }, ["the accepted"], "f.js")).toEqual([]);
+      expect(ledgerErrors({ "suite the accepted": clean }, ["the accepted"], "f.js")).toEqual([]);
+    });
+    it("fails when the accepted title saw non-fixture or synthetic traffic", () => {
+      expect(ledgerErrors({ "suite the accepted": dirtyV }, ["the accepted"], "f.js")).toHaveLength(1);
+      expect(ledgerErrors({ "suite the accepted": { total: 0, fulfils: { synthetic: 1 } } }, ["the accepted"], "f.js")).toHaveLength(1);
+    });
+    it("fails on a dirty <hook> entry", () => {
+      expect(ledgerErrors({ "suite the accepted": clean, "<hook>": dirtyV }, ["the accepted"], "f.js").join()).toMatch(/<hook>/);
+    });
   });
 });
