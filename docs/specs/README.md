@@ -296,7 +296,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-52 — `setConsent` validates its `identityMap` before applying consent, and a valid map rides the Adobe 2.0 consent call (in and out) through a checked opt-out forward; ADR-0062 amendment | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-53 — a late TCF `in` verdict cannot re-grant after a later page-side refusal; TCF exempt body allowlisted; opt-out forward filters identity entries (cross-slice review fixes) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-54 — one scope-list cloner instead of two near-duplicates (cross-slice review finding 4) | done |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-55 — acceptance count: every one of the 304 required outcomes mapped to reviewed evidence or open with a reason | ready |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-55 — acceptance count: every one of the 304 required outcomes mapped to reviewed evidence or open with a reason | draft |  |
 
 ## Deferred slices
 
