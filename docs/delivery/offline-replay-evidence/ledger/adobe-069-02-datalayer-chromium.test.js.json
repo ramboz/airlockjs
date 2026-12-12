@@ -1,0 +1,438 @@
+{
+  "file": "adobe-069-02-datalayer-chromium.test.js",
+  "tests": {
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC3: getState() and getState(path) equal real ACDL's on the corpus, both side by side": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 2,
+        "synthetic": 28
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        }
+      ],
+      "total": 28
+    },
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC1/AC6: with ACDL absent the data layer installs no window global and loads no ACDL; the proxy writes only its one name": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        }
+      ],
+      "total": 2
+    },
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC6: the proxy on the default name takes over a page array that already holds entries and keeps the same instance": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        }
+      ],
+      "total": 2
+    },
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC6: real ACDL that loads after the proxy replaces push: forwarding stops with the diagnostic, no event is sent twice": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 2,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/acdl.min.js"
+        }
+      ],
+      "total": 4
+    },
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC4: events map to the stock run's sendEvent bodies (xdm, data, configOverrides, order) with analytics true": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC4: with analytics false neither arm sends an event and both keep the state": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC4: shouldProcessEvent false drops the event and a throwing one drops it too (stock's listener error is page-visible, ours is a hook-threw diagnostic)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC7: scanBlocks() produces the blocks state of the stock run (real ACDL beside)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC5: the eager phase differs from stock: stock shallow-merges non-event entries, the data layer deep-merges (owned and recorded)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/stock/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC3: push, fold, snapshot and drain scale with state: measured on the recorded S10 state and on a 100x copy (push + fold + snapshot + drain)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        }
+      ],
+      "total": 2
+    },
+    "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) > AC7: a block class that is not a valid bare selector (`md:hero`) is escaped and indexed": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://dl.test/ours/martech-datalayer.js"
+        }
+      ],
+      "total": 2
+    }
+  }
+}

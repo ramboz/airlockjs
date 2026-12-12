@@ -1,0 +1,262 @@
+{
+  "file": "adobe-b1-replay.test.js",
+  "tests": {
+    "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set > s1-viewport": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set > s1-referrer": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set > s1-locale": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set > s1-timezone": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set > s1-edge-domain": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set > s1-repeat-1": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set > s1-repeat-2": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "recorded variants differ from the S1 base by exactly the spec 064 section 4.3 set > locale differs only in the Accept-Language header": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > s1-base: the chamber's request equals the recorded stock request": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > s1-repeat-1: the chamber's request equals the recorded stock request": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > s1-repeat-2: the chamber's request equals the recorded stock request": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > s1-viewport: the chamber's request equals the recorded stock request": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > s1-referrer: the chamber's request equals the recorded stock request": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > s1-locale: the chamber's request equals the recorded stock request": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > s1-timezone: the chamber's request equals the recorded stock request": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > s1-edge-domain: the chamber's request equals the recorded stock request": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > s2-base: the chamber's request equals the recorded stock request": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > s2-repeat: the chamber's request equals the recorded stock request": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > S2 returning feeds the recorded cookies into meta.state.entries": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > S5 fresh asks identity/acquire with the recorded body": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > S5 returning makes no request: the ECID comes from the seeded cookies": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > without the before-state the same page asks the edge instead (the seed is what S2 and S5-returning rely on)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3486c569-5936-4b80-b673-6585adfcf310"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3486c569-5936-4b80-b673-6585adfcf310"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=77697453-21cc-419e-b26e-9beb81e01449"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=77697453-21cc-419e-b26e-9beb81e01449"
+        }
+      ],
+      "total": 4
+    },
+    "064-17 replay through the real chamber (real Chromium) > AC1: a reduced `context` is the site's opt-in; the denylist stays on > context [web] sends no device or environment, only web": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-17 replay through the real chamber (real Chromium) > AC1: a reduced `context` is the site's opt-in; the denylist stays on > a denylisted url becomes the documented host-root difference, not a failure": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

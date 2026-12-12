@@ -1,0 +1,145 @@
+{
+  "file": "adobe-071-56-offline-guard.test.js",
+  "tests": {
+    "071-56 offline guard (real Chromium) > navigation to a non-fixture origin fails the run": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 1
+    },
+    "071-56 offline guard (real Chromium) > a subresource request to a non-fixture origin fails the run": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 1
+    },
+    "071-56 offline guard (real Chromium) > fetch/XHR to a non-fixture origin fails the run": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 1
+    },
+    "071-56 offline guard (real Chromium) > a request issued from a worker fails the run": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 1
+    },
+    "071-56 offline guard (real Chromium) > a WebSocket to a non-fixture origin fails the run": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 1
+    },
+    "071-56 offline guard (real Chromium) > a page that tries to register a service worker cannot (blocked at the context)": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-56 offline guard (real Chromium) > Chromium background networking is disabled at launch": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-56 offline guard (real Chromium) > a page-level handler that fulfils a non-fixture body is recorded and the test is ineligible": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 2
+      },
+      "violations": [],
+      "total": 2
+    },
+    "071-56 offline guard (real Chromium) > a page-level handler that continue()s fails the run (it would reach the network)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 1
+    },
+    "071-56 offline guard (real Chromium) > a context-level handler that continue()s fails the run": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 1
+    },
+    "071-56 offline guard (real Chromium) > a loopback harness origin does not proxy: route.fetch() to it fails the run": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 1
+    },
+    "071-56 offline guard (real Chromium) > a fulfil of a recorded fixture body is allowed and classified as fixture": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-56 offline guard (Node side) > a non-loopback socket from the vitest process fails the run": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 1
+    },
+    "071-56 offline guard (Node side) > a loopback socket is allowed": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
