@@ -6,7 +6,7 @@
   },
   "head": "7e03f80d426677a37d0978979c991aa37a923d59",
   "tree": "25ec222501f1faaefdca3d17c40b19d280b39beb",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
   "reportSha256": "5fcedcb94145aa2937cba2d030731aed541c667b7aa3be414543ef30dc787f6f",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
