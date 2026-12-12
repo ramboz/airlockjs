@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-55]
 last_verified: 2026-12-11
@@ -39,7 +39,7 @@ last_verified: 2026-12-11
 
 ## Result
 
-Two guarded offline runs; the second is the committed evidence. Run 1 (tree of `31f283ed`, same guard, config and `AIRLOCK_OFFLINE=1`, no downloads) failed this slice's own guard test (it served a recorded body at a non-recorded URL). Commit `215bcce6` changed only `test/adobe-071-56-offline-guard.test.js` (no guard helper, product, fixture or b3 change); run 1 evidence was overwritten and its SR-14.1/SR-41.2 outcome is not retained. Run 2 (`AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1`, the offline config, the pinned bundle sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8` read from disk, no downloads) on tree `5d53e40b10e5`: 146 passed, 103 failed, 42 skipped (the b5 martech tests fail or skip on download refusal; the b4 and other SYNTHETIC tests fail under the guard; their rows stay open). A first run of the same files exposed one regression in this slice's own guard test (it served a recorded body at a non-recorded URL); the test was fixed and the files re-run once, and only the second run is committed. Accepted: **SR-14.1** and **SR-41.2** (b3 replays, row IDs bound in the tests, per-ID reviewed): **2 of 304**, 302 open. The count is recomputed by the checker and published in the map, spec index, specs README, status board, gap register and CHANGELOG.
+Two guarded offline runs; the second is the committed evidence. Run 1 (tree of `31f283ed`, same guard, config and `AIRLOCK_OFFLINE=1`, no downloads) failed this slice's own guard test (it served a recorded body at a non-recorded URL). Commit `215bcce6` changed only `test/adobe-071-56-offline-guard.test.js` (no guard helper, product, fixture or b3 change); run 1 evidence was overwritten and its SR-14.1/SR-41.2 outcome is not retained. Run 2 (`AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1`, the offline config, the pinned bundle sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8` read from disk, no downloads) on tree `5d53e40b10e5`: 146 passed, 103 failed, 42 skipped (the b5 martech tests fail or skip on download refusal; the b4 and other SYNTHETIC tests fail under the guard; their rows stay open). Accepted: **SR-14.1** and **SR-41.2** (b3 replays, row IDs bound in the tests, per-ID reviewed): **2 of 304**, 302 open. The count is recomputed by the checker and published in the map, spec index, specs README, status board, gap register and CHANGELOG.
 
 ## Breach disclosure
 
