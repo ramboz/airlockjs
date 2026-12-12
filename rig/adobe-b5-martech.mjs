@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const OUT = join(ROOT, "rig/out/b5");
+const OUT = process.env.AIRLOCK_MARTECH_DIR || join(ROOT, "rig/out/b5");
 export const MARTECH_COMMIT = "1aa3dee3c4791636efa9ad2994342f861c8e149b";
 const BASE = `https://raw.githubusercontent.com/adobe-rnd/aem-martech/${MARTECH_COMMIT}/src`;
 
@@ -38,6 +38,7 @@ export async function ensureMartechAsset(name) {
   let bytes = existsSync(path) ? await readFile(path) : null;
   if (bytes && sha256(bytes) !== spec.sha256) bytes = null;
   if (!bytes) {
+    if (process.env.AIRLOCK_OFFLINE === "1") throw new Error(`AIRLOCK_OFFLINE=1: aem-martech ${name} is absent or stale and downloads are forbidden`);
     const res = await fetch(spec.url);
     if (!res.ok) throw new Error(`aem-martech ${name} download failed: ${res.status}`);
     bytes = Buffer.from(await res.arrayBuffer());

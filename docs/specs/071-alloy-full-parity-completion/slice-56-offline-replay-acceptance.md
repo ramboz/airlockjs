@@ -26,3 +26,11 @@ last_verified: 2026-12-11
 9. **Everything else stays open.** The no-evidence, media, push, conversation, live-only and streaming categories stay open, each with a reason in the map.
 10. **`gatedAt` hardening.** `gatedAt` matches the exact `it(`/`test("<name>"` call (not any substring) and checks every occurrence. A RED test covers a title that appears first outside the gated block and then inside it. (Done in the frame commit set: `test/adobe-071-55-acceptance-map.test.js`, "071-56 gatedAt".)
 11. **Spec index.** `spec.md` lists 071-56 in its slice index.
+
+## Known gaps (recorded)
+
+- **DNS/UDP.** The Node guard patches `net.Socket.prototype.connect` (TCP). A direct `dgram`/UDP send or a raw DNS lookup from the vitest process is not intercepted; Chromium's own DNS is covered only by the launch args and the context route guard. No replay uses either, and this is not claimed as covered.
+- **Hook-time violations.** A request recorded outside a test (setup/teardown, between tests) is attributed to a `<hook>` ledger entry and fails the file in `afterAll` (`assertNoHookViolations`); a default-run unit test asserts this.
+- **Guard RED tests** run only under `AIRLOCK_REAL_CHROMIUM=1`; the pure parts (classification, the `AIRLOCK_OFFLINE` download refusal, evidence tamper checks, hook violations) have default-run tests in `test/adobe-071-56-offline-units.test.js`.
+- **Download refusal.** `AIRLOCK_OFFLINE=1` (set by `vitest.offline.config.js` and the runner) makes `ensureAlloyBundle` and `ensureMartechAsset` throw instead of fetching.
+- **Row binding (R56-6).** An accepted row's anchor must be inside the test body and the row ID must appear within two lines of it. SR-13 failed this review and returned to open.

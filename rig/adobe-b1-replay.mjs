@@ -33,6 +33,7 @@ export async function ensureAlloyBundle() {
   const path = process.env.AIRLOCK_ALLOY_BUNDLE || join(OUT, `alloy-${ALLOY_VERSION}.min.js`);
   let bytes = existsSync(path) ? await readFile(path) : null;
   if (!bytes) {
+    if (process.env.AIRLOCK_OFFLINE === "1") throw new Error(`AIRLOCK_OFFLINE=1: alloy bundle ${path} is absent and downloads are forbidden`);
     const res = await fetch(ALLOY_URL);
     if (!res.ok) throw new Error(`alloy ${ALLOY_VERSION} download failed: ${res.status}`);
     bytes = Buffer.from(await res.arrayBuffer());

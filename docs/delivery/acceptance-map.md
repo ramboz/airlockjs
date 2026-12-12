@@ -1,16 +1,16 @@
 # Acceptance map (071-55)
 
-> Accepted on head evidence: 1 of 304 (SR 206, E 66, S 32); release closeout blockers 3 and 4 remain open.
+> Accepted on head evidence: 0 of 304 (SR 206, E 66, S 32); release closeout blockers 3 and 4 remain open.
 > Head 86ea0f577879f8e31e9cb1dd161da30cb49955cc. Rule and checks: [slice 071-55](../specs/071-alloy-full-parity-completion/slice-55-acceptance-count.md).
 > Independent per-ID review: [acceptance-review-071-55.md](acceptance-review-071-55.md) and [acceptance-review-071-56.md](acceptance-review-071-56.md).
 > Rule change (071-56): offline headless-Chromium replays of recorded fixtures count when executed and passed under the network guard; see [slice 071-56](../specs/071-alloy-full-parity-completion/slice-56-offline-replay-acceptance.md) and [the decision record](../decisions/owner-decision-offline-chromium.md) (sha256 0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f).
 
-Accepted on head evidence: 1 of 304
-Open: 303 of 304
+Accepted on head evidence: 0 of 304
+Open: 304 of 304
 
 This is a qualified measure, not release acceptance. Closeout blockers 3 and 4
 (`docs/releases/adobe-compatibility-closeout.md:181-187`) are not redefined or resolved here.
-Compared-clean and differential results are not acceptance. Accepted rows: **1** (SR-13, via the 071-56 offline replay).
+Compared-clean and differential results are not acceptance. Accepted rows: **0**. The 071-56 offline replays executed, but no row has an executed passed replay that asserts that row's behavior.
 
 ## Why zero
 
@@ -90,8 +90,8 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-12.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-12.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-12.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-13 | accepted | - | 071-56 | test/adobe-b3-commands.test.js | createEventMergeId returns a UUID and getLibraryInfo reports the pinned build | - | test/fixtures/adobe-capture/s3-base.json; assert: libraryInfo.version).toBe("2.31.1") |
-| SR-14.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
+| SR-13 | open | no-replay-assertion | - | - | - | - | createEventMergeId usability as an eventMergeId is not asserted: test/adobe-b3-commands.test.js only checks a UUID format (line 80) and its event uses the hardcoded id "airlock064-merge-1" (line 69); the version assertion at line 82 belongs to SR-14.1. |
+| SR-14.1 | open | no-evidence | - | - | - | - | Residual: not separately reviewed (outside the 84). test/adobe-b3-commands.test.js:82 asserts getLibraryInfo version "2.31.1" in an executed offline replay, but no per-ID review accepted it. |
 | SR-14.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-14.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-14.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -172,11 +172,11 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-24.2 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | SR-25.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-25.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-25.3 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| SR-25.3 | open | no-replay-assertion | - | - | - | - | no test or slice cites this ID by name; no replay asserts it. |
 | SR-25.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-25.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-25.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-25.7 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| SR-25.7 | open | no-replay-assertion | - | - | - | - | only the outcome crosswalk cites it; no replay test asserts it. |
 | SR-26.1 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | SR-26.2 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | SR-26.3 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
@@ -199,8 +199,8 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-29.6 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | SR-29.7 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | SR-30.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-30.2 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
-| SR-30.3 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| SR-30.2 | open | no-replay-assertion | - | - | - | - | cited by test/stock-context.test.js, a non-Chromium unit test of the stock context; no executed offline replay asserts it. |
+| SR-30.3 | open | no-replay-assertion | - | - | - | - | cited by test/stock-context.test.js, a non-Chromium unit test; no executed offline replay asserts it. |
 | SR-30.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-30.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-30.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -231,9 +231,9 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-41.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-41.5 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| SR-41.5 | open | no-replay-assertion | - | - | - | - | cited by test/adobe-071-24-decision-context.test.js, a non-Chromium unit test of per-call decision context; no executed offline replay asserts it. |
 | SR-41.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-41.7 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| SR-41.7 | open | no-replay-assertion | - | - | - | - | cited by test/adobe-071-25-failed-query-cache-warmth.test.js, a non-Chromium unit test; no executed offline replay asserts it. |
 | E-01 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-02 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-03 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -245,9 +245,9 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | E-04.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-04.7 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-04.8 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| E-05 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
-| E-06.1 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
-| E-06.2 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| E-05 | open | no-replay-assertion | - | - | - | - | cited only by the crosswalk and slice 03 (config-forwarding proof, non-replay); no executed offline replay asserts it. |
+| E-06.1 | open | no-replay-assertion | - | - | - | - | no test or slice cites this ID; no replay asserts it. |
+| E-06.2 | open | no-replay-assertion | - | - | - | - | no test or slice cites this ID; no replay asserts it. |
 | E-06.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-06.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-06.5 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
@@ -256,7 +256,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | E-06.8 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
 | E-06.9 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-06.10 | open | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-07 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| E-07 | open | no-replay-assertion | - | - | - | - | cited only by the crosswalk and slice 03 (config-forwarding proof, non-replay); no executed offline replay asserts it. |
 | E-10 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-11 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-12 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -317,8 +317,8 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | S-12.1 | open | partial | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
 | S-12.2 | open | partial | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
 | S-12.3 | open | partial | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
-| S-12.4 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
-| S-13 | open | no-replay-assertion | - | - | - | - | Cited by a test or slice, but no executed, passed offline replay asserts this row (071-56 reviewed the cited tests; they are fixture-arithmetic, differential, failed under the guard, or assert other behavior). |
+| S-12.4 | open | no-replay-assertion | - | - | - | - | no test cites this ID; the sibling rows S-12.1-3 are partial, this one has no replay assertion. |
+| S-13 | open | no-replay-assertion | - | - | - | - | cited only by the compat report row table and its test (report arithmetic, not a replay); no executed offline replay asserts it. |
 | S-14 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | S-15.1 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |
 | S-15.2 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56: no executed offline replay asserts this exact row. |

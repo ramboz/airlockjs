@@ -11,19 +11,41 @@ describe("071-56 offline-replay acceptance checker", () => {
   it("the committed map and evidence pass", () => {
     expect(all(run({}))).toEqual([]);
   });
-  it("a gated row with no evidence entry is rejected (R55-3 amended)", () => {
-    expect(run({ evidence: { tests: [] } }).err["R55-3"].join()).toMatch(/no passed, executed/);
+  const NAME = "createEventMergeId returns a UUID and getLibraryInfo reports the pinned build";
+  const FILE = "test/adobe-b3-commands.test.js";
+  const ANCHOR = 'libraryInfo.version).toBe("2.31.1")';
+  // The committed map has no accepted row, so flip SR-13 in memory to exercise the acceptance rules.
+  const acceptedRow = `| SR-13 | accepted | - | 071-56 | ${FILE} | ${NAME} | - | test/fixtures/adobe-capture/s3-base.json; assert: ${ANCHOR} |`;
+  const goodEntry = { file: FILE, title: NAME, fullName: NAME, status: "passed", nonFixtureRequests: 0, syntheticFulfils: 0 };
+  const acceptedCtx = (patch = {}) => {
+    const b = base();
+    const row = b.map.split("\n").find((l) => l.startsWith("| SR-13 |"));
+    return { ...b, map: b.map.replace(row, acceptedRow), evidence: { ...b.evidence, tests: [goodEntry] }, ...patch };
+  };
+  const adjacent = (text) => text.replace(ANCHOR, `// SR-13\n    ${ANCHOR}`);
+  const withComment = (patch = {}) => acceptedCtx({ readFile: (f) => (f === FILE ? adjacent(base().readFile(f)) : base().readFile(f)), ...patch });
+
+  it("the committed map accepts nothing", () => {
+    expect(base().map).not.toMatch(/\| accepted \|/);
   });
-  it("a gated row whose evidence entry failed, or saw non-fixture traffic, is rejected", () => {
-    const ev = base().evidence;
-    const mut = (f) => ({ evidence: { ...ev, tests: ev.tests.map((t) => (t.title.startsWith("createEventMergeId") ? f(t) : t)) } });
-    expect(all(run(mut((t) => ({ ...t, status: "failed" }))))).not.toEqual([]);
-    expect(all(run(mut((t) => ({ ...t, status: "skipped" }))))).not.toEqual([]);
-    expect(all(run(mut((t) => ({ ...t, nonFixtureRequests: 1 }))))).not.toEqual([]);
-    expect(all(run(mut((t) => ({ ...t, syntheticFulfils: 1 }))))).not.toEqual([]);
+  it("a gated row with no evidence entry is rejected (R55-3 amended)", () => {
+    expect(checkAcceptance(withComment({ evidence: { tests: [] } })).err["R55-3"].join()).toMatch(/no passed, executed/);
+  });
+  it("a gated row whose evidence entry failed, skipped or saw non-fixture traffic is rejected", () => {
+    for (const bad of [{ status: "failed" }, { status: "skipped" }, { nonFixtureRequests: 1 }, { syntheticFulfils: 1 }]) {
+      expect(checkAcceptance(withComment({ evidence: { tests: [{ ...goodEntry, ...bad }] } })).err["R55-3"]).not.toEqual([]);
+    }
+  });
+  it("an anchor not bound to the row ID is rejected (R56-6), and bound by an adjacent comment passes", () => {
+    expect(checkAcceptance(acceptedCtx()).err["R56-6"].join()).toMatch(/SR-13 is not cited within two lines/);
+    expect(checkAcceptance(withComment()).err["R56-6"]).toEqual([]);
+  });
+  it("an accepted row whose test title contains SYNTHETIC is rejected", () => {
+    const map = acceptedCtx().map.replace(NAME, `${NAME} (SYNTHETIC)`);
+    expect(checkAcceptance(withComment({ map })).err["R55-3"].join()).toMatch(/SYNTHETIC/);
   });
   it("a stale evidence binding fails the run", () => {
-    expect(run({ evidenceErrors: ["evidence stale: productSha256 changed"] }).err["R56-2"]).toContain("evidence stale: productSha256 changed");
+    expect(checkAcceptance(withComment({ evidenceErrors: ["evidence stale: productSha256 changed"] })).err["R56-2"]).toContain("evidence stale: productSha256 changed");
   });
   it("a wrong decision hash fails", () => {
     expect(run({ decisionSha: "0".repeat(64) }).err["R56-1"].join()).toMatch(/sha256/);
@@ -35,8 +57,8 @@ describe("071-56 offline-replay acceptance checker", () => {
     expect(run({ map: map.replace(row, bad) }).err["R56-1"].join()).toMatch(/SR-05.1: still unanchored/);
   });
   it("an assertion anchor outside the it() body fails", () => {
-    const map = base().map.replace('assert: libraryInfo.version).toBe("2.31.1")', "assert: applyResponse runs worker-native");
-    expect(run({ map }).err["R56-6"].join()).toMatch(/not inside the it\(\) body/);
+    const map = acceptedCtx().map.replace(`assert: ${ANCHOR}`, "assert: applyResponse runs worker-native");
+    expect(checkAcceptance(acceptedCtx({ map })).err["R56-6"].join()).toMatch(/not inside the it\(\) body/);
   });
   it("testBody returns only the named test", () => {
     const text = 'describe("x", () => {\n  it("a", () => {\n    foo();\n  });\n  it("b", () => {\n    bar();\n  });\n});\n';

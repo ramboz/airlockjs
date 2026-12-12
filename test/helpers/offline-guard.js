@@ -44,6 +44,9 @@ const entry = (file, name) => {
 };
 const cur = () => entry(current.file || "<none>", current.name || "<hook>");
 
+export const urlKey = (u) => { try { const x = new URL(u); return `${x.origin}${x.pathname}`; } catch { return u; } };
+
+export function recordViolation(kind, detail) { record(kind, detail); }
 function record(kind, detail) {
   const e = cur();
   e.violations.push({ kind, detail });
@@ -54,6 +57,14 @@ export function beginTest(file, name) {
   current = { file: file ? basename(file) : null, name: name || null };
   entry(current.file || "<none>", current.name || "<hook>");
 }
+/** Violations recorded outside any test (beforeAll/afterAll, module load) land on "<hook>"; they must fail the file. */
+export function assertNoHookViolations(file) {
+  const hooks = [...ledger.entries()].filter(([f]) => !file || f === basename(file) || f === "<none>").map(([, t]) => t.get("<hook>")).filter(Boolean);
+  const v = hooks.flatMap((h) => h.violations);
+  if (v.length) throw new Error(`offline guard: ${v.length} hook-time violation(s): ${v.map((x) => `${x.kind} ${x.detail}`).join("; ")}`);
+}
+/** End the current test: anything recorded from now until the next beginTest is a hook-time violation. */
+export function endTest() { current = { file: current.file, name: null }; }
 export const violations = () => [...cur().violations];
 export function clearViolations() { cur().violations.length = 0; }
 export function assertClean() {
@@ -75,11 +86,13 @@ let allow;
 function allowlist() {
   if (allow) return allow;
   const fixtureBodies = new Set();
+  const fixtureUrls = new Set();
   const scan = (v) => {
     if (Array.isArray(v)) v.forEach(scan);
     else if (v && typeof v === "object") {
       for (const [k, x] of Object.entries(v)) {
         if (k === "response_body" && typeof x === "string") fixtureBodies.add(sha256(x));
+        else if (k === "url" && typeof x === "string") fixtureUrls.add(urlKey(x));
         else scan(x);
       }
     }
@@ -92,8 +105,16 @@ function allowlist() {
     }
   };
   walk(FIXTURES);
-  allow = { fixtureBodies, statics: new Set() };
+  allow = { fixtureBodies, fixtureUrls, statics: new Set() };
   return allow;
+}
+export const fixtureAllowlist = allowlist;
+
+/** A recorded body counts as fixture-served; an empty body only when the request URL is itself a recorded request. */
+export function isFixtureBody(body, url, a = allowlist()) {
+  const text = typeof body === "string" || Buffer.isBuffer(body) ? body : String(body);
+  if (!a.fixtureBodies.has(sha256(text))) return false;
+  return text.length > 0 || a.fixtureUrls.has(urlKey(url));
 }
 
 /** Harness-built static product files (adapter, chamber, pinned bundle) are registered by hash. */
@@ -119,7 +140,7 @@ async function classify(route, opts) {
   if (!opts || opts.body === undefined || opts.response) return "synthetic";
   const body = typeof opts.body === "string" || Buffer.isBuffer(opts.body) ? opts.body : String(opts.body);
   const hash = sha256(body);
-  if (allowlist().fixtureBodies.has(hash)) return "fixture";
+  if (isFixtureBody(body, url)) return "fixture";
   if ((await staticHashes()).has(hash)) return "static";
   const ct = String(opts.contentType || (opts.headers && (opts.headers["content-type"] || opts.headers["Content-Type"])) || "");
   if (route.request().isNavigationRequest() && /text\/html/.test(ct)) return "page";

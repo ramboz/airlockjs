@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { computeBindings, EVIDENCE, EVIDENCE_DIR, sha256 } from "./offline-evidence.js";
+import { computeBindings, EVIDENCE, EVIDENCE_DIR, readLedgers, sha256, verifyEvidenceFiles } from "./offline-evidence.js";
 
 export const MAP = "docs/delivery/acceptance-map.md";
 export const REVIEW = "docs/delivery/acceptance-review-071-55.md";
@@ -158,6 +158,7 @@ export function checkAcceptance(ctx) {
     if (fileOk) {
       testText = ctx.readFile(r.file);
       const titled = new RegExp(`(?<![.\\w])(?:it|test)\\(\\s*(["'\`])${esc(r.name)}\\1`).test(testText);
+      if (/synthetic/i.test(r.name)) bad("R55-3", `test "${r.name}" is labelled SYNTHETIC and cannot accept a row`);
       if (!r.name || !titled) bad("R55-3", `test name "${r.name}" not a plain it/test title in ${r.file}`);
       if (r.name && gatedAt(testText, r.name)) {
         const ev = (ctx.evidence?.tests ?? []).find((t) => t.file === r.file && t.title === r.name);
@@ -188,6 +189,13 @@ export function checkAcceptance(ctx) {
     if (r.slice === EVIDENCE_SLICE) {
       const body = testText ? testBody(testText, r.name) : null;
       if (!assertion || !body || !body.includes(assertion)) bad("R56-6", `assertion anchor "${assertion}" is not inside the it() body of "${r.name}"`);
+      else {
+        // The test must itself say which row the anchored assertion is for: the ID within two lines of the anchor.
+        const lines = body.split("\n");
+        const at = lines.findIndex((l) => l.includes(assertion));
+        const idRe = new RegExp(`(?<![\\w.-])${esc(r.id)}(?![\\w-]|\\.\\d)`);
+        if (!lines.slice(Math.max(0, at - 2), at + 3).some((l) => idRe.test(l))) bad("R56-6", `${r.id} is not cited within two lines of its anchor in "${r.name}"`);
+      }
     }
     if (!a || !a.startsWith("test/fixtures/adobe-capture/") || /synthetic|PENDING/i.test(a) || !ctx.exists(a)) bad("R55-7", `anchor "${a}" is not a committed capture fixture`);
     else {
@@ -308,6 +316,8 @@ export function evidenceErrors(root) {
   const f = path.join(root, EVIDENCE);
   if (!fs.existsSync(f)) return [];
   const ev = JSON.parse(fs.readFileSync(f, "utf8"));
+  // Evidence only has to be current while an accepted row rests on it.
+  if (!parseMap(fs.readFileSync(path.join(root, MAP), "utf8")).some((r) => r.disposition === "accepted")) return [];
   const errs = [];
   const now = computeBindings(root, Object.keys(ev.bindings.testFiles));
   for (const [file, h] of Object.entries(ev.bindings.testFiles)) if (now.testFiles[file] !== h) errs.push(`evidence stale: ${file} hash changed`);
@@ -315,12 +325,12 @@ export function evidenceErrors(root) {
   const t = spawnSync("git", ["cat-file", "-t", ev.tree], { cwd: root, encoding: "utf8" });
   if (t.stdout.trim() !== "tree") errs.push(`evidence tree ${ev.tree} is not a git tree`);
   if (ev.vitestExit === undefined) errs.push("evidence lacks vitestExit");
+  errs.push(...verifyEvidenceFiles(root, ev));
   const backing = new Set(parseMap(fs.readFileSync(path.join(root, MAP), "utf8")).filter((r) => r.disposition === "accepted").map((r) => path.basename(r.file)));
   for (const base of backing) {
-    const lf = path.join(root, EVIDENCE_DIR, "ledger", `${base}.json`);
-    if (!fs.existsSync(lf)) { errs.push(`no guard ledger for ${base}`); continue; }
-    const led = JSON.parse(fs.readFileSync(lf, "utf8"));
-    for (const [name, v] of Object.entries(led.tests)) if (v.total !== 0 || v.fulfils.synthetic !== 0) errs.push(`${base} ledger: "${name}" saw non-fixture traffic`);
+    const led = readLedgers(path.join(root, EVIDENCE_DIR))[base];
+    if (!led) { errs.push(`no guard ledger for ${base}`); continue; }
+    for (const [name, v] of Object.entries(led)) if (v.total !== 0 || v.fulfils.synthetic !== 0) errs.push(`${base} ledger: "${name}" saw non-fixture traffic`);
   }
   return errs;
 }

@@ -6,6 +6,7 @@ import { defineConfig, configDefaults } from "vitest/config";
 export default defineConfig({
   test: {
     exclude: [...configDefaults.exclude, "**/.claude/worktrees/**", "test/oracle-ga4.test.js"],
+    env: { AIRLOCK_OFFLINE: "1" },
     setupFiles: ["./test/helpers/offline-setup.js"],
   },
 });

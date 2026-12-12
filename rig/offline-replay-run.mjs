@@ -3,10 +3,10 @@
 // Runs vitest headless under vitest.offline.config.js (every request guarded, nothing downloaded), then
 // writes docs/delivery/offline-replay-evidence/{vitest-report.json,ledger/*.json,evidence.json}.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EVIDENCE, EVIDENCE_DIR, computeBindings, sha256, treeSha } from "../test/helpers/offline-evidence.js";
+import { EVIDENCE, EVIDENCE_DIR, buildTests, computeBindings, ledgerHashes, readLedgers, sha256, treeSha } from "../test/helpers/offline-evidence.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const REPLAY_FILES = [
@@ -36,20 +36,11 @@ const command = `AIRLOCK_REAL_CHROMIUM=1 npx vitest run ${REPLAY_FILES.join(" ")
 const run = spawnSync("npx", ["vitest", "run", ...REPLAY_FILES, "--config", "vitest.offline.config.js", "--reporter=json", `--outputFile=${report}`], {
   cwd: ROOT,
   stdio: "inherit",
-  env: { ...process.env, AIRLOCK_REAL_CHROMIUM: "1", AIRLOCK_OFFLINE_LEDGER_DIR: join(evDir, "ledger") },
+  env: { ...process.env, AIRLOCK_OFFLINE: "1", AIRLOCK_REAL_CHROMIUM: "1", AIRLOCK_OFFLINE_LEDGER_DIR: join(evDir, "ledger") },
 });
 
 const json = JSON.parse(readFileSync(report, "utf8"));
-const rel = (p) => p.replace(`${ROOT}`, "").replace(/^\//, "");
-const ledgers = Object.fromEntries(readdirSync(join(evDir, "ledger")).map((f) => [f.replace(/\.json$/, ""), Object.fromEntries(Object.entries(JSON.parse(readFileSync(join(evDir, "ledger", f), "utf8")).tests).map(([k, v]) => [k.replaceAll(" > ", " "), v]))]));
-const tests = json.testResults.flatMap((f) => f.assertionResults.map((a) => ({
-  file: rel(f.name),
-  fullName: a.fullName,
-  title: a.title,
-  status: a.status,
-  nonFixtureRequests: (ledgers[rel(f.name).split("/").pop()]?.[a.fullName]?.total) ?? null,
-  syntheticFulfils: (ledgers[rel(f.name).split("/").pop()]?.[a.fullName]?.fulfils?.synthetic) ?? null,
-})));
+const tests = buildTests(ROOT, json, readLedgers(evDir));
 const files = [...new Set(tests.map((t) => t.file))].sort();
 const evidence = {
   schema: "airlock.offline-replay-evidence.v1",
@@ -60,6 +51,7 @@ const evidence = {
   vitestExit: run.status,
   reportSha256: sha256(readFileSync(report)),
   alloyBundleSha256: sha256(readFileSync(process.env.AIRLOCK_ALLOY_BUNDLE)),
+  ledgerSha256: ledgerHashes(evDir),
   bindings: computeBindings(ROOT, files),
   totals: { passed: tests.filter((t) => t.status === "passed").length, failed: tests.filter((t) => t.status === "failed").length, skipped: tests.filter((t) => t.status !== "passed" && t.status !== "failed").length },
   tests,
