@@ -77,6 +77,13 @@ export function secretValues(names, env) {
 
 function jsonWalk(value, visit, key = "") {
   visit(value, key);
+  if (typeof value === "string" && /^\s*[{[]/.test(value)) {
+    // Captured request and response bodies are stored as JSON strings: decode them and keep walking.
+    let inner;
+    try { inner = JSON.parse(value); } catch { inner = undefined; }
+    if (inner !== undefined) jsonWalk(inner, visit, key);
+    return;
+  }
   if (Array.isArray(value)) for (const v of value) jsonWalk(v, visit, key);
   else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) jsonWalk(v, visit, k);
 }
@@ -155,9 +162,10 @@ function gitleaksExit(args) {
   return r.error ? null : r.status;
 }
 
-function loadContext() {
+/** Item mode takes ALLOY_* from the --env-file environment only; the .env key-name read is for the verify modes. */
+function loadContext({ readEnvKeyNames = false } = {}) {
   const envPath = join(ROOT, ".env");
-  const names = existsSync(envPath) ? envKeyNames(readFileSync(envPath, "utf8")) : [];
+  const names = readEnvKeyNames && existsSync(envPath) ? envKeyNames(readFileSync(envPath, "utf8")) : [];
   const slicePath = join(ROOT, SLICE);
   return {
     secrets: secretValues(names, process.env),
@@ -173,7 +181,7 @@ function report(label, ok, detail = "") {
 
 function verify(mode) {
   let ok = true;
-  const ctx = loadContext();
+  const ctx = loadContext({ readEnvKeyNames: true });
   if (ctx.secrets.length === 0) ok = report("scan (b) env values loaded", false, "(no nonempty .env/ALLOY_* values: cannot run)") && ok;
   if (mode === "staged") {
     const code = gitleaksExit(["git", "--staged", "--redact", "--no-banner", "--log-level", "error", "--exit-code", "1"]);
@@ -261,7 +269,7 @@ function blocked(item, why) {
 }
 
 /** Replace every known secret/identity value and shape in a string with a placeholder, org-form names as <org>. */
-function makeRedactor(ctx, extra = []) {
+export function makeRedactor(ctx, extra = []) {
   const org = process.env.ALLOY_ORG_ID || "";
   const orgForms = org ? [org.replaceAll("@", "_"), org] : [];
   const values = [...new Set([...ctx.secrets, ...ctx.rawValues, ...extra, ...(ctx.tcString ? [ctx.tcString] : [])])].sort((a, b) => b.length - a.length);

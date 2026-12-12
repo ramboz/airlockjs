@@ -1,13 +1,15 @@
 // Offline tests of the slice 071-58 checker. Synthetic values only; no network, no real .env.
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { addedLines, allowedTarget, envKeyNames, extractIdentityValues, rawIdentityValues, readTcString, scanAdded, secretValues } from "../probes/alloy-step3-live-batch.mjs";
+import { addedLines, allowedTarget, envKeyNames, extractIdentityValues, makeRedactor, rawIdentityValues, readTcString, scanAdded, secretValues } from "../probes/alloy-step3-live-batch.mjs";
 
 const ORG = "ABCDEF1234567890@AdobeOrg";
 const env = { ALLOY_ORG_ID: ORG, ALLOY_DATASTREAM_ID: "ds-synthetic-0001", OTHER: "nope" };
+const SLICE = new URL("../docs/specs/071-alloy-full-parity-completion/slice-58-step3-live-batch.md", import.meta.url);
+const TC = readTcString(readFileSync(SLICE, "utf8"));
 const ECID = "1234567890".repeat(3) + "12345678";
 const IP4 = ["203", "0", "113", "77"].join(".");
 const IP4B = ["198", "51", "100", "4"].join(".");
@@ -46,10 +48,10 @@ describe("checker (c): raw capture values", () => {
       `authorization: Bearer ${jwt}`,
       "url https://edge.adobedc.net/ee/v1/interact and adobedc.demdex.net and alloy-2.31.1.min.js",
       `ip ${IP4} and 127.0.0.1`,
-      JSON.stringify({ consent: [{ value: "CQdWToAQdWToAAAABBENABCAAP_AAAAAAAiQAAoAAAAA" }] }),
+      JSON.stringify({ consent: [{ value: TC }] }),
     ].join("\n");
     const got = extractIdentityValues(text);
-    for (const v of [ECID, "IDENTITYVALUE123", jwt, IP4, "CQdWToAQdWToAAAABBENABCAAP_AAAAAAAiQAAoAAAAA"]) expect(got).toContain(v);
+    for (const v of [ECID, "IDENTITYVALUE123", jwt, IP4, TC]) expect(got).toContain(v);
     for (const v of ["edge.adobedc.net", "adobedc.demdex.net", "alloy-2.31.1.min.js", "general=in", "127.0.0.1"]) expect(got).not.toContain(v);
   });
   it("treats a missing or empty raw dir as nothing to extract", () => {
@@ -66,6 +68,35 @@ describe("checker (c): raw capture values", () => {
   });
 });
 
+describe("runner-shaped capture (bodies stored as JSON strings)", () => {
+  const identity = "SYNTHID" + "ENTITY0001";
+  const cluster = "SYNTHCLUS" + "TER0002";
+  const capture = {
+    result: {},
+    captured: [{
+      method: "POST", url: "http://x/ee/v1/privacy/set-consent", status: 200,
+      requestBody: JSON.stringify({ consent: [{ standard: "IAB TCF", value: TC }] }),
+      responseBody: JSON.stringify({ handle: [{ type: "state:store", payload: [
+        { key: "kndctr_ORG_AdobeOrg_identity", value: identity },
+        { key: "kndctr_ORG_AdobeOrg_cluster", value: cluster },
+        { key: "kndctr_ORG_AdobeOrg_consent", value: "general=in" },
+      ] }] }),
+    }],
+  };
+  const text = JSON.stringify(capture, null, 2);
+  it("extracts identity, cluster and the echoed TC string, but not the consent verdict", () => {
+    const got = extractIdentityValues(text);
+    expect(got).toContain(identity);
+    expect(got).toContain(cluster);
+    expect(got).toContain(TC);
+    expect(got).not.toContain("general=in");
+  });
+  it("redacts all three", () => {
+    const out = makeRedactor({ secrets: [], rawValues: extractIdentityValues(text), tcString: TC })(text);
+    for (const v of [identity, cluster, TC]) expect(out).not.toContain(v);
+  });
+});
+
 describe("checker (d): patterns", () => {
   it("flags ECIDs and non-loopback IPs, allows loopback", () => {
     expect(scan(ECID).d).toBe(1);
@@ -77,7 +108,7 @@ describe("checker (d): patterns", () => {
 });
 
 describe("TCF literal and diff reading", () => {
-  const tc = "CQdWToAQdWToAAAABBENABCAAP_AAAAAAAiQAAoAAAAA";
+  const tc = TC;
   it("fails only for evidence files", () => {
     expect(scan(tc, { tcString: tc }, "docs/specs/071-alloy-full-parity-completion/evidence-58/item-4-evidence.json").tc).toBe(1);
     expect(scan(tc, { tcString: tc }, "probes/alloy-step3-live-batch.mjs").tc).toBe(0);
