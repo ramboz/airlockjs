@@ -133,11 +133,11 @@ describe.runIf(guarded)("071-56 offline guard (real Chromium)", () => {
 
   it("a fulfil of a recorded fixture body is allowed and classified as fixture", async () => {
     const fixture = JSON.parse(readFileSync(new URL("./fixtures/adobe-capture/s3-base.json", import.meta.url), "utf8"));
-    const body = fixture.requests.find((r) => r.method === "POST").response_body;
-    expect(createHash("sha256").update(body).digest("hex")).toMatch(/^[0-9a-f]{64}$/);
+    const rec = fixture.requests.find((r) => r.method === "POST");
+    expect(createHash("sha256").update(rec.response_body).digest("hex")).toMatch(/^[0-9a-f]{64}$/);
     const { context, page } = await fresh();
-    await page.route("**/*", (r) => r.fulfill({ contentType: "application/json", body }));
-    await page.goto("http://fixture.test/").catch(() => {});
+    await page.route("**/*", (r) => r.fulfill({ contentType: "application/json", body: rec.response_body }));
+    await page.goto(rec.url).catch(() => {});
     expect(violations()).toEqual([]);
     await context.close();
   }, T);
