@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: ready
 frame_review: false
 dependencies: [071-55]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-56 — offline replay acceptance: count executed offline headless-Chromium replays
 
-**Goal:** Move rows of `docs/delivery/acceptance-map.md` out of `unanchored` only where an *executed, passed*, fully offline headless-Chromium replay of the recorded fixtures (`test/fixtures/adobe-capture/`) asserts that row's behavior. Then publish the recomputed real accepted/required count.
+**Goal:** (In progress; frontmatter uses `ready` because jig lint allows only draft/ready/done.) Move rows of `docs/delivery/acceptance-map.md` out of `unanchored` only where an *executed, passed*, fully offline headless-Chromium replay of the recorded fixtures (`test/fixtures/adobe-capture/`) asserts that row's behavior. Then publish the recomputed real accepted/required count.
 
 **Plain summary.** Slice 071-55 left 84 rows `unanchored` because their evidence is a recorded-fixture replay gated behind `AIRLOCK_REAL_CHROMIUM=1`. The owner now allows those replays to run locally and count, as long as the run makes no vendor or network calls and enforces that itself. This slice changes the rule, adds the enforcement, runs the replays, records the executed results, and accepts only rows a passed replay really asserts. Differential-only rows, rows with no replay assertion, and the no-evidence, media, push, conversation, live-only and streaming rows stay open. The main tradeoff: the count rises only as far as real assertions reach, so most of the 84 will probably stay open.
 
