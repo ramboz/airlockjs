@@ -40,7 +40,7 @@
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
     "fixturesSha256": "80a9b78ed1b4bb2c2fb9f6fa785f2721c947786f66401dd8abe9774c1a4fe3dc",
-    "guardSha256": "76750a6300587e4f0b45efa9c1bd5e6cdef105fae79d4833f6f99129980d750d",
+    "guardSha256": "d2d0d5b05da2ce91a9301efa1a93bec2a4c7b0d581bb07a0ae04cc9c31dcc167",
     "productSha256": "d533e6f09a4ef65205ba2a8234be872d0b86a0c1ffba5771e07c954e56f6630e"
   },
   "totals": {

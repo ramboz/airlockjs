@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 
 export const EVIDENCE_DIR = "docs/delivery/offline-replay-evidence";
 export const EVIDENCE = `${EVIDENCE_DIR}/evidence.json`;
@@ -36,7 +36,31 @@ export function computeBindings(root, testFiles) {
   };
 }
 
-const rel = (root, p) => p.replace(root, "").replace(/^\//, "");
+// Reports record absolute paths from the checkout that ran them; resolve to the git-tracked repo-relative file under this root.
+// Outside a git repo (synthetic roots) existence on disk stands in for tracking.
+function trackedPaths(root) {
+  try {
+    return new Set(execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean));
+  } catch {
+    return null;
+  }
+}
+
+const makeRel = (root) => {
+  const tracked = trackedPaths(root);
+  const known = (s) => (tracked ? tracked.has(s) : existsSync(join(root, s)));
+  return (p) => {
+    if (!isAbsolute(p)) return p;
+    const parts = p.split("/");
+    const underRoot = p.startsWith(`${root}/`) ? p.slice(root.length + 1) : null;
+    if (underRoot !== null && known(underRoot)) return underRoot;
+    for (let i = 1; i < parts.length; i++) {
+      const s = parts.slice(i).join("/");
+      if (known(s)) return s;
+    }
+    return underRoot ?? p.replace(/^\//, "");
+  };
+};
 
 /** Ledgers keyed by test-file basename, with vitest's " > " separators folded to the JSON report's fullName spacing. */
 export function readLedgers(evDir) {
@@ -53,9 +77,10 @@ export function ledgerHashes(evDir) {
 
 /** The evidence tests[] derived only from the vitest JSON report and the guard ledgers. */
 export function buildTests(root, report, ledgers) {
+  const rel = makeRel(root);
   return report.testResults.flatMap((f) => f.assertionResults.map((a) => {
-    const led = ledgers[rel(root, f.name).split("/").pop()]?.[a.fullName];
-    return { file: rel(root, f.name), fullName: a.fullName, title: a.title, status: a.status, nonFixtureRequests: led?.total ?? null, syntheticFulfils: led?.fulfils?.synthetic ?? null };
+    const led = ledgers[rel(f.name).split("/").pop()]?.[a.fullName];
+    return { file: rel(f.name), fullName: a.fullName, title: a.title, status: a.status, nonFixtureRequests: led?.total ?? null, syntheticFulfils: led?.fulfils?.synthetic ?? null };
   }));
 }
 

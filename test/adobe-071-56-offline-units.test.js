@@ -58,6 +58,24 @@ describe("evidence tamper detection", () => {
     return { root, ev, evidence };
   };
   it("untouched evidence verifies", () => { const m = mk(); expect(verifyEvidenceFiles(m.root, m.evidence)).toEqual([]); });
+  it("paths recorded under another checkout root resolve to the same repo-relative files", () => {
+    const root = mkdtempSync(join(tmpdir(), "ev-"));
+    mkdirSync(join(root, "test"), { recursive: true });
+    writeFileSync(join(root, "test/a.test.js"), "");
+    const report = { testResults: [{ name: "/some/other/checkout/.worktrees/x/test/a.test.js", assertionResults: [{ fullName: "t one", title: "one", status: "passed" }] }] };
+    const led = { "a.test.js": { "t one": { total: 0, fulfils: { synthetic: 0 } } } };
+    expect(buildTests(root, report, led)).toEqual(buildTests(root, { testResults: [{ ...report.testResults[0], name: join(root, "test/a.test.js") }] }, led));
+    expect(buildTests(root, report, led)[0].file).toBe("test/a.test.js");
+  });
+  it("a recorded path under root/.worktrees/<other> resolves to the tracked repo-relative file", () => {
+    const root = mkdtempSync(join(tmpdir(), "ev-"));
+    mkdirSync(join(root, "test"), { recursive: true });
+    writeFileSync(join(root, "test/a.test.js"), "");
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["add", "test/a.test.js"], { cwd: root });
+    const report = { testResults: [{ name: join(root, ".worktrees/other/test/a.test.js"), assertionResults: [{ fullName: "t one", title: "one", status: "passed" }] }] };
+    expect(buildTests(root, report, {})[0].file).toBe("test/a.test.js");
+  });
   it("a tampered report hash, ledger or status is reported", () => {
     let m = mk();
     writeFileSync(join(m.ev, "vitest-report.json"), JSON.stringify({ testResults: [] }));
