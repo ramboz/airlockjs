@@ -85,16 +85,12 @@ export function writeLedger(file) {
 let allow;
 function allowlist() {
   if (allow) return allow;
-  const fixtureBodies = new Set();
-  const fixtureUrls = new Set();
+  const fixturePairs = new Set();
   const scan = (v) => {
     if (Array.isArray(v)) v.forEach(scan);
     else if (v && typeof v === "object") {
-      for (const [k, x] of Object.entries(v)) {
-        if (k === "response_body" && typeof x === "string") fixtureBodies.add(sha256(x));
-        else if (k === "url" && typeof x === "string") fixtureUrls.add(urlKey(x));
-        else scan(x);
-      }
+      if (typeof v.url === "string" && typeof v.response_body === "string") fixturePairs.add(pairKey(v.url, v.response_body));
+      for (const x of Object.values(v)) if (x && typeof x === "object") scan(x);
     }
   };
   const walk = (dir) => {
@@ -105,16 +101,16 @@ function allowlist() {
     }
   };
   walk(FIXTURES);
-  allow = { fixtureBodies, fixtureUrls, statics: new Set() };
+  allow = { fixturePairs, statics: new Set() };
   return allow;
 }
 export const fixtureAllowlist = allowlist;
 
-/** A recorded body counts as fixture-served; an empty body only when the request URL is itself a recorded request. */
+const pairKey = (url, body) => `${urlKey(url)}\0${sha256(typeof body === "string" || Buffer.isBuffer(body) ? body : String(body))}`;
+
+/** Fixture-served means the (URL, body) pair is a recorded response: an empty 204 passes only where the recording at that URL was empty. */
 export function isFixtureBody(body, url, a = allowlist()) {
-  const text = typeof body === "string" || Buffer.isBuffer(body) ? body : String(body);
-  if (!a.fixtureBodies.has(sha256(text))) return false;
-  return text.length > 0 || a.fixtureUrls.has(urlKey(url));
+  return a.fixturePairs.has(pairKey(url, body));
 }
 
 /** Harness-built static product files (adapter, chamber, pinned bundle) are registered by hash. */

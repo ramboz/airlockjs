@@ -34,3 +34,5 @@ last_verified: 2026-12-11
 - **Guard RED tests** run only under `AIRLOCK_REAL_CHROMIUM=1`; the pure parts (classification, the `AIRLOCK_OFFLINE` download refusal, evidence tamper checks, hook violations) have default-run tests in `test/adobe-071-56-offline-units.test.js`.
 - **Download refusal.** `AIRLOCK_OFFLINE=1` (set by `vitest.offline.config.js` and the runner) makes `ensureAlloyBundle` and `ensureMartechAsset` throw instead of fetching.
 - **Row binding (R56-6).** An accepted row's anchor must be inside the test body and the row ID must appear within two lines of it. SR-13 failed this review and returned to open.
+- **Evidence superseded.** The first run's `evidence.json` predated the guard, classifier and product-hash changes and lacked ledger hashes, so it was deleted. The checker accepts no row without a fresh, verifiable evidence file.
+- **Fixture classification** is by recorded (URL, body hash) pair; an empty 204 counts only where the recording at that URL was empty (the harness catch-all 204 is a violation).

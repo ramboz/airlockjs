@@ -9,16 +9,19 @@ import { buildTests, ledgerHashes, sha256, verifyEvidenceFiles } from "./helpers
 import { ensureAlloyBundle } from "../rig/adobe-b1-replay.mjs";
 
 const url = "https://example.invalid/x";
-const a = { fixtureBodies: new Set([sha256("recorded"), sha256("")]), fixtureUrls: new Set(["https://example.invalid/x"]), statics: new Set() };
+const pair = (u, b) => `${u}\0${sha256(b)}`;
+const a = { fixturePairs: new Set([pair("https://example.invalid/x", "recorded"), pair("https://example.invalid/x", ""), pair("https://example.invalid/full", "payload")]), statics: new Set() };
 
 describe("fixture classification", () => {
-  it("a recorded body counts as fixture", () => expect(isFixtureBody("recorded", url, a)).toBe(true));
+  it("a recorded (URL, body) pair counts as fixture", () => expect(isFixtureBody("recorded", url, a)).toBe(true));
   it("an unrecorded body does not", () => expect(isFixtureBody("other", url, a)).toBe(false));
-  it("an empty body is fixture only when the URL is a recorded request (catch-all 204 is not)", () => {
+  it("a recorded body served from a different URL does not", () => expect(isFixtureBody("recorded", "https://elsewhere.invalid/y", a)).toBe(false));
+  it("an empty body passes only where the recording at that URL was empty (catch-all 204 is not fixture)", () => {
     expect(isFixtureBody("", url, a)).toBe(true);
+    expect(isFixtureBody("", "https://example.invalid/full", a)).toBe(false);
     expect(isFixtureBody("", "https://elsewhere.invalid/y", a)).toBe(false);
   });
-  it("the real allowlist is built from the committed fixtures", () => expect(fixtureAllowlist().fixtureUrls.size).toBeGreaterThan(0));
+  it("the real allowlist is built from the committed fixtures", () => expect(fixtureAllowlist().fixturePairs.size).toBeGreaterThan(0));
 });
 
 describe("AIRLOCK_OFFLINE refuses downloads", () => {
