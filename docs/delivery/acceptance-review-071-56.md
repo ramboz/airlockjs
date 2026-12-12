@@ -3,7 +3,7 @@
 Independent semantic review of rows moved to `accepted` by the offline-replay rule
 ([slice 071-56](../specs/071-alloy-full-parity-completion/slice-56-offline-replay-acceptance.md),
 [decision record](../decisions/owner-decision-offline-chromium.md)). A row is accepted only with a `PASS` line here and no `FAIL`.
-Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), tree `5d53e40b10e5`: both accepted tests executed and passed with 0 non-fixture requests and 0 synthetic fulfils in the guard ledger. (The first run's evidence was superseded and replaced by this one.)
+Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), tree `5d53e40b10e5` (historical, superseded by [071-57](acceptance-review-071-57.md)): both accepted tests executed and passed with 0 non-fixture requests and 0 synthetic fulfils in the guard ledger. (The first run's evidence was superseded and replaced by this one.)
 
 | ID | Verdict | Capture anchor and pin hash checked | Row text checked against test body |
 |---|---|---|---|
