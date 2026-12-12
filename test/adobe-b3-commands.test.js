@@ -74,13 +74,17 @@ describe.runIf(real)("064-19 command coverage (real Chromium)", () => {
       }, T);
     }
 
-    it("createEventMergeId returns a UUID and getLibraryInfo reports the pinned build", async () => {
-      const r = await replayFixture(browser, "s3-base", { event, commands: [{ command: "createEventMergeId" }, { command: "getLibraryInfo" }] });
+    it("createEventMergeId returns a UUID (format only)", async () => {
+      const r = await replayFixture(browser, "s3-base", { event, commands: [{ command: "createEventMergeId" }] });
       expect(r.results.createEventMergeId.error).toBeUndefined();
       expect(r.results.createEventMergeId.result.eventMergeId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    }, T);
+
+    it("SR-14.1 getLibraryInfo reports the pinned build version", async () => {
+      const r = await replayFixture(browser, "s3-base", { event, commands: [{ command: "getLibraryInfo" }] });
       expect(r.results.getLibraryInfo.error).toBeUndefined();
+      // SR-14.1: the version is the pinned 2.31.1 build, worker-native (no request beyond the one recorded interact).
       expect(r.results.getLibraryInfo.result.libraryInfo.version).toBe("2.31.1");
-      // Both are worker-native: neither sent anything beyond the one recorded interact.
       expect(r.network.filter((n) => /adobedc|edge\./.test(n.url))).toHaveLength(1);
     }, T);
 
@@ -96,15 +100,22 @@ describe.runIf(real)("064-19 command coverage (real Chromium)", () => {
   });
 
   describe("AC4 S4: decision scopes ride the interact (request side; rendering is B4's)", () => {
-    for (const name of ["s4-base", "s4-repeat", "s4-active-base", "s4-active-repeat"]) {
+    const s4 = async (name) => {
+      const r = await replayFixture(browser, name, { event: null, commands: [{ command: "sendEvent", options: { xdm: PV, decisionScopes: [SCOPE], renderDecisions: true } }] });
+      expect(r.results.sendEvent.error).toBeUndefined();
+      const [first] = posts(r.fixture);
+      expect(splitRequestUrl(r.observed[0].url).stable).toBe(splitRequestUrl(first.url).stable);
+      expect(diffBodies(r.observed[0].body, first.request_body)).toEqual([]);
+      return JSON.parse(r.observed[0].body).events[0].query.personalization;
+    };
+    it("s4-base: SR-41.2 the first interact carries the scope and __view__ as recorded", async () => {
+      const q = await s4("s4-base");
+      // SR-41.2: decisionScopes are carried in the request.
+      expect(q.decisionScopes).toEqual([SCOPE, "__view__"]);
+    }, T);
+    for (const name of ["s4-repeat", "s4-active-base", "s4-active-repeat"]) {
       it(`${name}: the first interact carries the scope and __view__ as recorded`, async () => {
-        const r = await replayFixture(browser, name, { event: null, commands: [{ command: "sendEvent", options: { xdm: PV, decisionScopes: [SCOPE], renderDecisions: true } }] });
-        expect(r.results.sendEvent.error).toBeUndefined();
-        const [first] = posts(r.fixture);
-        expect(splitRequestUrl(r.observed[0].url).stable).toBe(splitRequestUrl(first.url).stable);
-        expect(diffBodies(r.observed[0].body, first.request_body)).toEqual([]);
-        const q = JSON.parse(r.observed[0].body).events[0].query.personalization;
-        expect(q.decisionScopes).toEqual([SCOPE, "__view__"]);
+        expect((await s4(name)).decisionScopes).toEqual([SCOPE, "__view__"]);
       }, T);
     }
   });
