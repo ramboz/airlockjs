@@ -1,0 +1,30 @@
+{
+  "item": 2,
+  "title": "S4 cold notification",
+  "outcome": "pass",
+  "cause": null,
+  "observations": [
+    {
+      "outcome": "resolved",
+      "propositions": 2,
+      "decisions": 2,
+      "renderAttemptedAllFalse": true,
+      "decisionsMatchById": true,
+      "diag": []
+    }
+  ],
+  "served": [
+    {
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
+      "path": "/Users/ramboz/.copilot/session-state/3cd088c9-5972-448e-8966-66f8ad393994/files/alloy-2.31.1.min.js"
+    }
+  ],
+  "requests": [
+    "page GET 127.0.0.1/",
+    "page GET 127.0.0.1/airlock-eds.js",
+    "page GET 127.0.0.1/chamber.js",
+    "page GET 127.0.0.1/alloy-2.31.1.min.js",
+    "page POST edge.adobedc.net/ee/v1/privacy/set-consent",
+    "page POST edge.adobedc.net/ee/or2/v1/interact"
+  ]
+}
