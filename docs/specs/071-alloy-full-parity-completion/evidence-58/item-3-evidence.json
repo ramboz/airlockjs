@@ -1,0 +1,36 @@
+{
+  "item": 3,
+  "title": "071-47 bridge text",
+  "outcome": "pass",
+  "cause": null,
+  "observations": [
+    {
+      "call": "xdm string",
+      "outcome": "rejected",
+      "name": "Error",
+      "message": "[stockAlloy] Invalid sendEvent command options:\n\t - Error: 'xdm': Expected an object, but got \"abc\". For command documentation see: https://adobe.ly/3GQ3Q7t",
+      "plainError": true,
+      "bridgeText": "airlock sendEvent: xdm and data must be objects",
+      "sameAsBridge": false
+    },
+    {
+      "call": "data number",
+      "outcome": "rejected",
+      "name": "Error",
+      "message": "[stockAlloy] Invalid sendEvent command options:\n\t - Error: 'data': Expected an object, but got 5. For command documentation see: https://adobe.ly/3GQ3Q7t",
+      "plainError": true,
+      "bridgeText": "airlock sendEvent: xdm and data must be objects",
+      "sameAsBridge": false
+    }
+  ],
+  "served": [
+    {
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
+      "path": "/Users/ramboz/.copilot/session-state/3cd088c9-5972-448e-8966-66f8ad393994/files/alloy-2.31.1.min.js"
+    }
+  ],
+  "requests": [
+    "page GET 127.0.0.1/",
+    "page GET 127.0.0.1/alloy-2.31.1.min.js"
+  ]
+}

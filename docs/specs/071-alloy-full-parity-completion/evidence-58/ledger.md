@@ -1,4 +1,4 @@
-# Slice 071-58 ledger (pre-run)
+# Slice 071-58 ledger
 
 Owner authority: the five items, once each, with secrets and identity redacted. A-11, A-13 and DS-12 are excluded and are neither run nor accepted.
 
@@ -13,4 +13,27 @@ Owner authority: the five items, once each, with secrets and identity redacted. 
 
 A-11, A-13, DS-12.
 
-Per-item outcomes, the once-only statement and the post-run scans are appended after the run.
+## Run at commit `d79aacb4473f2f04718c2d27f00f594daa5c0c64` (tree `33c29a934528aec4545ac2d64ae46ef8bc263fd4`), 2026-12-12 UTC
+
+Each item ran once with the AC8 command (see its run record). No other live call happened: no rerun, no recovery call, no alternate scenario. Only `edge.adobedc.net/ee/` and loopback were contacted; no request was blocked.
+
+| # | Item | Outcome | Non-sensitive note |
+|---|---|---|---|
+| 1 | H2 | pass | All five calls rejected with a plain `Error` (unknown-field or expected-object text); no `DataCloneError` was observed, because the SDK validates before cloning. |
+| 2 | S4 cold notification | **fail** | The page-visible result had 2 propositions (scope `__view__`) and 2 decisions, all `renderAttempted:false`, but `decisions` did not equal the propositions. The item stays open; nothing from it is accepted as parity evidence. |
+| 3 | 071-47 bridge text | pass | Real Alloy rejects `xdm:"abc"` and `data:5` with its own `Expected an object` text, which differs from the bridge text. Recorded, not pinned. |
+| 4 | ADR-0070 TCF round trip | pass | Edge returned 200; verdict `in`; only the `kndctr_<org>_consent` entry was relayed; no identity write-back reached the chamber. The verdict-before-relay order is observed only as "relay after the Edge response with a verdict present" (the write is internal to the adapter). |
+| 5 | `initializePersonalization` | pass | Pinned Alloy 2.31.1 rejects the option as an unknown field; the union-of-versions key may now be judged against this. |
+
+Pinned bundle: every item logged a serve event with sha256 `7dd09409...32e8` and the pinned path.
+
+Excluded and not run: A-11, A-13, DS-12.
+
+Slice stays `ready`: four of five items passed and item 2 failed, so the batch is not "all pass".
+
+## Post-run checks
+
+- `--verify-staged` over the evidence and ledger: PASS (gitleaks staged, env values, raw-capture identity values, ECID/IP patterns, TCF literal).
+- AC17: `productSha256`, `guardSha256` and `fixturesSha256` recomputed with `computeBindings` all equal the committed `docs/delivery/offline-replay-evidence/evidence.json`. No product, guard or fixture file changed.
+- `test/adobe-071-55-acceptance-map.test.js` passes. `test/adobe-071-56-acceptance-checker.test.js` has one failure ("the committed map and evidence pass": tests[] mismatch). It fails identically at the base `7b8e17b0` in a clean checkout, so it is pre-existing and not caused by this batch. Disclosed, not fixed here.
+- AC18: no scan hit, so no re-redaction was needed.

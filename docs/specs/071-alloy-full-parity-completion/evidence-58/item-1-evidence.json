@@ -1,0 +1,53 @@
+{
+  "item": 1,
+  "title": "H2",
+  "outcome": "pass",
+  "cause": null,
+  "observations": [
+    {
+      "call": "invalid option bogusOption",
+      "outcome": "rejected",
+      "name": "Error",
+      "message": "[stockAlloy] Invalid sendEvent command options:\n\t - Error: 'bogusOption': Unknown field. For command documentation see: https://adobe.ly/3GQ3Q7t",
+      "plainError": true
+    },
+    {
+      "call": "non-cloneable decisionContext",
+      "outcome": "rejected",
+      "name": "Error",
+      "message": "[stockAlloy] Invalid sendEvent command options:\n\t - Error: 'decisionContext': Unknown field. For command documentation see: https://adobe.ly/3GQ3Q7t",
+      "plainError": true
+    },
+    {
+      "call": "non-cloneable personalization",
+      "outcome": "rejected",
+      "name": "Error",
+      "message": "[stockAlloy] Invalid sendEvent command options:\n\t - Error: 'personalization': Expected an object, but got undefined. For command documentation see: https://adobe.ly/3GQ3Q7t",
+      "plainError": true
+    },
+    {
+      "call": "non-object options string",
+      "outcome": "rejected",
+      "name": "Error",
+      "message": "[stockAlloy] Invalid sendEvent command options:\n\t - Error: 'undefined': Expected an object, but got \"abc\". For command documentation see: https://adobe.ly/3GQ3Q7t",
+      "plainError": true
+    },
+    {
+      "call": "non-object options number",
+      "outcome": "rejected",
+      "name": "Error",
+      "message": "[stockAlloy] Invalid sendEvent command options:\n\t - Error: 'undefined': Expected an object, but got 5. For command documentation see: https://adobe.ly/3GQ3Q7t",
+      "plainError": true
+    }
+  ],
+  "served": [
+    {
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
+      "path": "/Users/ramboz/.copilot/session-state/3cd088c9-5972-448e-8966-66f8ad393994/files/alloy-2.31.1.min.js"
+    }
+  ],
+  "requests": [
+    "page GET 127.0.0.1/",
+    "page GET 127.0.0.1/alloy-2.31.1.min.js"
+  ]
+}
