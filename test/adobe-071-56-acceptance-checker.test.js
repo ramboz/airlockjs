@@ -11,10 +11,10 @@ describe("071-56 offline-replay acceptance checker", () => {
   it("the committed map and evidence pass", () => {
     expect(all(run({}))).toEqual([]);
   });
-  const NAME = "createEventMergeId returns a UUID and getLibraryInfo reports the pinned build";
+  const NAME = "SR-14.1 getLibraryInfo reports the pinned build version";
   const FILE = "test/adobe-b3-commands.test.js";
   const ANCHOR = 'libraryInfo.version).toBe("2.31.1")';
-  // The committed map has no accepted row, so flip SR-13 in memory to exercise the acceptance rules.
+  // Re-point an unaccepted row (SR-13) at the SR-14.1 test in memory to exercise the acceptance rules.
   const acceptedRow = `| SR-13 | accepted | - | 071-56 | ${FILE} | ${NAME} | - | test/fixtures/adobe-capture/s3-base.json; assert: ${ANCHOR} |`;
   const goodEntry = { file: FILE, title: NAME, fullName: NAME, status: "passed", nonFixtureRequests: 0, syntheticFulfils: 0 };
   const acceptedCtx = (patch = {}) => {
@@ -25,8 +25,9 @@ describe("071-56 offline-replay acceptance checker", () => {
   const adjacent = (text) => text.replace(ANCHOR, `// SR-13\n    ${ANCHOR}`);
   const withComment = (patch = {}) => acceptedCtx({ readFile: (f) => (f === FILE ? adjacent(base().readFile(f)) : base().readFile(f)), ...patch });
 
-  it("the committed map accepts nothing", () => {
-    expect(base().map).not.toMatch(/\| accepted \|/);
+  it("the committed map accepts exactly the two row-bound b3 replays", () => {
+    const ids = base().map.split("\n").filter((l) => /\| accepted \|/.test(l)).map((l) => l.split("|")[1].trim());
+    expect(ids).toEqual(["SR-14.1", "SR-41.2"]);
   });
   it("a gated row with no evidence entry is rejected (R55-3 amended)", () => {
     expect(checkAcceptance(withComment({ evidence: { tests: [] } })).err["R55-3"].join()).toMatch(/no passed, executed/);
@@ -37,7 +38,8 @@ describe("071-56 offline-replay acceptance checker", () => {
     }
   });
   it("an anchor not bound to the row ID is rejected (R56-6), and bound by an adjacent comment passes", () => {
-    expect(checkAcceptance(acceptedCtx()).err["R56-6"].join()).toMatch(/SR-13 is not cited within two lines/);
+    const before = checkAcceptance(acceptedCtx());
+    expect(before.err["R56-6"].join()).toMatch(/SR-13 is not cited within two lines/);
     expect(checkAcceptance(withComment()).err["R56-6"]).toEqual([]);
   });
   it("an accepted row whose test title contains SYNTHETIC is rejected", () => {

@@ -1,0 +1,375 @@
+{
+  "file": "adobe-069-01-handle-results-chromium.test.js",
+  "tests": {
+    "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > AC1: sendEvent resolves { propositions, decisions } as stock does (scoped JSON, named view render:false, named view render:true)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 20
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e6b296f5-ca73-4119-b6b4-3b96f2ca7b53"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e6b296f5-ca73-4119-b6b4-3b96f2ca7b53"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=8d86187c-d90a-46da-b7f0-65ceafc976d8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=8d86187c-d90a-46da-b7f0-65ceafc976d8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=8bb59677-fa6a-439a-83ec-cde51ffd3421"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=8bb59677-fa6a-439a-83ec-cde51ffd3421"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=56603819-33cd-472a-b3d6-ee11f82f993a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=56603819-33cd-472a-b3d6-ee11f82f993a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=7a64cf8a-0e21-4abe-9cd0-bdcb456993dc"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=7a64cf8a-0e21-4abe-9cd0-bdcb456993dc"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4731c74f-46ce-4bed-b107-f4206d241f9e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4731c74f-46ce-4bed-b107-f4206d241f9e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2035bfae-f5ae-4001-96a6-00e4f1e182f2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2035bfae-f5ae-4001-96a6-00e4f1e182f2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f3e0c738-f8a8-4f89-a7c9-f0ca532990c1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f3e0c738-f8a8-4f89-a7c9-f0ca532990c1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=af7fe4c5-5e80-4ecb-9a8c-869fa37acbed"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=af7fe4c5-5e80-4ecb-9a8c-869fa37acbed"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=32747453-112c-430a-afd1-5ab49157c435"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=32747453-112c-430a-afd1-5ab49157c435"
+        }
+      ],
+      "total": 20
+    },
+    "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > AC1: the recorded S10 interact answer resolves identically in both arms (it carries no propositions or decisions: an empty personalization:decisions payload)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 8,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=fbfd55f7-8dbc-4d0b-b153-83d6dd28832a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=fbfd55f7-8dbc-4d0b-b153-83d6dd28832a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ff493408-fd32-4a2e-80c3-8d00a0a468e9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ff493408-fd32-4a2e-80c3-8d00a0a468e9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=984754de-aaf7-4e51-817e-d4c57c4b5c74"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=984754de-aaf7-4e51-817e-d4c57c4b5c74"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fc608808-56bf-4686-bf11-1d6fb9e62bd3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fc608808-56bf-4686-bf11-1d6fb9e62bd3"
+        }
+      ],
+      "total": 8
+    },
+    "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > AC1: a rejected command rejects with a plain Error carrying stock's message": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9f26db6d-6c3a-4e12-993b-271a236ce174"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9f26db6d-6c3a-4e12-993b-271a236ce174"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d2fc226b-3261-4d22-90d9-34a6e0313492"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d2fc226b-3261-4d22-90d9-34a6e0313492"
+        }
+      ],
+      "total": 4
+    },
+    "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > AC2: the hook sees stock's argument shape with the context merged in, and an edit to a context field reaches the wire": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=1874fdf1-4342-4c27-a6f2-d8e0b226b5fd"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=1874fdf1-4342-4c27-a6f2-d8e0b226b5fd"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1287336e-6ddb-4374-8285-ca213f662508"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1287336e-6ddb-4374-8285-ca213f662508"
+        }
+      ],
+      "total": 4
+    },
+    "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > AC3: a throwing hook drops the event and rejects like stock; a false verdict drops it and resolves like stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > AC4: applyPropositions({ viewName }) with propositions adds the cached view as stock does; an unknown view renders nothing and sends nothing": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=788b0928-7707-473d-9fee-8f5bf1da43c6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=788b0928-7707-473d-9fee-8f5bf1da43c6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=920086e0-9752-4a8c-97d9-dc8c3e639168"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=920086e0-9752-4a8c-97d9-dc8c3e639168"
+        }
+      ],
+      "total": 4
+    },
+    "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > 064-32 follow-up: a query-bearing notification-shaped push returns decisions, renders the DOM and sends one display, as stock does; the unfiltered query surfaces match": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 8,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=34bf7741-49db-4591-ab70-688a4d2cd177"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=34bf7741-49db-4591-ab70-688a4d2cd177"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=eb6b1ac3-b82b-4ccb-9dfa-d5afc00c1a47"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=eb6b1ac3-b82b-4ccb-9dfa-d5afc00c1a47"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=58dcd6e1-4eb1-4037-8834-3396effed5aa"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=58dcd6e1-4eb1-4037-8834-3396effed5aa"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c9bc7741-6ff7-4545-9c7e-ecf65e09dd76"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c9bc7741-6ff7-4545-9c7e-ecf65e09dd76"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=999880f4-8e3f-4147-98a2-1b64bbce992f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=999880f4-8e3f-4147-98a2-1b64bbce992f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4b25baa8-1b1d-4eed-ad37-6341351135e6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4b25baa8-1b1d-4eed-ad37-6341351135e6"
+        }
+      ],
+      "total": 12
+    },
+    "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > AC4 (finding): stock 2.31.1 rejects { viewName } alone (its validator needs propositions) and renders nothing, and so does the wrapper; the handle renders the cached view": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 20,
+        "page": 8,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b0cd5ace-1a25-416a-b7e9-1301773d4315"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b0cd5ace-1a25-416a-b7e9-1301773d4315"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=370d4eb7-e521-446f-a4ed-f59cacaa5d19"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=370d4eb7-e521-446f-a4ed-f59cacaa5d19"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d5a7c427-05a5-47a1-9117-425bcddbabb1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d5a7c427-05a5-47a1-9117-425bcddbabb1"
+        }
+      ],
+      "total": 6
+    },
+    "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > AC5: setAdobeConsent settles with Alloy's own outcome (resolve, and the rejection message on a failed set-consent)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 8,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=1b68cda1-4560-4caa-a27f-e326a2863033"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=1b68cda1-4560-4caa-a27f-e326a2863033"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=42ebc7a7-4569-4867-ad64-a9deae6f55f3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=42ebc7a7-4569-4867-ad64-a9deae6f55f3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=a2503866-7cbd-4635-97b8-46b193347620"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=a2503866-7cbd-4635-97b8-46b193347620"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=cf597707-8956-457d-9651-9444fc663eb2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=cf597707-8956-457d-9651-9444fc663eb2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=66575771-9876-43a5-b230-ff876dabdb2c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=66575771-9876-43a5-b230-ff876dabdb2c"
+        }
+      ],
+      "total": 10
+    }
+  }
+}

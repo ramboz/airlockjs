@@ -1,0 +1,4127 @@
+{
+  "file": "adobe-b4-personalization.test.js",
+  "tests": {
+    "064-20 the renderer (hermetic) > builds the recorded display and interact notification shapes": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-20 the renderer (hermetic) > refuses customCode and non-http redirects instead of running them": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-25 click metas (hermetic) > two click items of one proposition matching the same element report it once": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-24 redirect ordering (hermetic) > prehides BODY, sends the display, then replaces, exactly once": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-24 redirect ordering (hermetic) > a display that never settles does not block navigation and is diagnosed as held": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-24 redirect ordering (hermetic) > a failed display (not sent, or rejected) navigates once and is diagnosed as failed": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-24 redirect ordering (hermetic) > a throwing diagnostic sink still navigates": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-24 redirect ordering (hermetic) > a navigation that throws shows BODY again and lets later renders proceed": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-24 redirect ordering (hermetic) > an immediate navigation that throws (no display wiring) is not reported as redirected": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-24 redirect ordering (hermetic) > two redirect items in one proposition navigate and display once": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-24 redirect ordering (hermetic) > renders only the first redirect (stock onlyRenderThis): other propositions and later redirects are not rendered": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-28 delivery tracking (hermetic) > settled waits for every tracked delivery, not only the last one": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-28 delivery tracking (hermetic) > settled also waits for a delivery tracked while it waits, and a rejected delivery never rejects it": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-28 delivery tracking (hermetic) > settled resolves at once when nothing is in flight": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC3 S4 through the production path (M1) > s4-base: request bodies compare clean, display notification included": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC3 S4 through the production path (M1) > s4-repeat: request bodies compare clean, display notification included": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC3 S4 through the production path (M1) > s4-active-base: request bodies compare clean, display notification included": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC3 S4 through the production path (M1) > s4-active-repeat: request bodies compare clean, display notification included": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC3 S7 through the production path (push, then the stock-shaped link click and SPA view) > s7-base: the three interacts compare clean": {
+      "fulfils": {
+        "fixture": 6,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC3 S7 through the production path (push, then the stock-shaped link click and SPA view) > s7-repeat: the three interacts compare clean": {
+      "fulfils": {
+        "fixture": 6,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > a push naming a cached view renders it and carries its display notification in that event, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e89e8a2c-4384-4b82-9e41-9bc628f5168c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e89e8a2c-4384-4b82-9e41-9bc628f5168c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=2e071519-51a1-4fd1-a526-0ab893efbb2b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=2e071519-51a1-4fd1-a526-0ab893efbb2b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=21158dc7-f10a-4a01-b7d9-e707bc5769ac"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=21158dc7-f10a-4a01-b7d9-e707bc5769ac"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=94795bed-1324-4ccb-a800-559ecf05e996"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=94795bed-1324-4ccb-a800-559ecf05e996"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > the first response renders nothing of the cache without renderDecisions, and only the named view with it, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 14
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=d55be24a-0eb5-4963-9456-e0d3aa79098d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=d55be24a-0eb5-4963-9456-e0d3aa79098d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=901e979d-c951-4d93-b00c-49c1146ef855"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=901e979d-c951-4d93-b00c-49c1146ef855"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0aed19a0-bf07-4d40-88ab-5d101dd14f04"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0aed19a0-bf07-4d40-88ab-5d101dd14f04"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0a21acd3-6352-48c7-b095-e27eb21b91f1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0a21acd3-6352-48c7-b095-e27eb21b91f1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fab2bce7-6fb0-49d0-a0a3-404c2a6438c2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fab2bce7-6fb0-49d0-a0a3-404c2a6438c2"
+        }
+      ],
+      "total": 14
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > returning to a view re-renders it once per push, and an unknown view sends the empty view notification, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 28
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=773b7d6b-bf2e-46db-8b82-eee4dc59bbb6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=773b7d6b-bf2e-46db-8b82-eee4dc59bbb6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=4cecf568-d16c-46fc-a50d-0f4804e10a6c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=4cecf568-d16c-46fc-a50d-0f4804e10a6c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=798a1199-dac4-40ae-982c-4e7a729f6170"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=798a1199-dac4-40ae-982c-4e7a729f6170"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b9d3b8fd-dc0d-4f48-8c76-4120494b373c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b9d3b8fd-dc0d-4f48-8c76-4120494b373c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=3b4e2ab5-9fc2-49b3-b322-9440da9fa591"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=3b4e2ab5-9fc2-49b3-b322-9440da9fa591"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=5e9b15eb-4955-49c1-9b96-7b33239d1adb"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=5e9b15eb-4955-49c1-9b96-7b33239d1adb"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=43e4a1f8-c017-4610-a365-d0531148beca"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=43e4a1f8-c017-4610-a365-d0531148beca"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=968f6999-caec-480b-af46-c0b3bbb67b23"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=968f6999-caec-480b-af46-c0b3bbb67b23"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3955ff7d-0848-4330-bbc0-32fb3046cf33"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3955ff7d-0848-4330-bbc0-32fb3046cf33"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=07c69de5-0c62-4e13-9ea5-b5760b9b061f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=07c69de5-0c62-4e13-9ea5-b5760b9b061f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a7a6c226-e511-4302-9c0e-f1004baba065"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a7a6c226-e511-4302-9c0e-f1004baba065"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0accbc21-2e30-482e-8590-3a100516a98a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0accbc21-2e30-482e-8590-3a100516a98a"
+        }
+      ],
+      "total": 28
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > declared decisionScopes ride the first event only, as stock; a later event carries none": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 16
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=4b2b18eb-8e99-4f29-8635-d4b61bc1cb14"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=4b2b18eb-8e99-4f29-8635-d4b61bc1cb14"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=78f7e7bb-6415-42b1-9165-21276bc137b2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=78f7e7bb-6415-42b1-9165-21276bc137b2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=271fad07-b44e-4c82-92aa-54caf59ecfb7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=271fad07-b44e-4c82-92aa-54caf59ecfb7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9f8b5334-13cb-4769-973b-fd394fe7ee48"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9f8b5334-13cb-4769-973b-fd394fe7ee48"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=61dc6ccc-e3d2-4c8d-a715-c2b49db1a7f1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=61dc6ccc-e3d2-4c8d-a715-c2b49db1a7f1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=09fe5ec2-9939-4a3f-ab9e-b088089ee604"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=09fe5ec2-9939-4a3f-ab9e-b088089ee604"
+        }
+      ],
+      "total": 16
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > a ruleset item and a view proposition in the same event render and notify the view once, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 14
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c25da9ff-417a-45e5-8e92-0ebb0b31c492"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c25da9ff-417a-45e5-8e92-0ebb0b31c492"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=751d71de-a129-4196-a920-6563a6bc8708"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=751d71de-a129-4196-a920-6563a6bc8708"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b71c63e1-e741-4a87-a110-764afed87476"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b71c63e1-e741-4a87-a110-764afed87476"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7b4f30ac-8370-4be8-a4db-b4d5ea66a850"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7b4f30ac-8370-4be8-a4db-b4d5ea66a850"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=19409c83-015c-476c-a56c-401b7dc1987f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=19409c83-015c-476c-a56c-401b7dc1987f"
+        }
+      ],
+      "total": 14
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > a failed request on a cold cache sends no empty-view display, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=da11fbb6-5857-4585-9062-715e133a909d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=da11fbb6-5857-4585-9062-715e133a909d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5150a6f3-42f4-433e-921b-028368ee4668"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5150a6f3-42f4-433e-921b-028368ee4668"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > every DOM action type renders as stock does": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=03113de3-4b83-4690-81d7-9874af8c11ca"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=03113de3-4b83-4690-81d7-9874af8c11ca"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/new.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/new.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b5054d7f-a84b-4824-9e8d-5fb36a030580"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b5054d7f-a84b-4824-9e8d-5fb36a030580"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5e9c7f37-c046-4c77-9970-b3b91ed4d43e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5e9c7f37-c046-4c77-9970-b3b91ed4d43e"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > remove renders as stock does": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e2668ff5-5eb8-40ec-8e63-ca9518ad11d4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e2668ff5-5eb8-40ec-8e63-ca9518ad11d4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=5b2d1c11-4278-4671-bb22-bc7fe0a9cf8b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=5b2d1c11-4278-4671-bb22-bc7fe0a9cf8b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6864a3c5-9842-4172-bd15-bee1d5de2473"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6864a3c5-9842-4172-bd15-bee1d5de2473"
+        }
+      ],
+      "total": 10
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > sanitizes inserted markup where stock re-executes scripts (the documented difference)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=095ba4e7-e0ac-43b2-bdff-18fb4206cd35"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=095ba4e7-e0ac-43b2-bdff-18fb4206cd35"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/x"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/x"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e27ededb-5607-4bf1-b1ee-4a64855acc87"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e27ededb-5607-4bf1-b1ee-4a64855acc87"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=992b5736-f58c-40ad-9ced-5f86c9d2127b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=992b5736-f58c-40ad-9ced-5f86c9d2127b"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > a redirect item navigates with location.replace to the same URL as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c0b7ae9e-e397-4555-9427-c381f363a7e9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c0b7ae9e-e397-4555-9427-c381f363a7e9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=31e39751-8a91-4062-bea1-1a9bff01aeec"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=31e39751-8a91-4062-bea1-1a9bff01aeec"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://redirect.example/landing"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://redirect.example/landing"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=8c577f06-2a39-4e8d-a69b-993a60822e76"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=8c577f06-2a39-4e8d-a69b-993a60822e76"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > several inserted nodes keep their order after insertAfter, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=00c05c89-ca7c-4730-868e-750f567a3a0b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=00c05c89-ca7c-4730-868e-750f567a3a0b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=28e4d4a4-bebc-4690-be96-22afd05c6130"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=28e4d4a4-bebc-4690-be96-22afd05c6130"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=555e1206-b4e6-490e-a3d9-8e93a5c82562"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=555e1206-b4e6-490e-a3d9-8e93a5c82562"
+        }
+      ],
+      "total": 10
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > an html-content-item carrying selector and type renders as a dom-action, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=79f4a16a-dcff-4815-b80b-a0189520e79a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=79f4a16a-dcff-4815-b80b-a0189520e79a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=155e9b7f-ae1f-4e62-b97a-8016fd497dea"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=155e9b7f-ae1f-4e62-b97a-8016fd497dea"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=585ebd29-6abf-4617-a430-e568df91b2e4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=585ebd29-6abf-4617-a430-e568df91b2e4"
+        }
+      ],
+      "total": 10
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > a json-content-item renders nothing and sends no DOM change, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9f1355af-0397-4372-9ea4-34e9462a51e5"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9f1355af-0397-4372-9ea4-34e9462a51e5"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=546c9e54-76ed-43e4-9b25-35748a2f435f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=546c9e54-76ed-43e4-9b25-35748a2f435f"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > renderDecisions:false renders nothing and sends no display notification, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e3c54810-661e-4bb8-a1d2-0d5f9709da0d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e3c54810-661e-4bb8-a1d2-0d5f9709da0d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=373a82da-f608-424b-bc00-609e25ccfc40"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=373a82da-f608-424b-bc00-609e25ccfc40"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > refuses executable setAttribute vectors and isolates a failing item from the rest of the batch": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=d80e5273-9abc-43f8-bccc-ac6ce6625f04"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=d80e5273-9abc-43f8-bccc-ac6ce6625f04"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=1c31c1df-be8a-42f3-b2ae-01b758a6c940"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=1c31c1df-be8a-42f3-b2ae-01b758a6c940"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4506486f-e3a4-4aa2-96fd-69ed2df2bcd0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4506486f-e3a4-4aa2-96fd-69ed2df2bcd0"
+        }
+      ],
+      "total": 10
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > prehidingStyle is applied before the answer and removed after rendering, like stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b95bcfa1-534f-4624-b5a3-7c93063d6709"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b95bcfa1-534f-4624-b5a3-7c93063d6709"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=82445ffd-c74f-455e-92d5-627cd770b9ce"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=82445ffd-c74f-455e-92d5-627cd770b9ce"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=57ebfaa3-cad1-4969-acdf-1ad71dceb431"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=57ebfaa3-cad1-4969-acdf-1ad71dceb431"
+        }
+      ],
+      "total": 10
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > applyPropositions with metadata renders the held propositions like stock and notifies nothing itself": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=7d3be157-b48f-46db-8c27-b84ce972e38a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=7d3be157-b48f-46db-8c27-b84ce972e38a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        }
+      ],
+      "total": 6
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > external link (click on a nested element): the auto-collected request body is stock's": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=1b252ca4-b36b-4c61-a025-6854cac6078a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=1b252ca4-b36b-4c61-a025-6854cac6078a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=fad9e577-2c48-41f6-9e7b-c4233e803af0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=fad9e577-2c48-41f6-9e7b-c4233e803af0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2d342f97-e28b-4830-8b1b-1c223b4a2270"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2d342f97-e28b-4830-8b1b-1c223b4a2270"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d4a0596d-2c2a-45e8-b5c6-cd197a9dc8ca"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d4a0596d-2c2a-45e8-b5c6-cd197a9dc8ca"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > download link: the auto-collected request body is stock's": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=727c7085-80a8-4580-9c31-ba0adb20ca31"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=727c7085-80a8-4580-9c31-ba0adb20ca31"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=18c406c7-4842-4a46-ba3e-b74be6e05beb"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=18c406c7-4842-4a46-ba3e-b74be6e05beb"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b11da6cd-b32e-49f0-acdc-abff1f60abac"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b11da6cd-b32e-49f0-acdc-abff1f60abac"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a839e74e-a424-41c4-871d-9b2c742b4d35"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a839e74e-a424-41c4-871d-9b2c742b4d35"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > internal link: the auto-collected request body is stock's": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=cce363f2-c304-446e-a428-ae52ac60a6ef"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=cce363f2-c304-446e-a428-ae52ac60a6ef"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=611cf5b8-a97f-4499-95e7-74953fb6df7a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=611cf5b8-a97f-4499-95e7-74953fb6df7a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=76421e2d-f08f-4f78-ac0b-dc6af7be13ea"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=76421e2d-f08f-4f78-ac0b-dc6af7be13ea"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c7f30fb0-79fe-46ab-9090-1010cbf7717b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c7f30fb0-79fe-46ab-9090-1010cbf7717b"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > clickCollectionEnabled:false collects no link clicks": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > a click on a rendered click element is ONE event: the link click with propositionInteract merged in, viewName and the item's trackingLabel, as stock (AC1, AC2, AC4)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b0152943-a9ba-451c-ada4-e6a59b61f1c3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b0152943-a9ba-451c-ada4-e6a59b61f1c3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=835633e8-c79d-465a-8f01-2b9c9adcf662"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=835633e8-c79d-465a-8f01-2b9c9adcf662"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://destination.example/x"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://destination.example/x"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=617c655e-6799-47c4-a6c3-dd20cb198b04"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=617c655e-6799-47c4-a6c3-dd20cb198b04"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d5686d1a-ee61-45fe-9bac-659537dc37a9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d5686d1a-ee61-45fe-9bac-659537dc37a9"
+        }
+      ],
+      "total": 10
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > a click that is not a link still sends the propositionInteract event alone, as stock (AC1, AC4)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=fec32364-dae3-44ce-944a-6b960c11c970"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=fec32364-dae3-44ce-944a-6b960c11c970"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=bafe52fa-d1c9-440c-af88-a8547907c1b5"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=bafe52fa-d1c9-440c-af88-a8547907c1b5"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c99b029c-899d-4db8-a965-2b2e40898fdf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c99b029c-899d-4db8-a965-2b2e40898fdf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6bd38c35-87de-4857-888f-cd1f0cb3a949"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6bd38c35-87de-4857-888f-cd1f0cb3a949"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > with clickCollectionEnabled:false a click on a click item still sends the interact, without link details, as stock (AC1, AC4)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=d3b04b87-a23b-4626-9260-cf868b909c0a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=d3b04b87-a23b-4626-9260-cf868b909c0a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f70e0e25-8c80-4fa7-a17e-ae7d17cdaee1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f70e0e25-8c80-4fa7-a17e-ae7d17cdaee1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=79fde200-8e30-444f-85b7-8d3aa2334607"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=79fde200-8e30-444f-85b7-8d3aa2334607"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://destination.example/x"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://destination.example/x"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6b5d014d-5132-47c1-a33c-01f8b5369d86"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6b5d014d-5132-47c1-a33c-01f8b5369d86"
+        }
+      ],
+      "total": 10
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > a click item whose selector uses :eq(n) reports its interact, as stock (AC1, AC4)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=dd07b513-c424-49f8-b04d-a2e5d1c68c03"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=dd07b513-c424-49f8-b04d-a2e5d1c68c03"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a40757bb-88d6-4848-a310-b83f67651e67"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a40757bb-88d6-4848-a310-b83f67651e67"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://destination.example/x"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://destination.example/x"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=3389eef6-1081-4483-a811-6cb0f6643d47"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=3389eef6-1081-4483-a811-6cb0f6643d47"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=653c1914-3819-4b5a-8143-2c5dfe1a6147"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=653c1914-3819-4b5a-8143-2c5dfe1a6147"
+        }
+      ],
+      "total": 10
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > a click item is left out of the display notification, as stock; a proposition with only a click item notifies nothing (AC5)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=5c56b57c-ba1e-4d53-aa6a-ec77badd2305"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=5c56b57c-ba1e-4d53-aa6a-ec77badd2305"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b967c5dc-6a4e-4ca3-ba29-0ea222308ee4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b967c5dc-6a4e-4ca3-ba29-0ea222308ee4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ddf2f9c1-3ce5-4ba1-bb44-b4486303ec86"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ddf2f9c1-3ce5-4ba1-bb44-b4486303ec86"
+        }
+      ],
+      "total": 6
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > AJO auto-collect: a click inside a rendered AJO element sends the interact with its token and items, as stock; TGT and 'never' do not (AC3)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=ac1fdbcd-a5b9-49dc-adf4-04d1c20bf278"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=ac1fdbcd-a5b9-49dc-adf4-04d1c20bf278"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9168a758-a5ea-4bdb-9729-b3ae641b87d9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9168a758-a5ea-4bdb-9729-b3ae641b87d9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=faf479db-ed78-4141-b255-8105b10cfd9c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=faf479db-ed78-4141-b255-8105b10cfd9c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ac006a5a-edca-4ebb-9680-f8dcc43927f7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ac006a5a-edca-4ebb-9680-f8dcc43927f7"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > AJO 'decoratedElementsOnly' collects only elements with a label or token, as stock (AC3)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=81928ac3-7b3b-4850-bd3d-20509d9e8048"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=81928ac3-7b3b-4850-bd3d-20509d9e8048"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=d3d8c3fc-8149-41d6-b3d9-70e9091dc2b0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=d3d8c3fc-8149-41d6-b3d9-70e9091dc2b0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=ec8caf6f-ac4e-4795-bbf4-49635fecb373"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=ec8caf6f-ac4e-4795-bbf4-49635fecb373"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://destination.example/x"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://destination.example/x"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=64782142-ad1c-4e35-8191-c5f90f5633c7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=64782142-ad1c-4e35-8191-c5f90f5633c7"
+        }
+      ],
+      "total": 10
+    },
+    "064-20 personalization and host DOM (real Chromium) > AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) > one event that renders page-wide and view propositions carries their display notifications in ONE display event, as stock (AC6)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e61bd19b-1b82-4c2f-b0ef-6454feeb9b82"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e61bd19b-1b82-4c2f-b0ef-6454feeb9b82"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=1c00dd12-f58a-4b4e-aee2-76baaf778c02"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=1c00dd12-f58a-4b4e-aee2-76baaf778c02"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=12d7a8ca-9f35-474e-a2c1-640970ea9c00"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=12d7a8ca-9f35-474e-a2c1-640970ea9c00"
+        }
+      ],
+      "total": 6
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-24 redirect display notification vs pinned stock Alloy 2.31.1 (SYNTHETIC redirect answer, no capture) > prehides the body, sends the display with keepalive, then navigates, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=ed29ffa0-e5c5-4f78-8c1f-ef2f492204b7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=ed29ffa0-e5c5-4f78-8c1f-ef2f492204b7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://redirect.example/landing"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://redirect.example/landing"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=12345678-1234-1234-1234-123456789012&requestId=bc57dacd-b944-4af8-ac18-7eef16520c49"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=12345678-1234-1234-1234-123456789012&requestId=bc57dacd-b944-4af8-ac18-7eef16520c49"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=93afbba5-a325-4d10-bdfc-3dcd58728056"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=93afbba5-a325-4d10-bdfc-3dcd58728056"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-24 redirect display notification vs pinned stock Alloy 2.31.1 (SYNTHETIC redirect answer, no capture) > the display request body compares clean against stock, keepalive flag included": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=19e738fc-1db6-4fea-bc98-8c123b53de40"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=19e738fc-1db6-4fea-bc98-8c123b53de40"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=12345678-1234-1234-1234-123456789012&requestId=29bde3e1-a3e1-43ae-976e-011b2ba33bce"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=12345678-1234-1234-1234-123456789012&requestId=29bde3e1-a3e1-43ae-976e-011b2ba33bce"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://redirect.example/landing"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://redirect.example/landing"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3a675d35-0329-480a-b1e3-a3b29aee7496"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3a675d35-0329-480a-b1e3-a3b29aee7496"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-24 redirect display notification vs pinned stock Alloy 2.31.1 (SYNTHETIC redirect answer, no capture) > a failed display still navigates, and the failure is diagnosed": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b24d9689-2a20-4589-a877-7580602c87b9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b24d9689-2a20-4589-a877-7580602c87b9"
+        }
+      ],
+      "total": 4
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-24 redirect display notification vs pinned stock Alloy 2.31.1 (SYNTHETIC redirect answer, no capture) > a held display (its destination is outside the declared endpoints) still navigates after the bounded wait, and the hold is diagnosed": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1636fddd-4c2c-4c85-9083-eb9900e22baa"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1636fddd-4c2c-4c85-9083-eb9900e22baa"
+        }
+      ],
+      "total": 4
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC1: a push naming a view applied by applyResponse renders it and sends its display once, folded into that one event, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b536dc35-c121-4561-8dcc-40f06b92d43f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b536dc35-c121-4561-8dcc-40f06b92d43f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=88c45f77-b5ba-4685-9e15-6cc198c9ed33"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=88c45f77-b5ba-4685-9e15-6cc198c9ed33"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=50a67e42-0d8e-45f3-8a8a-6b53690be439"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=50a67e42-0d8e-45f3-8a8a-6b53690be439"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6e29fedb-40e1-4da1-b8b3-9a629e36151f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6e29fedb-40e1-4da1-b8b3-9a629e36151f"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC1: an applied response with no view propositions still initializes the cache (a push is answered by the empty view display), as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=89b316b6-59d4-4eec-9dcc-30bd0098bc16"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=89b316b6-59d4-4eec-9dcc-30bd0098bc16"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e20166cf-64c8-453c-8683-5d769b8d7d02"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e20166cf-64c8-453c-8683-5d769b8d7d02"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9caea5ed-5e9d-4db9-8500-6ec44ab511f7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9caea5ed-5e9d-4db9-8500-6ec44ab511f7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=772271f3-b08e-413d-93e1-148734a89722"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=772271f3-b08e-413d-93e1-148734a89722"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC3: a warmed view-scoped redirect displays and navigates when its view is pushed, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 16
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9bb17567-15ee-44ea-9f00-f7d6b4d1a3c4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9bb17567-15ee-44ea-9f00-f7d6b4d1a3c4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=bc67c33c-a896-4a45-ae52-8db32fd4603b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=bc67c33c-a896-4a45-ae52-8db32fd4603b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://redirect.example/landing"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://redirect.example/landing"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c906d259-a8c0-465c-86f2-1a8d5984202e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c906d259-a8c0-465c-86f2-1a8d5984202e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9ec3cdd6-cdf9-4ae8-ae85-296e49be0125"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9ec3cdd6-cdf9-4ae8-ae85-296e49be0125"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://redirect.example/landing"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://redirect.example/landing"
+        }
+      ],
+      "total": 16
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC2: view propositions reaching onDecisions carry renderAttempted as stock's result propositions do": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 8,
+        "synthetic": 24
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e486a81b-9a54-4e49-bd6d-59bd4545c9ac"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e486a81b-9a54-4e49-bd6d-59bd4545c9ac"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=cac20b48-6d98-4b54-8181-a1e8782d7558"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=cac20b48-6d98-4b54-8181-a1e8782d7558"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=127e19ed-50ab-4999-a057-9958d2d8f80d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=127e19ed-50ab-4999-a057-9958d2d8f80d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=74f9a62f-65da-4a2f-91a1-2ddcd3ba0e3e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=74f9a62f-65da-4a2f-91a1-2ddcd3ba0e3e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=ca316372-331b-4aac-bbbb-6ba4dd298ab1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=ca316372-331b-4aac-bbbb-6ba4dd298ab1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=8e83d017-844a-4b36-a85e-6421a074d8bf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=8e83d017-844a-4b36-a85e-6421a074d8bf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4d7e8ed0-3958-4cca-bef2-8c61e92e9d91"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4d7e8ed0-3958-4cca-bef2-8c61e92e9d91"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=739c0f5f-bf76-42f9-bd1d-7e5e5bcf0472"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=739c0f5f-bf76-42f9-bd1d-7e5e5bcf0472"
+        }
+      ],
+      "total": 24
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC1: a view applied twice keeps the earlier views and replaces the one it names, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 16
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c3ed163f-26ff-40d7-a7ed-28125c184812"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c3ed163f-26ff-40d7-a7ed-28125c184812"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f9f8e74e-d41e-409a-af37-1f2e8d86d5f2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f9f8e74e-d41e-409a-af37-1f2e8d86d5f2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c15ee7a7-0ea0-4796-8de6-43c67336d475"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c15ee7a7-0ea0-4796-8de6-43c67336d475"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=aaf31f3f-75a0-4231-a684-3ec16260ab18"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=aaf31f3f-75a0-4231-a684-3ec16260ab18"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a4a506cc-d34d-495f-92ec-605799caac9c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a4a506cc-d34d-495f-92ec-605799caac9c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c1bddf92-a132-410f-b5de-d38c52d1dfbd"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c1bddf92-a132-410f-b5de-d38c52d1dfbd"
+        }
+      ],
+      "total": 16
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC1: the first push after applyResponse carries no declared scopes when the call passes none, and the scopes are spent, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=34baca03-3832-4168-ab23-dae18f0db47b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=34baca03-3832-4168-ab23-dae18f0db47b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=eabec1f8-266c-4159-a977-32a26dad9cf3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=eabec1f8-266c-4159-a977-32a26dad9cf3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a53284d7-6790-4439-b7fb-aebf934d4171"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a53284d7-6790-4439-b7fb-aebf934d4171"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0d237e5e-afb6-4747-b5ba-f297e5956e90"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0d237e5e-afb6-4747-b5ba-f297e5956e90"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC1: a first push after applyResponse that passes decisionScopes still carries them, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a664c48f-c88c-4756-a8bd-0ac966453086"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a664c48f-c88c-4756-a8bd-0ac966453086"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=59a6b4e4-d7b9-4272-b2e7-f4d181316806"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=59a6b4e4-d7b9-4272-b2e7-f4d181316806"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC2: a scoped first push naming a view the fetch answer lacks ends in the empty-view state stock reaches": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=165acf60-e2ec-4114-8829-192fc19d1953"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=165acf60-e2ec-4114-8829-192fc19d1953"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=dd4963dd-a647-4d0f-befe-35ae705ad843"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=dd4963dd-a647-4d0f-befe-35ae705ad843"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c26d7b88-51fd-4dd5-926e-e852893348c9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c26d7b88-51fd-4dd5-926e-e852893348c9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6fcea24c-7798-449e-ab57-4ed038c67659"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6fcea24c-7798-449e-ab57-4ed038c67659"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC5: a push called after an applyResponse (still in flight) sees the warmed cache, as stock runs its commands in order": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e419e004-1c84-480f-940c-93cb05995f74"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e419e004-1c84-480f-940c-93cb05995f74"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9b4aaf19-6a16-4671-a1f6-e06ae70858ad"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9b4aaf19-6a16-4671-a1f6-e06ae70858ad"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 40,
+        "page": 20,
+        "synthetic": 52
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=eb39a780-146d-429b-9c71-5fa839ba1239"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=eb39a780-146d-429b-9c71-5fa839ba1239"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a91666ae-24d7-4416-b8cd-cb687574c8bf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a91666ae-24d7-4416-b8cd-cb687574c8bf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d3029d54-31f0-492d-a5b7-65c2b4aebf2f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d3029d54-31f0-492d-a5b7-65c2b4aebf2f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=80e1e546-8f01-4498-92d7-3124fcb1831d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=80e1e546-8f01-4498-92d7-3124fcb1831d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c075f23e-d237-4f2e-a5ff-dbbd7f83270f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c075f23e-d237-4f2e-a5ff-dbbd7f83270f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=5381be59-4b93-484e-91af-8f70f00d5a13"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=5381be59-4b93-484e-91af-8f70f00d5a13"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a9916043-e574-45ae-88f7-75faece830ee"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a9916043-e574-45ae-88f7-75faece830ee"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c4da284c-d98d-45c8-a319-f4b09d2b1b6f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c4da284c-d98d-45c8-a319-f4b09d2b1b6f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b3c5b220-26c3-464b-9b8a-202e12736bf0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b3c5b220-26c3-464b-9b8a-202e12736bf0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=6e73ccd2-3426-46a1-8e9f-5f0cfabd4976"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=6e73ccd2-3426-46a1-8e9f-5f0cfabd4976"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b359d4c8-105e-418b-89f1-057dc5b6392d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b359d4c8-105e-418b-89f1-057dc5b6392d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4625d3ff-8f10-4669-8eed-ef7793bf478e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4625d3ff-8f10-4669-8eed-ef7793bf478e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b71d609b-bc72-44ca-ae41-23525204595e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b71d609b-bc72-44ca-ae41-23525204595e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4d635a36-df16-45dc-a8d1-544ed740b090"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4d635a36-df16-45dc-a8d1-544ed740b090"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=99db04bd-3999-4642-83a5-3f3441d31d83"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=99db04bd-3999-4642-83a5-3f3441d31d83"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=47adb386-8bad-4570-ba07-7f3c1f1aa603"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=47adb386-8bad-4570-ba07-7f3c1f1aa603"
+        }
+      ],
+      "total": 52
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 96,
+        "page": 48,
+        "synthetic": 96
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=89843861-2ac5-4683-971b-9d19f53399d6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=89843861-2ac5-4683-971b-9d19f53399d6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f16c57fb-dd45-4210-9703-af515d2fccbf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f16c57fb-dd45-4210-9703-af515d2fccbf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f51f1d69-5ba1-45c1-8298-8b8634cc0087"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f51f1d69-5ba1-45c1-8298-8b8634cc0087"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=36d2af1b-30a3-4c06-86da-e490e0560684"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=36d2af1b-30a3-4c06-86da-e490e0560684"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=fb147b48-7b2b-4def-ae07-99229cf6c872"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=fb147b48-7b2b-4def-ae07-99229cf6c872"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=21d0c7af-ce94-4d63-ae9d-24dae6c67e7e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=21d0c7af-ce94-4d63-ae9d-24dae6c67e7e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bacdd1f0-c263-41ce-8f2e-b1952955b8de"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bacdd1f0-c263-41ce-8f2e-b1952955b8de"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=43f4f458-a5f6-4648-9194-6086889e59b2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=43f4f458-a5f6-4648-9194-6086889e59b2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f2ee2ee4-9629-4996-bac2-65e090ec9816"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f2ee2ee4-9629-4996-bac2-65e090ec9816"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a27a4584-464c-40fa-ad8d-e22a93d451a5"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a27a4584-464c-40fa-ad8d-e22a93d451a5"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f85724ca-4253-4d4e-a040-fa8651cbb7fa"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f85724ca-4253-4d4e-a040-fa8651cbb7fa"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a0035559-0173-40af-8156-12d0cdfb25ee"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a0035559-0173-40af-8156-12d0cdfb25ee"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=bf86d4b1-e4f4-4a9e-98f4-4f89d7bbf79e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=bf86d4b1-e4f4-4a9e-98f4-4f89d7bbf79e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=7b10247b-ccd1-4943-b663-600475118485"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=7b10247b-ccd1-4943-b663-600475118485"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fa3879c1-07b0-4bec-92db-6e782290b1de"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fa3879c1-07b0-4bec-92db-6e782290b1de"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d2b0f37e-36e7-44c4-a77a-11a03a8847ab"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d2b0f37e-36e7-44c4-a77a-11a03a8847ab"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=31934eea-9ecd-4f1d-9afa-caef46c6e249"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=31934eea-9ecd-4f1d-9afa-caef46c6e249"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=fb00d910-0a21-4b66-9f71-c7de57d9d926"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=fb00d910-0a21-4b66-9f71-c7de57d9d926"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=94bdfba8-950e-4124-a101-c993d5b6031e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=94bdfba8-950e-4124-a101-c993d5b6031e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d47b0300-4a38-4aaf-9f00-f01a45b148a4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d47b0300-4a38-4aaf-9f00-f01a45b148a4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c06de766-8cf3-41e3-b53c-31024438eac2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c06de766-8cf3-41e3-b53c-31024438eac2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=795c5538-0e54-41c8-90d5-74f885cbe983"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=795c5538-0e54-41c8-90d5-74f885cbe983"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=91074089-9290-462b-814b-5f001cf1f711"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=91074089-9290-462b-814b-5f001cf1f711"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a8cccbb8-230e-440b-9b06-d63e84ed7c37"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a8cccbb8-230e-440b-9b06-d63e84ed7c37"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        }
+      ],
+      "total": 96
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC3: a proposition-notification push that passes scopes sends the personalization query, warm or cold, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 8,
+        "synthetic": 16
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=365f7548-353a-435d-97b6-9083a29bafdf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=365f7548-353a-435d-97b6-9083a29bafdf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=155316ac-993c-4c6d-8a49-dfd0d0cb49dd"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=155316ac-993c-4c6d-8a49-dfd0d0cb49dd"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=cfb6c31f-e967-44d6-89ee-4b8d46180b27"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=cfb6c31f-e967-44d6-89ee-4b8d46180b27"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=66f1cacd-d6b1-48b6-b480-fbaae20920be"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=66f1cacd-d6b1-48b6-b480-fbaae20920be"
+        }
+      ],
+      "total": 16
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC4: placements, then applyResponse, then a push passing no scopes fetches none of the declared scopes, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=59bcb044-5369-4d89-93d8-721b8d06411c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=59bcb044-5369-4d89-93d8-721b8d06411c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=83685773-a757-4e95-83b9-6077a9b6e520"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=83685773-a757-4e95-83b9-6077a9b6e520"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC5: a push enqueued before an applyResponse finishes runs first with the declared scopes and a cold cache, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=36b4bf98-f393-4aa1-a2f7-9202bec7f8c8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=36b4bf98-f393-4aa1-a2f7-9202bec7f8c8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=3986f0dc-d006-4a94-8b44-1d2d30b28ff8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=3986f0dc-d006-4a94-8b44-1d2d30b28ff8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d195916d-39e3-4ddd-a968-4c0a5e385586"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d195916d-39e3-4ddd-a968-4c0a5e385586"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=15c602f0-97e9-4853-8294-c1850a0c73d7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=15c602f0-97e9-4853-8294-c1850a0c73d7"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC5 (round 4): with no declared scopes, a push called before an applyResponse still sends the default view query, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c7bf3683-8440-4e61-9ebf-f1abd6322458"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c7bf3683-8440-4e61-9ebf-f1abd6322458"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4783267d-5118-46a3-a26c-87e0a4806bef"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4783267d-5118-46a3-a26c-87e0a4806bef"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC5 (round 5): a cold push that passes its own scopes, called before an applyResponse, also queries the default view, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=30beeedb-48dd-433b-b06e-a601c1b8fd78"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=30beeedb-48dd-433b-b06e-a601c1b8fd78"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c2bceafa-5035-4b2d-916d-923a10b6261d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c2bceafa-5035-4b2d-916d-923a10b6261d"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC5 (round 4): an applyResponse that fails does not warm the push called behind it when a later apply succeeds, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=87dfc161-fbf7-442c-9070-e4f8cef503c0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=87dfc161-fbf7-442c-9070-e4f8cef503c0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=47375abe-b026-45c4-ab8b-56b1a4068e36"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=47375abe-b026-45c4-ab8b-56b1a4068e36"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 24,
+        "page": 12,
+        "synthetic": 28
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c07caca7-df26-4b6c-b33a-f41a0be310d7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c07caca7-df26-4b6c-b33a-f41a0be310d7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=79544b06-ce4b-4c0d-aded-c18922a16bbb"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=79544b06-ce4b-4c0d-aded-c18922a16bbb"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a626740c-93e5-421f-af84-1e3ee4075a57"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a626740c-93e5-421f-af84-1e3ee4075a57"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f25d5842-811c-4b92-bfea-101a07d650f5"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f25d5842-811c-4b92-bfea-101a07d650f5"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9b2ad5d0-4c87-4db9-9bfa-21ea26dd0489"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9b2ad5d0-4c87-4db9-9bfa-21ea26dd0489"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b3fc6337-306e-4f76-91d1-ed37ad7fa4ad"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b3fc6337-306e-4f76-91d1-ed37ad7fa4ad"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0c276603-4a9f-4ce3-9699-74c62130a90f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0c276603-4a9f-4ce3-9699-74c62130a90f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=999e8e8e-22e8-4ea8-b4f9-e6f2b2f04f63"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=999e8e8e-22e8-4ea8-b4f9-e6f2b2f04f63"
+        }
+      ],
+      "total": 28
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC5 b (aborted navigation): a push called behind an unawaited applyResponse that redirects is sent before the redirect display, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=832f042a-2903-4c93-8395-694b9e5a8445"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=832f042a-2903-4c93-8395-694b9e5a8445"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=125959b3-cf7f-458a-a731-297e8ee243ab"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=125959b3-cf7f-458a-a731-297e8ee243ab"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=081d8ae1-b041-4b71-b9fc-2bddfab10dc8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=081d8ae1-b041-4b71-b9fc-2bddfab10dc8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=64b0ed9c-6e5c-4952-b9a3-c10ed3f4232e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=64b0ed9c-6e5c-4952-b9a3-c10ed3f4232e"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC5 b (aborted navigation): a push called after an awaited applyResponse that redirects is sent after the display, and still sent": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a3cd7a70-c216-4bb5-96ed-d072e5ec9a21"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=a3cd7a70-c216-4bb5-96ed-d072e5ec9a21"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=d4081f28-8556-4375-94ed-48b53634771b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=d4081f28-8556-4375-94ed-48b53634771b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=aa8f874f-ef76-456a-8f5c-421f2ae9dc2d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=aa8f874f-ef76-456a-8f5c-421f2ae9dc2d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bcf93df6-8669-45b8-b945-16ae77ef4e2d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bcf93df6-8669-45b8-b945-16ae77ef4e2d"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC5 b (real navigation): a push called behind an unawaited applyResponse that redirects is sent before the redirect display, as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 8,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c39bd5e8-3848-485a-a9a8-5384a9d23d3e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c39bd5e8-3848-485a-a9a8-5384a9d23d3e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=98dd88f2-f5ca-4c17-b3a1-bfdd4230fc82"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=98dd88f2-f5ca-4c17-b3a1-bfdd4230fc82"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=32c67841-34d8-415e-ac0f-d59bff14a078"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=32c67841-34d8-415e-ac0f-d59bff14a078"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ac53160e-6128-4651-a113-84f018f79d36"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ac53160e-6128-4651-a113-84f018f79d36"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) > AC5 b (real navigation): a push called after an awaited applyResponse that redirects is sent after the display, and still sent": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 8,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=3ab588f2-6d90-40a2-b27f-919eabf16620"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=3ab588f2-6d90-40a2-b27f-919eabf16620"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=173a1144-5f80-445c-baab-79c612c12690"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=173a1144-5f80-445c-baab-79c612c12690"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7264d2cc-50ad-4967-9519-1d962a31c222"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7264d2cc-50ad-4967-9519-1d962a31c222"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=8d39ee5e-dd8e-4201-b7ef-7e067d37a7af"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=8d39ee5e-dd8e-4201-b7ef-7e067d37a7af"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) > stock control: the gate barrier is a no-op (no zero-delay timer after the display) and the push is received": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 2,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f3d0c743-a64e-407d-8f9c-aaf5be3b65ce"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f3d0c743-a64e-407d-8f9c-aaf5be3b65ce"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=2bd52e05-61af-45f6-a161-55fc9455bd38"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=2bd52e05-61af-45f6-a161-55fc9455bd38"
+        }
+      ],
+      "total": 6
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) > a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"issue\"": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 8,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=73e7374a-a78e-4b55-a873-21fa500d53b3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=73e7374a-a78e-4b55-a873-21fa500d53b3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c12f7fb5-a8b2-4dce-a366-8ccbac79c78e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c12f7fb5-a8b2-4dce-a366-8ccbac79c78e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6e089f9d-772a-4246-88f0-16ecb168aee9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6e089f9d-772a-4246-88f0-16ecb168aee9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7c3e4f47-670a-4b08-9b1a-195df753d87e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7c3e4f47-670a-4b08-9b1a-195df753d87e"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) > a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"gate\"": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 8,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=2e2e9d00-99e3-4ce2-8f2c-d4a3facceffd"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=2e2e9d00-99e3-4ce2-8f2c-d4a3facceffd"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f5d122a7-bc8b-4010-807a-4f69c9c1e1d4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f5d122a7-bc8b-4010-807a-4f69c9c1e1d4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=907b3342-77c2-4d22-b4c8-f24082d99ed6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=907b3342-77c2-4d22-b4c8-f24082d99ed6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a753e866-1eac-423d-a203-ddb8596b34a7"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a753e866-1eac-423d-a203-ddb8596b34a7"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) > a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"both\"": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 8,
+        "synthetic": 12
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f84ac265-d25f-4d5f-8951-b7d8d73dbe2f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f84ac265-d25f-4d5f-8951-b7d8d73dbe2f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=cd15d5b6-959a-4e3e-9bae-adcc93c6a337"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=cd15d5b6-959a-4e3e-9bae-adcc93c6a337"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=86694a95-3f07-4408-a331-ad28e8391d27"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=86694a95-3f07-4408-a331-ad28e8391d27"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=22d9a565-23c5-4b6b-88ca-6c33795f2ad9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=22d9a565-23c5-4b6b-88ca-6c33795f2ad9"
+        }
+      ],
+      "total": 12
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) > T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read fulfilled after 150 ms)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fe7b048c-604e-496d-93c1-75ba870adab4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fe7b048c-604e-496d-93c1-75ba870adab4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=25487953-2732-4138-bd1f-f5672463b193"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=25487953-2732-4138-bd1f-f5672463b193"
+        }
+      ],
+      "total": 6
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) > T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read fulfilled after 20 ms)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ea51188d-751b-4e87-a0c7-3b4c66b99171"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ea51188d-751b-4e87-a0c7-3b4c66b99171"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b04074bb-3dd4-4c1b-93ac-80331764fede"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b04074bb-3dd4-4c1b-93ac-80331764fede"
+        }
+      ],
+      "total": 6
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) > T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read rejected after 100 ms)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4d08d42c-b493-43c4-88c4-0e3bfdefa232"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4d08d42c-b493-43c4-88c4-0e3bfdefa232"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9960c39d-89d1-4d59-95a4-8febcae85cfe"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9960c39d-89d1-4d59-95a4-8febcae85cfe"
+        }
+      ],
+      "total": 6
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) > T2f: the chamber's fatal follows the beacon an earlier event reserved on the bridge": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e1412e5d-8672-47c0-8403-4bc199f6829c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e1412e5d-8672-47c0-8403-4bc199f6829c"
+        }
+      ],
+      "total": 4
+    },
+    "064-20 personalization and host DOM (real Chromium) > 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) > T1: a documentUnloading beacon whose Blob body is read late is dispatched before the redirect navigates": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/old.png"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=140ac2d8-e2b8-40e1-aa61-de5ba88a7a08"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=140ac2d8-e2b8-40e1-aa61-de5ba88a7a08"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=46db664d-daf3-4427-b84d-b4540a95b9d6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=46db664d-daf3-4427-b84d-b4540a95b9d6"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f0808e62-9bbf-4b51-8cdd-378b8041aa5e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f0808e62-9bbf-4b51-8cdd-378b8041aa5e"
+        }
+      ],
+      "total": 8
+    },
+    "064-20 personalization and host DOM (real Chromium) > M3 and row 11/12: ruleset items as data (SYNTHETIC ruleset answer, no capture) > subscribeRulesetItems delivers evaluated items to the main-thread callback as data": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5b8bc7d6-0bea-4cc0-8dce-27606d15e9fc"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5b8bc7d6-0bea-4cc0-8dce-27606d15e9fc"
+        }
+      ],
+      "total": 2
+    }
+  }
+}

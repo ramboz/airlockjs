@@ -10,7 +10,7 @@ The 123 inventory rows map to **54 items** for placement and ownership. The **30
 outcome IDs** in the current canonical tally are the frozen denominator for parity, not the
 item or inventory totals. The [scorecard](status.md) adopted the denominator after reconciliation.
 
-- **Accepted on head evidence: 0 of 304** (release closeout blockers 3 and 4 remain open; 071-55 map, no row resolves them). 16 items are candidates (compared-clean in the inventory), but closeout blockers
+- **Accepted on head evidence: 2 of 304** (release closeout blockers 3 and 4 remain open; 071-56 accepted SR-14.1 and SR-41.2, 302 stay open; see the map). 16 items are candidates (compared-clean in the inventory), but closeout blockers
   3 and 4 (applicability on the measured head; source/build identity) are open. Compared-clean and
   differential results are not acceptance; "51 of 123" is not a progress figure.
 - **A-11, A-13 and DS-12 stay live-only, required and open.** No live grant exists (the V19 hosted
@@ -25,7 +25,7 @@ item or inventory totals. The [scorecard](status.md) adopted the denominator aft
 This header is the one current tally. Every earlier running total (208, 232, 239, 247, 263, 271, 273) and
 "pending baseline" or "denominator pending" phrase below is historical, kept for the change trail, and
 superseded by this header. The frozen membership is every distinct ID in the first column of an E, S or SR
-definition table, less the retirement IDs below. **Accepted on head evidence: 0 of 304** (071-55 baseline 86ea0f57, recounted by 071-56 with the same result; release closeout blockers 3 and 4 remain open; see [acceptance-map.md](acceptance-map.md)); no retained acceptance
+definition table, less the retirement IDs below. **Accepted on head evidence: 2 of 304** (071-55 baseline 86ea0f57 was 0; recounted by 071-56: SR-14.1 and SR-41.2 accepted; release closeout blockers 3 and 4 remain open; see [acceptance-map.md](acceptance-map.md)); no retained acceptance
 applies to a current outcome without applicable evidence. Any membership change requires a dated
 change-log entry naming the affected IDs and rationale, and a matching status change.
 
@@ -1681,3 +1681,4 @@ Closure batches 1–3 have no combined range: batch 1 lacks the qualifying fixtu
 - 2026-12-10: SR-03.2 source-fact note (071-23, RED `41d64b79`, FIX `d65ae4df`, recon PASS after RC1-RC3 fold; published to `vendor-adobe` at `91e864576983b2641e724dee284ef6c9c8313f49`; slice DONE): on configured boots only a page-wide or current-view redirect wins the pick, page-wide first, and a named-scope or other-view redirect stays data (`renderAttempted: false`, also in `decisions`), as stock `handlers/createProcessPropositions.js:92-106, :163-178, :196-202`; the 071-21 configured redirect-pick residual is addressed; product change only, no acceptance credit; 304 required / 0 accepted unchanged.
 - 2026-12-10: SR-03.2 (and SR-09.6 residual) source-fact note (071-20, RED `78931522`, FIX `d95ee736`, comments/G1 naming `d0ff8cda`; slice IN_PROGRESS): unconfigured boots resolve `sendEvent` with the answer's real propositions and decisions as data, nothing rendered; residuals R1 render boundary (new Open decision 7), R2 warm-view-cache data not guaranteed, R3 no live claim; 071-19 live summaries now say published at `669453682a14f655c11df5893b4d34775b9df22c`; SR-16.26 rows gain pinned-stock evidence (docs only, media stays held); product change only, no acceptance, 304 required / 0 accepted unchanged.
 - 2026-12-11: 071-55 acceptance-count pass. Every one of the 304 active IDs has one disposition in [acceptance-map.md](acceptance-map.md); result **0 accepted on head evidence, 304 open** at baseline head 86ea0f57 (recounted by 071-56: still 0), release closeout blockers 3 and 4 remain open. Reason: every real-chamber capture replay is Chromium-gated and skipped in the SDK-free vitest, so no row meets the written rule. Live-only (SR-38/39/40) and media/push/conversation/streaming rows stay open. Denominator unchanged; earlier "Accepted: 0" wording kept above as history.
+- 2026-12-11: 071-56 offline-replay acceptance (owner decision `owner-decision-offline-chromium.md`, sha256 0f2de15b…0888f). Guarded offline replays executed; SR-14.1 and SR-41.2 accepted on head evidence (b3 replays, row-bound, per-ID reviewed): **2 of 304 accepted**, 302 open; release closeout blockers 3 and 4 remain open.

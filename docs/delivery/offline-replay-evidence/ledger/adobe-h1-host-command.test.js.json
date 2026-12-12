@@ -1,0 +1,383 @@
+{
+  "file": "adobe-h1-host-command.test.js",
+  "tests": {
+    "064-26 the allowlist and the error envelope (hermetic) > allows exactly the five commands": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the allowlist and the error envelope (hermetic) > rebuilds an error as a plain Error and never a TypeError": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the allowlist and the error envelope (hermetic) > flags functions, symbols and class instances as non-data": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > refuses a name off the allowlist with a plain Error and posts nothing": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > rejects an empty or non-string name with a plain Error": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > rejects non-data options with a plain Error before posting": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > holds calls until the chamber is configured, then posts them in call order": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > rejects an error answer as a plain Error": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > rejects waiting calls when configure fails, and later calls": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > rejects in-flight calls on a lost chamber but not on a sendEvent fatal": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > a fatal load error rejects a call waiting for boot, with a plain Error": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > a fatal load error after the call was posted rejects it in flight, with a plain Error": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > a renderer failure rejects applyResponse with a plain Error": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > dispose rejects pending calls and later calls": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > 064-29 AC6: a failure while applyResponse stores its view propositions is a warn diagnostic and never fails the command": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the main-thread entry (hermetic) > applyResponse renders on the main thread only when renderDecisions is true": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > S5 fresh: getIdentity and appendIdentityToUrl match the recording, with the one acquire": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > S5 returning: nothing is sent, the stored ECID is the identity": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > S3: applyResponse on a recorded body returns the stock-shaped result headless": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > SYNTHETIC differential vs stock 2.31.1: getLibraryInfo and createEventMergeId have the stock shape": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > a name off the allowlist rejects with a plain Error and sends nothing": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > concurrent calls settle independently and share one Alloy instance": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1e4ceb05-a0f2-4c78-88be-4797fa9809d3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1e4ceb05-a0f2-4c78-88be-4797fa9809d3"
+        }
+      ],
+      "total": 2
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > a command on a disposed handle rejects": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > consent 'pending': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > consent 'denied': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > consent 'granted': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > consent 'stale in cookie on a pending page': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > no consent input (hold on, no vector): the labelled ADR-0062 hold difference, with a warning and a later command still settling": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 8,
+        "page": 4,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=12345678-1234-1234-1234-123456789012&requestId=2676f4da-3b62-49fa-9558-1108ae78039c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=12345678-1234-1234-1234-123456789012&requestId=2676f4da-3b62-49fa-9558-1108ae78039c"
+        }
+      ],
+      "total": 2
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > a command parked under pending consent stays pending, then resolves once consent is granted": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > applyResponse with renderDecisions:true renders through the 064-20 renderer; without it nothing renders (SYNTHETIC body)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > SYNTHETIC differential vs stock 2.31.1: applyResponse on the recorded S3 body has stock's keys and types throughout": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > a boot-level renderDecisions:true does not change applyResponse with no personalization configured (the option is not even wired): omitted renders nothing and sends nothing (SYNTHETIC body)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > a boot-level renderDecisions:true does not change applyResponse with personalization configured, where the boot option is wired: omitted renders nothing and sends nothing (SYNTHETIC body)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > applyResponse with renderDecisions:true: two recorded gaps against stock: no display notification, and `decisions` keeps the rendered proposition": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > the production worker refuses a raw command message for an unlisted name or evaluateRulesets and never calls Alloy": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-26 the five commands through the real chamber (real Chromium) > an Alloy validation error crosses as a plain Error with stock's name and message": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

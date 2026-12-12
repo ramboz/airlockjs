@@ -36,3 +36,12 @@ last_verified: 2026-12-11
 - **Row binding (R56-6).** An accepted row's anchor must be inside the test body and the row ID must appear within two lines of it. SR-13 failed this review and returned to open.
 - **Evidence superseded.** The first run's `evidence.json` predated the guard, classifier and product-hash changes and lacked ledger hashes, so it was deleted. The checker accepts no row without a fresh, verifiable evidence file.
 - **Fixture classification** is by recorded (URL, body hash) pair; an empty 204 counts only where the recording at that URL was empty (the harness catch-all 204 is a violation).
+
+## Result
+
+One guarded offline run (`AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1`, the offline config, the pinned bundle sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8` read from disk, no downloads) on tree `5d53e40b10e5`: 146 passed, 103 failed, 42 skipped (the b5 martech tests fail or skip on download refusal; the b4 and other SYNTHETIC tests fail under the guard; their rows stay open). A first run of the same files exposed one regression in this slice's own guard test (it served a recorded body at a non-recorded URL); the test was fixed and the files re-run once, and only the second run is committed. Accepted: **SR-14.1** and **SR-41.2** (b3 replays, row IDs bound in the tests, per-ID reviewed): **2 of 304**, 302 open. The count is recomputed by the checker and published in the map, spec index, specs README, status board, gap register and CHANGELOG.
+
+## Breach disclosure
+
+Before the guard existed, a survey run on 2026-12-12T03:29Z (11 Dec 19:29 PT) fetched the pinned Alloy 2.31.1 bundle from `cdn1.adoberesources.net` and two aem-martech files from `raw.githubusercontent.com`. The requests were unauthenticated and carried no org ID, datastream ID or identity; Chromium's own egress during that run is unknown. All the downloaded files are deleted. Their hashes: alloy-2.31.1.min.js sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8` (identical to the pinned copy used by the runs), `index.js` `e26eeb5f…`, `acdl.min.js` `c8d3a947…`. The owner cleared this in the decision record `owner-decision-071-56-breach-and-step3.md` (sha256 `fcef490205dd489b37f8a6017e166ca69f1764527dd318e9e0186634c3ef1d46`). The fix: `AIRLOCK_OFFLINE=1` makes the bundle and martech helpers refuse to download, and the evidence runner requires a pinned bundle on disk.
+

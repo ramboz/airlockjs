@@ -1,0 +1,145 @@
+{
+  "file": "adobe-b5-martech.test.js",
+  "tests": {
+    "spec 064-21: the alloy command wrapper (hermetic) > sendEvent maps to push, carries the per-call options, and lets onBeforeEventSend edit or drop the event": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 064-21: the alloy command wrapper (hermetic) > diagnoses a callback it cannot carry and per-event config overrides, and never forwards the overrides": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 064-21: the alloy command wrapper (hermetic) > reports the dropped edgeConfigOverrides, a throwing hook (event dropped) and a consent value it cannot map": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 064-21: the alloy command wrapper (hermetic) > sendEvent never renders unless the page asks (stock default is false)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 064-21: the alloy command wrapper (hermetic) > setConsent maps Adobe 2.0 collect and personalize onto the vector; applyPropositions and other commands go to the handle": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 064-21: the alloy command wrapper (hermetic) > the test-only queue shim drains the loader's queue stub in order and replaces it": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 064-21: the alloy command wrapper (hermetic) > the test-only queue shim routes a sync throw and a rejected command to reject": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 064-21: the alloy command wrapper (hermetic) > the bridge neither reads nor writes a page global, at creation or on any command": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "bug 006: a stock arm is a pure stock page (real Chromium) > boot: false loads no adapter, constructs no Worker and requests no chamber; the default still boots one": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "bug 007: the page-view collect and the event interact are matched against stock in either start order (hermetic) > accepts both witnessed stock orders against either library order": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "bug 007: the page-view collect and the event interact are matched against stock in either start order (hermetic) > rejects a changed event, a changed body field and a changed event order inside a request": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "bug 007: the page-view collect and the event interact are matched against stock in either start order (hermetic) > rejects a missing request and a duplicated request": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "bug 007: the page-view collect and the event interact are matched against stock in either start order (hermetic) > rejects stock that is not consent plus one collect and one interact": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "bug 007: the page-view collect and the event interact are matched against stock in either start order (hermetic) > rejects a consent ordering violation": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

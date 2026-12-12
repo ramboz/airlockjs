@@ -1,0 +1,509 @@
+{
+  "file": "adobe-b2-egress.test.js",
+  "tests": {
+    "064-18 egress bridge (real Chromium) > AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape > s0-headed: the browser's request carries the recorded transport and the chamber reads x-adobe-edge": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape > s0-headless: the browser's request carries the recorded transport and the chamber reads x-adobe-edge": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape > s3-base: the browser's request carries the recorded transport and the chamber reads x-adobe-edge": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape > s3-repeat: the browser's request carries the recorded transport and the chamber reads x-adobe-edge": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape > s11-s1: the browser's request carries the recorded transport and the chamber reads x-adobe-edge": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape > s11-s3: the browser's request carries the recorded transport and the chamber reads x-adobe-edge": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC5: every spec 064 section 2.2 destination crosses the seal > identity/acquire on demdex (S5 fresh) is no longer held": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC5: every spec 064 section 2.2 destination crosses the seal > a returning profile reaches edge.adobedc.net with the location-hint path (S2)": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC5: every spec 064 section 2.2 destination crosses the seal > S6 transport (s6-in): set-consent leaves on the recorded host and path": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC5: every spec 064 section 2.2 destination crosses the seal > S6 transport (s6-out): set-consent leaves on the recorded host and path": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC3: edge domain kind > a first-party edge domain is honored when the host sets it, with the same tenant pin": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b81cd862-c3ba-4f43-98af-2ad1d11ceae4"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b81cd862-c3ba-4f43-98af-2ad1d11ceae4"
+        }
+      ],
+      "total": 2
+    },
+    "064-18 egress bridge (real Chromium) > AC3: edge domain kind > without the host option the default Adobe edge domain is used": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC3: edge domain kind > credentials: include is applied on the main thread: a wildcard CORS answer fails the request": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=15269d26-1a8c-41fa-a2dc-ac4e741c38b8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=15269d26-1a8c-41fa-a2dc-ac4e741c38b8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=15269d26-1a8c-41fa-a2dc-ac4e741c38b8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=15269d26-1a8c-41fa-a2dc-ac4e741c38b8"
+        }
+      ],
+      "total": 4
+    },
+    "064-18 egress bridge (real Chromium) > a seal hold does not trigger Alloy's other-host fallback > a consent-held request (stale 'in' cookie, page consent pending) is held once, with no second try": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC6: S8 error shapes cross the bridge > blocked network: both hosts fail, the chamber sees status 0 (a rejected fetch), nothing is silent": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC6: S8 error shapes cross the bridge > non-200: the recorded 400 and its body reach the chamber unchanged": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC2: beacons, pixels and element loads are routed or visibly tagged > a beacon on an allowed destination is bridged as a keepalive POST": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297"
+        }
+      ],
+      "total": 2
+    },
+    "064-18 egress bridge (real Chromium) > AC2: beacons, pixels and element loads are routed or visibly tagged > a beacon off the allowlist is held with a visible diagnostic": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC2: beacons, pixels and element loads are routed or visibly tagged > an IMG load in the chamber is held at the endpoint ceiling, not tagged and not sent": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC2: beacons, pixels and element loads are routed or visibly tagged > a IFRAME load in the chamber is tagged with its reason, not swallowed": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > AC2: beacons, pixels and element loads are routed or visibly tagged > a SCRIPT load in the chamber is tagged with its reason, not swallowed": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-18 egress bridge (real Chromium) > bug 007: the bridge posts calls in the order the tag made them > slow Blob beacon A, fetch B, fetch C: A B C": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        }
+      ],
+      "total": 6
+    },
+    "064-18 egress bridge (real Chromium) > bug 007: the bridge posts calls in the order the tag made them > slow Blob beacon A, fast Blob beacon B, fetch C: A B C": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        }
+      ],
+      "total": 6
+    },
+    "064-18 egress bridge (real Chromium) > bug 007: the bridge posts calls in the order the tag made them > slow Blob beacon A, fetch B, string-body beacon C: A B C": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        }
+      ],
+      "total": 6
+    },
+    "064-18 egress bridge (real Chromium) > bug 007: the bridge posts calls in the order the tag made them > a Blob read that fails still posts its beacon in place, and later calls are not held": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        }
+      ],
+      "total": 4
+    },
+    "064-18 egress bridge (real Chromium) > bug 007: the bridge posts calls in the order the tag made them > a body whose text() is not a promise posts in place and does not wedge later calls": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        }
+      ],
+      "total": 4
+    },
+    "064-18 egress bridge (real Chromium) > bug 007: the bridge posts calls in the order the tag made them > with no Blob pending, calls post in call order as before": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        }
+      ],
+      "total": 6
+    },
+    "064-18 egress bridge (real Chromium) > bug 007: the bridge posts calls in the order the tag made them > consent revoked while a Blob is being read: the seal still holds the beacon when it is posted": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0b7ec2e9-9c5b-4543-b7a3-17ce8c39125e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0b7ec2e9-9c5b-4543-b7a3-17ce8c39125e"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9956252e-18cd-4bf3-b40e-9e1111e072c2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9956252e-18cd-4bf3-b40e-9e1111e072c2"
+        }
+      ],
+      "total": 4
+    },
+    "064-18 egress bridge (real Chromium) > AC4: an unknown handle type is loud > emits an error diagnostic for a type outside the known list": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c6cb6212-6a6d-449c-91cd-12f3fbe3acb9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c6cb6212-6a6d-449c-91cd-12f3fbe3acb9"
+        }
+      ],
+      "total": 2
+    },
+    "064-18 egress bridge (real Chromium) > AC4: an unknown handle type is loud > the recorded corpus raises none: every observed type is on the known list": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://cm.everesttech.net/cm/dd?d_uuid=68685814619961123432607876494495675777"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://cm.everesttech.net/cm/dd?d_uuid=68685814619961123432607876494495675777"
+        }
+      ],
+      "total": 2
+    }
+  }
+}

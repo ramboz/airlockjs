@@ -1,22 +1,23 @@
 # Acceptance map (071-55)
 
-> Accepted on head evidence: 0 of 304 (SR 206, E 66, S 32); release closeout blockers 3 and 4 remain open.
+> Accepted on head evidence: 2 of 304 (SR 206, E 66, S 32); release closeout blockers 3 and 4 remain open.
 > Baseline head 86ea0f577879f8e31e9cb1dd161da30cb49955cc (071-55); recounted by the 071-56 branch, same result. Rule and checks: [slice 071-55](../specs/071-alloy-full-parity-completion/slice-55-acceptance-count.md).
 > Independent per-ID review: [acceptance-review-071-55.md](acceptance-review-071-55.md) and [acceptance-review-071-56.md](acceptance-review-071-56.md).
 > Rule change (071-56): offline headless-Chromium replays of recorded fixtures count when executed and passed under the network guard; see [slice 071-56](../specs/071-alloy-full-parity-completion/slice-56-offline-replay-acceptance.md) and [the decision record](../decisions/owner-decision-offline-chromium.md) (sha256 0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f).
 
-Accepted on head evidence: 0 of 304
-Open: 304 of 304
+Accepted on head evidence: 2 of 304
+Open: 302 of 304
 
 This is a qualified measure, not release acceptance. Closeout blockers 3 and 4
 (`docs/releases/adobe-compatibility-closeout.md:181-187`) are not redefined or resolved here.
-Compared-clean and differential results are not acceptance. Accepted rows: **0**. The 071-56 offline replays executed, but no row has an executed passed replay that asserts that row's behavior.
+Compared-clean and differential results are not acceptance. Accepted rows: **2** (SR-14.1 and SR-41.2). The 071-56 offline replays executed under the network guard; only these two rows have an executed, passed, row-bound, fixture-only assertion.
 
-## Why zero
-Zero rows are accepted because no row has an executed, passed, row-bound, fixture-only offline replay assertion under current evidence. The 071-55 gate reason (replays skipped by default) was lifted by the owner decision, and 071-56 built the network guard and ran the replays. In that run some fixture-only replays did pass and assert real behavior: the four s4 replays at `test/adobe-b3-commands.test.js:100-107` (decisionScopes `[SCOPE, "__view__"]`, SR-41.2) and the getLibraryInfo version check at `:82` (SR-14.1). They stay open: the tests carry no R56-6 row binding (row ID beside the anchor), and the run's evidence was superseded and deleted (guard, classifier and product hashes changed after it), so no current executed evidence exists. SR-13 was reviewed and reversed (its test checks a UUID format only). Other passes are hermetic fake-DOM tests or sit in SYNTHETIC-body tests the guard rejects. A row can be accepted only after a fresh run records new evidence and the test binds the row. Differential or compared-clean results are never acceptance.
+## Why only two
+
+Two of 304 rows are accepted: SR-14.1 (`getLibraryInfo` version) and SR-41.2 (`decisionScopes` in the request), each by a b3 replay of a recorded capture that passed in the guarded offline run (`docs/delivery/offline-replay-evidence/`, tree `5d53e40b10e5`), with the row ID bound in the test (R56-6) and an independent per-ID review. No other row has such an assertion: the 071-55 gate reason (replays skipped by default) was lifted by the owner decision, but the remaining candidates are hermetic fake-DOM tests, differential or compared-clean results (never acceptance), SYNTHETIC-body tests the guard rejects, or tests that check something other than the row (SR-13, reviewed and reversed: its test checks a UUID format only). Rows with no evidence, media, push, conversation, live-only and streaming rows stay open.
 
 Categories (closed set for open rows): live-only, media, push, conversation, streaming, no-evidence, partial,
-unanchored (retired by 071-56: no row is left in it), residual, plus the 071-56 categories differential (differential-owned, compared-clean is not acceptance), synthetic (only SYNTHETIC or non-fixture-body tests) and no-replay-assertion (cited, but no executed passed offline replay asserts the row)), plus asserted-in-superseded-evidence (a passing replay in the superseded run asserted it, but there is no R56-6 row binding and no current executed evidence: SR-14.1, SR-41.2).
+unanchored (retired by 071-56: no row is left in it), residual, plus the 071-56 categories differential (differential-owned, compared-clean is not acceptance), synthetic (only SYNTHETIC or non-fixture-body tests) and no-replay-assertion (cited, but no executed passed offline replay asserts the row)). The asserted-in-superseded-evidence category is retained in the closed set but unused.
 Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, S-12.4, SR-03.2, SR-06, SR-25.3, SR-25.7.
 
 | ID | Disposition | Category | Slice | Test file | Test name | Review commit | Anchor / reason |
@@ -84,7 +85,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-12.5 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-12.6 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-13 | open | no-replay-assertion | - | - | - | - | createEventMergeId usability as an eventMergeId is not asserted: test/adobe-b3-commands.test.js only checks a UUID format (line 80) and its event uses the hardcoded id "airlock064-merge-1" (line 69); the version assertion at line 82 belongs to SR-14.1. |
-| SR-14.1 | open | asserted-in-superseded-evidence | - | - | - | - | Asserted in superseded evidence: test/adobe-b3-commands.test.js:82 checks getLibraryInfo version "2.31.1" in a fixture-only replay that passed, but the test has no R56-6 row binding and no current executed evidence exists. Not separately reviewed (outside the 84). |
+| SR-14.1 | accepted | - | 071-56 | test/adobe-b3-commands.test.js | SR-14.1 getLibraryInfo reports the pinned build version | - | test/fixtures/adobe-capture/s3-base.json; assert: libraryInfo.version).toBe("2.31.1") |
 | SR-14.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-14.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-14.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -221,7 +222,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-39 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
 | SR-40 | open | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
 | SR-41.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-41.2 | open | asserted-in-superseded-evidence | - | - | - | - | Asserted in superseded evidence: the four s4 replays at test/adobe-b3-commands.test.js:100-107 passed fixture-only and assert decisionScopes [SCOPE, "__view__"], but the tests have no R56-6 row binding and no current executed evidence exists. Not separately reviewed (outside the 84). |
+| SR-41.2 | accepted | - | 071-56 | test/adobe-b3-commands.test.js | s4-base: SR-41.2 the first interact carries the scope and __view__ as recorded | - | test/fixtures/adobe-capture/s4-base.json; assert: q.decisionScopes).toEqual([SCOPE, "__view__"]) |
 | SR-41.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-41.5 | open | no-replay-assertion | - | - | - | - | cited by test/adobe-071-24-decision-context.test.js, a non-Chromium unit test of per-call decision context; no executed offline replay asserts it. |

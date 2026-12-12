@@ -1,0 +1,159 @@
+{
+  "file": "adobe-storage-grant.test.js",
+  "tests": {
+    "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) > consent hashes: stored on load 1, reused on load 2, as stock > stock Alloy writes the hash and skips the second set-consent (the reference)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 4,
+        "page": 4,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=64739958-b97d-40b2-b5d0-7e184ca408c0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=64739958-b97d-40b2-b5d0-7e184ca408c0"
+        }
+      ],
+      "total": 2
+    },
+    "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) > consent hashes: stored on load 1, reused on load 2, as stock > airlock persists the same hash value in page localStorage and sends no second set-consent": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 8,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=dcd729bb-9d8f-4ebb-aafa-02aa84a30fc2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=dcd729bb-9d8f-4ebb-aafa-02aa84a30fc2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=947f1058-dd2d-455f-aeef-92ff761e52b1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=947f1058-dd2d-455f-aeef-92ff761e52b1"
+        }
+      ],
+      "total": 4
+    },
+    "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) > Assurance clientId: generated once, reused across loads, as stock > stock reuses one clientId across both loads (the reference)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 4,
+        "page": 4,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f3efd060-f22f-47b2-97ce-2769b4794317&adobeAepValidationToken=00000000-fake-0000-0000-sessionid000%7C077c8269-0723-4f06-8a75-826f0545ec83"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=f3efd060-f22f-47b2-97ce-2769b4794317&adobeAepValidationToken=00000000-fake-0000-0000-sessionid000%7C077c8269-0723-4f06-8a75-826f0545ec83"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=7993c4f2-aa05-495e-8575-802d224ebea0&adobeAepValidationToken=00000000-fake-0000-0000-sessionid000%7C077c8269-0723-4f06-8a75-826f0545ec83"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=7993c4f2-aa05-495e-8575-802d224ebea0&adobeAepValidationToken=00000000-fake-0000-0000-sessionid000%7C077c8269-0723-4f06-8a75-826f0545ec83"
+        }
+      ],
+      "total": 4
+    },
+    "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) > Assurance clientId: generated once, reused across loads, as stock > airlock persists the clientId in page localStorage and reuses it on the next load": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f8c17f5c-c7d1-4693-8be3-69a1300bd682&adobeAepValidationToken=00000000-fake-0000-0000-sessionid000%7Cf1f92369-81c5-47fa-9ece-4c7cd96bfc59"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f8c17f5c-c7d1-4693-8be3-69a1300bd682&adobeAepValidationToken=00000000-fake-0000-0000-sessionid000%7Cf1f92369-81c5-47fa-9ece-4c7cd96bfc59"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5761cacf-cba4-42ff-b89d-53763be9f433&adobeAepValidationToken=00000000-fake-0000-0000-sessionid000%7Cf1f92369-81c5-47fa-9ece-4c7cd96bfc59"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5761cacf-cba4-42ff-b89d-53763be9f433&adobeAepValidationToken=00000000-fake-0000-0000-sessionid000%7Cf1f92369-81c5-47fa-9ece-4c7cd96bfc59"
+        }
+      ],
+      "total": 4
+    },
+    "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) > outside the grant stays blocked > a site narrowing the grant drops the consent-hash write at the seal, visibly, and persists nothing": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b6412739-0cc3-4c18-bbef-f7efbab31c48"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b6412739-0cc3-4c18-bbef-f7efbab31c48"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ebc6a664-7d22-42c1-b4d8-df7707c3bdd1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ebc6a664-7d22-42c1-b4d8-df7707c3bdd1"
+        }
+      ],
+      "total": 4
+    },
+    "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) > outside the grant stays blocked > a page key outside the stock set is left alone while the granted hash is written": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=504d3d1b-1ecc-49a8-896a-3c99937f4bf1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=504d3d1b-1ecc-49a8-896a-3c99937f4bf1"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=25045b4e-804b-40ce-add0-43c01120d202"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=25045b4e-804b-40ce-add0-43c01120d202"
+        }
+      ],
+      "total": 4
+    }
+  }
+}

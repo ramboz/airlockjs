@@ -3,11 +3,12 @@
 Independent semantic review of rows moved to `accepted` by the offline-replay rule
 ([slice 071-56](../specs/071-alloy-full-parity-completion/slice-56-offline-replay-acceptance.md),
 [decision record](../decisions/owner-decision-offline-chromium.md)). A row is accepted only with a `PASS` line here and no `FAIL`.
-Evidence: none stands. The first run's `evidence.json` was superseded (guard, classifier and product hashes changed afterwards, and it lacked ledger hashes) and was deleted. A row can be accepted only after a fresh offline run records new evidence that the checker verifies.
+Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), tree `5d53e40b10e5`: both accepted tests executed and passed with 0 non-fixture requests and 0 synthetic fulfils in the guard ledger. (The first run's evidence was superseded and replaced by this one.)
 
 | ID | Verdict | Capture anchor and pin hash checked | Row text checked against test body |
 |---|---|---|---|
-| (none) | - | - | No row accepted. |
+| SR-14.1 | PASS | `test/fixtures/adobe-capture/s3-base.json`; `capture.alloy_loads[].sha256` = `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8` (the pin) | Test "SR-14.1 getLibraryInfo reports the pinned build version" replays s3-base, runs `getLibraryInfo` and asserts no error, `libraryInfo.version` `2.31.1` (the pinned build the capture loaded), and exactly one adobedc request (the recorded interact), so the command was worker-native. This is the row's behavior (returns the library `version`). |
+| SR-41.2 | PASS | `test/fixtures/adobe-capture/s4-base.json`; `capture.alloy_loads[].sha256` = the pin | Test "s4-base: SR-41.2 the first interact carries the scope and __view__ as recorded" replays s4-base, asserts the observed interact body equals the recorded request body (`diffBodies` empty, stable URL equal) and `query.personalization.decisionScopes` equals `[SCOPE, "__view__"]`. This is the row's behavior (decisionScopes are carried in the request). |
 
 ## Reclassified rows (not accepted)
 
@@ -18,7 +19,7 @@ All 84 former-`unanchored` rows stay open:
 - 3 `partial` (S-12.1 to S-12.3): mixed rows forced open as WIRE-02 lineage.
 - 13 `no-replay-assertion` (each with its own reason in the map), including SR-13: the review reversed the first PASS because the b3 test checks only a UUID format and uses a hardcoded merge id; its `libraryInfo.version` anchor asserts SR-14.1, not SR-13.
 
-Known follow-up: SR-14.1 is what that b3 assertion covers, but it sits outside the 84 rows 071-56 settles; it stays `no-evidence`.
+SR-14.1 and SR-41.2 sit outside the 84 rows; they were accepted separately (see the table above).
 
 ## Per-ID review of the 64 `differential` rows
 
@@ -91,9 +92,6 @@ Each row was checked against the candidate tests below (taken from the supersede
 | S-16.2 | SYNTHETIC AC1 rendering describe (b4 :364). No executed offline replay asserts script-action injection. |
 | S-17 | none. No executed offline replay asserts in-app message iframe insertion. |
 
-## Residual rows asserted in superseded evidence (outside the 84; not accepted)
+## Candidates that stay open
 
-| ID | Candidate and why it stays open |
-|---|---|
-| SR-14.1 | `test/adobe-b3-commands.test.js:82` asserts getLibraryInfo version "2.31.1"; it passed fixture-only in the superseded run. No R56-6 row binding in the test, no current executed evidence, no per-ID review. |
-| SR-41.2 | The four s4 replays at `test/adobe-b3-commands.test.js:100-107` assert decisionScopes `[SCOPE, "__view__"]`; they passed fixture-only in the superseded run. No R56-6 row binding, no current executed evidence, no per-ID review. |
+SR-13 (reviewed and reversed; format-only check, hardcoded merge id) and the 64 `differential` rows above. The earlier "asserted in superseded evidence" status of SR-14.1 and SR-41.2 is resolved: both were bound to their rows and re-run in the guarded offline run, and are accepted above.

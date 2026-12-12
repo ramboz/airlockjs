@@ -326,11 +326,14 @@ export function evidenceErrors(root) {
   if (t.stdout.trim() !== "tree") errs.push(`evidence tree ${ev.tree} is not a git tree`);
   if (ev.vitestExit === undefined) errs.push("evidence lacks vitestExit");
   errs.push(...verifyEvidenceFiles(root, ev));
-  const backing = new Set(parseMap(fs.readFileSync(path.join(root, MAP), "utf8")).filter((r) => r.disposition === "accepted").map((r) => path.basename(r.file)));
+  const acceptedRows = parseMap(fs.readFileSync(path.join(root, MAP), "utf8")).filter((r) => r.disposition === "accepted");
+  const backing = new Set(acceptedRows.map((r) => path.basename(r.file)));
   for (const base of backing) {
     const led = readLedgers(path.join(root, EVIDENCE_DIR))[base];
     if (!led) { errs.push(`no guard ledger for ${base}`); continue; }
-    for (const [name, v] of Object.entries(led)) if (v.total !== 0 || v.fulfils.synthetic !== 0) errs.push(`${base} ledger: "${name}" saw non-fixture traffic`);
+    const titles = acceptedRows.filter((r) => path.basename(r.file) === base).map((r) => r.name);
+    // Only the accepted rows' own tests must be clean; other tests in the file may use synthetic fulfils and stay unaccepted.
+    for (const [name, v] of Object.entries(led)) if (titles.some((t) => name.endsWith(t)) && (v.total !== 0 || v.fulfils.synthetic !== 0)) errs.push(`${base} ledger: "${name}" saw non-fixture traffic`);
   }
   return errs;
 }

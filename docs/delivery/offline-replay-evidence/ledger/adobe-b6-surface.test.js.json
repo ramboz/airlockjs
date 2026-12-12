@@ -1,0 +1,112 @@
+{
+  "file": "adobe-b6-surface.test.js",
+  "tests": {
+    "064-22 out-of-default-surface dispositions (real Chromium) > Media, push (AC1) and the 064-19 function-valued options: unconfigured in the default chamber > rejects each command with Alloy's own 'not configured' error and sends nothing": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-22 out-of-default-surface dispositions (real Chromium) > Media, push (AC1) and the 064-19 function-valued options: unconfigured in the default chamber > createMediaSession also rejects as unconfigured (data form; the function form is incompatible per 064-19 AC2)": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-22 out-of-default-surface dispositions (real Chromium) > AC3: BrandConcierge streaming fetch is held at the seal > the conversation request is not on the allowlist, so it is held visibly and Alloy gives up": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-22 out-of-default-surface dispositions (real Chromium) > AC2: Assurance request side (synthetic page inputs, source-derived) > adds adobeAepValidationToken=<session>|<clientId> and the query crosses the seal": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-22 out-of-default-surface dispositions (real Chromium) > AC2: Assurance request side (synthetic page inputs, source-derived) > adds nothing when the page has no validation session": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "064-22 out-of-default-surface dispositions (real Chromium) > AC4: DS-17 to DS-20 client side (source-derived request fields) > decisionScopes and personalization.surfaces reach the interact body": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fb5b68b8-51b5-49f3-a096-6a2eb495e7f8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fb5b68b8-51b5-49f3-a096-6a2eb495e7f8"
+        }
+      ],
+      "total": 2
+    },
+    "064-22 out-of-default-surface dispositions (real Chromium) > Audiences activation pixels: governed by the seam, held off the ceiling > a URL destination is held at the endpoint ceiling and never leaves the chamber": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ffd3c215-cd8c-4b7b-b10f-995d33b51b0c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ffd3c215-cd8c-4b7b-b10f-995d33b51b0c"
+        }
+      ],
+      "total": 2
+    },
+    "064-22 out-of-default-surface dispositions (real Chromium) > Audiences activation pixels: governed by the seam, held off the ceiling > hideReferrer:true waits for a page BODY the chamber lacks: nothing leaves (and nothing is tagged)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=67736839-4ff9-4ace-88fd-3f955ca1b482"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=67736839-4ff9-4ace-88fd-3f955ca1b482"
+        }
+      ],
+      "total": 2
+    }
+  }
+}
