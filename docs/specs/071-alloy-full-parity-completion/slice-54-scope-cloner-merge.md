@@ -22,23 +22,25 @@ last_verified: 2026-12-11
 ### Decisions
 
 - **D1.** One helper `cloneScopeList(arr, whole)`; the per-entry copy lives once (`copyScopeEntries`). `whole = false` is the 071-42 mode (per-entry only); `whole = true` is the 071-43 mode (opaque walk, whole `structuredClone`, per-entry fallback). Call sites pass the mode; no other change.
-- **D2 (error text).** Stock's validator quotes `JSON.stringify(value)` of the original (`src/utils/validation/utils.js:156`, `'path': Expected an array, but got <json>.`). Ours reaches the same validator with the `{}` sentinel, so the quoted value is `{}`. Aligning it would require a sentinel whose JSON form is the original, which does not survive the worker boundary (`structuredClone` drops `toJSON`) and risks the accept/reject outcome. Not done; recorded as Residual 1. Accept/reject is unchanged.
+- **D1b (amendment 2026-12-11, frame review v1).** The top-level opaque walk at `alloy-bridge.js:327` (pre-hook) and the `scopeListClone(…, false)` call (post-hook) stay where they are; top-level mode does no opaque walk inside the helper (a function/Symbol entry already rejects pre-hook, guarded by G54-3).
+- **D2 (error text).** Stock's validator quotes `JSON.stringify(value)` of the original (alloy-core `src/utils/validation/utils.js:163-169`; entry level, e.g. `'decisionScopes[0]': Expected a string, but got {}.` for ours versus the original JSON for stock). Ours reaches the same validator with the `{}` sentinel, so the quoted value is `{}`. Aligning it would require a sentinel whose JSON form is the original, which does not survive the worker boundary (`structuredClone` drops `toJSON`) and risks the accept/reject outcome. Not done; recorded as Residual 1. Accept/reject is unchanged.
 
-### Acceptance criteria (G guards pass at base and must pass after; no R row because no behavior changes)
+### Acceptance criteria (all G: pass at base and after; no behavior changes)
 
-1. **AC1 (G).** Top-level `decisionScopes` mode: the 071-42 rows (per-entry JSON-lossy entries, `undefined`/holes preserved, Proxy array) give identical output.
-2. **AC2 (G).** `personalization.decisionScopes` / `surfaces` mode: the 071-43 R1 rows (function/Symbol entry rejects, whole `structuredClone` keeps payload, Proxy fallback) give identical output.
-3. **AC3 (G).** The two modes stay distinct: an array with a payload only `structuredClone` keeps (e.g. a `Date` entry) is copied whole in personalization mode and per entry (via `lenient`) in top-level mode, same as base.
-4. **AC4 (G).** The 071-41/42/43 suites pass unchanged; source has one per-entry copy loop and no `scopeListClone`/`scopesClone` definitions beyond the one helper.
-5. **AC5.** Docs: this slice, spec index, README board, CHANGELOG.
+1. **AC1 (G54-1).** Top-level mode copies per entry: hole `[, "a"]` -> `[undefined, "a"]` (not sparse), shared entry `[o, o]` -> two distinct copies.
+2. **AC2 (G54-2).** Personalization mode (both keys) copies whole: hole stays sparse, shared entry stays shared (`structuredClone`). A Date does not distinguish the modes (both copy it), so holes and shared refs are the discriminators.
+3. **AC3 (G54-3).** Top-level function/Symbol entry rejects `DataCloneError` before the hook, nothing sent (the walk stays pre-hook at `:327`).
+4. **AC4 (G54-4, 4b).** Proxy arrays take the per-entry fallback in all three positions (`undefined`/`null` kept, Proxy entry copied); personalization Proxy entries around a Date or a `toJSON` instance are objects (`{}` for the latter).
+5. **AC5 (G54-5).** Plain string arrays are identical in all positions.
+6. **AC6.** The 071-41..44 suites pass unchanged (existing killers G42-a, G43-b, R44-2 also catch M1/M2); one per-entry copy loop; docs updated (this slice, spec index, README board, CHANGELOG).
 
-### AC → test map plan
+### AC → test map
 
-New `test/adobe-071-54-scope-cloner-merge.test.js` (G54-1..G54-3 through real `bootAlloy`, the 071-43 harness) plus the existing `adobe-071-41/42/43` suites as the pins. Labels: `G54-n` (guard).
+`test/adobe-071-54-scope-cloner-merge.test.js` (G54-1..G54-5) plus `adobe-071-41/42/43/44`. Labels: `G54-n` (guard).
 
-### Mutations (each alone, reverted; `probes/scope-cloner-merge-mutants.mjs`)
+### Mutations (each alone, reverted; `probes/scope-cloner-merge-mutants.mjs`; every mutant killed)
 
-- M1: mode flag inverted at one call site. M2: whole-`structuredClone` attempted in top-level mode. M3: opaque walk skipped in personalization mode. M4: per-entry fallback drops `undefined` -> `null`. M5: `{}` mapping removed. Every mutant must be killed.
+M1 top-level site in whole mode; M1b personalization site per-entry; M2 whole branch dead; M3 opaque walk skipped in whole mode; M4 `undefined` -> `null` in the fallback; M5 null/string copy no longer `{}`; M6 throwing entry copy -> `null`.
 
 ### Residuals
 

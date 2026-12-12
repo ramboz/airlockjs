@@ -109,27 +109,20 @@ function rejectOpaqueEntries(root) {
   walk(root);
 }
 
-// 071-42: JSON rewrites some entries stock rejects into ones it accepts (NaN/Infinity -> null; Date, toJSON object, boxed String -> string), so an array
-// is copied per entry (`lenient` for each non-string, non-null entry, so a Proxy array is not coerced by the JSON fallback); undefined and holes
+// One cloner for the scope lists (071-54 merged 071-42's `scopesClone` and 071-43's `scopeListClone`). `whole` is false for the top-level `decisionScopes`
+// (071-42) and true for `personalization.decisionScopes` / `surfaces` (071-43).
+// Per-entry copy (071-42): JSON rewrites some entries stock rejects into ones it accepts (NaN/Infinity -> null; Date, toJSON object, boxed String -> string), so an
+// array is copied per entry (`lenient` for each non-string, non-null entry, so a Proxy array is not coerced by the JSON fallback); undefined and holes
 // stay undefined (071-44: stock's isUnique keys on String(item), so undefined and null are distinct), the same bytes as the JSON clone once serialized. Entries are read once. An entry whose JSON fallback throws or yields a
 // null/string (a Proxy around a Date or toJSON object) is still an object to stock, so it is sent as {}.
-const scopesClone = (arr) => {
-  const entries = Array.from(arr, (e) => e);
-  return entries.map((e) => {
-    if (e === undefined || e === null || typeof e === "string") return e;
-    let c;
-    try { c = lenient(e); } catch { return {}; }
-    return c === null || typeof c === "string" ? {} : c;
-  });
-};
-
-// 071-43 (R1): an array `decisionScopes` / `surfaces` is walked for function and Symbol entries first (DataCloneError, before the hook), then copied whole
-// with structuredClone so every array it accepts keeps its payload. Only when that throws (a Proxy array or entry) is it copied per entry: `undefined` stays
-// undefined (not null: 071-42 residual 1), `lenient` for the rest, and a non-string entry whose copy throws or comes out null or a string is sent as {} so
-// Alloy still rejects it.
-const scopeListClone = (arr) => {
-  rejectOpaqueEntries(arr);
-  try { return structuredClone(arr); } catch { /* Proxy array or entry: per-entry copy below */ }
+// Whole mode (071-43 R1): the array is walked for function and Symbol entries first (DataCloneError, before the hook), then copied whole with structuredClone
+// so every array it accepts keeps its payload; only when that throws (a Proxy array or entry) does the per-entry copy run. The top-level mode does no walk here:
+// its own walk runs before the hook in `sendEvent`.
+const scopeListClone = (arr, whole) => {
+  if (whole) {
+    rejectOpaqueEntries(arr);
+    try { return structuredClone(arr); } catch { /* Proxy array or entry: per-entry copy below */ }
+  }
   return Array.from(arr, (e) => e).map((e) => {
     if (e === undefined || e === null || typeof e === "string") return e;
     let c;
@@ -251,7 +244,7 @@ function clonePersonalization(p) {
   for (const k of Object.keys(p)) {
     const v = p[k];
     if (v === undefined) continue;
-    if (FLAG_KEYS.has(k)) out[k] = opaque(v) ? structuredClone(v) : (k === "decisionScopes" || k === "surfaces") && Array.isArray(v) ? scopeListClone(v) : flagClone(v);
+    if (FLAG_KEYS.has(k)) out[k] = opaque(v) ? structuredClone(v) : (k === "decisionScopes" || k === "surfaces") && Array.isArray(v) ? scopeListClone(v, true) : flagClone(v);
     else if (k === "decisionContext") out[k] = opaque(v) ? structuredClone(v) : contextClone(v);
     else {
       // 071-45: stock never inspects an unknown key's value, so one that cannot be serialized (BigInt, cycle, throwing toJSON, revoked Proxy) is dropped, not rejected.
@@ -376,7 +369,7 @@ export function createAlloyCommandBridge(handle, opts = {}) {
       xdm: ran.xdm,
       ...(ran.data === undefined ? {} : { data: ran.data }),
       ...(documentUnloading === true ? { documentUnloading: true } : {}),
-      ...(Array.isArray(decisionScopes) ? { decisionScopes: scopesClone(decisionScopes) } : decisionScopes != null ? { decisionScopes: badScopes } : {}),
+      ...(Array.isArray(decisionScopes) ? { decisionScopes: scopeListClone(decisionScopes, false) } : decisionScopes != null ? { decisionScopes: badScopes } : {}),
       ...(Object.keys(invalidOptions).length ? { invalidOptions } : {}),
       ...(pznOut !== undefined ? { personalization: pznOut } : {}),
       ...(unknownOptions ? { unknownOptions } : {}),
