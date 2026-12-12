@@ -29,3 +29,5 @@ last_verified: 2026-12-12
 ## Frame amendment
 
 This frame was amended after the guarded run (commit `7e03f80d`, evidence generated), at coordinator C27's request, to add the run-record, failure-outcome, review and ancestry criteria. The run was not repeated.
+
+Test-only fix: `test/adobe-071-56-acceptance-checker.test.js` got a 30s test timeout (two checker tests exceeded vitest's 5s default under full-suite load); no assertion, guard file or product directory changed, and that file is not in the evidence `testFiles`.
