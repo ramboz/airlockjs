@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 frame_review: false
 dependencies: [071-01, 071-53, 071-54]
 last_verified: 2026-12-11
@@ -7,7 +7,7 @@ last_verified: 2026-12-11
 
 ## Slice 071-55 — acceptance count: map the 304 required outcomes to reviewed evidence
 
-**Goal:** (Status: draft, awaiting frame review; base `86ea0f577879f8e31e9cb1dd161da30cb49955cc` on `vendor-adobe`.) Owner mandate: "Acceptance-count pass. Map the 304 required behaviors from the 071-01 register to published, reviewed evidence. Produce a real accepted/required count. Live-only rows and media/push/streaming stay required and open, not silently accepted."
+**Goal:** (Status: done; base `86ea0f577879f8e31e9cb1dd161da30cb49955cc` on `vendor-adobe`.) Owner mandate: "Acceptance-count pass. Map the 304 required behaviors from the 071-01 register to published, reviewed evidence. Produce a real accepted/required count. Live-only rows and media/push/streaming stay required and open, not silently accepted."
 
 **Plain summary.** The register says "0 of 304 accepted" partly because two release closeout blockers are open. They are defined in [adobe-compatibility-closeout.md](../../releases/adobe-compatibility-closeout.md) (lines 181-187): blocker 3 is whether the measured three-arm performance record applies to the exact release head, with approved release bands; blocker 4 is that no built artifact exists, so source/build identity to the release build is unresolved. **This slice does not resolve or redefine them; they stay open.** It counts a narrower, qualified measure: outcomes accepted *on head evidence at `86ea0f57`*. The count is reported as "**N of 304 accepted on head evidence at 86ea0f57; release closeout blockers 3 and 4 remain open**", and that caveat appears everywhere the number appears (register summary and tally header, status scorecard, acceptance map). Every one of the 304 active IDs gets exactly one disposition: accepted (slice, test file, test name, review commit, capture anchor) or open (reason). A test keeps the map, the register and the scorecard from drifting apart, and an independent per-ID review (below) checks that each accepted test really asserts its row.
 
@@ -90,3 +90,7 @@ New: `test/adobe-071-55-acceptance-map.test.js`, `docs/delivery/acceptance-map.m
 ### Holds
 
 H2 (live batch), H3, H4, H6 untouched. No live, browser, real-SDK, network, download, push or PR work. Runtime code is not changed.
+
+## Outcome
+
+0 of 304 accepted on head evidence at 86ea0f57; release closeout blockers 3 and 4 remain open. Every real-chamber capture replay is Chromium-gated, so no row meets the acceptance rule. Map: `docs/delivery/acceptance-map.md`; check: `test/adobe-071-55-acceptance-map.test.js`; mutants: `probes/acceptance-map-mutants.mjs`. The CHANGELOG entry is checked locally by review, not by the test.
