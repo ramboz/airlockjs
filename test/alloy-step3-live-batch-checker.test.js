@@ -1,0 +1,116 @@
+// Offline tests of the slice 071-58 checker. Synthetic values only; no network, no real .env.
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { describe, expect, it } from "vitest";
+import { addedLines, allowedTarget, envKeyNames, extractIdentityValues, rawIdentityValues, readTcString, scanAdded, secretValues } from "../probes/alloy-step3-live-batch.mjs";
+
+const ORG = "ABCDEF1234567890@AdobeOrg";
+const env = { ALLOY_ORG_ID: ORG, ALLOY_DATASTREAM_ID: "ds-synthetic-0001", OTHER: "nope" };
+const ECID = "1234567890".repeat(3) + "12345678";
+const IP4 = ["203", "0", "113", "77"].join(".");
+const IP4B = ["198", "51", "100", "4"].join(".");
+const IP6 = ["2001", "db8", "0", "0", "0", "0", "0", "1"].join(":");
+const IP6C = "2001:db8:" + ":1";
+const KEYVAL = "SYNTH" + "ETICKEY123";
+const diff = (file, ...lines) => [`+++ b/${file}`, ...lines.map((l) => `+${l}`)].join("\n");
+const scan = (text, ctx = {}, file = "docs/x.md") =>
+  scanAdded(addedLines(diff(file, text)), { secrets: secretValues(["ALLOY_ORG_ID", "ALLOY_DATASTREAM_ID"], env), rawValues: [], ...ctx });
+
+describe("checker (b): env values", () => {
+  it("reads key names only and never other env keys", () => {
+    expect(envKeyNames("# c\nALLOY_ORG_ID=x\nexport FOO = y\n")).toEqual(["ALLOY_ORG_ID", "FOO"]);
+    expect(secretValues(["ALLOY_ORG_ID"], env)).not.toContain("nope");
+  });
+  it("catches the literal, the @-to-_ form and the part before @", () => {
+    expect(scan(`id ${ORG}`).b).toBeGreaterThan(0);
+    expect(scan("kndctr_ABCDEF1234567890_AdobeOrg_consent").b).toBeGreaterThan(0);
+    expect(scan("prefix ABCDEF1234567890 suffix").b).toBeGreaterThan(0);
+    expect(scan("ds-synthetic-0001").b).toBeGreaterThan(0);
+  });
+  it("skips a short pre-@ part and passes clean text", () => {
+    const vals = secretValues([], { ALLOY_ORG_ID: "SHORT@AdobeOrg" });
+    expect(vals).not.toContain("SHORT");
+    expect(scan("nothing to see").b).toBe(0);
+  });
+});
+
+describe("checker (c): raw capture values", () => {
+  it("extracts identity classes and never the allowlisted names", () => {
+    const jwt = "eyJhbGci.eyJzdWIi.c2lnbmF0dXJl";
+    const text = [
+      `ecid ${ECID}`,
+      "cookie kndctr_X_AdobeOrg_identity=IDENTITYVALUE123",
+      "kndctr_X_AdobeOrg_consent=general=in",
+      `authorization: Bearer ${jwt}`,
+      "url https://edge.adobedc.net/ee/v1/interact and adobedc.demdex.net and alloy-2.31.1.min.js",
+      `ip ${IP4} and 127.0.0.1`,
+      JSON.stringify({ consent: [{ value: "CQdWToAQdWToAAAABBENABCAAP_AAAAAAAiQAAoAAAAA" }] }),
+    ].join("\n");
+    const got = extractIdentityValues(text);
+    for (const v of [ECID, "IDENTITYVALUE123", jwt, IP4, "CQdWToAQdWToAAAABBENABCAAP_AAAAAAAiQAAoAAAAA"]) expect(got).toContain(v);
+    for (const v of ["edge.adobedc.net", "adobedc.demdex.net", "alloy-2.31.1.min.js", "general=in", "127.0.0.1"]) expect(got).not.toContain(v);
+  });
+  it("treats a missing or empty raw dir as nothing to extract", () => {
+    expect(rawIdentityValues(join(tmpdir(), "no-such-dir-071-58"))).toEqual([]);
+    expect(rawIdentityValues(mkdtempSync(join(tmpdir(), "raw-")))).toEqual([]);
+  });
+  it("finds extracted values in added lines", () => {
+    const dir = mkdtempSync(join(tmpdir(), "raw-"));
+    mkdirSync(join(dir, "item"));
+    writeFileSync(join(dir, "item", "capture.json"), JSON.stringify({ headers: { "x-api-key": KEYVAL } }));
+    const rawValues = rawIdentityValues(dir);
+    expect(scan(`key ${KEYVAL}`, { rawValues }).c).toBe(1);
+    expect(scan("clean", { rawValues }).c).toBe(0);
+  });
+});
+
+describe("checker (d): patterns", () => {
+  it("flags ECIDs and non-loopback IPs, allows loopback", () => {
+    expect(scan(ECID).d).toBe(1);
+    expect(scan(IP4B).d).toBe(1);
+    expect(scan(IP6).d).toBe(1);
+    expect(scan(IP6C).d).toBeGreaterThan(0);
+    expect(scan("127.0.0.1 and ::1").d).toBe(0);
+  });
+});
+
+describe("TCF literal and diff reading", () => {
+  const tc = "CQdWToAQdWToAAAABBENABCAAP_AAAAAAAiQAAoAAAAA";
+  it("fails only for evidence files", () => {
+    expect(scan(tc, { tcString: tc }, "docs/specs/071-alloy-full-parity-completion/evidence-58/item-4-evidence.json").tc).toBe(1);
+    expect(scan(tc, { tcString: tc }, "probes/alloy-step3-live-batch.mjs").tc).toBe(0);
+  });
+  it("reads the string from the slice line", () => {
+    expect(readTcString(`- **Item 4 (TCF).** x { standard: "IAB TCF", version: "2.0", value: "${tc}", gdprApplies: true }`)).toBe(tc);
+    expect(readTcString("nothing")).toBeNull();
+  });
+  it("counts added lines only", () => {
+    const d = ["+++ b/a.md", `-${ORG}`, ` ${ORG}`, "+ok"].join("\n");
+    expect(addedLines(d)).toEqual([{ file: "a.md", text: "ok" }]);
+  });
+});
+
+describe("request allow-list", () => {
+  it("allows only the Edge paths and loopback", () => {
+    expect(allowedTarget("edge.adobedc.net", "/ee/v1/interact")).toBe(true);
+    expect(allowedTarget("edge.adobedc.net", "/other")).toBe(false);
+    expect(allowedTarget("adobedc.demdex.net", "/ee/v1/x")).toBe(true);
+    expect(allowedTarget("adobedc.demdex.net", "/ee/x")).toBe(false);
+    expect(allowedTarget("127.0.0.1", "/alloy-2.31.1.min.js")).toBe(true);
+    expect(allowedTarget("cdn.example.com", "/ee/")).toBe(false);
+  });
+});
+
+describe("--verify-diff end to end", () => {
+  const run = (input, e) => spawnSync("node", ["probes/alloy-step3-live-batch.mjs", "--verify-diff"], { input, encoding: "utf8", env: { ...process.env, ...e } });
+  it("passes a clean diff and fails a hit without printing the value", () => {
+    const e = { ALLOY_ORG_ID: ORG, ALLOY_DATASTREAM_ID: "ds-synthetic-0001" };
+    const ok = run(diff("a.md", "clean"), e);
+    expect(ok.status).toBe(0);
+    const bad = run(diff("a.md", `leak ${ORG}`), e);
+    expect(bad.status).toBe(1);
+    expect(bad.stdout + bad.stderr).not.toContain("ABCDEF1234567890");
+  });
+});
