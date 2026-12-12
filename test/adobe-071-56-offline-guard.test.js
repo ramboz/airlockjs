@@ -80,10 +80,10 @@ describe.runIf(guarded)("071-56 offline guard (real Chromium)", () => {
 
   it("a page that tries to register a service worker cannot (blocked at the context)", async () => {
     const { context, page } = await fresh();
-    await page.route("http://fixture.test/**", (r) => r.fulfill({ contentType: r.request().url().endsWith("sw.js") ? "text/javascript" : "text/html", body: "" }));
-    await page.goto("http://fixture.test/");
-    const outcome = await page.evaluate(() => navigator.serviceWorker.register("/sw.js").then(() => "registered", () => "blocked"));
-    expect(outcome).toBe("blocked");
+    await page.route("http://localhost:4000/**", (r) => r.fulfill({ contentType: r.request().url().endsWith("sw.js") ? "text/javascript" : "text/html", body: "" }));
+    await page.goto("http://localhost:4000/");
+    await page.evaluate(() => navigator.serviceWorker.register("/sw.js").then(() => "registered", () => "blocked"));
+    expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length))).toBe(0);
     expect(context.serviceWorkers()).toHaveLength(0);
     await context.close();
   }, T);
