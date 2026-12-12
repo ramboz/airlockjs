@@ -89,9 +89,9 @@ export function parseReview(text) {
 
 // True when the named title lies lexically inside a describe.skip/skipIf/runIf/todo block
 // (block end = the next line closing at the describe's own indentation).
-function gatedAt(text, name) {
-  const ats = [];
-  for (let i = text.indexOf(name); i >= 0; i = text.indexOf(name, i + 1)) ats.push(i);
+export function gatedAt(text, name) {
+  const call = new RegExp(`\\b(?:it|test)(?:\\.\\w+)*\\(\\s*(["'\`])${esc(name)}\\1`, "g");
+  const ats = [...text.matchAll(call)].map((m) => m.index);
   if (!ats.length) return false;
   const re = /^([ \t]*)describe\.(?:skip|skipIf|runIf|todo)\(/gm;
   let m;

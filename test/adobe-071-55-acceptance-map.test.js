@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { checkAcceptance, diskCtx, MAP, REVIEW } from "./helpers/acceptance-map-check.js";
+import { checkAcceptance, diskCtx, gatedAt, MAP, REVIEW } from "./helpers/acceptance-map-check.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const exists = (p) => fs.existsSync(path.join(root, p));
@@ -39,5 +39,22 @@ describe("071-55 acceptance map", () => {
   });
   it("R55-8: every accepted ID has a PASS line (and no FAIL) in the per-ID review artifact", () => {
     expect(errs("R55-8")).toEqual([]);
+  });
+});
+
+describe("071-56 gatedAt", () => {
+  const src = [
+    "// mentions replay boots here first",
+    "it('ungated sibling', () => { expect('replay boots here').toBe(1); });",
+    "describe.runIf(process.env.X === '1')('gated', () => {",
+    "  it('replay boots here', () => {});",
+    "});",
+    "",
+  ].join("\n");
+  it("finds the gated it() call even when the title appears earlier outside the block", () => {
+    expect(gatedAt(src, "replay boots here")).toBe(true);
+  });
+  it("does not flag an ungated test", () => {
+    expect(gatedAt(src, "ungated sibling")).toBe(false);
   });
 });
