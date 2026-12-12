@@ -30,6 +30,12 @@ describe("071-56 offline-replay acceptance checker", () => {
     const ids = base().map.split("\n").filter((l) => /\| accepted \|/.test(l)).map((l) => l.split("|")[1].trim());
     expect(ids).toEqual(["SR-14.1", "SR-41.2"]);
   });
+  it("071-57: a bogus anchor on a row stamped 071-57 is rejected by the anchor-provenance check", () => {
+    const bad = acceptedRow.replace("071-56", "071-57").replace(ANCHOR, "not.in.the.body");
+    const row = base().map.split("\n").find((l) => l.startsWith("| SR-13 |"));
+    const ctx = withComment({ map: base().map.replace(row, bad) });
+    expect(checkAcceptance(ctx).err["R56-6"].join()).toMatch(/not inside the it\(\) body/);
+  });
   it("a gated row with no evidence entry is rejected (R55-3 amended)", () => {
     expect(checkAcceptance(withComment({ evidence: { tests: [] } })).err["R55-3"].join()).toMatch(/no passed, executed/);
   });
