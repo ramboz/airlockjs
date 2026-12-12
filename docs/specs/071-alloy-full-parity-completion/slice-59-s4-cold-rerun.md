@@ -18,7 +18,7 @@ dependencies: [071-49, 071-58]
 
 ### Pass condition
 
-Source: `slice-49-cold-display-returns-propositions.md:60` (AC1: the cold `handle.sendEvent` display resolves the query's propositions, each `renderAttempted:false`, "with `decisions` equal to them") and its stock table at `:28` (`propositions` and `decisions` list the same IDs `pv,ph,ps`; the adapter drops `renderAttempted` from decisions, `adapters/eds/index.js` around `:2547`). "Equal" is therefore **by ID**: the same count and the same set of IDs. Scenario: slice-58 AC14 item 2 (cold page, default-options display notification, no `decisionScopes`).
+Source: `slice-49-cold-display-returns-propositions.md:60` (AC1: the cold `handle.sendEvent` display resolves the query's propositions, each `renderAttempted:false`, "with `decisions` equal to them") and its stock table at `:28` (`propositions` and `decisions` list the same IDs `pv,ph,ps`; the adapter drops `renderAttempted` from decisions, `adapters/eds/index.js` around `:2547`). "Equal" is therefore **by ID**: the same count and the same sorted multiset of IDs (one ID may repeat under several scopes, because the adapter dedupes by `id|scope`, `adapters/eds/index.js:2546`). Scenario: slice-58 AC14 item 2 (cold page, default-options display notification, no `decisionScopes`).
 
 Pass only if all hold: `sendEvent` resolves; propositions >= 1; every proposition has `renderAttempted === false`; decisions match propositions by ID. Otherwise `fail`.
 
@@ -31,3 +31,4 @@ Pass only if all hold: `sendEvent` resolves; propositions >= 1; every propositio
 5. **Evidence.** `evidence-59/item-2-run-record.md`, `evidence-59/item-2-evidence.json` and `evidence-59/ledger.md` (states that no other live call happened), redacted per slice-58 AC4 and AC5, with scans run before each commit.
 6. **`.env` handling.** The owner places `.env` in this worktree before the run. It is never read, printed or copied by an agent, and is deleted after the run.
 7. **Fast-forward only, no push.** Commits use Conventional Commits and no Jig trailers until the final review; this session does not push.
+8. **Retro scan before the live call (ordered).** The fix commits were made with scan (b) unrun, because no `.env` was present. After the owner places `.env` and **before** the live call, run `git diff -U0 9ef4bd57a4b233c94e22661ca050f0499300498d..HEAD | node --env-file=.env probes/alloy-step3-live-batch.mjs --verify-diff` and `gitleaks git --redact --no-banner --log-level error --exit-code 1 --log-opts="9ef4bd57a4b233c94e22661ca050f0499300498d..HEAD"`. Record pass or fail only in `evidence-59/ledger.md`. Any hit blocks the run under slice-58 AC18.

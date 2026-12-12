@@ -37,15 +37,17 @@ export function rerunPaths(args) {
   return { evidence: `${SPEC_DIR}/evidence-59`, raw: "rig/out/071-59", arg: " --rerun 59" };
 }
 
-/** Decisions match propositions by ID: same count, same set of IDs, every ID a string. Self-contained so it can run in the page. */
+/** Decisions match propositions by ID: same count and same sorted multiset of IDs (one ID may repeat under several scopes), every ID a non-empty string. Self-contained so it can run in the page. */
 export function idsMatch(props, decs) {
   if (!Array.isArray(props) || !Array.isArray(decs)) return null;
   if (props.length !== decs.length) return false;
-  const ids = (a) => a.map((x) => (x && typeof x.id === "string" ? x.id : null));
+  const ids = (a) => a.map((x) => (x && typeof x.id === "string" && x.id !== "" ? x.id : null));
   const p = ids(props);
   const d = ids(decs);
-  if (p.includes(null) || d.includes(null) || new Set(p).size !== p.length || new Set(d).size !== d.length) return false;
-  return p.every((id) => d.includes(id));
+  if (p.includes(null) || d.includes(null)) return false;
+  p.sort();
+  d.sort();
+  return p.every((id, i) => id === d[i]);
 }
 
 const EXCLUDED_LITERALS = new Set(["edge.adobedc.net", "adobedc.demdex.net", "alloy-2.31.1.min.js", "general=in", "general=out"]);

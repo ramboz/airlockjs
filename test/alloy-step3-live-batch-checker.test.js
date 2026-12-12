@@ -169,10 +169,16 @@ describe("item 2 equality is by proposition ID (slice 071-59)", () => {
   it("matches decisions that lack renderAttempted, in any order", () => {
     expect(idsMatch(props, [{ id: "b", scope: "s" }, { id: "a", scope: "__view__" }])).toBe(true);
   });
+  it("accepts one ID repeated under two scopes", () => {
+    const two = [{ id: "a", scope: "__view__" }, { id: "a", scope: "web://p" }, { id: "b" }];
+    expect(idsMatch(two, [{ id: "b" }, { id: "a", scope: "web://p" }, { id: "a", scope: "__view__" }])).toBe(true);
+    expect(idsMatch(two, [{ id: "a" }, { id: "b" }, { id: "b" }])).toBe(false);
+  });
   it("rejects a different count, set, duplicate or missing id, and non-arrays", () => {
     expect(idsMatch(props, [{ id: "a" }])).toBe(false);
     expect(idsMatch(props, [{ id: "a" }, { id: "c" }])).toBe(false);
     expect(idsMatch(props, [{ id: "a" }, { id: "a" }])).toBe(false);
+    expect(idsMatch(props, [{ id: "a" }, { id: "" }])).toBe(false);
     expect(idsMatch(props, [{ id: "a" }, {}])).toBe(false);
     expect(idsMatch(null, [])).toBe(null);
   });
