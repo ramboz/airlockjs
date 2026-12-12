@@ -17,13 +17,37 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SLICE = "docs/specs/071-alloy-full-parity-completion/slice-58-step3-live-batch.md";
-const EVIDENCE_DIR = "docs/specs/071-alloy-full-parity-completion/evidence-58";
-const RAW_DIR = "rig/out/071-58";
+const SPEC_DIR = "docs/specs/071-alloy-full-parity-completion";
+let EVIDENCE_DIR = `${SPEC_DIR}/evidence-58`;
+let RAW_DIR = "rig/out/071-58";
+let RERUN_ARG = "";
+const RAW_DIRS = ["rig/out/071-58", "rig/out/071-59"];
 const PINNED_PATH = "/Users/ramboz/.copilot/session-state/3cd088c9-5972-448e-8966-66f8ad393994/files/alloy-2.31.1.min.js";
 const PINNED_SHA = "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8";
 const BRIDGE_TEXT = "airlock sendEvent: xdm and data must be objects";
 const ITEM_DIRS = { 1: "item-1-h2", 2: "item-2-s4-cold", 3: "item-3-bridge-text", 4: "item-4-tcf", 5: "item-5-init-personalization" };
 const ITEM_TITLES = { 1: "H2", 2: "S4 cold notification", 3: "071-47 bridge text", 4: "ADR-0070 TCF round trip", 5: "initializePersonalization" };
+
+/** Slice 071-59 reruns item 2 only, into its own evidence and raw directories; every other run keeps the 071-58 paths. */
+export function rerunPaths(args) {
+  const at = args.indexOf("--rerun");
+  if (at < 0) return { evidence: `${SPEC_DIR}/evidence-58`, raw: "rig/out/071-58", arg: "" };
+  const item = Number(args[args.indexOf("--item") + 1]);
+  if (args[at + 1] !== "59" || item !== 2) throw new Error("--rerun 59 is valid for --item 2 only");
+  return { evidence: `${SPEC_DIR}/evidence-59`, raw: "rig/out/071-59", arg: " --rerun 59" };
+}
+
+/** Decisions match propositions by ID: same count, same set of IDs, every ID a string. Self-contained so it can run in the page. */
+export function idsMatch(props, decs) {
+  if (!Array.isArray(props) || !Array.isArray(decs)) return null;
+  if (props.length !== decs.length) return false;
+  const ids = (a) => a.map((x) => (x && typeof x.id === "string" ? x.id : null));
+  const p = ids(props);
+  const d = ids(decs);
+  if (p.includes(null) || d.includes(null) || new Set(p).size !== p.length || new Set(d).size !== d.length) return false;
+  return p.every((id) => d.includes(id));
+}
+
 const EXCLUDED_LITERALS = new Set(["edge.adobedc.net", "adobedc.demdex.net", "alloy-2.31.1.min.js", "general=in", "general=out"]);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -145,7 +169,7 @@ export function scanAdded(added, { secrets, rawValues, tcString }) {
     hits.d += matchesIn(IPV4, text).filter(cleanIp).length;
     hits.d += matchesIn(IPV6_FULL, text).filter(cleanIp).length;
     hits.d += matchesIn(IPV6_COMPRESSED, text).filter(cleanIp).length;
-    if (tcString && file.startsWith(`${EVIDENCE_DIR}/`) && text.includes(tcString)) hits.tc += 1;
+    if (tcString && (file.startsWith(`${SPEC_DIR}/evidence-58/`) || file.startsWith(`${SPEC_DIR}/evidence-59/`)) && text.includes(tcString)) hits.tc += 1;
   }
   return hits;
 }
@@ -169,7 +193,7 @@ function loadContext({ readEnvKeyNames = false } = {}) {
   const slicePath = join(ROOT, SLICE);
   return {
     secrets: secretValues(names, process.env),
-    rawValues: rawIdentityValues(join(ROOT, RAW_DIR)),
+    rawValues: RAW_DIRS.flatMap((d) => rawIdentityValues(join(ROOT, d))),
     tcString: existsSync(slicePath) ? readTcString(readFileSync(slicePath, "utf8")) : null,
   };
 }
@@ -433,12 +457,13 @@ async function runItem(item, ctx) {
       result.observations = pageResults;
       if (pageResults[0].outcome === "timeout" || pageResults[0].outcome === "build-error") fail("a required observation is missing");
     } else if (item === 2) {
-      pageResults = await page.evaluate(async ({ cfg: c, origin: o }) => {
+      pageResults = await page.evaluate(async ({ cfg: c, origin: o, idsMatchSrc }) => {
         const handle = await window.AirlockEds.bootAlloy({
           datastreamId: c.datastreamId, orgId: c.orgId, bundleUrl: `${o}/alloy-2.31.1.min.js`, workerUrl: "/chamber.js",
           thirdPartyCookiesEnabled: false, consent: { analytics_storage: "granted", personalization: "granted" }, onDecisions: () => {},
           onDiagnostic: (d) => window.__diag.push({ kind: d && d.kind, disposition: d && d.disposition, level: d && d.level }),
         });
+        const idsMatch = new Function(`return ${idsMatchSrc}`)();
         const note = { xdm: { eventType: "decisioning.propositionDisplay", _experience: { decisioning: { propositions: [{ id: "p1", scope: "s1", scopeDetails: {} }], propositionEventType: { display: 1 } } } } };
         try {
           const r = await Promise.race([handle.sendEvent(note), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 30000))]);
@@ -447,14 +472,13 @@ async function runItem(item, ctx) {
           return {
             outcome: "resolved", propositions: props && props.length, decisions: decs && decs.length,
             renderAttemptedAllFalse: props ? props.every((p) => p.renderAttempted === false) : null,
-            decisionsEqualPropositions: props && decs ? JSON.stringify(props) === JSON.stringify(decs) : null,
-            scopes: props ? [...new Set(props.map((p) => p.scope))] : null, diag: window.__diag,
+            decisionsMatchById: idsMatch(props, decs), diag: window.__diag,
           };
         } catch (e) { return { outcome: "rejected", name: String(e && e.name), message: String(e && e.message), diag: window.__diag }; }
-      }, { cfg, origin });
+      }, { cfg, origin, idsMatchSrc: idsMatch.toString() });
       result.observations = [pageResults];
-      const ok = pageResults.outcome === "resolved" && pageResults.propositions >= 1 && pageResults.renderAttemptedAllFalse === true && pageResults.decisionsEqualPropositions === true;
-      if (!ok) fail(pageResults.outcome !== "resolved" ? "sendEvent did not resolve" : pageResults.propositions >= 1 ? "renderAttempted or decisions differ from the propositions" : "empty propositions");
+      const ok = pageResults.outcome === "resolved" && pageResults.propositions >= 1 && pageResults.renderAttemptedAllFalse === true && pageResults.decisionsMatchById === true;
+      if (!ok) fail(pageResults.outcome !== "resolved" ? "sendEvent did not resolve" : pageResults.propositions >= 1 ? "renderAttempted differs or decisions do not match the propositions by ID" : "empty propositions");
     } else if (item === 4) {
       const slice = readFileSync(join(ROOT, SLICE), "utf8");
       const tc = readTcString(slice);
@@ -527,10 +551,10 @@ async function runItem(item, ctx) {
 }
 
 function writeRecords(item, result, ctx) {
-  const redact = makeRedactor({ ...ctx, rawValues: rawIdentityValues(join(ROOT, RAW_DIR)) });
+  const redact = makeRedactor({ ...ctx, rawValues: RAW_DIRS.flatMap((d) => rawIdentityValues(join(ROOT, d))) });
   const head = git("rev-parse", "HEAD").stdout.trim();
   const tree = git("rev-parse", "HEAD^{tree}").stdout.trim();
-  const command = `AIRLOCK_ALLOY_BUNDLE=${PINNED_PATH} AIRLOCK_OFFLINE=1 node --env-file=.env probes/alloy-step3-live-batch.mjs --item ${item}`;
+  const command = `AIRLOCK_ALLOY_BUNDLE=${PINNED_PATH} AIRLOCK_OFFLINE=1 node --env-file=.env probes/alloy-step3-live-batch.mjs --item ${item}${RERUN_ARG}`;
   const evidence = JSON.parse(redact(JSON.stringify({
     item, title: ITEM_TITLES[item], outcome: result.outcome, cause: result.cause || null, observations: result.observations,
     served: result.served, requests: result.requests,
@@ -564,6 +588,8 @@ async function main() {
   const args = process.argv.slice(2);
   if (args.includes("--verify-staged")) process.exit(verify("staged") ? 0 : 1);
   if (args.includes("--verify-diff")) process.exit(verify("diff") ? 0 : 1);
+  const paths = rerunPaths(args);
+  EVIDENCE_DIR = paths.evidence; RAW_DIR = paths.raw; RERUN_ARG = paths.arg;
   const at = args.indexOf("--item");
   const item = at >= 0 ? Number(args[at + 1]) : NaN;
   if (![1, 2, 3, 4, 5].includes(item)) { console.error("usage: --item <1..5> | --verify-staged | --verify-diff"); process.exit(2); }

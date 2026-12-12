@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { addedLines, allowedTarget, envKeyNames, FATAL_LINE, extractIdentityValues, makeRedactor, outcomeLine, rawIdentityValues, readTcString, scanAdded, secretValues } from "../probes/alloy-step3-live-batch.mjs";
+import { addedLines, allowedTarget, idsMatch, rerunPaths, envKeyNames, FATAL_LINE, extractIdentityValues, makeRedactor, outcomeLine, rawIdentityValues, readTcString, scanAdded, secretValues } from "../probes/alloy-step3-live-batch.mjs";
 
 const ORG = "ABCDEF1234567890@AdobeOrg";
 const env = { ALLOY_ORG_ID: ORG, ALLOY_DATASTREAM_ID: "ds-synthetic-0001", OTHER: "nope" };
@@ -161,5 +161,27 @@ describe("stdout never carries a failure cause", () => {
   });
   it("the fatal line is fixed text", () => {
     expect(FATAL_LINE).not.toMatch(/\$\{/);
+  });
+});
+
+describe("item 2 equality is by proposition ID (slice 071-59)", () => {
+  const props = [{ id: "a", scope: "__view__", renderAttempted: false }, { id: "b", scope: "s", renderAttempted: false }];
+  it("matches decisions that lack renderAttempted, in any order", () => {
+    expect(idsMatch(props, [{ id: "b", scope: "s" }, { id: "a", scope: "__view__" }])).toBe(true);
+  });
+  it("rejects a different count, set, duplicate or missing id, and non-arrays", () => {
+    expect(idsMatch(props, [{ id: "a" }])).toBe(false);
+    expect(idsMatch(props, [{ id: "a" }, { id: "c" }])).toBe(false);
+    expect(idsMatch(props, [{ id: "a" }, { id: "a" }])).toBe(false);
+    expect(idsMatch(props, [{ id: "a" }, {}])).toBe(false);
+    expect(idsMatch(null, [])).toBe(null);
+  });
+});
+
+describe("rerun paths", () => {
+  it("default to slice 58 and switch to slice 59 only for item 2", () => {
+    expect(rerunPaths([]).raw).toBe("rig/out/071-58");
+    expect(rerunPaths(["--item", "2", "--rerun", "59"])).toMatchObject({ raw: "rig/out/071-59", evidence: "docs/specs/071-alloy-full-parity-completion/evidence-59" });
+    expect(() => rerunPaths(["--item", "3", "--rerun", "59"])).toThrow();
   });
 });
