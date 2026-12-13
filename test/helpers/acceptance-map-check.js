@@ -100,8 +100,9 @@ export function parseReview(text) {
 }
 
 // Per-ID verdict entries across named review files. A DRAFT file (a "DRAFT" marker in its first
-// five lines) never counts as a PASS or as a superseding review. A FAIL stands unless a PASS for the
-// same ID, in a different non-draft review file dated on or after it, names that file explicitly
+// five lines) counts as a PASS or superseding review only for a row whose map cell is exactly
+// PENDING-REVIEW-COMMIT, not once it holds a SHA. A FAIL stands unless a PASS for the
+// same ID, in a different review file dated on or after it, names that file explicitly
 // ("supersedes acceptance-review-071-NN"). A FAIL then PASS in one file is still a FAIL.
 export function reviewEntries(files) {
   const entries = new Map();
@@ -119,9 +120,10 @@ export function reviewEntries(files) {
   return entries;
 }
 
-export function reviewProblem(list) {
+export function reviewProblem(list, pending = false) {
   const stem = (n) => n.replace(/^.*\//, "").replace(/\.md$/, "");
-  const passes = list.filter((e) => e.verdict === "PASS" && !e.draft);
+  // A draft review's PASS counts only while the map cell is still PENDING-REVIEW-COMMIT.
+  const passes = list.filter((e) => e.verdict === "PASS" && (pending || !e.draft));
   if (!passes.length) return "has no non-draft PASS review line";
   for (const f of list.filter((e) => e.verdict === "FAIL")) {
     const ok = passes.some((p) => p.file !== f.file && p.date && f.date && p.date >= f.date && p.line.includes(`supersedes ${stem(f.file)}`));
@@ -245,7 +247,7 @@ export function checkAcceptance(ctx) {
     if (DIFFERENTIAL_ITEMS.includes(own)) bad("R55-7", `owner ${own} is a differential item`);
     // R55-8
     const v = reviews.get(r.id) ?? [];
-    const problem = reviewProblem(v);
+    const problem = reviewProblem(v, r.commit === "PENDING-REVIEW-COMMIT");
     if (problem) err["R55-8"].push(`${r.id} ${problem}`);
   }
   if (!ctx.map.includes("acceptance-review-071-56.md")) err["R55-8"].push("map header does not cite acceptance-review-071-56.md");
