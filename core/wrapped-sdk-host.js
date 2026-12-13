@@ -48,7 +48,10 @@
  * reconciles the raw `Set-Cookie`-shaped string to the test origin first
  * (`reconcileForBrokerJar`: drop `domain=`/`secure`/`samesite=`, keep
  * `name=value` + any other attrs) before handing it to the injected
- * `caps.cookies.reconcile` sink — byte-for-byte the harness's proven logic
+ * `caps.cookies.reconcile(safe, withServerAttrs?)` sink. The optional second argument
+ * (bug 010, owner decision A) is the safe form plus ONLY an allowlisted `SameSite`
+ * (Lax/Strict/None; None forces Secure) and `Secure` (`serverAttrForm`); Domain is never
+ * honoured, and the sink picks the form by `isSecureContext` — byte-for-byte the harness's proven logic
  * (rig/alloy-chamber-harness.html), just relocated.
  *
  * Cookie name-scope + validation (spec 035-01, ADR-0006 default-deny; the
@@ -819,10 +822,14 @@ export function createWrappedSdkHost({
         diagnose({ level: "warn", kind: "cookie-consent", disposition: "dropped", reason: "storage purpose denied — cookie write-back dropped at the seal", name: cookieName });
       } else {
         const reconciled = reconcileForBrokerJar(m.value);
+        const attrs = serverAttrForm(m.value);
+        if (attrs.rejected !== undefined) {
+          diagnose({ level: "warn", kind: "cookie-attr", disposition: "dropped", reason: "SameSite value outside Lax/Strict/None — safe form written", name: cookieName });
+        }
         if (caps.cookies && typeof caps.cookies.reconcile === "function") {
           // Guard a throwing sink so one bad write-back can't take down the message
           // handler (mirrors the harness's `try { document.cookie = … } catch {}`).
-          try { caps.cookies.reconcile(reconciled, keepServerAttrs(m.value)); } catch (e) { /* sink self-guards */ }
+          try { caps.cookies.reconcile(reconciled, attrs.form); } catch (e) { /* sink self-guards */ }
         }
       }
     } else if (m.type === "storage-writeback") {
@@ -1011,14 +1018,31 @@ export function reconcileForBrokerJar(raw) {
 }
 
 /**
- * Bug 010 (S-01): the same string with only the fake `domain=` dropped, so a sink that can write
- * a Secure/SameSite cookie (an https or localhost page) keeps the server-given attributes. Passed as
- * the sink's optional second argument; the first argument stays the plain-http-safe form.
+ * Bug 010 (S-01), owner decision A: the optional second `caps.cookies.reconcile` argument. It is the
+ * plain-http-safe form (`reconcileForBrokerJar`) plus ONLY the server-given `SameSite` (allowlist:
+ * Lax / Strict / None, case-insensitive) and `Secure`; `SameSite=None` forces `Secure`; `Domain` is
+ * never honoured. A SameSite value outside the allowlist yields `{ form: undefined, rejected }` so the
+ * caller falls back to the safe form and emits a diagnostic. No server attribute present: `form`
+ * is undefined (nothing to carry).
  * @param {string} raw
- * @returns {string}
+ * @returns {{ form: string|undefined, rejected?: string }}
  */
-export function keepServerAttrs(raw) {
-  return String(raw).split(";").map((s) => s.trim()).filter((seg) => !seg.toLowerCase().startsWith("domain=")).join("; ");
+export function serverAttrForm(raw) {
+  const safe = reconcileForBrokerJar(raw);
+  let sameSite;
+  let secure = false;
+  for (const seg of String(raw).split(";").map((x) => x.trim())) {
+    const low = seg.toLowerCase();
+    if (low === "secure") secure = true;
+    else if (low.startsWith("samesite=")) {
+      const v = low.slice("samesite=".length);
+      if (v !== "lax" && v !== "strict" && v !== "none") return { form: undefined, rejected: seg.slice("samesite=".length) };
+      sameSite = v[0].toUpperCase() + v.slice(1);
+    }
+  }
+  if (sameSite === "None") secure = true;
+  if (sameSite === undefined && !secure) return { form: undefined };
+  return { form: `${safe}${sameSite ? `; SameSite=${sameSite}` : ""}${secure ? "; Secure" : ""}` };
 }
 
 /**

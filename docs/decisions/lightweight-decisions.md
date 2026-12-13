@@ -278,3 +278,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** ADR-0063 kill criterion 1 is not tripped: the function source text is merged host-side, no function and no source text crosses the boundary, and `init`, `COMMAND_MESSAGE` and `connectors/alloy/host-commands.js` are unchanged.
 
 **Scope:** adapters/eds/index.js; adapters/eds/alloy-bridge.js; adapters/eds/before-event-send.js; test/adobe-bug-009-page-function-configs.test.js; rig/adobe-b1-replay.mjs (`bootExpr`)
+
+## 2026-12-12 — Bug 010: `caps.cookies.reconcile` takes an optional attribute form (owner decision A)
+
+**Decision:** `reconcile(safe, withServerAttrs?)` may carry only an allowlisted `SameSite` (Lax/Strict/None, case-insensitive; other values fall back to the safe form with a diagnostic) and `Secure` (None forces it). `Domain` is never honoured, consent and name-scope checks are unchanged, and the sink picks the form by `isSecureContext`.
+
+**Context:** Owner chose option A (relayed by parent29, 2026-12-12 19:10 PT; decision file sha256 5b2be42a…) after review v1 found the first attempt changed a pinned capability signature and its name-presence fallback could lose updates on http. S-01 stays open; the 26/304 count is unchanged.
+
+**Scope:** core/wrapped-sdk-host.js; adapters/eds/index.js; contracts/capability.d.ts; test/contract-stability.test.js; test/adobe-bug-010-cookie-samesite.test.js

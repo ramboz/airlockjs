@@ -197,6 +197,21 @@ function opensElsewhere(e, anchor) {
  * @param {{ push: Function, pushCritical: Function }} handle the airlock write surface.
  * @param {{ doc?: Document, win?: Window, loc?: Location }} [io] injectable DOM handles (test seam).
  */
+/**
+ * The cookie write-back sink body (bug 010, owner decision A). A secure context writes `withAttrs` (the safe form plus the
+ * allowlisted server SameSite/Secure) when present; any other context writes the safe form. Never throws.
+ * @param {string} reconciled
+ * @param {string} [withAttrs]
+ * @param {{ cookie: string }|undefined} [doc]
+ * @param {boolean} [secureCtx]
+ */
+export function writeBackCookie(reconciled, withAttrs, doc = typeof document === "undefined" ? undefined : document, secureCtx = typeof isSecureContext !== "undefined" && isSecureContext === true) {
+  try {
+    if (!doc) return;
+    doc.cookie = secureCtx && typeof withAttrs === "string" ? withAttrs : reconciled;
+  } catch (e) { /* jar self-guards */ }
+}
+
 export function wireInteractions(handle, io = {}) {
   const doc = io.doc || (typeof document !== "undefined" ? document : undefined);
   const win = io.win || (typeof window !== "undefined" ? window : undefined);
@@ -2090,19 +2105,10 @@ export async function bootAlloy(opts = {}) {
     },
     cookies: {
       // The chamber's async cookie write-back (the server-assigned ECID). `reconciled` is the plain-http-safe form
-      // (Domain/Secure/SameSite dropped); `withAttrs` keeps the server-given Secure/SameSite (bug 010, S-01). Try it
-      // first and fall back to the safe form when the jar rejects it (e.g. SameSite=None on a non-secure origin).
-      reconcile: (reconciled, withAttrs) => {
-        try {
-          if (typeof document === "undefined") return;
-          const name = String(reconciled).split("=")[0];
-          if (typeof withAttrs === "string" && withAttrs !== reconciled) {
-            document.cookie = withAttrs;
-            if (document.cookie.split("; ").some((c) => c.startsWith(`${name}=`))) return;
-          }
-          document.cookie = reconciled;
-        } catch (e) { /* jar self-guards */ }
-      },
+      // (Domain/Secure/SameSite dropped); `withAttrs` adds only the allowlisted server-given SameSite/Secure
+      // (bug 010, owner decision A). The form is chosen up front by isSecureContext: a non-secure origin always
+      // gets the safe form, so an updated value or an opt-out is never skipped by a rejected attribute write.
+      reconcile: (reconciled, withAttrs) => writeBackCookie(reconciled, withAttrs),
     },
     storage: {
       // 067-12: the chamber's storage write-back, already filtered by the host seam against the

@@ -172,7 +172,7 @@ describe("contract stability guard (spec 012-01 AC6 — additive-only)", () => {
     });
 
     it("pins the cookies.reconcile write-back sink signature (014-01 — documented, not an undocumented parallel)", () => {
-      expect(capabilityDts).toContain("reconcile?(setCookie: string): void;");
+      expect(capabilityDts).toContain("reconcile?(setCookie: string, withServerAttrs?: string): void;");
     });
   });
 

@@ -122,6 +122,12 @@ export interface GrantedCapabilities {
      * **production https** jar PRESERVES them (stripping `Secure` on https is a
      * downgrade — tracked as a 014 production-cookie-semantics follow-up).
      *
+     * Bug 010 (S-01, owner decision A): an OPTIONAL second argument `withServerAttrs` is the first
+     * argument plus ONLY the server-given `SameSite` (Lax/Strict/None, case-insensitive; anything
+     * else is not carried and the host emits a diagnostic) and `Secure` (`SameSite=None` forces it);
+     * `Domain` is never honoured. The sink picks the form by `isSecureContext` before writing:
+     * a secure context writes `withServerAttrs` when present, otherwise the safe first argument.
+     *
      * NOT frozen — experimental (ADR-0017): this is a HOST-INTERNAL write-back sink,
      * not a connector-facing grant, so it — and its name-scope coupling to
      * `grantedCookieNames` (spec 035-01) — may change without a major-version
@@ -129,7 +135,7 @@ export interface GrantedCapabilities {
      * gets unscoped/unvalidated writes; this is a named, unpinned risk for the
      * integrator to manage, not a shipped guarantee (refinement-todo.md).
      */
-    reconcile?(setCookie: string): void;
+    reconcile?(setCookie: string, withServerAttrs?: string): void;
   };
   /** In-chamber mediated key/value storage (not real localStorage). */
   readonly storage?: {
