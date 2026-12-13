@@ -706,25 +706,24 @@ describe("spec 064-21: the alloy command wrapper (hermetic)", () => {
     expect(h.push).toHaveBeenCalledTimes(1);
   });
 
-  it("diagnoses a callback it cannot carry and per-event config overrides, and never forwards the overrides", async () => {
+  it("diagnoses a callback it cannot carry and hands per-event config overrides to the handle, whose host policy decides (ADR-0071)", async () => {
     const h = fakeHandle();
     const diag = [];
     const alloy = createAlloyCommandBridge(h, { onDiagnostic: (d) => diag.push(d) });
     await alloy("configure", { onSomething: () => {} });
     await alloy("sendEvent", { xdm: {}, edgeConfigOverrides: { com_adobe_target: { enabled: false } } });
-    expect(diag.map((d) => d.kind)).toEqual(["unsupported-callback", "unsupported-option"]);
-    expect(JSON.stringify(h.push.mock.calls)).not.toContain("com_adobe_target");
+    expect(diag.map((d) => d.kind)).toEqual(["unsupported-callback"]);
+    expect(h.push.mock.calls[0][0].edgeConfigOverrides).toEqual({ com_adobe_target: { enabled: false } });
   });
 
-  it("reports the dropped edgeConfigOverrides, a throwing hook (event dropped) and a consent value it cannot map", async () => {
+  it("reports a throwing hook (event dropped) and a consent value it cannot map", async () => {
     const h = fakeHandle();
     const diag = [];
     const alloy = createAlloyCommandBridge(h, { onDiagnostic: (d) => diag.push(d) });
     await alloy("configure", { onBeforeEventSend: () => { throw new Error("boom"); } });
     await expect(alloy("sendEvent", { xdm: {}, datasetId: "d", edgeConfigOverrides: { a: 1 } })).rejects.toThrow("boom");
     await alloy("setConsent", { consent: [{ standard: "TCF", version: "2.0", value: "x" }] });
-    expect(diag.map((d) => d.kind)).toEqual(["unsupported-option", "hook-threw", "unsupported-consent"]);
-    expect(diag[0].option).toBe("edgeConfigOverrides");
+    expect(diag.map((d) => d.kind)).toEqual(["hook-threw", "unsupported-consent"]);
     expect(h.push).not.toHaveBeenCalled();
     expect(h.setConsent).not.toHaveBeenCalled();
   });
