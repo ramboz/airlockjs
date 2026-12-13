@@ -4,28 +4,28 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "37d90321c981d80573c0b10c5ea8750e7ba61a73",
-  "tree": "b19283c7048d348c91809e47ebb54f27c8427f71",
+  "head": "9a9a88e87408154d1e5d5d4421616d0740626b3a",
+  "tree": "1f9e3227d69244cd09696b16999b76b9a433889b",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "abb4afd2b8b63a7f9b5b3c9262dda0a28ca0fcfcf753ad16314b75b4945af9dd",
+  "reportSha256": "7f25a3679d0c11313e81aad958589fd822e08cb55ae38737e69c4b7b40239886",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "c7c5bad855065f3552eabf03423acf4835816180ed44c9307458f35bb963aaf8",
-    "adobe-069-01-handle-results-chromium.test.js.json": "81ca83e255ceed6e00f39b99ad66c54baf6145f53927aca0cc0f040e41cefb15",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "c1cd5d2e10e25bd4d93d3f346371561a0a25aa9dc2a8bcf4b26bb768bb76d59b",
+    "adobe-069-01-handle-results-chromium.test.js.json": "9fa27c77b1ae995151361368e517ac67494018e3788b6e6ba0e1deb37760de43",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "6a2db78ac8df419a887759160176daa70aef4111d87f19cdacc0004c31e6be81",
     "adobe-071-61-row-replays.test.js.json": "82d1dc15ef242998b26b5ecd65c53643c54892e33824a1264979367ded88f600",
     "adobe-071-62-row-replays.test.js.json": "ea4979f3ee4a2635c90dfb2641a77abe29c41c524deef942779e3f4ef3d41a9d",
-    "adobe-b1-replay.test.js.json": "4c022f06aac6c4b119b6d087a8a1e876b3822f82485cd7681e251d5928ce7d6c",
-    "adobe-b2-egress.test.js.json": "90055c178d4951929b38f04918aaaf0b73c4a18f8d2326509a14d6a7d5d94aa4",
-    "adobe-b3-commands.test.js.json": "f536fed7944534bdc8bcf62aaf8da1920e1db5cabb0f33511352a50fc1c23efc",
-    "adobe-b4-personalization.test.js.json": "6e220adda033e98954182d0f84e81b0b6112ebf2c40e90d630adca8e5d3d4459",
+    "adobe-b1-replay.test.js.json": "00e31c352d385328ee097a13858324fcefb27a68d7eb826644a7a11eb082aa87",
+    "adobe-b2-egress.test.js.json": "21962d306bfd5d6ca275113db46ab353f5841d68466160fe6287ca414fafa843",
+    "adobe-b3-commands.test.js.json": "3ba4a735afacd7c143caa1e3c86ef826fa0eefe9e09ee5e1a00ec055afe457dd",
+    "adobe-b4-personalization.test.js.json": "a0f0e464edf86dcf66ebc948c0715f05987aaad8735ba29550539ccc729abd23",
     "adobe-b5-martech.test.js.json": "6aef0060956e6ac388e1b2f31dec5bbbfc2df37adb64a9465969bf2fc957b71a",
-    "adobe-b6-surface.test.js.json": "aafc4b751473c5132d1801d9dc9632966b9697a28081e1cbf17058aec38c8a5e",
-    "adobe-h1-host-command.test.js.json": "50aae1c74b8c5e3cd95efc6da58ebbd47034dfcd67dc91e25e24bd0b33cb2551",
-    "adobe-storage-grant.test.js.json": "665c086d5dfd45595c8859324b5f692bda6adfa1386ecc361985e76a9ebe7e93"
+    "adobe-b6-surface.test.js.json": "5ab4ba1e6b4236bacd8f0e4d94cc39c61b4ee598f1df208ce4c24c8b4285e122",
+    "adobe-h1-host-command.test.js.json": "38aa5a7bf3c7c785fe080956a2741b6a7f6837b803ee89614470f0c873c02a1a",
+    "adobe-storage-grant.test.js.json": "164f00043875e27b23c8b11ed0e02e4e76fc4d98c6805b0f741deb33cf69ec84"
   },
   "bindings": {
     "testFiles": {
@@ -47,7 +47,7 @@
     },
     "fixturesSha256": "80a9b78ed1b4bb2c2fb9f6fa785f2721c947786f66401dd8abe9774c1a4fe3dc",
     "guardSha256": "18f638ad40738b166f872ba80f7b0a3a43f7321cad38e0927e9b3160371c3063",
-    "productSha256": "e8c9465d0afa01737887ee7c73b54f6102125f143b47b8ed5452d2af993c8ef5"
+    "productSha256": "fd261e4ce6d6064cc1038409368bf23ec3fd9458c9e23428b171dd85d4c5c6c6"
   },
   "totals": {
     "passed": 177,
