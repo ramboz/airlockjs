@@ -32,7 +32,7 @@ describe("071-56 offline-replay acceptance checker", () => {
     expect(notFixture("test/fixtures/adobe-capture/s4-PENDING-RERECORD.md")).toHaveLength(1);
   });
 
-  it("the committed map accepts exactly the 39 row-bound replays (2 b3 from 071-56, 9 from 071-60, 8 from 071-61, 7 from 071-62, 3 from 071-64, 10 from 071-63)", () => {
+  it("the committed map accepts exactly the 38 row-bound replays (2 b3 from 071-56, 9 from 071-60, 8 from 071-61, 7 from 071-62, 3 from 071-64, 9 from 071-63)", () => {
     const ids = base().map.split("\n").filter((l) => /\| accepted \|/.test(l)).map((l) => l.split("|")[1].trim());
     expect([...ids].sort()).toEqual(["E-04.1", "E-04.2", "E-04.3", "E-04.4", "E-04.6", "E-04.7", "E-04.8", "E-10", "E-14", "E-19.1", "E-41", "S-01", "S-03", "SR-03.1", "SR-03.2", "SR-04.1", "SR-04.5", "SR-10.2", "SR-11.1", "SR-11.3", "SR-12.1", "SR-12.2", "SR-14.1", "SR-14.2", "SR-14.3", "SR-14.4", "SR-25.3", "SR-25.5", "SR-25.6", "SR-27.1", "SR-28.3", "SR-30.1", "SR-30.2", "SR-30.3", "SR-30.4", "SR-36", "SR-41.2", "SR-41.4"]);
   });

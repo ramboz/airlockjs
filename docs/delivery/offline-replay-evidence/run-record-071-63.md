@@ -7,3 +7,4 @@
 - The local recording itself is a separate step (`rig/adobe-local-recording.mjs`, network-guarded, zero outbound requests asserted); it is not part of this run.
 - Disclosed earlier runs (none is evidence): one guarded run at an earlier, pre-rebase commit before the hold instruction arrived (195 passed, 103 failed, 42 skipped, same pre-existing failures); I discarded its output uncommitted. Development runs of the new test file (`AIRLOCK_OFFLINE=1`, no network) wrote no evidence. After the rebase onto the published 071-64 I re-recorded the fixture only to restamp the harness commit in its provenance; recorded outputs were unchanged.
 - The runner wipes the evidence directory; the earlier `run-record-*.md` files were restored from git afterwards.
+- Post-review note: the independent review later held E-06.3 open|partial (slice-55 rule 4: the replay exercises the string type only), so 9 rows are accepted, not the 10 candidates above. The run itself is unchanged.

@@ -1,8 +1,8 @@
-# Per-ID acceptance review (071-63) — DRAFT
+# Per-ID acceptance review (071-63)
 
 Review date: 2026-12-12
 
-> DRAFT: written by the slice author; it becomes the confirmed review only after a fresh independent Opus reviewer passes it. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
+> Confirmed: written by the slice author and passed by a fresh independent Opus review. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
 Per-ID review of the 9 rows accepted by [slice 071-63](../specs/071-alloy-full-parity-completion/slice-63-rec-local-recording.md) (20 rows tried), each replayed through Airlock against a local recording of the pinned stock Alloy 2.31.1 bundle (`boot:false`, zero outbound requests).
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `45f2e8df0783ed1b0c15e4325d24c9f30fe18828`; run record: [run-record-071-63.md](offline-replay-evidence/run-record-071-63.md). Every entry below has status `passed`, nonFixtureRequests `0`, syntheticFulfils `0`. Anchor fixture: `test/fixtures/adobe-capture/local-recording-071-63.json`.
