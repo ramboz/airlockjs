@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [ADR-0039, ADR-0061, ADR-0071]
 last_verified: 2026-12-13
 frame_review: false
@@ -9,7 +9,7 @@ frame_review: false
 
 ## Status
 
-Proposed (2026-12-13), design only. It authorizes the owner's item 1 and nothing more. Owner decision (record `owner-decision-go-sink-live-descope.md`, sha256 `2977aac88d098f0b219b8252b65387372ca93a42d292542bf72403aa261d4474`), verbatim: "(1) Local receiving sink with no outbound traffic, as an ADR-0039 evidence layer (~35 rows). NOT authorized: product/contract changes without a separate owner decision." The ~35 is read here as an upper bound to check, not a target (see Section D: the checked ceiling for this ADR's batches is 32, reached only if every candidate passes, and the expected yield is about 13).
+Accepted (2026-12-13), design only. It authorizes the owner's item 1 and nothing more. Owner decision (record `owner-decision-go-sink-live-descope.md`, sha256 `2977aac88d098f0b219b8252b65387372ca93a42d292542bf72403aa261d4474`), verbatim: "(1) Local receiving sink with no outbound traffic, as an ADR-0039 evidence layer (~35 rows). NOT authorized: product/contract changes without a separate owner decision." The ~35 is read here as an upper bound to check, not a target (see Section D: the checked ceiling for this ADR's batches is 32, reached only if every candidate passes, and the expected yield is about 13).
 
 Builds on [ADR-0039](./adr-0039-airlock-boundary-acceptance.md) point 5 ("a local receiving sink proves dispatch/serialization") and [ADR-0061](./adr-0061-definition-of-done-vendor-compatibility.md). It changes no rule of 071-55 or 071-56; it adds one way to produce evidence under them. Slice [071-69](../specs/071-alloy-full-parity-completion/slice-69-sink-design-adr.md) is this ADR only; no product or harness code ships with it. The 105 rows held open by R55-5 (SR-38, SR-39, SR-40 and the 102-ID family set, `slice-55-acceptance-count.md:66 (AC5 is at :62)`) are out of scope; they are de-scoped by ADR-0072. Rows classified by 071-68 (`design-limit-classification.md`) keep that classification here.
 

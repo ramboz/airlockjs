@@ -61,7 +61,7 @@
 - [ADR-0070: A TCF `setConsent` is recorded with the Edge, and the Edge's verdict opens the seal](adr-0070-tcf-consent-edge-verdict.md) — forward the IAB TCF entry whole as stock does, exempt that one registered request from the pending hold, and let the main thread's read of the Edge's `general=in|out` move `analytics_storage`; no TC-string decode (ADR-0007 Option B stays deferred). (2026-12-11, Accepted)
 - [ADR-0071: Per-event `edgeConfigOverrides` cross the airlock only under a host opt-in](adr-0071-host-opt-in-edge-config-overrides.md) — A host boot option `allowEdgeConfigOverrides` (`true` or a key allowlist) carries a page's per-event overrides onto the Edge request; the default stays drop plus diagnostic. (2026-12-12, Accepted)
 - [ADR-0072: De-scope the 105 rows held open by R55-5 from the acceptance denominator](adr-0072-descope-r55-5-rows.md) — Owner decision: SR-38, SR-39, SR-40 and the 102-ID media, push, conversation and streaming set get status `de-scoped`; accepted + open + de-scoped = 304 and the in-scope total is 199. (2026-12-13, Accepted)
-- [ADR-0073: A local receiving sink as an ADR-0039 evidence layer](adr-0073-local-receiving-sink-evidence-layer.md) — a loopback sink that the stock and chamber arms post to, answering only with byte-equal recorded Edge bodies, with a per-run proof of 0 outbound; design only, no product change, about 13 rows expected (ceiling 32)
+- [ADR-0073: A local receiving sink as an ADR-0039 evidence layer](adr-0073-local-receiving-sink-evidence-layer.md) — a loopback sink that the stock and chamber arms post to, answering only with byte-equal recorded Edge bodies, with a per-run proof of 0 outbound; design only, no product change, about 13 rows expected (ceiling 32) (2026-12-13, Accepted)
 
 ## Format
 

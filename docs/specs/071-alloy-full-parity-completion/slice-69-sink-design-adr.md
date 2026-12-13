@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-66]
 last_verified: 2026-12-13
@@ -26,3 +26,7 @@ last_verified: 2026-12-13
 9. **Minimal edits.** Apart from the ADR, this slice file, the ADR index line, and one 071-69 row each in `spec.md` and `docs/specs/README.md`, no file changes; the acceptance map, gap register and status rows are untouched.
 10. **Verification.** `python3 <jig> lint` reports no finding for this slice or ADR-0073; `bash oracle.sh` composite 1.0000; the scoped `test/adobe-071-*` vitest run passes.
 11. **Fresh review.** The head carries `Jig-Spec: 071-69` and, after the coordinator's fresh Opus review, `Jig-Review: pass tree:<tree> <reviewer> covers:071-69`; the slice flips to `done` only at stamp time.
+
+### Review record
+
+Review date: 2026-12-13. Fresh independent Opus review of the slice commit `97ae4651fb084c535bd962b2abbb490b8c273a03` (tree `16e37c01dc868d7fd8fcdd26d19ea34adb19c5c6`): PASS (v8; findings of v1 to v7 resolved). The slice changes no row status and no product code; ADR-0073 is Accepted as a design, and no row counts until a batch (071-71 to 071-74) passes its own review.
