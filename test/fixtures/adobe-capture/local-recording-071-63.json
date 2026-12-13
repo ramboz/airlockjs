@@ -1,0 +1,359 @@
+{
+  "schema": "airlock.local-recording",
+  "capture": {
+    "alloy_loads": [
+      {
+        "name": "alloy-2.31.1.min.js",
+        "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      }
+    ]
+  },
+  "provenance": {
+    "slice": "071-63",
+    "bundle": {
+      "name": "alloy-2.31.1.min.js",
+      "version": "2.31.1",
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+    },
+    "harness": {
+      "file": "rig/adobe-local-recording.mjs",
+      "commit": "649bf55ac753dd110844797b0f6c68bec233d396"
+    },
+    "recorded": "2026-12-12",
+    "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
+    "outbound_requests": 0,
+    "zero_outbound_asserted": true
+  },
+  "scenarios": {
+    "debug-on-off": {
+      "rows": [
+        "SR-02.1"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "on": {
+          "ok": {}
+        },
+        "libOn": {
+          "debugEnabled": false
+        },
+        "off": {
+          "ok": {}
+        },
+        "libOff": {
+          "debugEnabled": false
+        }
+      },
+      "console": [
+        "log: [mark] before-setDebug",
+        "info: [alloy] setDebug command resolved. Result: {}",
+        "log: [mark] debug-on",
+        "info: [alloy] Executing getLibraryInfo command. Options: {}",
+        "info: [alloy] getLibraryInfo command resolved. Result: {libraryInfo: Object}",
+        "info: [alloy] Executing setDebug command. Options: {enabled: false}",
+        "log: [mark] debug-off"
+      ],
+      "outbound": []
+    },
+    "debug-config": {
+      "rows": [
+        "SR-02.2"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "lib": {
+          "debugEnabled": true
+        }
+      },
+      "console": [
+        "log: [mark] before-configure",
+        "info: [alloy] Instance configured. Computed configuration: {thirdPartyCookiesEnabled: true, idMigrationEnabled: true, context: Array(4), personalizationStorageEnabled: false, targetMigrationEnabled: false}",
+        "info: [alloy] configure command resolved. Result: {}",
+        "log: [mark] after-configure",
+        "info: [alloy] Executing getLibraryInfo command. Options: {}",
+        "info: [alloy] getLibraryInfo command resolved. Result: {libraryInfo: Object}"
+      ],
+      "outbound": []
+    },
+    "configure-twice": {
+      "rows": [
+        "E-01"
+      ],
+      "result": {
+        "first": {
+          "ok": {}
+        },
+        "second": {
+          "err": "[alloy] The library has already been configured and may only be configured once.",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "command-before-configure": {
+      "rows": [
+        "E-02"
+      ],
+      "result": {
+        "getLibraryInfo": {
+          "err": "[alloy] The library must be configured first. Please do so by executing the configure command.",
+          "name": "Error"
+        },
+        "sendEvent": {
+          "err": "[alloy] The library must be configured first. Please do so by executing the configure command.",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "unknown-command": {
+      "rows": [
+        "E-03"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "unknown": {
+          "err": "[alloy] The bogus command does not exist. List of available commands: configure, setDebug, sendConversationEvent, setConsent, createEventMergeId, getMediaAnalyticsTracker, applyPropositions, sendPushSubscription, evaluateRulesets, subscribeRulesetItems, createMediaSession, sendMediaEvent, sendEvent, applyResponse, getIdentity, appendIdentityToUrl, getLibraryInfo.",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "validators": {
+      "rows": [
+        "E-04.1",
+        "E-04.2",
+        "E-04.3",
+        "E-04.4",
+        "E-04.5",
+        "E-04.6",
+        "E-04.7",
+        "E-04.8",
+        "E-41"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "required": {
+          "err": "[alloy] Invalid applyResponse command options:\n\t - Error: 'responseBody' is a required option For command documentation see: ",
+          "name": "Error"
+        },
+        "unknownField": {
+          "err": "[alloy] Invalid applyResponse command options:\n\t - Error: 'foo': Unknown field. For command documentation see: ",
+          "name": "Error"
+        },
+        "objectOf": {
+          "err": "[alloy] Invalid applyResponse command options:\n\t - Error: 'responseBody': Expected an object, but got \"x\". For command documentation see: ",
+          "name": "Error"
+        },
+        "arrayOf": {
+          "err": "[alloy] Invalid applyResponse command options:\n\t - Error: 'responseBody.handle[0]': Expected an object, but got 1. For command documentation see: ",
+          "name": "Error"
+        },
+        "defaultLink": {
+          "err": "[alloy] Invalid getIdentity command options:\n\t - Error: 'namespaces': Expected an array, but got \"x\". For command documentation see: https://adobe.ly/3sHgQHb",
+          "name": "Error"
+        },
+        "sendEventLink": {
+          "err": "[alloy] Invalid sendEvent command options:\n\t - Error: 'type': Expected a string, but got 5. For command documentation see: https://adobe.ly/3GQ3Q7t",
+          "name": "Error"
+        },
+        "applyResponseLink": {
+          "err": "[alloy] Invalid applyResponse command options:\n\t - Error: 'responseBody' is a required option For command documentation see: ",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "config-errors": {
+      "rows": [
+        "E-06.1"
+      ],
+      "result": {
+        "missingOrg": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - Error: 'orgId' is a required option\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        },
+        "then": {
+          "err": "[alloy] The library must be configured first. Please do so by executing the configure command.",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "config-missing-datastream": {
+      "rows": [
+        "E-06.1"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - Error: 'datastreamId' is a required option\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "config-wrong-type": {
+      "rows": [
+        "E-06.3"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - Error: 'orgId': Expected a string, but got 5.\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "config-bad-edge-domain": {
+      "rows": [
+        "E-06.4"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - Error: 'edgeDomain': Expected a valid domain, but got \"bad domain!\".\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "config-bad-enum": {
+      "rows": [
+        "E-06.6"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - 'defaultConsent': Expected one of these values: [\"in\",\"out\",\"pending\"], but got \"maybe\".\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "config-combined": {
+      "rows": [
+        "E-06.9"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - Error: 'datastreamId' is a required option\n\t - 'edgeDomain': Expected a valid domain, but got \"bad domain!\".\n\t - 'orgId': Expected a string, but got 5.\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "config-unique": {
+      "rows": [
+        "E-06.2"
+      ],
+      "result": {
+        "first": {
+          "ok": {}
+        },
+        "second": {
+          "err": "[alloyB] Resolve these configuration problems:\n\t - Error: 'datastreamId': Expected a unique value across instances, but got \"23190fa7-9e6b-4250-b87b-abcdc8ebc297\".\n\t - 'orgId': Expected a unique value across instances, but got \"908936ED5D35CC220A495CD4@AdobeOrg\".\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "edge-config-id": {
+      "rows": [
+        "E-05"
+      ],
+      "result": {
+        "alias": {
+          "ok": {}
+        },
+        "lib": {
+          "datastreamId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "edge-config-id-conflict": {
+      "rows": [
+        "E-05"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - Error: The field 'edgeConfigId' is deprecated. Use 'datastreamId' instead.\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "failed-configure-pending": {
+      "rows": [
+        "E-07"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - Error: 'orgId' is a required option\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        },
+        "getLibraryInfo": {
+          "err": "[alloy] The library must be configured first. Please do so by executing the configure command.",
+          "name": "Error"
+        },
+        "applyResponse": {
+          "err": "[alloy] The library must be configured first. Please do so by executing the configure command.",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "third-party-cookies-off": {
+      "rows": [
+        "E-10"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "core": {
+          "err": "[alloy] Invalid getIdentity command options:\n\t - Error: namespaces: The CORE namespace cannot be requested when third-party cookies are disabled. For command documentation see: https://adobe.ly/3sHgQHb",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "component-error-prefix": {
+      "rows": [
+        "E-42"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "createMediaSession": {
+          "err": "[alloy] [Streaming media] An error occurred while executing the createMediaSession command.\nCaused by: Streaming media is not configured.",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    }
+  }
+}
