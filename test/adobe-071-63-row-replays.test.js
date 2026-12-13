@@ -208,7 +208,7 @@ describe.runIf(real)("071-63 local-recording replays (real Chromium)", () => {
     }, T);
 
     it("071-63 E-07 (NOT accepted) after a failed configure stock rejects later commands, and the airlock has no such state", async () => {
-      // E-07 (open): the register says commands "never resolve"; the recording shows stock rejects them with "must be configured first".
+      // E-07 (open): the register (corrected by 071-63) says commands reject with "must be configured first", as the recording shows for stock.
       expect(stock("failed-configure-pending").getLibraryInfo.err).toContain("must be configured first");
       const r = await bootWith({ orgId: undefined });
       expect(r.out.err).toContain("failed to configure");

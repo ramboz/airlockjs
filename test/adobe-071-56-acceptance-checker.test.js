@@ -15,15 +15,15 @@ describe("071-56 offline-replay acceptance checker", () => {
   const NAME = "SR-14.1 getLibraryInfo reports the pinned build version";
   const FILE = "test/adobe-b3-commands.test.js";
   const ANCHOR = 'libraryInfo.version).toBe("2.31.1")';
-  // Re-point an unaccepted row (SR-13) at the SR-14.1 test in memory to exercise the acceptance rules.
-  const acceptedRow = `| SR-13 | accepted | - | 071-56 | ${FILE} | ${NAME} | - | test/fixtures/adobe-capture/s3-base.json; assert: ${ANCHOR} |`;
+  // Re-point an unaccepted row (SR-04.2) at the SR-14.1 test in memory to exercise the acceptance rules.
+  const acceptedRow = `| SR-04.2 | accepted | - | 071-56 | ${FILE} | ${NAME} | - | test/fixtures/adobe-capture/s3-base.json; assert: ${ANCHOR} |`;
   const goodEntry = { file: FILE, title: NAME, fullName: NAME, status: "passed", nonFixtureRequests: 0, syntheticFulfils: 0 };
   const acceptedCtx = (patch = {}) => {
     const b = base();
-    const row = b.map.split("\n").find((l) => l.startsWith("| SR-13 |"));
+    const row = b.map.split("\n").find((l) => l.startsWith("| SR-04.2 |"));
     return { ...b, map: b.map.replace(row, acceptedRow), evidence: { ...b.evidence, tests: [goodEntry] }, ...patch };
   };
-  const adjacent = (text) => text.replace(ANCHOR, `// SR-13\n    ${ANCHOR}`);
+  const adjacent = (text) => text.replace(ANCHOR, `// SR-04.2\n    ${ANCHOR}`);
   const withComment = (patch = {}) => acceptedCtx({ readFile: (f) => (f === FILE ? adjacent(base().readFile(f)) : base().readFile(f)), ...patch });
 
   it("the anchor ban rejects the PENDING-RERECORD placeholder but accepts the real pinned s6-pending-in capture", () => {
@@ -32,13 +32,13 @@ describe("071-56 offline-replay acceptance checker", () => {
     expect(notFixture("test/fixtures/adobe-capture/s4-PENDING-RERECORD.md")).toHaveLength(1);
   });
 
-  it("the committed map accepts exactly the 38 row-bound replays (2 b3 from 071-56, 9 from 071-60, 8 from 071-61, 7 from 071-62, 3 from 071-64, 9 from 071-63)", () => {
+  it("the committed map accepts exactly the 40 row-bound replays (2 b3 from 071-56, 9 from 071-60, 8 from 071-61, 7 from 071-62, 3 from 071-64, 9 from 071-63, 2 from 071-65)", () => {
     const ids = base().map.split("\n").filter((l) => /\| accepted \|/.test(l)).map((l) => l.split("|")[1].trim());
-    expect([...ids].sort()).toEqual(["E-04.1", "E-04.2", "E-04.3", "E-04.4", "E-04.6", "E-04.7", "E-04.8", "E-10", "E-14", "E-19.1", "E-41", "S-01", "S-03", "SR-03.1", "SR-03.2", "SR-04.1", "SR-04.5", "SR-10.2", "SR-11.1", "SR-11.3", "SR-12.1", "SR-12.2", "SR-14.1", "SR-14.2", "SR-14.3", "SR-14.4", "SR-25.3", "SR-25.5", "SR-25.6", "SR-27.1", "SR-28.3", "SR-30.1", "SR-30.2", "SR-30.3", "SR-30.4", "SR-36", "SR-41.2", "SR-41.4"]);
+    expect([...ids].sort()).toEqual(["E-04.1", "E-04.2", "E-04.3", "E-04.4", "E-04.6", "E-04.7", "E-04.8", "E-10", "E-14", "E-19.1", "E-19.2", "E-41", "S-01", "S-03", "SR-03.1", "SR-03.2", "SR-04.1", "SR-04.5", "SR-10.2", "SR-11.1", "SR-11.3", "SR-12.1", "SR-12.2", "SR-13", "SR-14.1", "SR-14.2", "SR-14.3", "SR-14.4", "SR-25.3", "SR-25.5", "SR-25.6", "SR-27.1", "SR-28.3", "SR-30.1", "SR-30.2", "SR-30.3", "SR-30.4", "SR-36", "SR-41.2", "SR-41.4"]);
   });
   it("071-57: a bogus anchor on a row stamped 071-57 is rejected by the anchor-provenance check", () => {
     const bad = acceptedRow.replace("071-56", "071-57").replace(ANCHOR, "not.in.the.body");
-    const row = base().map.split("\n").find((l) => l.startsWith("| SR-13 |"));
+    const row = base().map.split("\n").find((l) => l.startsWith("| SR-04.2 |"));
     const ctx = withComment({ map: base().map.replace(row, bad) });
     expect(checkAcceptance(ctx).err["R56-6"].join()).toMatch(/not inside the it\(\) body/);
   });
@@ -52,7 +52,7 @@ describe("071-56 offline-replay acceptance checker", () => {
   }, 120000);
   it("an anchor not bound to the row ID is rejected (R56-6), and bound by an adjacent comment passes", () => {
     const before = checkAcceptance(acceptedCtx());
-    expect(before.err["R56-6"].join()).toMatch(/SR-13 is not cited within two lines/);
+    expect(before.err["R56-6"].join()).toMatch(/SR-04.2 is not cited within two lines/);
     expect(checkAcceptance(withComment()).err["R56-6"]).toEqual([]);
   });
   it("an accepted row whose test title contains SYNTHETIC is rejected", () => {
