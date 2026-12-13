@@ -2089,10 +2089,19 @@ export async function bootAlloy(opts = {}) {
       },
     },
     cookies: {
-      // The chamber's async cookie write-back (the server-assigned ECID), reconciled
-      // by the host into a form the real jar accepts (Domain/Secure/SameSite dropped).
-      reconcile: (reconciled) => {
-        try { if (typeof document !== "undefined") document.cookie = reconciled; } catch (e) { /* jar self-guards */ }
+      // The chamber's async cookie write-back (the server-assigned ECID). `reconciled` is the plain-http-safe form
+      // (Domain/Secure/SameSite dropped); `withAttrs` keeps the server-given Secure/SameSite (bug 010, S-01). Try it
+      // first and fall back to the safe form when the jar rejects it (e.g. SameSite=None on a non-secure origin).
+      reconcile: (reconciled, withAttrs) => {
+        try {
+          if (typeof document === "undefined") return;
+          const name = String(reconciled).split("=")[0];
+          if (typeof withAttrs === "string" && withAttrs !== reconciled) {
+            document.cookie = withAttrs;
+            if (document.cookie.split("; ").some((c) => c.startsWith(`${name}=`))) return;
+          }
+          document.cookie = reconciled;
+        } catch (e) { /* jar self-guards */ }
       },
     },
     storage: {

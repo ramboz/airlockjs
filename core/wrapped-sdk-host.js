@@ -822,7 +822,7 @@ export function createWrappedSdkHost({
         if (caps.cookies && typeof caps.cookies.reconcile === "function") {
           // Guard a throwing sink so one bad write-back can't take down the message
           // handler (mirrors the harness's `try { document.cookie = … } catch {}`).
-          try { caps.cookies.reconcile(reconciled); } catch (e) { /* sink self-guards */ }
+          try { caps.cookies.reconcile(reconciled, keepServerAttrs(m.value)); } catch (e) { /* sink self-guards */ }
         }
       }
     } else if (m.type === "storage-writeback") {
@@ -1008,6 +1008,17 @@ export function reconcileForBrokerJar(raw) {
       return !s.startsWith("domain=") && s !== "secure" && !s.startsWith("samesite=");
     })
     .join("; ");
+}
+
+/**
+ * Bug 010 (S-01): the same string with only the fake `domain=` dropped, so a sink that can write
+ * a Secure/SameSite cookie (an https or localhost page) keeps the server-given attributes. Passed as
+ * the sink's optional second argument; the first argument stays the plain-http-safe form.
+ * @param {string} raw
+ * @returns {string}
+ */
+export function keepServerAttrs(raw) {
+  return String(raw).split(";").map((s) => s.trim()).filter((seg) => !seg.toLowerCase().startsWith("domain=")).join("; ");
 }
 
 /**
