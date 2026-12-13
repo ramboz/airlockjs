@@ -15,8 +15,5 @@
 | 007 | martech-event-order-vs-stock | medium | standard | DONE | yes | bug 007: the bridge posts calls in the order the tag made them | martech-event-order-bug-007 |  | [record](007-martech-event-order-vs-stock.md) |
 | 008 | click-collection-not-forwarded | medium | standard | DONE | yes | bug 008: the clickCollectionEnabled boot option | corrected-adobe-harness |  |  |
 | 009 | page-function-options-not-in-libraryinfo | low | standard | FIXING | yes | bug 009: the page's configured onBeforeEventSend and boot onBeforeLinkClickSend appear as source text | sr-14-2-bug-writer |  | SR-14.2; main-thread merge of top-level page function source into `getLibraryInfo` — [record](009-page-function-options-not-in-libraryinfo.md) |
-<<<<<<< HEAD
 | 010 | state-store-samesite-dropped | low | standard | FIXING | yes | bug 010: the recorded state:store SameSite is written to the page cookie | s-01-bug-writer |  | S-01; owner decision A: optional `reconcile(safe, withServerAttrs)` carries allowlisted SameSite/Secure, form chosen by isSecureContext — [record](010-state-store-samesite-dropped.md) |
-=======
 | 011 | edge-config-overrides-dropped | medium | standard | FIXING | yes | bug 011: with allowEdgeConfigOverrides:true the request carries meta.configOverrides exactly as the recorded stock request did | sr-04-5-edge-config-overrides |  | SR-04.5; host opt-in per ADR-0071 — [record](011-edge-config-overrides-dropped.md); test command: `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 AIRLOCK_ALLOY_BUNDLE=<pinned alloy-2.31.1.min.js> npx vitest run test/adobe-bug-011-edge-config-overrides.test.js --config vitest.offline.config.js` |
->>>>>>> 42daecd0 (fix(adobe): carry per-event edgeConfigOverrides under a host opt-in)
