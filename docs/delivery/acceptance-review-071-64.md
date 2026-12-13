@@ -5,7 +5,7 @@ Review date: 2026-12-12
 > **DRAFT.** Not yet reviewed. The verdicts below are the writer's proposal; the independent fresh Opus review (coordinator C31) replaces this file's verdict column and this banner. A row stays accepted only with a non-draft `PASS` line and no unsuperseded `FAIL`. A `FAIL` in an earlier review is superseded only by a later non-draft review whose `PASS` line for the same ID names it ("supersedes acceptance-review-071-NN"); a draft file (this one, until the independent review replaces the banner) never counts as a `PASS` or as a superseding review (acceptance gate R55-8, see lightweight-decisions 2026-12-12).
 
 Per-ID review of the 3 rows re-tried by [slice 071-64](../specs/071-alloy-full-parity-completion/slice-64-reacceptance-bug-fix-rows.md) after bug fixes 009 (SR-14.2), 010 (S-01) and 011 (SR-04.5).
-Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `02bce2c4cf2ef094b811572c3dcde1007f3c355e`; run record: [run-record-071-64.md](offline-replay-evidence/run-record-071-64.md). Every entry below has status `passed`, nonFixtureRequests `0`, syntheticFulfils `0`.
+Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `adb48c7a51b2a683796d98089f33edc0f8172977` (a rerun after the S-01 host-only assertion; the first run at `02bce2c4` is replaced, see the run record); run record: [run-record-071-64.md](offline-replay-evidence/run-record-071-64.md). Every entry below has status `passed`, nonFixtureRequests `0`, syntheticFulfils `0`.
 
 | ID | Verdict | Evidence entry | Row text checked against the test body |
 |---|---|---|---|
