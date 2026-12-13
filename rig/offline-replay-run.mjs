@@ -25,6 +25,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-60-row-replays.test.js",
   "test/adobe-071-61-row-replays.test.js",
   "test/adobe-071-62-row-replays.test.js",
+  "test/adobe-071-63-row-replays.test.js",
   "test/adobe-071-64-row-replays.test.js",
 ];
 
