@@ -99,17 +99,18 @@ export function parseReview(text) {
   return verdicts;
 }
 
-// Per-ID verdict entries across named review files. A DRAFT file (a "DRAFT" marker in its first
-// five lines) counts as a PASS or superseding review only for a row whose map cell is exactly
+// Per-ID verdict entries across named review files. The header block is the first 10 lines of a
+// file; DRAFT (case-insensitive) and "Review date:" are read from it only. A DRAFT file counts as a PASS or superseding review only for a row whose map cell is exactly
 // PENDING-REVIEW-COMMIT, not once it holds a SHA. A FAIL stands unless a PASS for the
-// same ID, in a different review file dated on or after it, names that file explicitly
-// ("supersedes acceptance-review-071-NN"). A FAIL then PASS in one file is still a FAIL.
+// same ID, in a strictly later review file (later date, or the same date and a higher slice number),
+// names that file's exact stem ("supersedes acceptance-review-071-NN"). A FAIL then PASS in one file is still a FAIL.
 export function reviewEntries(files) {
   const entries = new Map();
   for (const f of files) {
     const lines = f.text.split("\n");
-    const draft = /\bDRAFT\b/.test(lines.slice(0, 5).join("\n"));
-    const date = /^(?:>\s*)?Review date:\s*(\d{4}-\d{2}-\d{2})/m.exec(f.text)?.[1] ?? null;
+    const header = lines.slice(0, 10).join("\n");
+    const draft = /\bDRAFT\b/i.test(header);
+    const date = /^(?:>\s*)?Review date:\s*(\d{4}-\d{2}-\d{2})/m.exec(header)?.[1] ?? null;
     for (const line of lines) {
       const cells = line.split("|").slice(1, -1).map((c) => c.trim());
       if (cells.length >= 2 && ID_RE.test(cells[0]) && /^(PASS|FAIL)$/.test(cells[1])) {
@@ -126,7 +127,10 @@ export function reviewProblem(list, pending = false) {
   const passes = list.filter((e) => e.verdict === "PASS" && (pending || !e.draft));
   if (!passes.length) return "has no non-draft PASS review line";
   for (const f of list.filter((e) => e.verdict === "FAIL")) {
-    const ok = passes.some((p) => p.file !== f.file && p.date && f.date && p.date >= f.date && p.line.includes(`supersedes ${stem(f.file)}`));
+    const num = (n) => Number(/-(\d+)$/.exec(stem(n))?.[1] ?? -1);
+    const later = (p) => p.date > f.date || (p.date === f.date && num(p.file) > num(f.file));
+    const names = (p) => new RegExp(`supersedes ${esc(stem(f.file))}(?![\\w-])`).test(p.line);
+    const ok = passes.some((p) => p.file !== f.file && p.date && f.date && later(p) && names(p));
     if (!ok) return `has an unsuperseded FAIL in ${stem(f.file)}`;
   }
   return null;

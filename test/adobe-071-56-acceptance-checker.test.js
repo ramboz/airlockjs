@@ -126,6 +126,27 @@ describe("071-56 offline-replay acceptance checker", () => {
       const early = { name: "docs/delivery/acceptance-review-071-59.md", text: "# Per-ID acceptance review (071-59)\n\nReview date: 2026-12-12\n\n| SR-14.2 | FAIL | \"x\" | y |\n" };
       expect(r558([early, ...files(final)], "SR-14.2").join()).toMatch(/unsuperseded FAIL in acceptance-review-071-59/);
     });
+    const rf = (n, d, v, extra = "") => ({ name: `docs/delivery/acceptance-review-071-${n}.md`, text: `# Per-ID acceptance review (071-${n})\n\n${d ? `Review date: ${d}\n\n` : ""}| SR-14.2 | ${v} | a | b ${extra}|\n` });
+    it("an equal-date PASS from a lower slice does not supersede a higher-slice FAIL", () => {
+      expect(r558([rf(66, "2026-12-12", "FAIL"), rf(65, "2026-12-12", "PASS", "supersedes acceptance-review-071-66 ")], "SR-14.2").join()).toMatch(/unsuperseded FAIL in acceptance-review-071-66/);
+    });
+    it("an equal-date PASS from a higher slice supersedes the FAIL", () => {
+      expect(r558([rf(65, "2026-12-12", "FAIL"), rf(66, "2026-12-12", "PASS", "supersedes acceptance-review-071-65 ")], "SR-14.2")).toEqual([]);
+    });
+    it("an earlier-dated PASS does not supersede", () => {
+      expect(r558([rf(65, "2026-12-12", "FAIL"), rf(66, "2026-12-11", "PASS", "supersedes acceptance-review-071-65 ")], "SR-14.2").join()).toMatch(/unsuperseded FAIL/);
+    });
+    it("a missing Review date on either side leaves the FAIL", () => {
+      expect(r558([rf(65, null, "FAIL"), rf(66, "2026-12-12", "PASS", "supersedes acceptance-review-071-65 ")], "SR-14.2").join()).toMatch(/unsuperseded FAIL/);
+      expect(r558([rf(65, "2026-12-12", "FAIL"), rf(66, null, "PASS", "supersedes acceptance-review-071-65 ")], "SR-14.2").join()).toMatch(/unsuperseded FAIL/);
+    });
+    it("a stem that merely starts with the FAIL's stem does not match", () => {
+      expect(r558([rf(61, "2026-12-11", "FAIL"), rf(66, "2026-12-12", "PASS", "supersedes acceptance-review-071-610 ")], "SR-14.2").join()).toMatch(/unsuperseded FAIL/);
+    });
+    it("a lowercase draft marker in the header is detected", () => {
+      const d = { ...rf(66, "2026-12-12", "PASS"), text: "# Review (071-66)\n\n> draft pending\n\nReview date: 2026-12-12\n\n| SR-14.2 | PASS | a | b |\n" };
+      expect(rowsR558({ reviewFiles: [d], map: stamp(base().map) }, "SR-14.2").join()).toMatch(/no non-draft PASS/);
+    });
     it("a FAIL then PASS in the same file is still a FAIL", () => {
       const same = { name: "docs/delivery/acceptance-review-071-65.md", text: "# Per-ID acceptance review (071-65)\n\nReview date: 2026-12-12\n\n| SR-14.2 | FAIL | a | b |\n| SR-14.2 | PASS | a | supersedes acceptance-review-071-65 |\n" };
       expect(r558([same], "SR-14.2").join()).toMatch(/unsuperseded FAIL in acceptance-review-071-65/);
