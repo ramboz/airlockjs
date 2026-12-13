@@ -1,8 +1,8 @@
 # Per-ID acceptance review (071-66)
 
-Review date: PENDING
+Review date: 2026-12-13
 
-> DRAFT: written by the slice author; the independent Opus review is pending. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
+> Confirmed: written by the slice author and passed by a fresh independent Opus review. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
 Per-ID review of the 4 rows accepted by [slice 071-66](../specs/071-alloy-full-parity-completion/slice-66-h4-replay-batch.md) (9 rows tried), each replayed through Airlock in real Chromium against committed recorded stock captures only (`test/fixtures/adobe-capture/`); no new recording and no network. Every fulfilled body is a recorded body at its recorded URL.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `93a02b61905b35bcdd34191228eea56d8082b286` (second guarded run; the first at `7ef132f7` is superseded); run record: [run-record-071-66.md](offline-replay-evidence/run-record-071-66.md).
@@ -18,4 +18,4 @@ Rows tried and kept open: SR-12.5 (no-replay-assertion: the test boots with the 
 
 Points for the reviewer: SR-28.4's stock-arm configuration is not recorded as such, so the `thirdPartyCookiesEnabled: false` setting is inferred from the recorded wire (an `["ECID"]` fetch against `edge.adobedc.net`); S-12.4's "immediately" half is asserted by resolving before a delayed 204; SR-01 takes `clickCollectionEnabled: false` from the recording because only effective configs are kept.
 
-Count: **43 of 304** accepted once the review passes; 261 open; release closeout blockers 3 and 4 remain open.
+Count: **43 of 304** accepted; 261 open; release closeout blockers 3 and 4 remain open.

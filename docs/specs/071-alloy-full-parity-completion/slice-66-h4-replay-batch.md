@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-62, 071-63]
 last_verified: 2026-12-13
@@ -28,6 +28,6 @@ last_verified: 2026-12-13
 
 ## Development note
 
-**Outcome.** 4 of 9 rows accepted (SR-01, SR-10.3, SR-28.4, SR-41.1); SR-12.5 (`open | no-replay-assertion`) and S-12.4 (`open | partial`) were reopened by the first independent review; SR-41.3 kept `open | partial` (owner ruling B, record sha256 `0d90e77c3f7c1b927ed2911dcdf14b139133a94961ed57318585feba63116e77`, no follow-up slice); S-13 and SR-03.3 kept open. Count 43 of 304 accepted, 261 open, pending the independent review. Guarded run at commit `93a02b61905b35bcdd34191228eea56d8082b286`, tree `ddaec2a9a0ada9c7e43cd371336e5e79dd8d40e2` (216 passed, 103 failed, 42 skipped; the 9 new entries all passed with 0 non-fixture requests and 0 synthetic fulfils); the first run at `7ef132f7` is superseded.
+**Outcome.** 4 of 9 rows accepted (SR-01, SR-10.3, SR-28.4, SR-41.1); SR-12.5 (`open | no-replay-assertion`) and S-12.4 (`open | partial`) were reopened by the first independent review; SR-41.3 kept `open | partial` (owner ruling B, record sha256 `0d90e77c3f7c1b927ed2911dcdf14b139133a94961ed57318585feba63116e77`, no follow-up slice); S-13 and SR-03.3 kept open. Count 43 of 304 accepted, 261 open, accepted after the independent review. Guarded run at commit `93a02b61905b35bcdd34191228eea56d8082b286`, tree `ddaec2a9a0ada9c7e43cd371336e5e79dd8d40e2` (216 passed, 103 failed, 42 skipped; the 9 new entries all passed with 0 non-fixture requests and 0 synthetic fulfils); the first run at `7ef132f7` is superseded.
 
 Before the evidence run, the test file was run through `vitest` directly (and once under the offline config) while being written; those runs are not the evidence run. During development SR-01 failed until the recorded `clickCollectionEnabled: false` was passed as the boot input (the recording keeps only effective configs), and the SR-28.4 and S-12.4 arms had to use the stock arm's `edge.adobedc.net` host (third-party cookies off) for the guard to classify the recorded answers as fixture-served.
