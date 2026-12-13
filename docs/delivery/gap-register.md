@@ -353,7 +353,7 @@ static reading and needs controlled runtime proof.
 | E-04 | Option-validation failure: aggregated messages `'path': Expected X, but got Y` and `'path' is a required option` plus doc URI; one shape across the validator family (required, noUnknownFields, objectOf, arrayOf, mapOf) | `utils/validation/*.js`, `core/validateCommandOptions.js:27` | ERR-01 | assert per validator class |
 | E-05 | `edgeConfigId` warns and maps to `datastreamId`, or rejects a conflicting value | `core/config/createCoreConfigs.js:32`, `utils/validation/createRenamedValidator.js:32-40` | CMD-01 | RT (which branch throws) |
 | E-06 | Config validation failure: "Resolve these configuration problems" and `configure` rejects | `core/buildAndValidateConfig.js:20` | CMD-01 | assert |
-| E-07 | Commands issued after a failed `configure` never resolve | `core/injectExecuteCommand.js:64-113` | CMD-01 | RT |
+| E-07 | Commands issued after a failed `configure` reject with `must be configured first` (corrected by 071-63; the earlier wording "never resolve" was wrong, see the 2026-12-12 log line) | `core/injectExecuteCommand.js:64-113` | CMD-01 | RT |
 | E-08 | Component init/registration failure rejects `configure` with stacked message | `core/initializeComponents.js:29`, `core/createComponentRegistry.js:22,27` | CMD-01 | trace only (no public trigger with the fixed component set) |
 | E-09 | Duplicate command name across components | `core/createComponentRegistry.js:51` | n/a | trace only (internal invariant) |
 | E-10 | `getIdentity` rejects `CORE` namespace when third-party cookies are disabled | `components/Identity/getIdentity/createGetIdentityOptionsValidator.js:43` | CMD-05 | assert |
@@ -1002,7 +1002,7 @@ Parents SR-30, SR-34 and E-06 are retired into the children below; no required b
 |---|---|---|---|
 | E-06.1 | A missing required key (`datastreamId`/`edgeConfigId`, `orgId`) rejects `configure` | `config/createCoreConfigs.js` required | unexecuted |
 | E-06.2 | A `datastreamId` or `orgId` already used by another instance rejects ("unique value across instances") | `config/createCoreConfigs.js` unique | unexecuted |
-| E-06.3 | A wrong-typed value (string, boolean, callback, regexp, array, integer, number) rejects | `utils/validation/` type validators | unexecuted |
+| E-06.3 | A wrong-typed value (string, boolean, callback, regexp, array, integer, number) rejects | `utils/validation/` type validators | accepted pending review by 071-63 (string type only; boolean, callback, regexp, array, integer and number not exercised) |
 | E-06.4 | An `edgeDomain` failing `/^[a-z0-9.-]{1,}$/i` rejects | `config/createCoreConfigs.js` | unexecuted |
 | E-06.5 | An empty `edgeBasePath`, `prehidingStyle`, `streamingMedia.channel` or `playerName` rejects (nonEmpty) | `config/createCoreConfigs.js`; component `configValidators.js` | unexecuted |
 | E-06.6 | A value outside an enum (`defaultConsent`, `autoCollectPropositionInteractions.*`) rejects | Consent and Personalization `configValidators.js` | unexecuted; the `anyOf` message text is unread |
