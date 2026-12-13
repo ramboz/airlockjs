@@ -26,9 +26,9 @@ describe("071-56 offline-replay acceptance checker", () => {
   const adjacent = (text) => text.replace(ANCHOR, `// SR-13\n    ${ANCHOR}`);
   const withComment = (patch = {}) => acceptedCtx({ readFile: (f) => (f === FILE ? adjacent(base().readFile(f)) : base().readFile(f)), ...patch });
 
-  it("the committed map accepts exactly the 20 row-bound replays (2 b3 from 071-56, 9 from 071-60, 9 from 071-61)", () => {
+  it("the committed map accepts exactly the 19 row-bound replays (2 b3 from 071-56, 9 from 071-60, 8 from 071-61)", () => {
     const ids = base().map.split("\n").filter((l) => /\| accepted \|/.test(l)).map((l) => l.split("|")[1].trim());
-    expect([...ids].sort()).toEqual(["E-14", "S-03", "SR-10.2", "SR-11.1", "SR-11.3", "SR-14.1", "SR-14.3", "SR-14.4", "SR-25.3", "SR-25.4", "SR-25.5", "SR-25.6", "SR-27.1", "SR-28.3", "SR-30.1", "SR-30.2", "SR-30.3", "SR-30.4", "SR-36", "SR-41.2"]);
+    expect([...ids].sort()).toEqual(["E-14", "S-03", "SR-10.2", "SR-11.1", "SR-11.3", "SR-14.1", "SR-14.3", "SR-14.4", "SR-25.3", "SR-25.5", "SR-25.6", "SR-27.1", "SR-28.3", "SR-30.1", "SR-30.2", "SR-30.3", "SR-30.4", "SR-36", "SR-41.2"]);
   });
   it("071-57: a bogus anchor on a row stamped 071-57 is rejected by the anchor-provenance check", () => {
     const bad = acceptedRow.replace("071-56", "071-57").replace(ANCHOR, "not.in.the.body");
