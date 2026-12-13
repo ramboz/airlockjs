@@ -4,28 +4,29 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "c1f06b665bbb043889a0de65b793f89d709125aa",
-  "tree": "853730851ad7031db465c52b13c80aef81b9691e",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "02bce2c4cf2ef094b811572c3dcde1007f3c355e",
+  "tree": "8cd08ab191bec9e76a191fa89708d2b9fd6ee41e",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-64-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "b0a1d4e0f2e3bd1dfde0d1a18a1ac2e0b07b4562120b72d233e5f5458317587b",
+  "reportSha256": "e48a164cfcc999c2fd1230a2fd5b1ff903fa355d0c1832728d3a593b9ab904f0",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "883b74f0950037e98916703aecc60a8fbb6f79942e3cb8df9f3ca6c989de888b",
-    "adobe-069-01-handle-results-chromium.test.js.json": "c5eda658740278f34ad67331c3cad3ee05e7e796ee9bf2e3076e1c12249407d6",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "9f9f9d8a00fd6c7f9e6f17ddb2696d4dcf971d1a7b82cace7a0914dfd892728a",
+    "adobe-069-01-handle-results-chromium.test.js.json": "1b72f421a7cd023345f94a3a1e736cf15dba080a39fba32dcceacd86efeb11bb",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "6a2db78ac8df419a887759160176daa70aef4111d87f19cdacc0004c31e6be81",
     "adobe-071-61-row-replays.test.js.json": "82d1dc15ef242998b26b5ecd65c53643c54892e33824a1264979367ded88f600",
     "adobe-071-62-row-replays.test.js.json": "ea4979f3ee4a2635c90dfb2641a77abe29c41c524deef942779e3f4ef3d41a9d",
-    "adobe-b1-replay.test.js.json": "931c477643fb0268090dfbb46ccefa9a34cdc00d1f577352ff0b89ec762a94dd",
-    "adobe-b2-egress.test.js.json": "c31fa53ebf456640d614e614943a33715e0361b079d89e4df385159d20ff153b",
-    "adobe-b3-commands.test.js.json": "f267287603751c4a7273082fcb3d2b12e40657d332c6b03cfd03582e26fffebf",
-    "adobe-b4-personalization.test.js.json": "3a12baaa8d8be0750123e2d3d91a4d21a621d478f77fdd1f690b84152f765c99",
+    "adobe-071-64-row-replays.test.js.json": "b0eff1534116623b7a289636f9f7d7e62d3c79ba0b2f447b26b35c44e9d248d5",
+    "adobe-b1-replay.test.js.json": "c84aa62fd7e492245569aa0563efa62aa2db0e4e7f89cfb993235fa16dc1e708",
+    "adobe-b2-egress.test.js.json": "cb1995d8516d9c03d34f67f83923bea66d1e8c5ca35165ee50b33325a65b529b",
+    "adobe-b3-commands.test.js.json": "388943f2dea406f7df31b67686b9928ae9cdb897b0218f4144fd95d9a054f4bc",
+    "adobe-b4-personalization.test.js.json": "3f219442798d5870e9f10324f38d74e57502ba567e05f6ac519acce8a9189ee7",
     "adobe-b5-martech.test.js.json": "e9f5620b77357339aac9433e281ee198d36038c8772812d958209013d18ba1cf",
-    "adobe-b6-surface.test.js.json": "ae542a2f72db4cb1c4699dca15a8a9752bb36e6308dcee5d74e81ec913ed0822",
-    "adobe-h1-host-command.test.js.json": "f12a9501720f13e7ccb3624f82340c4fddf3ea011ad807da2fa7b3593d6c2ffa",
-    "adobe-storage-grant.test.js.json": "d025b38968a4cf2091e33e6c552c6ecd96b9210cb690209b58ebd8fb4922a893"
+    "adobe-b6-surface.test.js.json": "4645511b1a456a14f0337fc9f7501dca4719a7448faf84dafcc248628fe0b544",
+    "adobe-h1-host-command.test.js.json": "32b3aa6525320ddbd22a3754038d3a70aa880418037c0119b88691d52228f2ea",
+    "adobe-storage-grant.test.js.json": "b2c5dc6f5b02cedc5601980927b1b00d3caf0e2ab0d3ef44d73d6fe0e868565c"
   },
   "bindings": {
     "testFiles": {
@@ -36,6 +37,7 @@
       "test/adobe-071-60-row-replays.test.js": "66b6deca3bde1472c1c13a2015fcc47c21cb8ad953054d03680c7383ca55711d",
       "test/adobe-071-61-row-replays.test.js": "58ff666704bdfc64e6b935fd6dfa52fa1b5c85442f6872e3844cd367c0695ab3",
       "test/adobe-071-62-row-replays.test.js": "e9b5b49da1f702e21d56fa0453e124592c51eab3e11f1373e4e897179f334011",
+      "test/adobe-071-64-row-replays.test.js": "a9ae11882576232c935325dcd77388410f8c59f2b5bbd166c0c7307cea1560dc",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "6373b2fb2f26a2fd6f9afd5067772242158b20be3f383e889c565bbc7b955a70",
@@ -47,10 +49,10 @@
     },
     "fixturesSha256": "80a9b78ed1b4bb2c2fb9f6fa785f2721c947786f66401dd8abe9774c1a4fe3dc",
     "guardSha256": "18f638ad40738b166f872ba80f7b0a3a43f7321cad38e0927e9b3160371c3063",
-    "productSha256": "39b2edac33242ac20125e054fe509482565a7e4419e50389adf39dc449be0f04"
+    "productSha256": "4f30e5cf61c7bd023fc52644147ffff8524d4dc4a04287247304d982b0eab5f4"
   },
   "totals": {
-    "passed": 177,
+    "passed": 180,
     "failed": 103,
     "skipped": 42
   },
@@ -587,6 +589,30 @@
       "file": "test/adobe-071-62-row-replays.test.js",
       "fullName": "071-62 recorded-capture replays (real Chromium) S-04.4: the consent-hash store 071-62 S-04.4 the Adobe 2.0 consent hash is stored only after setConsent succeeds (one standard recorded, so the row stays open)",
       "title": "071-62 S-04.4 the Adobe 2.0 consent hash is stored only after setConsent succeeds (one standard recorded, so the row stays open)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-64-row-replays.test.js",
+      "fullName": "071-64 recorded-capture re-acceptance replays (real Chromium) SR-14.2: libraryInfo.configs with page function options 071-64 SR-14.2 configs equals the recorded effective config and serializes the page's function options as source text",
+      "title": "071-64 SR-14.2 configs equals the recorded effective config and serializes the page's function options as source text",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-64-row-replays.test.js",
+      "fullName": "071-64 recorded-capture re-acceptance replays (real Chromium) S-01: state:store cookies with server-given attributes 071-64 S-01 a state:store handle writes each cookie with its value, lifetime and the server-given SameSite (None carries Secure)",
+      "title": "071-64 S-01 a state:store handle writes each cookie with its value, lifetime and the server-given SameSite (None carries Secure)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-64-row-replays.test.js",
+      "fullName": "071-64 recorded-capture re-acceptance replays (real Chromium) SR-04.5: the sendEvent request carries edgeConfigOverrides 071-64 SR-04.5 a per-event edgeConfigOverrides reaches meta.configOverrides as recorded when the host opts in, and is dropped by default",
+      "title": "071-64 SR-04.5 a per-event edgeConfigOverrides reaches meta.configOverrides as recorded when the host opts in, and is dropped by default",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0

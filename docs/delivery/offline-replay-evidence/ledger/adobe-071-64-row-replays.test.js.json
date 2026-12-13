@@ -1,0 +1,35 @@
+{
+  "file": "adobe-071-64-row-replays.test.js",
+  "tests": {
+    "071-64 recorded-capture re-acceptance replays (real Chromium) > SR-14.2: libraryInfo.configs with page function options > 071-64 SR-14.2 configs equals the recorded effective config and serializes the page's function options as source text": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-64 recorded-capture re-acceptance replays (real Chromium) > S-01: state:store cookies with server-given attributes > 071-64 S-01 a state:store handle writes each cookie with its value, lifetime and the server-given SameSite (None carries Secure)": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-64 recorded-capture re-acceptance replays (real Chromium) > SR-04.5: the sendEvent request carries edgeConfigOverrides > 071-64 SR-04.5 a per-event edgeConfigOverrides reaches meta.configOverrides as recorded when the host opts in, and is dropped by default": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
