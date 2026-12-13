@@ -205,7 +205,7 @@ export async function record({ print = false } = {}) {
       slice: "071-63",
       bundle: { name: `alloy-${ALLOY_VERSION}.min.js`, version: ALLOY_VERSION, sha256: ALLOY_SHA256 },
       harness: { file: HARNESS, commit: harnessCommit },
-      recorded: new Date().toISOString().slice(0, 10),
+      recorded: new Date().toLocaleDateString("en-CA"),
       mode: "stock bundle, real Chromium, boot:false, instance name alloy",
       outbound_requests: total,
       zero_outbound_asserted: true,
