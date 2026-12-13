@@ -507,13 +507,15 @@ describe("069-03 AC4: every export", () => {
     expect(await out.m.sendEvent({ xdm: { eventType: "x" } })).toEqual({});
   });
 
-  it("sendAnalyticsEvent: non-empty edgeConfigOverrides are diagnosed unsupported-option, {} is dropped silently", async () => {
-    const { m, init, diags } = setup();
+  it("sendAnalyticsEvent: non-empty edgeConfigOverrides go to the handle, which applies the host opt-in (bug 011); {} is not carried", async () => {
+    const { m, handle, init, diags } = setup();
     await init();
     await m.sendAnalyticsEvent({ eventType: "a" }, {}, {});
     expect(kinds(diags)).not.toContain("unsupported-option");
     await m.sendAnalyticsEvent({ eventType: "a" }, {}, { com_adobe_analytics: { reportSuites: ["x"] } });
-    expect(diags.filter((d) => d.kind === "unsupported-option").map((d) => d.option)).toEqual(["edgeConfigOverrides"]);
+    const sent = handle.sendEvent.mock.calls.map((c) => c[0]);
+    expect(sent[0]).not.toHaveProperty("edgeConfigOverrides");
+    expect(sent[1].edgeConfigOverrides).toEqual({ com_adobe_analytics: { reportSuites: ["x"] } });
   });
 
   it("pushToDataLayer and pushEventToDataLayer feed the generic data layer; dataLayer:false throws stock's error", async () => {
@@ -741,14 +743,14 @@ describe("069-03 AC4: every export", () => {
       expect(diags.some((d) => d.kind === "unsupported-option" && d.option === "decisionScopes")).toBe(true);
     });
 
-    it("edgeConfigOverrides stay dropped with a diagnostic (via the bridge), while datasetId is forwarded without one", async () => {
+    it("edgeConfigOverrides and datasetId are both handed to the handle (the host opt-in is applied there, bug 011), without a bridge diagnostic", async () => {
       const { m, handle, init, diags } = setup();
       await init();
       await m.sendEvent({ xdm: {}, datasetId: "d", edgeConfigOverrides: { a: 1 } });
-      expect(diags.filter((d) => d.kind === "unsupported-option").map((d) => d.option)).toEqual(["edgeConfigOverrides"]);
+      expect(diags.filter((d) => d.kind === "unsupported-option")).toEqual([]);
       const sent = handle.sendEvent.mock.calls[0][0];
       expect(sent.datasetId).toBe("d");
-      expect(sent).not.toHaveProperty("edgeConfigOverrides");
+      expect(sent.edgeConfigOverrides).toEqual({ a: 1 });
     });
 
     it("(AC6) xdm.eventType wins over type; type fills the event type when xdm has none", async () => {

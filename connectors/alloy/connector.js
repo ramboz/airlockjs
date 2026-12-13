@@ -445,6 +445,8 @@ export function createAlloyConnector(config = {}) {
     // Stock `sendEvent({ datasetId })`: passed as given so the SDK's own validation and mapping apply (an empty string sends unmapped, a non-string rejects).
     if (event && event.params && event.params.datasetId !== undefined) options.datasetId = event.params.datasetId;
     const params = (event && event.params) || {};
+    // Bug 011 / ADR-0071: the host-vetted per-event overrides (the main thread applies `allowEdgeConfigOverrides` before they reach the descriptor).
+    if (params.edgeConfigOverrides && typeof params.edgeConfigOverrides === "object" && !Array.isArray(params.edgeConfigOverrides)) options.edgeConfigOverrides = params.edgeConfigOverrides;
     // 064-32: a notification-shaped push that passes scopes, surfaces or an explicit default is a personalization query, as in stock.
     const notification = isPropositionNotification(options.xdm) && !carriesPersonalizationQuery(params);
     let sendsScopes = false;
@@ -510,7 +512,7 @@ export function createAlloyConnector(config = {}) {
     const pagePznGiven = params.personalization;
     if (pagePznGiven !== undefined && pagePznGiven !== null && typeof pagePznGiven !== "function" && typeof pagePznGiven !== "symbol" && (typeof pagePznGiven !== "object" || Array.isArray(pagePznGiven))) options.personalization = pagePznGiven;
     // 071-35: unknown top-level `sendEvent` options the page passed ride `params.unknownOptions` and reach Alloy so its own validation rejects them, as stock does.
-    // Keys the bridge consumes, the host-owned `edgeConfigOverrides` and every key written above never come from it.
+    // Keys the bridge consumes, the host-vetted `edgeConfigOverrides` and every key written above never come from it.
     const extra = params.unknownOptions;
     if (extra && typeof extra === "object" && !Array.isArray(extra)) {
       for (const k of Object.keys(extra)) if (!UNKNOWN_OPTION_BLOCKED.has(k) && !Object.prototype.hasOwnProperty.call(options, k)) Object.defineProperty(options, k, { value: extra[k], enumerable: true, writable: true, configurable: true }); // not an assignment: an own `__proto__` key must stay a key

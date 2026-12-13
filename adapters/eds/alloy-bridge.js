@@ -305,11 +305,9 @@ export function createAlloyCommandBridge(handle, opts = {}) {
     // 071-47/071-51: stock's objectOf rejects a non-nil `xdm`/`data`/`edgeConfigOverrides` that is not an object (isObject negated: a string, number, boolean, BigInt or array) before anything runs.
     const notObject = (v) => v != null && (typeof v !== "object" || Array.isArray(v));
     if (notObject(xdm) || notObject(data) || notObject(edgeConfigOverrides)) throw new Error("airlock sendEvent: xdm, data and edgeConfigOverrides must be objects");
-    // Per-event config overrides are a config-pin matter (host-owned): never carried, said out loud when present.
+    // Per-event config overrides are carried on the event for the handle, which applies the HOST's opt-in (`allowEdgeConfigOverrides`, ADR-0071):
+    // by default it drops them with an `unsupported-option` diagnostic. The page can never opt in from here.
     // `datasetId` is carried as given; the SDK's own command validation and mapping handle it.
-    if (edgeConfigOverrides && Object.keys(edgeConfigOverrides).length) {
-      diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: "per-event config overrides are host-owned (config pin) and are not carried by push" });
-    }
     // 071-35: the stock-validated `personalization` values and the unknown top-level options are copied with structuredClone (a Date, NaN, Infinity or BigInt
     // reaches Alloy as given) before any hook runs, so a value stock rejects fails the call here as a rejected promise (DataCloneError) and the hook never sees it.
     const pznOut = clonePersonalization(personalization);
@@ -376,6 +374,7 @@ export function createAlloyCommandBridge(handle, opts = {}) {
       ...(pznOut !== undefined ? { personalization: pznOut } : {}),
       ...(unknownOptions ? { unknownOptions } : {}),
       ...(datasetId !== undefined ? { datasetId } : {}),
+      ...(edgeConfigOverrides && Object.keys(edgeConfigOverrides).length ? { edgeConfigOverrides: clone(edgeConfigOverrides) } : {}),
       renderDecisions: renderDecisions === true, // stock defaults to false; the host default would render
     };
     if (typeof handle.sendEvent === "function") return handle.sendEvent(event);

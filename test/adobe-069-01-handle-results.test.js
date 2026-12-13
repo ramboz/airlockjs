@@ -579,7 +579,7 @@ describe("069-01 AC6: the wrapper resolves handle results", () => {
     expect(handle.push).toHaveBeenCalledTimes(1);
   });
 
-  it("its sendEvent carries datasetId through untouched (any present value, no diagnostic) and still drops edgeConfigOverrides with one", async () => {
+  it("its sendEvent carries datasetId through untouched (any present value, no diagnostic) and hands edgeConfigOverrides to the handle, which applies the host opt-in (bug 011)", async () => {
     const handle = { push: vi.fn(), sendEvent: vi.fn(() => Promise.resolve({})), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn() };
     const diags = [];
     const alloy = createAlloyCommandBridge(handle, { onDiagnostic: (d) => diags.push(d) });
@@ -588,8 +588,9 @@ describe("069-01 AC6: the wrapper resolves handle results", () => {
     const sent = handle.sendEvent.mock.calls.map((c) => c[0]);
     expect(sent.slice(0, 3).map((e) => e.datasetId)).toEqual(["ds-1", "", 7]);
     expect(sent[3]).not.toHaveProperty("datasetId");
-    for (const e of sent) expect(e).not.toHaveProperty("edgeConfigOverrides");
-    expect(diags.map((d) => d.option)).toEqual(["edgeConfigOverrides", "edgeConfigOverrides", "edgeConfigOverrides"]);
+    for (const e of sent.slice(0, 3)) expect(e.edgeConfigOverrides).toEqual({ a: 1 });
+    expect(sent[3]).not.toHaveProperty("edgeConfigOverrides");
+    expect(diags).toEqual([]); // the drop and its diagnostic belong to the handle (test/adobe-bug-011-edge-config-overrides.test.js)
   });
 
   it("its setConsent settles with the handle's setAdobeConsent outcome", async () => {

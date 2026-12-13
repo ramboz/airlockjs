@@ -138,7 +138,8 @@ describe("071-35 bridge guards (green before and after)", () => {
     const h = fakeHandle();
     const alloy = createAlloyCommandBridge(h.handle, { onDiagnostic: (r) => diag.push(r) });
     await alloy("sendEvent", { xdm: {}, edgeConfigOverrides: { a: 1 }, datasetId: "d", documentUnloading: true });
-    expect(diag.some((r) => r.option === "edgeConfigOverrides")).toBe(true);
+    expect(diag.some((r) => r.option === "edgeConfigOverrides")).toBe(false); // the handle diagnoses a drop (bug 011)
+    expect(h.sent[0].edgeConfigOverrides).toEqual({ a: 1 });
     expect(h.sent[0].datasetId).toBe("d");
     expect(h.sent[0].documentUnloading).toBe(true);
     expect(h.sent[0].renderDecisions).toBe(false);

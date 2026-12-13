@@ -1846,6 +1846,11 @@ function validateSubscribeRulesetOptions(options) {
  *                                         add a host.
  * @param {boolean}  [opts.clickCollectionEnabled] Bug 008: Alloy's `clickCollectionEnabled`, passed to `configure` unchanged
  *                                         and only when given; it also gates the main-thread link-click details.
+ * @param {boolean|string[]} [opts.allowEdgeConfigOverrides] Bug 011 / ADR-0071: the HOST's opt-in to carry a page's per-event
+ *                                         `edgeConfigOverrides` onto the Edge request (`meta.configOverrides`). `true` carries them as given;
+ *                                         an array of strings carries only those top-level override keys (e.g. `"com_adobe_target"`).
+ *                                         Absent (the default) the overrides are dropped with an `unsupported-option` diagnostic. Boot-only: no page
+ *                                         call can set it.
  * @param {boolean}  [opts.thirdPartyCookiesEnabled] 064-30: Alloy's `thirdPartyCookiesEnabled`, passed to `configure`
  *                                         unchanged. While on (Alloy's default) Alloy sends identity-bearing requests
  *                                         (the set-consent among them) to `adobedc.demdex.net`; `false` keeps them on the
@@ -1880,7 +1885,7 @@ function validateSubscribeRulesetOptions(options) {
  * @returns {Promise<{ push: Function, pushCritical: Function, setConsent: Function, getState: Function, stats: Function, dispose: Function, applyPropositions: Function, subscribeRulesetItems: Function, command: Function }>}
  */
 export async function bootAlloy(opts = {}) {
-  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled } = opts;
+  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled, allowEdgeConfigOverrides } = opts;
 
   const context = Array.isArray(opts.context) ? opts.context : ALLOY_DEFAULT_CONTEXT;
 
@@ -1916,6 +1921,10 @@ export async function bootAlloy(opts = {}) {
   // Bug 008: Alloy's own `clickCollectionEnabled`, passed to `configure` as given (the main-thread listener below reads it too).
   if (clickCollectionEnabled !== undefined && typeof clickCollectionEnabled !== "boolean") {
     throw new Error("airlock bootAlloy: `clickCollectionEnabled` must be a boolean");
+  }
+  // Bug 011 / ADR-0071: host-only opt-in for per-event `edgeConfigOverrides`: `true`, or an array of top-level override keys.
+  if (allowEdgeConfigOverrides !== undefined && allowEdgeConfigOverrides !== true && !(Array.isArray(allowEdgeConfigOverrides) && allowEdgeConfigOverrides.every((k) => typeof k === "string"))) {
+    throw new Error("airlock bootAlloy: `allowEdgeConfigOverrides` must be `true` or an array of override key strings");
   }
   const edgeDomainHost = edgeDomain == null ? null : (allowlistForEdgeDomain(edgeDomain), String(edgeDomain).trim().toLowerCase());
   if (typeof resolvedDatastreamId !== "string" || resolvedDatastreamId.length === 0) {
@@ -2793,8 +2802,23 @@ export async function bootAlloy(opts = {}) {
   // alloy connector's `toXdm` reads `params.page_location`/`params.page_title`.
   // `datasetId` is a `sendEvent`-only option (the owner-approved carry): generic pushes never forward it; `sendOne` adds it back.
   const toDescriptor = (evt) => {
-    const { event, datasetId: _datasetId, ...params } = evt || {};
+    const { event, datasetId: _datasetId, edgeConfigOverrides: _overrides, ...params } = evt || {};
     return { type: event, params };
+  };
+  // Bug 011 / ADR-0071: the per-event `edgeConfigOverrides` that may cross, under the host's `allowEdgeConfigOverrides` only. A page cannot reach this
+  // setting; everything not allowed is dropped and diagnosed (`unsupported-option`).
+  const allowedEdgeConfigOverrides = (given) => {
+    if (given === undefined || given === null) return undefined;
+    const isObj = typeof given === "object" && !Array.isArray(given);
+    const keys = isObj ? Object.keys(given) : [];
+    if (!keys.length) return undefined;
+    const allowed = allowEdgeConfigOverrides === true ? keys : Array.isArray(allowEdgeConfigOverrides) ? keys.filter((k) => allowEdgeConfigOverrides.includes(k)) : [];
+    const dropped = keys.filter((k) => !allowed.includes(k));
+    if (dropped.length) diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: allowEdgeConfigOverrides === undefined ? "per-event config overrides are host-owned: set the boot option allowEdgeConfigOverrides to carry them" : `per-event config override keys not in the host's allowEdgeConfigOverrides were not carried: ${dropped.join(", ")}`, keys: dropped });
+    if (!allowed.length) return undefined;
+    const out = {};
+    for (const k of allowed) Object.defineProperty(out, k, { value: JSON.parse(JSON.stringify(given[k] ?? null)), enumerable: true, writable: true, configurable: true });
+    return out;
   };
 
   const sendRedirectDisplay = (displayed) => new Promise((resolve) => {
@@ -2873,6 +2897,8 @@ export async function bootAlloy(opts = {}) {
     const prm = options && typeof options === "object" && !Array.isArray(options) ? options : {};
     const descriptor = toDescriptor({ event: "page_view", ...prm });
     if (prm.datasetId !== undefined) descriptor.params.datasetId = prm.datasetId;
+    const carriedOverrides = allowedEdgeConfigOverrides(prm.edgeConfigOverrides);
+    if (carriedOverrides) descriptor.params.edgeConfigOverrides = carriedOverrides;
     enqueue(descriptor, {
       origin: "direct",
       pageCall: page,

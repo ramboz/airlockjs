@@ -37,7 +37,7 @@ const named = (name) => ({ web: { webPageDetails: { name } } });
 const carries = (e) => e.includes('"webInteraction":{"name":"Go"');
 
 async function start(clickCollection = GROUP, hookRet) {
-  const handle = await bootAlloy({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "ORG@AdobeOrg", consentHold: false, clickCollection });
+  const handle = await bootAlloy({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "ORG@AdobeOrg", consentHold: false, clickCollection, onDiagnostic: (d) => diags.push(d) });
   const w = RecordingWorker.instances.filter((x) => x.url.includes("alloy-chamber.worker.js")).pop();
   w.emit({ type: "phase", name: "configured" });
   const alloy = createAlloyCommandBridge(handle, { onDiagnostic: (d) => diags.push(d) });
