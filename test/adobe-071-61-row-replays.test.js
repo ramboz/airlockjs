@@ -78,6 +78,7 @@ describe.runIf(real)("071-61 recorded-capture replays (real Chromium)", () => {
       // E-14: the demdex request is blocked by the client, and the same interact is retried against the edge domain with the same requestId.
       expect(posts(r.fixture)[0].failure).toBeTruthy();
       expect(hosts(r)[0]).toBe("adobedc.demdex.net");
+      // E-14: the retry goes to the edge domain.
       expect(hosts(r)[1]).toBe("edge.adobedc.net");
       expect(pathOf(r.network[1].url)).toBe("/ee/v1/interact");
       expect(new URL(r.network[1].url).searchParams.get("requestId")).toBe(new URL(r.network[0].url).searchParams.get("requestId"));
