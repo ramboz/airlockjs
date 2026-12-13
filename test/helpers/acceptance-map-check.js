@@ -190,7 +190,8 @@ export function checkAcceptance(ctx) {
   const gatedAtRow = (c, r) => { try { return r.file && gatedAt(c.readFile(r.file), r.name); } catch { return false; } };
   const accepted = rows.filter((r) => r.disposition === "accepted");
   const open = rows.filter((r) => r.disposition === "open");
-  for (const r of rows) if (!["accepted", "open"].includes(r.disposition)) err["R55-7"].push(`${r.id} disposition ${r.disposition}`);
+  const descoped = rows.filter((r) => r.disposition === "de-scoped");
+  for (const r of rows) if (!["accepted", "open", "de-scoped"].includes(r.disposition)) err["R55-7"].push(`${r.id} disposition ${r.disposition}`);
 
   // R55-3 / R55-4 / R55-7 per accepted row.
   const reviews = reviewEntries(ctx.reviewFiles ?? [{ name: "review", text: ctx.review ?? "" }]);
@@ -267,7 +268,7 @@ export function checkAcceptance(ctx) {
   if (!ctx.map.includes("acceptance-review-071-66.md")) err["R55-8"].push("map header does not cite acceptance-review-071-66.md");
   if (!ctx.map.includes("acceptance-review-071-55.md")) err["R55-8"].push("map header does not cite acceptance-review-071-55.md");
 
-  for (const r of open) {
+  for (const r of [...open, ...descoped]) {
     if (!OPEN_CATEGORIES.includes(r.category)) err["R55-7"].push(`${r.id}: open category "${r.category}" not in the closed set`);
     if (!r.note || r.note === "-") err["R55-7"].push(`${r.id}: open row has no reason`);
   }
@@ -289,11 +290,14 @@ export function checkAcceptance(ctx) {
   for (const id of FORMER_UNANCHORED) {
     const r = byIdAll.get(id);
     if (!r) err["R56-1"].push(`${id}: former unanchored row missing from the map`);
-    else if (r.disposition === "open" && r.category === "unanchored") err["R56-1"].push(`${id}: still unanchored`);
+    else if (r.disposition !== "accepted" && r.category === "unanchored") err["R56-1"].push(`${id}: still unanchored`);
   }
 
   // R55-5: forced-open set, its sub-assertions, and the open rows.
   const forced = new Set([...LIVE_ONLY, ...FAMILY]);
+  // ADR-0072: the de-scoped set is exactly the 105 forced rows, no more.
+  if (forced.size !== 105) err["R55-5"].push(`forced set size ${forced.size}, expected 105`);
+  for (const r of descoped) if (!forced.has(r.id)) err["R55-5"].push(`${r.id} is de-scoped but not in the ADR-0072 set`);
   if (FAMILY.length !== 102 || new Set(FAMILY).size !== 102) err["R55-5"].push(`family set size ${new Set(FAMILY).size}, expected 102`);
   for (const id of forced) if (!activeSet.has(id)) err["R55-5"].push(`${id} in the forced set is not active`);
   const mixed = new Set(["E-06.5", "E-06.7", "E-06.8", "E-06.10", "S-12.1", "S-12.2", "S-12.3"]);
@@ -306,7 +310,7 @@ export function checkAcceptance(ctx) {
   for (const id of forced) {
     const r = byId.get(id);
     if (!r) continue;
-    if (r.disposition !== "open") err["R55-5"].push(`${id} must be open, is ${r.disposition}`);
+    if (r.disposition !== "de-scoped") err["R55-5"].push(`${id} must be de-scoped (ADR-0072), is ${r.disposition}`);
     if (LIVE_ONLY.includes(id) && r.category !== "live-only") err["R55-5"].push(`${id} category must be live-only`);
   }
   for (const id of reg.active) {
@@ -326,7 +330,17 @@ export function checkAcceptance(ctx) {
   if (statusLast !== n) err["R55-6"].push(`status.md Last update says ${statusLast}, map accepts ${n}`);
   if (mapN !== n) err["R55-6"].push(`map tally says ${mapN}, rows accept ${n}`);
   if (mapOpen !== open.length) err["R55-6"].push(`map open tally ${mapOpen}, rows ${open.length}`);
-  if (n + open.length !== 304) err["R55-6"].push(`accepted + open = ${n + open.length}, denominator is 304`);
+  if (n + open.length + descoped.length !== 304) err["R55-6"].push(`accepted + open + de-scoped = ${n + open.length + descoped.length}, total is 304`);
+  // ADR-0072 denominator rule: in scope = 304 - de-scoped.
+  const inScope = 304 - descoped.length;
+  const mapDescoped = grab(ctx.map, /De-scoped: (\d+) of 304/);
+  const mapInScope = /In scope: (\d+) of (\d+)/.exec(ctx.map);
+  if (mapDescoped !== descoped.length) err["R55-6"].push(`map de-scoped tally ${mapDescoped}, rows ${descoped.length}`);
+  if (!mapInScope || Number(mapInScope[1]) !== n || Number(mapInScope[2]) !== inScope) err["R55-6"].push(`map in-scope tally ${mapInScope?.[0]}, expected "In scope: ${n} of ${inScope}"`);
+  for (const [where, text] of [["register", ctx.register], ["status.md", ctx.status], ["map", ctx.map], ["spec.md", ctx.specMd]]) {
+    if (!text.includes("ADR-0072") && !text.includes("adr-0072")) err["R55-6"].push(`${where} does not cite ADR-0072`);
+    if (!text.includes(`${n} of ${inScope} in scope`) && where !== "map") err["R55-6"].push(`${where} lacks "${n} of ${inScope} in scope"`);
+  }
   if (!statusM || Number(statusM[2]) !== n) err["R55-6"].push(`status.md Track 2 says ${statusM?.[2]}, map accepts ${n}`);
   else if (Number(statusM[1]) !== Math.floor((n / 304) * 100)) err["R55-6"].push(`status.md percent ${statusM[1]} != floor(${n}/304)`);
   const spec55 = /^- \[071-55[^\n]*$/m.exec(ctx.specMd)?.[0] ?? "";
@@ -339,7 +353,7 @@ export function checkAcceptance(ctx) {
   if (!spec55.includes(`${n} of 304`)) err["R55-6"].push(`spec.md 071-55 row lacks "${n} of 304"`);
   const readme55 = /^\|[^\n]*071-55 [^\n]*$/m.exec(ctx.readme ?? "")?.[0] ?? "";
   if (!readme55.includes(CAVEAT) || !readme55.includes(`${n} of 304`)) err["R55-6"].push(`specs README 071-55 row lacks "${n} of 304" or the caveat`);
-  return { err, notes, accepted: n, open: open.length };
+  return { err, notes, accepted: n, open: open.length, descoped: descoped.length };
 }
 
 export function diskCtx(root) {

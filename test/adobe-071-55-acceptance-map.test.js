@@ -28,7 +28,7 @@ describe("071-55 acceptance map", () => {
   it("R55-4: every cited slice is done and every review commit carries a covering Jig-Review", () => {
     expect(errs("R55-4")).toEqual([]);
   });
-  it("R55-5: live-only and the 102-ID media/push/conversation/streaming set are open, with derived-set sub-assertions", () => {
+  it("R55-5: live-only and the 102-ID media/push/conversation/streaming set are de-scoped (ADR-0072), with derived-set sub-assertions", () => {
     expect(errs("R55-5")).toEqual([]);
   });
   it("R55-6: register header, status scorecard, spec row and map agree on the count and carry the caveat", () => {
