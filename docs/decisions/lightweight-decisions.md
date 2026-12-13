@@ -277,4 +277,4 @@ fields), so the documented shape and the helper output agree.
 
 **Context:** ADR-0063 kill criterion 1 is not tripped: the function source text is merged host-side, no function and no source text crosses the boundary, and `init`, `COMMAND_MESSAGE` and `connectors/alloy/host-commands.js` are unchanged.
 
-**Scope:** adapters/eds/index.js; adapters/eds/alloy-bridge.js; adapters/eds/before-event-send.js; adapters/eds/martech.js; test/adobe-bug-009-page-function-configs.test.js; rig/adobe-b1-replay.mjs (`bootExpr`)
+**Scope:** adapters/eds/index.js; adapters/eds/alloy-bridge.js; adapters/eds/before-event-send.js; test/adobe-bug-009-page-function-configs.test.js; rig/adobe-b1-replay.mjs (`bootExpr`)
