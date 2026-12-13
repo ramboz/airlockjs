@@ -11,7 +11,7 @@
       "violations": [],
       "total": 0
     },
-    "spec 064-21: the alloy command wrapper (hermetic) > diagnoses a callback it cannot carry and per-event config overrides, and never forwards the overrides": {
+    "spec 064-21: the alloy command wrapper (hermetic) > diagnoses a callback it cannot carry and hands per-event config overrides to the handle, whose host policy decides (ADR-0071)": {
       "fulfils": {
         "fixture": 0,
         "static": 0,
@@ -21,7 +21,7 @@
       "violations": [],
       "total": 0
     },
-    "spec 064-21: the alloy command wrapper (hermetic) > reports the dropped edgeConfigOverrides, a throwing hook (event dropped) and a consent value it cannot map": {
+    "spec 064-21: the alloy command wrapper (hermetic) > reports a throwing hook (event dropped) and a consent value it cannot map": {
       "fulfils": {
         "fixture": 0,
         "static": 0,

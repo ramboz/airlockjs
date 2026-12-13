@@ -4,28 +4,28 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "6c981c87d760ac83a39a7f1a111b7fd7f2a6c7e2",
-  "tree": "b5cd1bf605b3be4113101a876a68989024b4bdc5",
+  "head": "c1f06b665bbb043889a0de65b793f89d709125aa",
+  "tree": "853730851ad7031db465c52b13c80aef81b9691e",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "e607236db58de01c6caa787cdf1409ad9cd5543400452c742d4df03643807f0a",
+  "reportSha256": "b0a1d4e0f2e3bd1dfde0d1a18a1ac2e0b07b4562120b72d233e5f5458317587b",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "9e83de0b90f5310cc4e924a96d7a9eba212026ac906a4da8771f4f4be765eac4",
-    "adobe-069-01-handle-results-chromium.test.js.json": "69b9d6d25994960b3b51ee26968733593854032d468e9f748fec8ed8416f35e7",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "883b74f0950037e98916703aecc60a8fbb6f79942e3cb8df9f3ca6c989de888b",
+    "adobe-069-01-handle-results-chromium.test.js.json": "c5eda658740278f34ad67331c3cad3ee05e7e796ee9bf2e3076e1c12249407d6",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "6a2db78ac8df419a887759160176daa70aef4111d87f19cdacc0004c31e6be81",
     "adobe-071-61-row-replays.test.js.json": "82d1dc15ef242998b26b5ecd65c53643c54892e33824a1264979367ded88f600",
     "adobe-071-62-row-replays.test.js.json": "ea4979f3ee4a2635c90dfb2641a77abe29c41c524deef942779e3f4ef3d41a9d",
-    "adobe-b1-replay.test.js.json": "eb2f250bf928c7db78ad3d208f29134ef5ccd9185d3a013d3d58706981517e75",
-    "adobe-b2-egress.test.js.json": "98fee5b984fd7af7e580674875c0506a669a7368e243c84115bc578eb6f80714",
-    "adobe-b3-commands.test.js.json": "28c6b0a2232d135e260384cf1b471d8650f680528372559b118bae54ec24c48e",
-    "adobe-b4-personalization.test.js.json": "cdf31034496ae669bb9fc116b0507ddc332e60df15da71c69b6a7acd731b8f17",
-    "adobe-b5-martech.test.js.json": "6aef0060956e6ac388e1b2f31dec5bbbfc2df37adb64a9465969bf2fc957b71a",
-    "adobe-b6-surface.test.js.json": "55decc354055d4400aaaecf6e730115286717aaafbe9bbf4ca055d96daec6922",
-    "adobe-h1-host-command.test.js.json": "d425bcdaa5e09cf7ff9b9f9a27fb16836c5572e94ffb7c35aedf749c27c1f501",
-    "adobe-storage-grant.test.js.json": "81e5c2f96aac3e475eca15a9853e5a6e0667d863a8265962b133724c55c9725b"
+    "adobe-b1-replay.test.js.json": "931c477643fb0268090dfbb46ccefa9a34cdc00d1f577352ff0b89ec762a94dd",
+    "adobe-b2-egress.test.js.json": "c31fa53ebf456640d614e614943a33715e0361b079d89e4df385159d20ff153b",
+    "adobe-b3-commands.test.js.json": "f267287603751c4a7273082fcb3d2b12e40657d332c6b03cfd03582e26fffebf",
+    "adobe-b4-personalization.test.js.json": "3a12baaa8d8be0750123e2d3d91a4d21a621d478f77fdd1f690b84152f765c99",
+    "adobe-b5-martech.test.js.json": "e9f5620b77357339aac9433e281ee198d36038c8772812d958209013d18ba1cf",
+    "adobe-b6-surface.test.js.json": "ae542a2f72db4cb1c4699dca15a8a9752bb36e6308dcee5d74e81ec913ed0822",
+    "adobe-h1-host-command.test.js.json": "f12a9501720f13e7ccb3624f82340c4fddf3ea011ad807da2fa7b3593d6c2ffa",
+    "adobe-storage-grant.test.js.json": "d025b38968a4cf2091e33e6c552c6ecd96b9210cb690209b58ebd8fb4922a893"
   },
   "bindings": {
     "testFiles": {
@@ -40,14 +40,14 @@
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "6373b2fb2f26a2fd6f9afd5067772242158b20be3f383e889c565bbc7b955a70",
       "test/adobe-b4-personalization.test.js": "b94140200ec9631621888e5aa96e7fc213eedf105ac080063c2fbd2fb9b3059d",
-      "test/adobe-b5-martech.test.js": "ae9b85bc93f7f3d5bcc4a5b64c6b2b9e7be50c7468650da52653561ad95542c7",
+      "test/adobe-b5-martech.test.js": "fc1dd7a2c35f7ca7b21cac4ce26aa84e5fd35feab1df834b6f83d97be8e5785e",
       "test/adobe-b6-surface.test.js": "308d030fa7e55732954f85b88d15cbe124cac671560a6b720ef16da4ff8f90f3",
       "test/adobe-h1-host-command.test.js": "9c7d7417398c4fe00812a0d1c7ace536f23c54d4059e248953b684cff6480103",
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
     "fixturesSha256": "80a9b78ed1b4bb2c2fb9f6fa785f2721c947786f66401dd8abe9774c1a4fe3dc",
     "guardSha256": "18f638ad40738b166f872ba80f7b0a3a43f7321cad38e0927e9b3160371c3063",
-    "productSha256": "32cf3a44e3f7b98eebc879a3db4bbe8d61e17c8592f06ef99129bde16dcfeb78"
+    "productSha256": "39b2edac33242ac20125e054fe509482565a7e4419e50389adf39dc449be0f04"
   },
   "totals": {
     "passed": 177,
@@ -2129,16 +2129,16 @@
     },
     {
       "file": "test/adobe-b5-martech.test.js",
-      "fullName": "spec 064-21: the alloy command wrapper (hermetic) diagnoses a callback it cannot carry and per-event config overrides, and never forwards the overrides",
-      "title": "diagnoses a callback it cannot carry and per-event config overrides, and never forwards the overrides",
+      "fullName": "spec 064-21: the alloy command wrapper (hermetic) diagnoses a callback it cannot carry and hands per-event config overrides to the handle, whose host policy decides (ADR-0071)",
+      "title": "diagnoses a callback it cannot carry and hands per-event config overrides to the handle, whose host policy decides (ADR-0071)",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b5-martech.test.js",
-      "fullName": "spec 064-21: the alloy command wrapper (hermetic) reports the dropped edgeConfigOverrides, a throwing hook (event dropped) and a consent value it cannot map",
-      "title": "reports the dropped edgeConfigOverrides, a throwing hook (event dropped) and a consent value it cannot map",
+      "fullName": "spec 064-21: the alloy command wrapper (hermetic) reports a throwing hook (event dropped) and a consent value it cannot map",
+      "title": "reports a throwing hook (event dropped) and a consent value it cannot map",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
