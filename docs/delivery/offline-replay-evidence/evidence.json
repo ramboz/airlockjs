@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "0e9dc15992925d213e3a4eb6d2032d593ff0b063",
-  "tree": "a0c6819488bef0e0576fadd83a76c29e2f89b533",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "93a02b61905b35bcdd34191228eea56d8082b286",
+  "tree": "ddaec2a9a0ada9c7e43cd371336e5e79dd8d40e2",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "5f7084296d301a91e2eac60a6dfefd84aa9003eca9c3ac94a93c6c2614b0861d",
+  "reportSha256": "c5cbc4ce1f21f79fe6ceefe51bc56380363bb918acf9112f305b4d5478f4f7a9",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "020a3157060e391330fd37546c1634fdf72f029469460c63c441b88ffb8fe87c",
-    "adobe-069-01-handle-results-chromium.test.js.json": "fc512657d86eeb1972b2de293a3a72d48b1c7e92c63035941681ec5031157c15",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "fe192588366b057f96b0d58f925abacc24d5024b9c9ebff086d9dff45e9a9732",
+    "adobe-069-01-handle-results-chromium.test.js.json": "83ff5387b86865a7576fe899bd8d28fcd4450fa051d879c4703b2279534dd147",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "6a2db78ac8df419a887759160176daa70aef4111d87f19cdacc0004c31e6be81",
@@ -21,14 +21,15 @@
     "adobe-071-63-row-replays.test.js.json": "3275328a3d159f7b51a13ba9106f5e52f3e3226c798083ce0df13ceb948cefea",
     "adobe-071-64-row-replays.test.js.json": "b0eff1534116623b7a289636f9f7d7e62d3c79ba0b2f447b26b35c44e9d248d5",
     "adobe-071-65-row-replays.test.js.json": "0d85a4fafad4869e011c5a2202053be6bfead7e92014bb40eaaa3cd1e1d7cd55",
-    "adobe-b1-replay.test.js.json": "e275fc96440fa31ab737e5bd8d979c90619790e2ee1e849c149b81a89c920f7a",
-    "adobe-b2-egress.test.js.json": "15198e96ae81d1fe8324debe60c107c49dd94e7c5be7bcab34580ab7c11a4ead",
-    "adobe-b3-commands.test.js.json": "a86fa4a2eaf78da6142aa8769d6a4cc262e8829e8f91389f3cb0c27ce84e8555",
-    "adobe-b4-personalization.test.js.json": "ab6cc54e8680471d7574d4b777181f8b505d870890f40a32506b33227b201751",
+    "adobe-071-66-row-replays.test.js.json": "661331b23d0963a4ea429b0ceca904d8b2967d2be27214c82f9469557169f2a7",
+    "adobe-b1-replay.test.js.json": "6964afdfd5d79ae93567cb5457640ad7d796e5332dfdc5ac2384588cd8991642",
+    "adobe-b2-egress.test.js.json": "253b5d2bf276200cf61aa79f5cbb5e0f1ceb282504d6b27e33c1599f3a0ad9c7",
+    "adobe-b3-commands.test.js.json": "2a03422b3f6d9b630e1da61647503f978aefaae56407d6634a97c1346d321ef4",
+    "adobe-b4-personalization.test.js.json": "7acd57ee4404685cb187e83262cad2220f8e17904a0097854c5435770ce92926",
     "adobe-b5-martech.test.js.json": "e9f5620b77357339aac9433e281ee198d36038c8772812d958209013d18ba1cf",
-    "adobe-b6-surface.test.js.json": "40f78701e65a4432cb4690253585c8047516f1738f5cca54aa783c7885d1f466",
-    "adobe-h1-host-command.test.js.json": "d3b4c207be3a651d8d3d48cae3bab1f92c4ac13e05f44fe9782b6006d2d98e8f",
-    "adobe-storage-grant.test.js.json": "8c1e79f1a61e9caa0fd9dda0fca8870e3c2ac2cab134a9d16ab5d909c3633809"
+    "adobe-b6-surface.test.js.json": "4df1e81fc468f5eb6850781893ed468e6fe665d480761915eb4ab5b39adb7e21",
+    "adobe-h1-host-command.test.js.json": "ace659f79856b5a6bba78393d776603f2943ea3b19d2855f5803b0562d341800",
+    "adobe-storage-grant.test.js.json": "6f63313504e6342156f3a31a16ab4d331bab79d2974125de15adbdb1444bc81f"
   },
   "bindings": {
     "testFiles": {
@@ -42,6 +43,7 @@
       "test/adobe-071-63-row-replays.test.js": "2b8bc3e1fed6cbc176e53750fc736cc81656f0c16d61e732d4fc1561a3e1fa45",
       "test/adobe-071-64-row-replays.test.js": "c9ee2a83633e7e41e97c8de635776acce516a4be3dd3bf349efc74d982d79570",
       "test/adobe-071-65-row-replays.test.js": "805e5ba16b7c1560398d725f0cb20fc2e2d176ce7801c9f7c1859bc12731e7ac",
+      "test/adobe-071-66-row-replays.test.js": "5c4c39a63a0bd3f3360733f621b269f4b38d7e5bf942e5b994e5746cf0dd903f",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "6373b2fb2f26a2fd6f9afd5067772242158b20be3f383e889c565bbc7b955a70",
@@ -53,10 +55,10 @@
     },
     "fixturesSha256": "a8cb4ea40074e1bf0f85b0b1cbe4345be2c5cde59d9260befbd3e2787f913fa7",
     "guardSha256": "18f638ad40738b166f872ba80f7b0a3a43f7321cad38e0927e9b3160371c3063",
-    "productSha256": "24d0c2b1b1184b1258c426efb9eaf1f9748cdf1293853f30d99fe1849eef7e26"
+    "productSha256": "dbe38a98e1aaeb2abd78f47d023a9523c93def4877e9d515925878591a28465c"
   },
   "totals": {
-    "passed": 207,
+    "passed": 216,
     "failed": 103,
     "skipped": 42
   },
@@ -833,6 +835,78 @@
       "file": "test/adobe-071-65-row-replays.test.js",
       "fullName": "071-65 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-65 SR-35.3 (NOT accepted) a configuration-level edgeConfigOverrides is not forwarded to the chamber",
       "title": "071-65 SR-35.3 (NOT accepted) a configuration-level edgeConfigOverrides is not forwarded to the chamber",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-66-row-replays.test.js",
+      "fullName": "071-66 recorded-capture replays (real Chromium) SR-01: configure 071-66 SR-01 configure resolves and the effective configuration matches the recorded stock configs",
+      "title": "071-66 SR-01 configure resolves and the effective configuration matches the recorded stock configs",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-66-row-replays.test.js",
+      "fullName": "071-66 recorded-capture replays (real Chromium) SR-10: getIdentity 071-66 SR-10.3 getIdentity with no namespaces returns the ECID namespace only",
+      "title": "071-66 SR-10.3 getIdentity with no namespaces returns the ECID namespace only",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-66-row-replays.test.js",
+      "fullName": "071-66 recorded-capture replays (real Chromium) SR-12.5: other egress is held while setConsent is in flight 071-66 SR-12.5 (NOT accepted: no in-flight recording) the recorded s6-in order is consent then send, but it is an initial pending queue flush, not consent.suspend during setConsent",
+      "title": "071-66 SR-12.5 (NOT accepted: no in-flight recording) the recorded s6-in order is consent then send, but it is an initial pending queue flush, not consent.suspend during setConsent",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-66-row-replays.test.js",
+      "fullName": "071-66 recorded-capture replays (real Chromium) SR-28.4: thirdPartyCookiesEnabled false 071-66 SR-28.4 with third-party cookies off the identity query fetches the ECID namespace only",
+      "title": "071-66 SR-28.4 with third-party cookies off the identity query fetches the ECID namespace only",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-66-row-replays.test.js",
+      "fullName": "071-66 recorded-capture replays (real Chromium) SR-41: renderDecisions and the personalization option 071-66 SR-41.1 renderDecisions true renders the returned propositions and sends the display notification",
+      "title": "071-66 SR-41.1 renderDecisions true renders the returned propositions and sends the display notification",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-66-row-replays.test.js",
+      "fullName": "071-66 recorded-capture replays (real Chromium) SR-41: renderDecisions and the personalization option 071-66 SR-41.3 (NOT accepted: partial) the personalization option is carried in the request; the applyResponse half is not replayed",
+      "title": "071-66 SR-41.3 (NOT accepted: partial) the personalization option is carried in the request; the applyResponse half is not replayed",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-66-row-replays.test.js",
+      "fullName": "071-66 recorded-capture replays (real Chromium) S-12.4 and S-13: the beacon response 071-66 S-12.4 (NOT accepted: partial) a beacon send resolves immediately with an empty result, but its 204 still reaches the main thread as a response",
+      "title": "071-66 S-12.4 (NOT accepted: partial) a beacon send resolves immediately with an empty result, but its 204 still reaches the main thread as a response",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-66-row-replays.test.js",
+      "fullName": "071-66 recorded-capture replays (real Chromium) S-12.4 and S-13: the beacon response 071-66 S-13 (NOT accepted: no merge evidence) the beacon's edge header is recorded but the merge-versus-overwrite is not observable",
+      "title": "071-66 S-13 (NOT accepted: no merge evidence) the beacon's edge header is recorded but the merge-versus-overwrite is not observable",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-66-row-replays.test.js",
+      "fullName": "071-66 recorded-capture replays (real Chromium) SR-03.3: merged return values 071-66 SR-03.3 (NOT accepted: ordering unobservable) one response yields a combined propositions list, but merge order needs several components",
+      "title": "071-66 SR-03.3 (NOT accepted: ordering unobservable) one response yields a combined propositions list, but merge order needs several components",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
