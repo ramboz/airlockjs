@@ -4,27 +4,28 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "9923f0364e0b50db42992be13aa75a9ed3e73004",
-  "tree": "5742aaf4c15d27fde1e3fb1c1c10466518c6d17d",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "043e74e5f385f51edbeec2e233c1705cade5d5ad",
+  "tree": "43a299c5481fb8aa90494f81aa0ec6a34ca64eec",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "07243f6fa4d15cb94a7c6a2f0eac48fb533948824e4a8e22a77d68c6fcc11367",
+  "reportSha256": "c461d472f542bacde9493a59098bece805a572bf856b77affdd726a0d8208c4e",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "189cadbb3b9e3cf59b01c3a3896fe56ee897db87c9c83788a20b5bd9f0fdcc12",
-    "adobe-069-01-handle-results-chromium.test.js.json": "446b5a38b652899c64656988acb8dafb797ff5bdd95bf5f71563ad1d3b29326b",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "1ff91592afbf7c7b0b40641e4d2d3cba09d5a77bfd502690784d9de842c6f0aa",
+    "adobe-069-01-handle-results-chromium.test.js.json": "5c3bec39c172b91a130cefbc1dced3b63752782acab638076b9b6919312719f3",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "6a2db78ac8df419a887759160176daa70aef4111d87f19cdacc0004c31e6be81",
     "adobe-071-61-row-replays.test.js.json": "82d1dc15ef242998b26b5ecd65c53643c54892e33824a1264979367ded88f600",
-    "adobe-b1-replay.test.js.json": "624c0573546849e31e06a7a7cb9b4052ffcb2e1d1b8e94481854e0665f2ce337",
-    "adobe-b2-egress.test.js.json": "23dcf7cfdaa1de30b571899050c77173fbae300a567d7d8e096dacdb515584ca",
-    "adobe-b3-commands.test.js.json": "7e0a95868ecfd70e6567c6dacc674dc44dfc384e459dced667c053db5fbec8d9",
-    "adobe-b4-personalization.test.js.json": "f5eb25e2bcbb536331150c47da3142d442519cfc01e4f6deeff5e531341e26cf",
+    "adobe-071-62-row-replays.test.js.json": "ea4979f3ee4a2635c90dfb2641a77abe29c41c524deef942779e3f4ef3d41a9d",
+    "adobe-b1-replay.test.js.json": "692adee5fca62332b3406ec9a6038174d1f0b91a044df75e6b57f0f55e910172",
+    "adobe-b2-egress.test.js.json": "0843dcdee33a8130f62bce672819af8b4449dfaaadcf08118148b1feec17180b",
+    "adobe-b3-commands.test.js.json": "85f1e47078cda7fae3fff29364b76b16829973403601d06c38c6e5f8d973cebf",
+    "adobe-b4-personalization.test.js.json": "4cf0f3bd1a2de507f7b0a8bf0a510213ae12fcc94c033e711635c34c3f37735f",
     "adobe-b5-martech.test.js.json": "6aef0060956e6ac388e1b2f31dec5bbbfc2df37adb64a9465969bf2fc957b71a",
-    "adobe-b6-surface.test.js.json": "9a2dde8d5534f4b88b27a996610a3711554eb7d1c827517a813f732741334ef7",
-    "adobe-h1-host-command.test.js.json": "2280b57d7e2e17243083aeb0846546b4bfeb72b839d2f13dd6e31c0d872bf505",
-    "adobe-storage-grant.test.js.json": "83b39b3bcf54b2da72d18bfbf5e392426574c603152e044affa65f1c91e69d63"
+    "adobe-b6-surface.test.js.json": "e244ae714d05a1b6fb4ece146dd5645a7472bb4e5246eaef8c6979d514ae8233",
+    "adobe-h1-host-command.test.js.json": "924693ad3830e5d5f8175bea1ba9fc0f05ad3674d60e0ddb4f6e48a1478db8fd",
+    "adobe-storage-grant.test.js.json": "cae1e5453fba94f486c1d7ddf99e198c65a678ba7290a6b71aec4727e7ea2481"
   },
   "bindings": {
     "testFiles": {
@@ -34,6 +35,7 @@
       "test/adobe-071-56-offline-guard.test.js": "61e108bb55f22b73f8972144671b78d632ff9294256071913711c4d034bd5a42",
       "test/adobe-071-60-row-replays.test.js": "66b6deca3bde1472c1c13a2015fcc47c21cb8ad953054d03680c7383ca55711d",
       "test/adobe-071-61-row-replays.test.js": "58ff666704bdfc64e6b935fd6dfa52fa1b5c85442f6872e3844cd367c0695ab3",
+      "test/adobe-071-62-row-replays.test.js": "681d161365ef54352d06a7f284875b4ca2bf430ffdb9275c20f9029d0ed546cd",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "6373b2fb2f26a2fd6f9afd5067772242158b20be3f383e889c565bbc7b955a70",
@@ -45,10 +47,10 @@
     },
     "fixturesSha256": "80a9b78ed1b4bb2c2fb9f6fa785f2721c947786f66401dd8abe9774c1a4fe3dc",
     "guardSha256": "d2d0d5b05da2ce91a9301efa1a93bec2a4c7b0d581bb07a0ae04cc9c31dcc167",
-    "productSha256": "01302f914075c5386d7bd671d016a15326343c3abc4220dcaedf52657accc048"
+    "productSha256": "3e897a438cb7f83cc28ed3b8928c18f8eebc50dd581130860eef675f95d1dcbc"
   },
   "totals": {
-    "passed": 168,
+    "passed": 177,
     "failed": 103,
     "skipped": 42
   },
@@ -513,6 +515,78 @@
       "file": "test/adobe-071-61-row-replays.test.js",
       "fullName": "071-61 recorded-capture replays (real Chromium) S-01/S-03: cookies written from the response 071-61 S-03 the legacy AMCV MCMID cookie is written when ID migration is on",
       "title": "071-61 S-03 the legacy AMCV MCMID cookie is written when ID migration is on",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-62-row-replays.test.js",
+      "fullName": "071-62 recorded-capture replays (real Chromium) SR-03: the sendEvent result 071-62 SR-03.1 the result always carries a propositions array, empty when the answer returned none",
+      "title": "071-62 SR-03.1 the result always carries a propositions array, empty when the answer returned none",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-62-row-replays.test.js",
+      "fullName": "071-62 recorded-capture replays (real Chromium) SR-03: the sendEvent result 071-62 SR-03.2 unrendered visible items are in decisions; render-attempted ones are not",
+      "title": "071-62 SR-03.2 unrendered visible items are in decisions; render-attempted ones are not",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-62-row-replays.test.js",
+      "fullName": "071-62 recorded-capture replays (real Chromium) SR-41.4: renderDecisions false by default 071-62 SR-41.4 renderDecisions false or omitted returns the propositions unrendered and sends no display notification",
+      "title": "071-62 SR-41.4 renderDecisions false or omitted returns the propositions unrendered and sends no display notification",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-62-row-replays.test.js",
+      "fullName": "071-62 recorded-capture replays (real Chromium) SR-04: the request carries xdm and edgeConfigOverrides 071-62 SR-04.1 the sendEvent request carries the custom xdm",
+      "title": "071-62 SR-04.1 the sendEvent request carries the custom xdm",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-62-row-replays.test.js",
+      "fullName": "071-62 recorded-capture replays (real Chromium) SR-04: the request carries xdm and edgeConfigOverrides 071-62 SR-04.5 (NOT accepted: product gap) a per-event edgeConfigOverrides is not carried onto the wire by the handle",
+      "title": "071-62 SR-04.5 (NOT accepted: product gap) a per-event edgeConfigOverrides is not carried onto the wire by the handle",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-62-row-replays.test.js",
+      "fullName": "071-62 recorded-capture replays (real Chromium) SR-12: setConsent 071-62 SR-12.1 setConsent resolves with no value although the response carries identity data",
+      "title": "071-62 SR-12.1 setConsent resolves with no value although the response carries identity data",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-62-row-replays.test.js",
+      "fullName": "071-62 recorded-capture replays (real Chromium) SR-12: setConsent 071-62 SR-12.2 the consent object is carried in the set-consent request, for y and n",
+      "title": "071-62 SR-12.2 the consent object is carried in the set-consent request, for y and n",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-62-row-replays.test.js",
+      "fullName": "071-62 recorded-capture replays (real Chromium) E-19.1: a send while consent is pending waits 071-62 E-19.1 queued sends make no egress until consent is in, then both proceed after the set-consent",
+      "title": "071-62 E-19.1 queued sends make no egress until consent is in, then both proceed after the set-consent",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-62-row-replays.test.js",
+      "fullName": "071-62 recorded-capture replays (real Chromium) S-04.4: the consent-hash store 071-62 S-04.4 the Adobe 2.0 consent hash is stored only after setConsent succeeds (one standard recorded, so the row stays open)",
+      "title": "071-62 S-04.4 the Adobe 2.0 consent hash is stored only after setConsent succeeds (one standard recorded, so the row stays open)",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
