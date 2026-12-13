@@ -95,4 +95,31 @@ describe("071-56 offline-replay acceptance checker", () => {
       expect(ledgerErrors({ "suite the accepted": clean, "<hook>": dirtyV }, ["the accepted"], "f.js").join()).toMatch(/<hook>/);
     });
   });
+
+  describe("R55-8 explicit supersession of an earlier FAIL", () => {
+    const R64 = "docs/delivery/acceptance-review-071-64.md";
+    const files = (edit) => base().reviewFiles.map((f) => (f.name === R64 ? { ...f, text: edit(f.text) } : f));
+    const final = (t) => t.replace("— DRAFT", "").replace("> **DRAFT.**", "> **Reviewed.**");
+    const r558 = (reviewFiles, id) => run({ reviewFiles }).err["R55-8"].filter((m) => m.startsWith(`${id} `));
+    it("a later non-draft PASS that names the earlier review supersedes its FAIL", () => {
+      expect(r558(files(final), "SR-14.2")).toEqual([]);
+      expect(r558(files(final), "S-01")).toEqual([]);
+      expect(r558(files(final), "SR-04.5")).toEqual([]);
+    });
+    it("a later non-draft PASS that does not name the earlier review does not supersede it", () => {
+      const unnamed = files((t) => final(t).replace(/supersedes acceptance-review-071-60/g, "see the earlier review"));
+      expect(r558(unnamed, "SR-14.2").join()).toMatch(/unsuperseded FAIL in acceptance-review-071-60/);
+    });
+    it("a DRAFT review's PASS neither counts nor supersedes", () => {
+      expect(r558(files((t) => t), "SR-14.2").join()).toMatch(/no non-draft PASS/);
+    });
+    it("a FAIL in an earlier-listed file still rejects the row", () => {
+      const early = { name: "docs/delivery/acceptance-review-071-59.md", text: "# Per-ID acceptance review (071-59)\n\nReview date: 2026-12-12\n\n| SR-14.2 | FAIL | \"x\" | y |\n" };
+      expect(r558([early, ...files(final)], "SR-14.2").join()).toMatch(/unsuperseded FAIL in acceptance-review-071-59/);
+    });
+    it("a FAIL then PASS in the same file is still a FAIL", () => {
+      const same = { name: "docs/delivery/acceptance-review-071-65.md", text: "# Per-ID acceptance review (071-65)\n\nReview date: 2026-12-12\n\n| SR-14.2 | FAIL | a | b |\n| SR-14.2 | PASS | a | supersedes acceptance-review-071-65 |\n" };
+      expect(r558([same], "SR-14.2").join()).toMatch(/unsuperseded FAIL in acceptance-review-071-65/);
+    });
+  });
 });

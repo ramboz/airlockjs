@@ -288,3 +288,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** Owner chose option A (relayed by parent29, 2026-12-12 19:10 PT; decision file sha256 5b2be42a…) after review v1 found the first attempt changed a pinned capability signature and its name-presence fallback could lose updates on http. S-01 stays open; the 26/304 count is unchanged.
 
 **Scope:** core/wrapped-sdk-host.js; adapters/eds/index.js; contracts/capability.d.ts; test/contract-stability.test.js; test/adobe-bug-010-cookie-samesite.test.js
+
+## 2026-12-12 — Acceptance gate R55-8: a FAIL is superseded only by an explicit later review
+
+**Decision:** An accepted row needs a non-draft `PASS` review line and no unsuperseded `FAIL`. A `FAIL` for an ID in review file F is superseded only by a `PASS` line for the same ID in a different, non-draft review file whose recorded `Review date:` is on or after F's and whose line names F ("supersedes acceptance-review-071-NN"). A DRAFT review (marker in its first five lines) never counts as a `PASS` or as a superseding review; a FAIL then PASS in one file stays a FAIL. This replaces a first, too broad "latest verdict wins" idea.
+
+**Context:** Re-acceptance rows (071-64: SR-14.2, S-01, SR-04.5) had earlier independent FAILs in the 071-60, 071-61 and 071-62 reviews, and the old rule (any `FAIL` rejects, forever) could never accept them after their bug fixes. Coordinator C31 decision with the reviewer's v1 fail finding; the owner may veto.
+
+**Scope:** acceptance gate R55-8 only (`test/helpers/acceptance-map-check.js`, `test/adobe-071-56-acceptance-checker.test.js`, the `Review date:` line of review files); no other gate or row rule changes.

@@ -37,7 +37,7 @@ describe("071-55 acceptance map", () => {
   it("R55-7: row shape, capture-anchor provenance, closed category set, no differential-owned acceptance", () => {
     expect(errs("R55-7")).toEqual([]);
   });
-  it("R55-8: every accepted ID has a PASS line (and no FAIL) in the per-ID review artifact", () => {
+  it("R55-8: every accepted ID has a non-draft PASS line and no unsuperseded FAIL in the per-ID review artifacts", () => {
     expect(errs("R55-8")).toEqual([]);
   });
 });

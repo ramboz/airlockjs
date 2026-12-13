@@ -1,5 +1,7 @@
 # Per-ID acceptance review (071-60)
 
+Review date: 2026-12-12
+
 Per-ID review of the 11 rows added by [slice 071-60](../specs/071-alloy-full-parity-completion/slice-60-h1-replay-batch.md). A row stays accepted only with a `PASS` line and no `FAIL`. Verdicts are those of the independent fresh Opus review (coordinator C29, v1, saved outside the repo).
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `e68725e04193b2e30670e7b63cfaec93393f415e`, tree `169219aa22ccacb30808a4ae4a7f70050c18c3ee`; run record: [run-record-071-60.md](offline-replay-evidence/run-record-071-60.md). Every entry below has status `passed`, nonFixtureRequests `0`, syntheticFulfils `0`.
 

@@ -55,6 +55,8 @@ describe.runIf(real)("071-64 recorded-capture re-acceptance replays (real Chromi
         expect(c.sameSite).toBe(s.attrs.SameSite);
         expect(c.secure).toBe(true);
         expect(c.value).toBe(s.value);
+        // Host-only: no Domain attribute is carried, so the cookie domain has no leading dot.
+        expect(c.domain.startsWith(".")).toBe(false);
         expect(Math.abs(c.expires - (Date.now() / 1000 + s.maxAge))).toBeLessThan(300);
       }
     }, T);

@@ -1,6 +1,8 @@
 # Per-ID acceptance review (071-61)
 
-> Reviewed by an independent fresh Opus reviewer (coordinator C29); the verdicts below are the confirmed per-ID results (the DRAFT banner was left in by mistake and is removed by 071-64). A row is accepted only with a `PASS` line and no `FAIL`. S-01 was later re-tried by 071-64, see [acceptance-review-071-64.md](acceptance-review-071-64.md).
+Review date: 2026-12-12
+
+> Reviewed by an independent fresh Opus reviewer (coordinator C29); the verdicts below are the confirmed per-ID results (an unreviewed-draft banner left in by mistake is removed by 071-64). A row is accepted only with a `PASS` line and no `FAIL`. S-01 was later re-tried by 071-64, see [acceptance-review-071-64.md](acceptance-review-071-64.md).
 
 Per-ID review of the 11 rows tried by [slice 071-61](../specs/071-alloy-full-parity-completion/slice-61-h2-replay-batch.md).
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `9923f0364e0b50db42992be13aa75a9ed3e73004`; run record: [run-record-071-61.md](offline-replay-evidence/run-record-071-61.md). Every entry below has status `passed`, nonFixtureRequests `0`, syntheticFulfils `0`.

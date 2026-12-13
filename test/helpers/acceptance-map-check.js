@@ -99,6 +99,37 @@ export function parseReview(text) {
   return verdicts;
 }
 
+// Per-ID verdict entries across named review files. A DRAFT file (a "DRAFT" marker in its first
+// five lines) never counts as a PASS or as a superseding review. A FAIL stands unless a PASS for the
+// same ID, in a different non-draft review file dated on or after it, names that file explicitly
+// ("supersedes acceptance-review-071-NN"). A FAIL then PASS in one file is still a FAIL.
+export function reviewEntries(files) {
+  const entries = new Map();
+  for (const f of files) {
+    const lines = f.text.split("\n");
+    const draft = /\bDRAFT\b/.test(lines.slice(0, 5).join("\n"));
+    const date = /^(?:>\s*)?Review date:\s*(\d{4}-\d{2}-\d{2})/m.exec(f.text)?.[1] ?? null;
+    for (const line of lines) {
+      const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+      if (cells.length >= 2 && ID_RE.test(cells[0]) && /^(PASS|FAIL)$/.test(cells[1])) {
+        entries.set(cells[0], [...(entries.get(cells[0]) ?? []), { file: f.name, verdict: cells[1], draft, date, line }]);
+      }
+    }
+  }
+  return entries;
+}
+
+export function reviewProblem(list) {
+  const stem = (n) => n.replace(/^.*\//, "").replace(/\.md$/, "");
+  const passes = list.filter((e) => e.verdict === "PASS" && !e.draft);
+  if (!passes.length) return "has no non-draft PASS review line";
+  for (const f of list.filter((e) => e.verdict === "FAIL")) {
+    const ok = passes.some((p) => p.file !== f.file && p.date && f.date && p.date >= f.date && p.line.includes(`supersedes ${stem(f.file)}`));
+    if (!ok) return `has an unsuperseded FAIL in ${stem(f.file)}`;
+  }
+  return null;
+}
+
 // True when the named title lies lexically inside a describe.skip/skipIf/runIf/todo block
 // (block end = the next line closing at the describe's own indentation).
 export function gatedAt(text, name) {
@@ -153,7 +184,7 @@ export function checkAcceptance(ctx) {
   for (const r of rows) if (!["accepted", "open"].includes(r.disposition)) err["R55-7"].push(`${r.id} disposition ${r.disposition}`);
 
   // R55-3 / R55-4 / R55-7 per accepted row.
-  const reviews = parseReview(ctx.review);
+  const reviews = reviewEntries(ctx.reviewFiles ?? [{ name: "review", text: ctx.review ?? "" }]);
   for (const r of accepted) {
     const bad = (k, m) => err[k].push(`${r.id}: ${m}`);
     const fileOk = /^test\/[^/]+\.test\.js$/.test(r.file) && ctx.exists(r.file);
@@ -214,8 +245,8 @@ export function checkAcceptance(ctx) {
     if (DIFFERENTIAL_ITEMS.includes(own)) bad("R55-7", `owner ${own} is a differential item`);
     // R55-8
     const v = reviews.get(r.id) ?? [];
-    // The newest review (files are concatenated oldest first) supersedes an earlier FAIL.
-    if (v[v.length - 1] !== "PASS") err["R55-8"].push(`${r.id} has no PASS-only review line`);
+    const problem = reviewProblem(v);
+    if (problem) err["R55-8"].push(`${r.id} ${problem}`);
   }
   if (!ctx.map.includes("acceptance-review-071-56.md")) err["R55-8"].push("map header does not cite acceptance-review-071-56.md");
   if (!ctx.map.includes("acceptance-review-071-60.md")) err["R55-8"].push("map header does not cite acceptance-review-071-60.md");
@@ -305,7 +336,7 @@ export function diskCtx(root) {
     register: read("docs/delivery/gap-register.md"),
     map: read(MAP),
     status: read("docs/delivery/status.md"),
-    review: read(REVIEW) + (fs.existsSync(path.join(root, REVIEW_56)) ? "\n" + read(REVIEW_56) : "") + (fs.existsSync(path.join(root, REVIEW_60)) ? "\n" + read(REVIEW_60) : "") + (fs.existsSync(path.join(root, REVIEW_61)) ? "\n" + read(REVIEW_61) : "") + (fs.existsSync(path.join(root, REVIEW_62)) ? "\n" + read(REVIEW_62) : "") + (fs.existsSync(path.join(root, REVIEW_64)) ? "\n" + read(REVIEW_64) : ""),
+    reviewFiles: [REVIEW, REVIEW_56, REVIEW_60, REVIEW_61, REVIEW_62, REVIEW_64].filter((f) => f === REVIEW || fs.existsSync(path.join(root, f))).map((f) => ({ name: f, text: read(f) })),
     decisionSha: fs.existsSync(path.join(root, DECISION)) ? sha256(fs.readFileSync(path.join(root, DECISION))) : null,
     evidence: fs.existsSync(path.join(root, EVIDENCE)) ? JSON.parse(read(EVIDENCE)) : null,
     evidenceErrors: evidenceErrors(root),

@@ -1,5 +1,7 @@
 # Per-ID acceptance review (071-62)
 
+Review date: 2026-12-12
+
 > Reviewed by an independent fresh Opus reviewer (coordinator C30), tree `57b7547cdf2b3b87207ae9b8f1427d6cdcbc0c75`; the verdicts below are the confirmed per-ID results. A row is accepted only with a `PASS` line and no `FAIL`.
 
 Per-ID review of the 9 rows tried by [slice 071-62](../specs/071-alloy-full-parity-completion/slice-62-h3-replay-batch.md).
