@@ -1,6 +1,6 @@
 // Spec 071-65 (REC-2: second local recording batch): row-bound assertions replayed through the REAL chamber and seam in real
 // Chromium, compared against the stock bundle's recorded in-page outputs (test/fixtures/adobe-capture/local-recording-071-65.json).
-// The Airlock arm aborts every request, except the SR-13 replay, which serves the recorded s3-base answer from the committed capture.
+// The Airlock arm aborts every request; the SR-13 replay loads the s3-base capture for its request shape only, and its wire request is read from the aborted request's body.
 // Gated like the other real-browser tests: `AIRLOCK_REAL_CHROMIUM=1`, and counted only from the guarded offline run (071-56).
 // Each accepted row's anchored assertion carries its ID within two lines (R56-6); open rows pin the divergence and are NOT accepted.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -26,7 +26,8 @@ describe.runIf(real)("071-65 local-recording replays (real Chromium)", () => {
   afterAll(async () => { await browser?.close(); });
 
   // Boots with the given options and runs `src` against the handle `h`. `respond` defaults to aborting every request.
-  const bootWith = async (options, src = 'return await settle(h.command("getLibraryInfo"));', respond = () => "abort", fixtureName = "s4-base") => {
+  // `workerLogs`, when given, collects the chamber worker's console lines emitted while `src` runs.
+  const bootWith = async (options, src = 'return await settle(h.command("getLibraryInfo"));', respond = () => "abort", fixtureName = "s4-base", workerLogs = null) => {
     const opts = { ...BASE, ...options };
     const r = await replayFixture(browser, fixtureName, {
       boot: false, event: null, respond,
@@ -34,6 +35,8 @@ describe.runIf(real)("071-65 local-recording replays (real Chromium)", () => {
       bodyHtml: `<script>window.__boot="pending";AirlockEds.bootAlloy(${JSON.stringify(opts)}).then((h)=>{window.__handle=h;window.__boot="ok";},(e)=>{window.__boot="rej:"+e.message});</script>`,
       run: async (page) => {
         await page.waitForFunction(() => window.__boot !== "pending", null, { timeout: 30000 });
+        if (workerLogs) workerLogs.push("workers:" + page.workers().length);
+        if (workerLogs) for (const w of page.workers()) w.on("console", (m) => workerLogs.push(`${m.type()}: ${m.text()}`));
         return page.evaluate(async (code) => {
           const h = window.__handle;
           const settle = (p) => p.then((v) => ({ ok: v === undefined ? null : JSON.parse(JSON.stringify(v)) }), (e) => ({ err: String(e && e.message) }));
@@ -56,20 +59,6 @@ describe.runIf(real)("071-65 local-recording replays (real Chromium)", () => {
   })).results.run;
   const run = async (options, src) => (await bootWith(options, src)).results.run;
 
-  describe("E-19.2: appendIdentityToUrl with consent pending", () => {
-    it("071-65 E-19.2 appendIdentityToUrl with consent pending returns its options unchanged", async () => {
-      const want = stock("append-identity-pending").appendIdentityToUrl.ok;
-      expect(want).toEqual({ url: URL_IN });
-      expect(stock("append-identity-pending").configure.ok).toEqual({});
-      // Pending is the posture of an unresolved consent vector (consentHold left undefined); no consent is given, so no request can follow.
-      const r = await run({ consentHold: undefined }, `return await settle(h.command("appendIdentityToUrl", { url: ${JSON.stringify(URL_IN)} }));`);
-      expect(r.boot).toBe("ok");
-      // E-19.2: with consent pending the airlock returns the options unchanged ({ url } as given), the recorded stock result, not {} and not a rewritten URL.
-      expect(r.out.ok).toEqual(want);
-      expect(r.out.ok.url).toBe(URL_IN);
-    }, T);
-  });
-
   describe("SR-13: createEventMergeId", () => {
     it("071-65 SR-13 createEventMergeId returns an id that reaches the sendEvent request as xdm.eventMergeId", async () => {
       const shape = stock("merge-id");
@@ -91,6 +80,25 @@ describe.runIf(real)("071-65 local-recording replays (real Chromium)", () => {
   });
 
   describe("open rows: pinned divergences (NOT accepted)", () => {
+    it("071-65 E-19.2 (NOT accepted: partial) with consent pending the result matches stock but the stock warning cannot be observed through the airlock", async () => {
+      const rec = recording().scenarios["append-identity-pending"];
+      const want = rec.result.appendIdentityToUrl.ok;
+      expect(want).toEqual({ url: URL_IN });
+      // Stock (debugEnabled:true) logs the row's warning; the recording captured it.
+      const stockWarning = rec.console.find((l) => l.startsWith("warning:"));
+      expect(stockWarning).toContain("Unable to append identity to url. Consent is pending.");
+      const logs = [];
+      const full = await bootWith({ consentHold: undefined, debugEnabled: true }, `const lib = await settle(h.command("getLibraryInfo")); const ap = await settle(h.command("appendIdentityToUrl", { url: ${JSON.stringify(URL_IN)} })); return { cfg: lib.ok.libraryInfo.configs, ap };`, undefined, undefined, logs);
+      const o = full.results.run.out;
+      // E-19.2 (open): the pending posture, the unchanged result and zero requests all match stock ...
+      expect(o.cfg.defaultConsent).toBe("pending");
+      expect(o.ap.ok).toEqual(want);
+      expect(full.network).toEqual([]);
+      // ... but debugEnabled is not forwarded (the chamber reports false and setDebug is not a host command), so the warning never appears.
+      expect(o.cfg.debugEnabled).toBe(false);
+      expect(logs.filter((l) => /Consent is pending/.test(l))).toEqual([]);
+    }, T);
+
     it("071-65 E-06.3 (NOT accepted: partial) of the seven wrong types only the string type reaches the chamber's validator", async () => {
       // E-06.3 (open): stock rejects every wrong type with "Expected <type>, but got <value>"; the recording covers boolean, callback, regexp, array and number too (integer: stock resolves 12.5, so it is not rejected).
       expect(stock("wrong-type-boolean").configure.err).toContain("Expected true or false");

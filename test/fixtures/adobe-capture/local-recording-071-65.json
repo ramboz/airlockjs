@@ -17,7 +17,7 @@
     },
     "harness": {
       "file": "rig/adobe-local-recording.mjs",
-      "commit": "bda64b6a171ffd47cf296d89d113f6b260c0001d"
+      "commit": "245fb7e274a0042cf44ef1ecd2366f71cabebd5c"
     },
     "recorded": "2026-12-13",
     "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
@@ -142,7 +142,14 @@
           }
         }
       },
-      "console": [],
+      "console": [
+        "info: [alloy] Instance configured. Computed configuration: {thirdPartyCookiesEnabled: true, idMigrationEnabled: true, context: Array(4), personalizationStorageEnabled: false, targetMigrationEnabled: false}",
+        "info: [alloy] User consent preferences not found. Default consent of pending will be used. Some commands may be delayed.",
+        "info: [alloy] configure command resolved. Result: {}",
+        "info: [alloy] Executing appendIdentityToUrl command. Options: {url: https://example.com/landing}",
+        "warning: [alloy] [Identity] Unable to append identity to url. Consent is pending.",
+        "info: [alloy] appendIdentityToUrl command resolved. Result: {url: https://example.com/landing}"
+      ],
       "outbound": []
     },
     "append-identity-default-out": {
@@ -187,12 +194,12 @@
         },
         "first": {
           "ok": {
-            "eventMergeId": "16242380-b481-45ed-8458-08330b498889"
+            "eventMergeId": "472f95be-569e-4e9c-ac89-67873fefcb82"
           }
         },
         "second": {
           "ok": {
-            "eventMergeId": "e875713f-e530-4786-afe9-6000f1b89fe5"
+            "eventMergeId": "2008bcf4-0e37-4923-89de-62cdcbefd4f1"
           }
         }
       },
