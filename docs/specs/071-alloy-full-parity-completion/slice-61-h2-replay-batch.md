@@ -5,7 +5,7 @@ dependencies: [071-60]
 last_verified: 2026-12-12
 ---
 
-## Slice 071-61 — H2 replay batch: routing / identity / state (11 rows tried)
+## Slice 071-61 — H2 replay batch: routing / identity / state (11 rows tried, 9 accepted)
 
 **Goal:** Try the 11 rows SR-25.2, SR-25.4, SR-25.5, SR-25.6, SR-36, E-14, SR-10.2, SR-11.1, SR-11.3, S-01 and S-03 under the 071-56 rule: an executed, passed, row-bound, fixture-only, offline headless-Chromium replay under the network guard, plus an independent per-ID review. A row is accepted only if its test exercises the row's defining clause against recorded fixtures; otherwise it stays open with a reason.
 
