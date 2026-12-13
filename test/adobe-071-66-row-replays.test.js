@@ -52,7 +52,7 @@ describe.runIf(real)("071-66 recorded-capture replays (real Chromium)", () => {
   });
 
   describe("SR-12.5: other egress is held while setConsent is in flight", () => {
-    it("071-66 SR-12.5 a send made while the set-consent request is in flight leaves the chamber only after its response", async () => {
+    it("071-66 SR-12.5 (NOT accepted: no in-flight recording) the recorded s6-in order is consent then send, but it is an initial pending queue flush, not consent.suspend during setConsent", async () => {
       const recordedConsent = posts(await loadFixture("s6-in")).find((q) => /set-consent/.test(q.url));
       const r = await replay("s6-in", {
         event: null,
@@ -73,7 +73,7 @@ describe.runIf(real)("071-66 recorded-capture replays (real Chromium)", () => {
           return { interactsWhileInFlight, consentSeen, settled };
         },
       });
-      // SR-12.5: while the set-consent is on the wire with no answer, the second request has not left; once answered, the consent is first and the send follows.
+      // SR-12.5 (open): no recording starts at consent in, calls setConsent and then sends in flight; s6-in is a pending-queue flush, and this boot holds consent, so the zero below does not prove suspension.
       expect(r.results.run.consentSeen).toBe(true);
       expect(r.results.run.interactsWhileInFlight).toBe(0);
       expect(r.results.run.settled).toBe("ok");
@@ -124,18 +124,19 @@ describe.runIf(real)("071-66 recorded-capture replays (real Chromium)", () => {
   });
 
   describe("S-12.4 and S-13: the beacon response", () => {
-    it("071-66 S-12.4 a beacon send resolves immediately with an empty result and no response is processed", async () => {
+    it("071-66 S-12.4 (NOT accepted: partial) a beacon send resolves immediately with an empty result, but its 204 still reaches the main thread as a response", async () => {
       const fixture = await loadFixture("s10-base");
       const kind = (url) => (/\/privacy\/set-consent/.test(url) ? "consent" : /\/collect\?/.test(url) ? "collect" : "interact");
       const answers = Object.fromEntries(posts(fixture).map((q) => [kind(q.url), q]));
       expect(answers.collect.status).toBe(204);
       expect(answers.collect.response_body).toBeFalsy();
+      const collectServed = { done: false };
       const r = await replay("s10-base", {
         event: null,
         bootOptions: { ...HOLD, thirdPartyCookiesEnabled: false },
         respond: async (req) => {
           const a = answers[kind(req.url())];
-          if (kind(req.url()) === "collect") await new Promise((res) => setTimeout(res, 2000));
+          if (kind(req.url()) === "collect") { await new Promise((res) => setTimeout(res, 2000)); collectServed.done = true; }
           const headers = Object.fromEntries(Object.entries(a.response_headers).filter(([k]) => /^(access-control|x-adobe-edge|content-type)/i.test(k)));
           return { status: a.status, headers, body: a.response_body || "" };
         },
@@ -145,14 +146,18 @@ describe.runIf(real)("071-66 recorded-capture replays (real Chromium)", () => {
           const before = await page.evaluate(() => window.__responses.length);
           const t0 = Date.now();
           const beacon = await call(page, "(h, o) => h.sendEvent(o)", { xdm: PAGE_VIEW.xdm, documentUnloading: true });
-          return { beacon, ms: Date.now() - t0, before, after: await page.evaluate(() => window.__responses.length) };
+          const ms = Date.now() - t0;
+          for (let i = 0; i < 100 && !collectServed.done; i++) await page.waitForTimeout(100);
+          await page.waitForTimeout(500);
+          return { beacon, ms, before, served: collectServed.done, after: await page.evaluate(() => window.__responses.length) };
         },
       });
-      // S-12.4: with an identity established the unload send goes to /collect and resolves with an empty result well before the (delayed) 204 comes back; that 204 adds no processed response.
+      // S-12.4: the unload send goes to /collect and resolves with an empty result well before the delayed 204 is served (the "resolves immediately" half); the served 204 is still relayed as one response, so "no response is processed" is not shown and the row stays open (partial).
       expect(egress(r, /\/collect\?/)).toHaveLength(1);
       expect(r.results.run.ms).toBeLessThan(1500);
       expect(r.results.run.beacon.ok).toEqual({ decisions: [], destinations: [], propositions: [] });
-      expect(r.results.run.after).toBe(r.results.run.before);
+      expect(r.results.run.served).toBe(true);
+      expect(r.results.run.after).toBe(r.results.run.before + 1);
     }, T);
 
     it("071-66 S-13 (NOT accepted: no merge evidence) the beacon's edge header is recorded but the merge-versus-overwrite is not observable", async () => {
