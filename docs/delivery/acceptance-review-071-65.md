@@ -5,7 +5,7 @@ Review date: PENDING
 > DRAFT: written by the slice author; the independent Opus review is pending. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
 Per-ID review of the 1 row accepted by [slice 071-65](../specs/071-alloy-full-parity-completion/slice-65-rec-2-local-recording.md) (12 rows tried), each replayed through Airlock against a local recording of the pinned stock Alloy 2.31.1 bundle (`boot:false`, zero outbound requests) or, for SR-13, the committed s3-base capture used for its request shape (the Airlock request is aborted, and its body is checked).
-Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `2f31bed1afc2c44c0f45cd1fe49c40862fbb569a`; run record: [run-record-071-65.md](offline-replay-evidence/run-record-071-65.md). Anchor fixture: `test/fixtures/adobe-capture/local-recording-071-65.json`.
+Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `0e9dc15992925d213e3a4eb6d2032d593ff0b063`; run record: [run-record-071-65.md](offline-replay-evidence/run-record-071-65.md). Anchor fixture: `test/fixtures/adobe-capture/local-recording-071-65.json`.
 
 | ID | Verdict | Evidence entry | Row text checked against the test body |
 |---|---|---|---|

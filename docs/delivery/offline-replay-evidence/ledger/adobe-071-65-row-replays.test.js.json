@@ -1,7 +1,7 @@
 {
   "file": "adobe-071-65-row-replays.test.js",
   "tests": {
-    "071-65 local-recording replays (real Chromium) > E-19.2: appendIdentityToUrl with consent pending > 071-65 E-19.2 appendIdentityToUrl with consent pending returns its options unchanged": {
+    "071-65 local-recording replays (real Chromium) > SR-13: createEventMergeId > 071-65 SR-13 createEventMergeId returns an id that reaches the sendEvent request as xdm.eventMergeId": {
       "fulfils": {
         "fixture": 0,
         "static": 6,
@@ -11,7 +11,7 @@
       "violations": [],
       "total": 0
     },
-    "071-65 local-recording replays (real Chromium) > SR-13: createEventMergeId > 071-65 SR-13 createEventMergeId returns an id that reaches the sendEvent request as xdm.eventMergeId": {
+    "071-65 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-65 E-19.2 (NOT accepted: partial) with consent pending the result matches stock but the stock warning cannot be observed through the airlock": {
       "fulfils": {
         "fixture": 0,
         "static": 6,
