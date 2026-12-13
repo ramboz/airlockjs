@@ -31,4 +31,4 @@ Other dropped per-event options: none carried by this fix; `datasetId` already r
 `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 AIRLOCK_ALLOY_BUNDLE=<pinned alloy-2.31.1.min.js> npx vitest run test/adobe-bug-011-edge-config-overrides.test.js --config vitest.offline.config.js`. Red on base by assertion (no `meta.configOverrides`; no diagnostic from the handle), green with the fix.
 
 ## Status
-Code, tests and ADR committed. The offline evidence rerun and the SR-04.5 row update wait for the S-01 publish.
+Fixed (code, tests, ADR-0071). The offline evidence rerun is recorded in `docs/delivery/offline-replay-evidence/run-record-bug-011.md` and the SR-04.5 row note is added. SR-04.5 itself stays open; acceptance is handled by a later combined re-acceptance slice.
