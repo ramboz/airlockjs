@@ -99,7 +99,8 @@ describe("071-56 offline-replay acceptance checker", () => {
   describe("R55-8 explicit supersession of an earlier FAIL", () => {
     const R64 = "docs/delivery/acceptance-review-071-64.md";
     const files = (edit) => base().reviewFiles.map((f) => (f.name === R64 ? { ...f, text: edit(f.text) } : f));
-    const final = (t) => t.replace("— DRAFT", "").replace("> **DRAFT.**", "> **Reviewed.**");
+    const final = (t) => t;
+    const draftify = (t) => t.replace("(071-64)", "(071-64) — DRAFT");
     const r558 = (reviewFiles, id) => run({ reviewFiles }).err["R55-8"].filter((m) => m.startsWith(`${id} `));
     it("a later non-draft PASS that names the earlier review supersedes its FAIL", () => {
       expect(r558(files(final), "SR-14.2")).toEqual([]);
@@ -113,14 +114,14 @@ describe("071-56 offline-replay acceptance checker", () => {
     const stamp = (m) => m.replace(/PENDING-REVIEW-COMMIT/g, "0123456789abcdef0123456789abcdef01234567");
     const rowsR558 = (patch, id) => run(patch).err["R55-8"].filter((m) => m.startsWith(`${id} `));
     it("a DRAFT review's named PASS counts for a PENDING-REVIEW-COMMIT row", () => {
-      expect(rowsR558({ reviewFiles: files((t) => t) }, "SR-14.2")).toEqual([]);
+      expect(rowsR558({ reviewFiles: files(draftify), map: base().map.replace(/6334d48b6ef8ddf75c495db1403ddd4784643b9f/g, "PENDING-REVIEW-COMMIT") }, "SR-14.2")).toEqual([]);
     });
     it("a SHA-stamped row backed only by a DRAFT review is rejected", () => {
-      expect(rowsR558({ reviewFiles: files((t) => t), map: stamp(base().map) }, "SR-14.2").join()).toMatch(/no non-draft PASS/);
+      expect(rowsR558({ reviewFiles: files(draftify), map: stamp(base().map) }, "SR-14.2").join()).toMatch(/no non-draft PASS/);
     });
     it("a DRAFT named PASS does not supersede a FAIL for a SHA-stamped row even beside another non-draft PASS", () => {
       const other = { name: "docs/delivery/acceptance-review-071-66.md", text: "# Per-ID acceptance review (071-66)\n\nReview date: 2026-12-12\n\n| SR-14.2 | PASS | a | b |\n" };
-      expect(rowsR558({ reviewFiles: [...files((t) => t), other], map: stamp(base().map) }, "SR-14.2").join()).toMatch(/unsuperseded FAIL in acceptance-review-071-60/);
+      expect(rowsR558({ reviewFiles: [...files(draftify), other], map: stamp(base().map) }, "SR-14.2").join()).toMatch(/unsuperseded FAIL in acceptance-review-071-60/);
     });
     it("a FAIL in an earlier-listed file still rejects the row", () => {
       const early = { name: "docs/delivery/acceptance-review-071-59.md", text: "# Per-ID acceptance review (071-59)\n\nReview date: 2026-12-12\n\n| SR-14.2 | FAIL | \"x\" | y |\n" };
@@ -142,6 +143,14 @@ describe("071-56 offline-replay acceptance checker", () => {
     });
     it("a stem that merely starts with the FAIL's stem does not match", () => {
       expect(r558([rf(61, "2026-12-11", "FAIL"), rf(66, "2026-12-12", "PASS", "supersedes acceptance-review-071-610 ")], "SR-14.2").join()).toMatch(/unsuperseded FAIL/);
+    });
+    it("a DRAFT marker below the 10-line header does not make a review draft", () => {
+      const t = "# Review (071-66)\n\nReview date: 2026-12-12\n\n" + "filler\n".repeat(6) + "DRAFT\n\n| SR-14.2 | PASS | a | b |\n";
+      expect(rowsR558({ reviewFiles: [{ name: "docs/delivery/acceptance-review-071-66.md", text: t }], map: stamp(base().map) }, "SR-14.2")).toEqual([]);
+    });
+    it("a Review date below the 10-line header counts as missing", () => {
+      const late = { name: "docs/delivery/acceptance-review-071-66.md", text: "# Review (071-66)\n\n" + "filler\n".repeat(8) + "Review date: 2026-12-12\n\n| SR-14.2 | PASS | a | supersedes acceptance-review-071-65 |\n" };
+      expect(r558([rf(65, "2026-12-11", "FAIL"), late], "SR-14.2").join()).toMatch(/unsuperseded FAIL/);
     });
     it("a lowercase draft marker in the header is detected", () => {
       const d = { ...rf(66, "2026-12-12", "PASS"), text: "# Review (071-66)\n\n> draft pending\n\nReview date: 2026-12-12\n\n| SR-14.2 | PASS | a | b |\n" };
