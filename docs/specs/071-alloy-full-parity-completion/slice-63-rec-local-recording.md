@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 frame_review: false
 dependencies: [071-62]
 last_verified: 2026-12-12
