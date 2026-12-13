@@ -166,7 +166,7 @@ export const SCENARIOS_65 = {
   "append-identity-pending": {
     rows: ["E-19.2"],
     run: async (a, settle, mark, cfg) => ({
-      configure: await settle(a("configure", { ...cfg, defaultConsent: "pending" })),
+      configure: await settle(a("configure", { ...cfg, defaultConsent: "pending", debugEnabled: true })),
       appendIdentityToUrl: await settle(a("appendIdentityToUrl", { url: "https://example.com/landing" })),
     }),
   },
