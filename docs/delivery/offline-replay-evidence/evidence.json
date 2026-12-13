@@ -4,29 +4,30 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "adb48c7a51b2a683796d98089f33edc0f8172977",
-  "tree": "30efd3e326f1e7f7f2aa740c7f207613dcb918c9",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-64-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "45f2e8df0783ed1b0c15e4325d24c9f30fe18828",
+  "tree": "3ba1b4768705eacc65940f8d850b4596c1ee9eb6",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "2afd6f3f31e784cdb7bf758c01a81113ac175d342072a756f53957dd311e28e8",
+  "reportSha256": "6e7688e141945cc6fd664a64e7769d375e56306d24ba050898580fdf21794616",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "640d6265ada8ff0465e97bd727f5e33d4c33e9c48ae763b666be09722d92babe",
-    "adobe-069-01-handle-results-chromium.test.js.json": "aaa647bff751c6968a64bb74619143866b58a32f0c7191ee53592bdafbd8f990",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "18eaf657380ac236cd520ce1f3f7b532d133620e1b39cc2c0660e11c01696abd",
+    "adobe-069-01-handle-results-chromium.test.js.json": "d586755e99566c158fa6ef89ce8d959313e98e82f9e0dc493bfcbe7af03a10eb",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "6a2db78ac8df419a887759160176daa70aef4111d87f19cdacc0004c31e6be81",
     "adobe-071-61-row-replays.test.js.json": "82d1dc15ef242998b26b5ecd65c53643c54892e33824a1264979367ded88f600",
     "adobe-071-62-row-replays.test.js.json": "ea4979f3ee4a2635c90dfb2641a77abe29c41c524deef942779e3f4ef3d41a9d",
+    "adobe-071-63-row-replays.test.js.json": "3275328a3d159f7b51a13ba9106f5e52f3e3226c798083ce0df13ceb948cefea",
     "adobe-071-64-row-replays.test.js.json": "b0eff1534116623b7a289636f9f7d7e62d3c79ba0b2f447b26b35c44e9d248d5",
-    "adobe-b1-replay.test.js.json": "66eee336ad70904ddf02ef33b1f602bd7f9da59069ab4f1d742af9099f480ecd",
-    "adobe-b2-egress.test.js.json": "c194f3a6d0a6380fcb9f724211f658aae6a4e16c70a4b0ac456c444f7bf2609b",
-    "adobe-b3-commands.test.js.json": "204022981e284fd0c5fb6ef55db08b4986821ca7f1444f90827f5137d1ffc35d",
-    "adobe-b4-personalization.test.js.json": "f06651f2d4a1b218cda4c3eddb67c47fb9e46447d4ffe421cbd6b98809d921dd",
+    "adobe-b1-replay.test.js.json": "915992ab0f8f05fb48ecaf4bf49fbb812ddffd507774c1aa622579461514aefa",
+    "adobe-b2-egress.test.js.json": "31f1d3080e4485d64b030370a6c85c23ca52b6fc013bda2b02776ea47c9d40ec",
+    "adobe-b3-commands.test.js.json": "64b0d061e051debcf8cd7a0dcdcacb89983279bc0ba887bc6df8f8bf40e4ecb7",
+    "adobe-b4-personalization.test.js.json": "de8e9014e7df8d98507e81d0dfd4add3510dad23c4bcd2b17abbf959ff2d4d0c",
     "adobe-b5-martech.test.js.json": "e9f5620b77357339aac9433e281ee198d36038c8772812d958209013d18ba1cf",
-    "adobe-b6-surface.test.js.json": "a3072df99f59f987bb92d63d450fe0a8e0fd2bcf8fe4b2a05e3982836ed28c6e",
-    "adobe-h1-host-command.test.js.json": "933d9d47d12ddb491f42462a0ea8f6f6c904ab9fb099a349eb5b08fdd240df2f",
-    "adobe-storage-grant.test.js.json": "9d4319a415009a032f017bf9a1c2a6364138daf3fc716b55579e7d5a8b811f14"
+    "adobe-b6-surface.test.js.json": "9bbc4f62ab119a25fcc16bc698bb5c769ce34d3703defc5b910966ec973c1c45",
+    "adobe-h1-host-command.test.js.json": "fc4dfdf15a7118e851b7c14f2256e89236a1e4fdaa4bb5d48ad04e62b4c013e8",
+    "adobe-storage-grant.test.js.json": "9d557200461d875f16949ef139b31282b59facce062283cc8577b01799d6a782"
   },
   "bindings": {
     "testFiles": {
@@ -37,6 +38,7 @@
       "test/adobe-071-60-row-replays.test.js": "66b6deca3bde1472c1c13a2015fcc47c21cb8ad953054d03680c7383ca55711d",
       "test/adobe-071-61-row-replays.test.js": "58ff666704bdfc64e6b935fd6dfa52fa1b5c85442f6872e3844cd367c0695ab3",
       "test/adobe-071-62-row-replays.test.js": "e9b5b49da1f702e21d56fa0453e124592c51eab3e11f1373e4e897179f334011",
+      "test/adobe-071-63-row-replays.test.js": "ad1a8301b9e0e4d71c62f0b63128668cc20aa092bbdb61c56f6b406d85d04ef5",
       "test/adobe-071-64-row-replays.test.js": "c9ee2a83633e7e41e97c8de635776acce516a4be3dd3bf349efc74d982d79570",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
@@ -47,12 +49,12 @@
       "test/adobe-h1-host-command.test.js": "9c7d7417398c4fe00812a0d1c7ace536f23c54d4059e248953b684cff6480103",
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
-    "fixturesSha256": "80a9b78ed1b4bb2c2fb9f6fa785f2721c947786f66401dd8abe9774c1a4fe3dc",
+    "fixturesSha256": "3416e4201f98f8c9c464967e8842841f968c4f6be3c40921dfd5cf7b07b8e410",
     "guardSha256": "18f638ad40738b166f872ba80f7b0a3a43f7321cad38e0927e9b3160371c3063",
-    "productSha256": "4f30e5cf61c7bd023fc52644147ffff8524d4dc4a04287247304d982b0eab5f4"
+    "productSha256": "8ef205ae5241fe025b77384c0459f762e397ba2d027dc7afb59546c1a668646a"
   },
   "totals": {
-    "passed": 180,
+    "passed": 198,
     "failed": 103,
     "skipped": 42
   },
@@ -589,6 +591,150 @@
       "file": "test/adobe-071-62-row-replays.test.js",
       "fullName": "071-62 recorded-capture replays (real Chromium) S-04.4: the consent-hash store 071-62 S-04.4 the Adobe 2.0 consent hash is stored only after setConsent succeeds (one standard recorded, so the row stays open)",
       "title": "071-62 S-04.4 the Adobe 2.0 consent hash is stored only after setConsent succeeds (one standard recorded, so the row stays open)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.1 the required validator reports that the option is required",
+      "title": "071-63 E-04.1 the required validator reports that the option is required",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.2 the noUnknownFields validator reports an unknown field",
+      "title": "071-63 E-04.2 the noUnknownFields validator reports an unknown field",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.3 the objectOf validator reports Expected an object, but got the value",
+      "title": "071-63 E-04.3 the objectOf validator reports Expected an object, but got the value",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.4 the arrayOf validator reports the same shape for an element, with its index in the path",
+      "title": "071-63 E-04.4 the arrayOf validator reports the same shape for an element, with its index in the path",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.6 option errors end with the default documentation link",
+      "title": "071-63 E-04.6 option errors end with the default documentation link",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.7 sendEvent option errors link the sendEvent documentation instead",
+      "title": "071-63 E-04.7 sendEvent option errors link the sendEvent documentation instead",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.8 applyResponse option errors end with an empty documentation link",
+      "title": "071-63 E-04.8 applyResponse option errors end with an empty documentation link",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-41 a command error is rethrown with its message prefixed by the instance name",
+      "title": "071-63 E-41 a command error is rethrown with its message prefixed by the instance name",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.5 (NOT accepted: not reachable) no command exposed by the airlock reaches a mapOf validator",
+      "title": "071-63 E-04.5 (NOT accepted: not reachable) no command exposed by the airlock reaches a mapOf validator",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-06: configuration errors 071-63 E-06.3 a wrong-typed orgId rejects the configuration with the stock type message",
+      "title": "071-63 E-06.3 a wrong-typed orgId rejects the configuration with the stock type message",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-06: configuration errors 071-63 E-06.1 (NOT accepted: partial) a missing orgId matches stock, but a missing datastream is rejected with the adapter's own text",
+      "title": "071-63 E-06.1 (NOT accepted: partial) a missing orgId matches stock, but a missing datastream is rejected with the adapter's own text",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-06: configuration errors 071-63 E-06.4 (NOT accepted: adapter pre-validation) a bad edgeDomain is rejected by bootAlloy before the stock validator runs",
+      "title": "071-63 E-06.4 (NOT accepted: adapter pre-validation) a bad edgeDomain is rejected by bootAlloy before the stock validator runs",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) E-10: getIdentity and third-party cookies 071-63 E-10 getIdentity rejects the CORE namespace when third-party cookies are disabled",
+      "title": "071-63 E-10 getIdentity rejects the CORE namespace when third-party cookies are disabled",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-63 E-01 E-02 E-03 (NOT accepted) the bridge has no configured-first state and refuses non-host commands with its own text",
+      "title": "071-63 E-01 E-02 E-03 (NOT accepted) the bridge has no configured-first state and refuses non-host commands with its own text",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-63 SR-02.1 (NOT accepted) setDebug is not a host command",
+      "title": "071-63 SR-02.1 (NOT accepted) setDebug is not a host command",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-63 SR-02.2 (NOT accepted) debugEnabled in the boot options is not forwarded to the chamber",
+      "title": "071-63 SR-02.2 (NOT accepted) debugEnabled in the boot options is not forwarded to the chamber",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-63 E-05 (NOT accepted) an edgeConfigId alias maps, but a conflicting datastreamId is not rejected",
+      "title": "071-63 E-05 (NOT accepted) an edgeConfigId alias maps, but a conflicting datastreamId is not rejected",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-63-row-replays.test.js",
+      "fullName": "071-63 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-63 E-07 (NOT accepted) after a failed configure stock rejects later commands, and the airlock has no such state",
+      "title": "071-63 E-07 (NOT accepted) after a failed configure stock rejects later commands, and the airlock has no such state",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0

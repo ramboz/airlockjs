@@ -1,0 +1,185 @@
+{
+  "file": "adobe-071-63-row-replays.test.js",
+  "tests": {
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.1 the required validator reports that the option is required": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.2 the noUnknownFields validator reports an unknown field": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.3 the objectOf validator reports Expected an object, but got the value": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.4 the arrayOf validator reports the same shape for an element, with its index in the path": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.6 option errors end with the default documentation link": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.7 sendEvent option errors link the sendEvent documentation instead": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.8 applyResponse option errors end with an empty documentation link": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-41 a command error is rethrown with its message prefixed by the instance name": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.5 (NOT accepted: not reachable) no command exposed by the airlock reaches a mapOf validator": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-06: configuration errors > 071-63 E-06.3 a wrong-typed orgId rejects the configuration with the stock type message": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-06: configuration errors > 071-63 E-06.1 (NOT accepted: partial) a missing orgId matches stock, but a missing datastream is rejected with the adapter's own text": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-06: configuration errors > 071-63 E-06.4 (NOT accepted: adapter pre-validation) a bad edgeDomain is rejected by bootAlloy before the stock validator runs": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 2,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-10: getIdentity and third-party cookies > 071-63 E-10 getIdentity rejects the CORE namespace when third-party cookies are disabled": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-63 E-01 E-02 E-03 (NOT accepted) the bridge has no configured-first state and refuses non-host commands with its own text": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-63 SR-02.1 (NOT accepted) setDebug is not a host command": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-63 SR-02.2 (NOT accepted) debugEnabled in the boot options is not forwarded to the chamber": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-63 E-05 (NOT accepted) an edgeConfigId alias maps, but a conflicting datastreamId is not rejected": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-63 E-07 (NOT accepted) after a failed configure stock rejects later commands, and the airlock has no such state": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
