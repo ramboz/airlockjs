@@ -296,3 +296,5 @@ fields), so the documented shape and the helper output agree.
 **Context:** Re-acceptance rows (071-64: SR-14.2, S-01, SR-04.5) had earlier independent FAILs in the 071-60, 071-61 and 071-62 reviews, and the old rule (any `FAIL` rejects, forever) could never accept them after their bug fixes. Coordinator C31 decision with the reviewer's v1 fail finding; the owner may veto.
 
 **Scope:** acceptance gate R55-8 only (`test/helpers/acceptance-map-check.js`, `test/adobe-071-56-acceptance-checker.test.js`, the `Review date:` line of review files); no other gate or row rule changes.
+
+**Owner confirmation:** 2026-12-12 — the owner decided to KEEP this named-supersession rule (owner decision, sha256 `1393437b56d1472ede1af01cec2d31e6d276e71dd59770418992abf41bb1de46`: "Owner decision: KEEP the R55-8 named-supersession rule (C31's lightweight decision of 2026-12-12). Record it as owner-confirmed."). Status: owner-confirmed.
