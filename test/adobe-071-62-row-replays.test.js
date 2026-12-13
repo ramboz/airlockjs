@@ -34,9 +34,9 @@ describe.runIf(real)("071-62 recorded-capture replays (real Chromium)", () => {
   describe("SR-03: the sendEvent result", () => {
     it("071-62 SR-03.1 the result always carries a propositions array, empty when the answer returned none", async () => {
       const none = await sendOn("s9-00", { xdm: PAGE_VIEW.xdm });
-      // SR-03.1: the recorded answer carries no personalization:decisions handle, yet the result still has `propositions`, as `[]`.
       const answered = JSON.parse(posts(none.fixture)[0].response_body).handle.map((h) => h.type);
       expect(answered).not.toContain("personalization:decisions");
+      // SR-03.1: the recorded answer carries no personalization:decisions handle, yet the result still has `propositions`, as `[]`.
       expect(none.results.run.ok.propositions).toEqual([]);
       expect(none.results.run.ok.propositions).toEqual((await stepResult("s9-00", "sendEvent")).propositions);
       const some = await sendOn("s1-base", { xdm: PAGE_VIEW.xdm });

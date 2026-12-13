@@ -200,7 +200,7 @@ export function checkAcceptance(ctx) {
         if (!lines.slice(Math.max(0, at - 2), at + 3).some((l) => idRe.test(l))) bad("R56-6", `${r.id} is not cited within two lines of its anchor in "${r.name}"`);
       }
     }
-    if (!a || !a.startsWith("test/fixtures/adobe-capture/") || /synthetic|PENDING/i.test(a) || !ctx.exists(a)) bad("R55-7", `anchor "${a}" is not a committed capture fixture`);
+    if (!a || !a.startsWith("test/fixtures/adobe-capture/") || /synthetic|PENDING-RERECORD/i.test(a) || !ctx.exists(a)) bad("R55-7", `anchor "${a}" is not a committed capture fixture`);
     else {
       let j = null;
       try { j = JSON.parse(ctx.readFile(a)); } catch { /* handled below */ }

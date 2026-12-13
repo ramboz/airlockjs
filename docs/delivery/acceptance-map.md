@@ -25,7 +25,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-01 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-02.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-02.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-03.1 | accepted | - | 071-62 | test/adobe-071-62-row-replays.test.js | 071-62 SR-03.1 the result always carries a propositions array, empty when the answer returned none | PENDING-REVIEW-COMMIT | test/fixtures/adobe-capture/s9-00.json; assert: expect(answered).not.toContain("personalization:decisions"); |
+| SR-03.1 | accepted | - | 071-62 | test/adobe-071-62-row-replays.test.js | 071-62 SR-03.1 the result always carries a propositions array, empty when the answer returned none | PENDING-REVIEW-COMMIT | test/fixtures/adobe-capture/s9-00.json; assert: expect(none.results.run.ok.propositions).toEqual([]); |
 | SR-03.2 | accepted | - | 071-62 | test/adobe-071-62-row-replays.test.js | 071-62 SR-03.2 unrendered visible items are in decisions; render-attempted ones are not | PENDING-REVIEW-COMMIT | test/fixtures/adobe-capture/s4-active-base.json; assert: expect(decisions.map((d) => d.id)).toEqual(propositions.filter((p) => !p.renderAttempted).map((p) => p.id)); |
 | SR-03.3 | open | synthetic | - | - | - | - | Only asserted by the 069-01 chromium tests, which serve SYNTHETIC bodies; the offline guard fails them (synthetic fulfils) and they cannot accept a row. |
 | SR-03.4 | open | synthetic | - | - | - | - | Only asserted by the 069-01 chromium tests, which serve SYNTHETIC bodies; the offline guard fails them (synthetic fulfils) and they cannot accept a row. |
@@ -261,7 +261,7 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | E-17.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-17.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-18 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| E-19.1 | accepted | - | 071-62 | test/adobe-071-62-row-replays.test.js | 071-62 E-19.1 queued sends make no egress until consent is in, then both proceed after the set-consent | PENDING-REVIEW-COMMIT | test/fixtures/adobe-capture/s6-in.json; assert: expect(r.results.run.settled).toEqual(["fulfilled", "fulfilled"]); |
+| E-19.1 | accepted | - | 071-62 | test/adobe-071-62-row-replays.test.js | 071-62 E-19.1 queued sends make no egress until consent is in, then both proceed after the set-consent | PENDING-REVIEW-COMMIT | test/fixtures/adobe-capture/s6-pending-in.json; assert: expect(r.results.run.settled).toEqual(["fulfilled", "fulfilled"]); |
 | E-19.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-19.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-19.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
