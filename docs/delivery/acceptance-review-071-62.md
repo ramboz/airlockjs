@@ -1,6 +1,6 @@
-# Per-ID acceptance review (071-62) — DRAFT
+# Per-ID acceptance review (071-62)
 
-> **DRAFT.** Not yet reviewed. The verdicts below are the writer's proposal; the independent fresh Opus review (coordinator C30) replaces this file's verdict column and this banner. A row stays accepted only with a `PASS` line and no `FAIL`.
+> Reviewed by an independent fresh Opus reviewer (coordinator C30), tree `57b7547cdf2b3b87207ae9b8f1427d6cdcbc0c75`; the verdicts below are the confirmed per-ID results. A row is accepted only with a `PASS` line and no `FAIL`.
 
 Per-ID review of the 9 rows tried by [slice 071-62](../specs/071-alloy-full-parity-completion/slice-62-h3-replay-batch.md).
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `d1ac3692dd85001e736c0838446ab9cef531ab99` (a rerun; the first run at `043e74e5` is superseded, see the run record); run record: [run-record-071-62.md](offline-replay-evidence/run-record-071-62.md). Every entry below has status `passed`, nonFixtureRequests `0`, syntheticFulfils `0`.
