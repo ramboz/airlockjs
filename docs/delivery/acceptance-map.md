@@ -93,68 +93,68 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-14.2 | accepted | - | 071-64 | test/adobe-071-64-row-replays.test.js | 071-64 SR-14.2 configs equals the recorded effective config and serializes the page's function options as source text | 6334d48b6ef8ddf75c495db1403ddd4784643b9f | test/fixtures/adobe-capture/s1-base.json; assert: expect(configs.onBeforeEventSend).toBe(HOOK); |
 | SR-14.3 | accepted | - | 071-60 | test/adobe-071-60-row-replays.test.js | 071-60 SR-14.3 libraryInfo.commands is the sorted registered command list | 72359856c9bc65f81ad82a231c38f44846c266c4 | test/fixtures/adobe-capture/s1-base.json; assert: expect(libraryInfo(r).commands).toEqual(recorded.commands) |
 | SR-14.4 | accepted | - | 071-60 | test/adobe-071-60-row-replays.test.js | 071-60 SR-14.4 libraryInfo.components is the registered component list | 72359856c9bc65f81ad82a231c38f44846c266c4 | test/fixtures/adobe-capture/s1-base.json; assert: expect(libraryInfo(r).components).toEqual(recorded.components) |
-| SR-15 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-15.1 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-15.2 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.1 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.2 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.3 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.4 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.5 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.6 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.7 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.8 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.9 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.10 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.11 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.12 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.13 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.14 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.15 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.16 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.17 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.18 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.19 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.20 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.21 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.22 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.23 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.24 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.25 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-16.26 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.1 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.2 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.3 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.4 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.5 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.6 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.7 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.8 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.9 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.10 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.11 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.12 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.13 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.14 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.15 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.16 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.17 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.18 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.19 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.20 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.21 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.22 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.23 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.24 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.25 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.26 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.27 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-17.28 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-18 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-19.1 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-19.2 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-19.3 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-20 | de-scoped | streaming | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-15 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-15.1 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-15.2 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.1 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.2 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.3 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.4 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.5 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.6 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.7 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.8 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.9 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.10 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.11 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.12 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.13 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.14 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.15 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.16 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.17 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.18 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.19 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.20 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.21 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.22 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.23 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.24 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.25 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-16.26 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.1 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.2 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.3 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.4 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.5 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.6 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.7 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.8 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.9 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.10 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.11 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.12 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.13 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.14 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.15 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.16 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.17 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.18 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.19 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.20 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.21 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.22 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.23 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.24 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.25 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.26 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.27 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-17.28 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-18 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-19.1 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-19.2 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-19.3 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-20 | de-scoped | streaming | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
 | SR-21.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-21.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-21.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -166,8 +166,8 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-23.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-23.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-23.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-24.1 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-24.2 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-24.1 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-24.2 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
 | SR-25.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-25.2 | open | partial | - | - | - | - | the 071-61 replay shows only the default `edgeBasePath` "ee"; no fixture records a custom one and the adapter does not forward `edgeBasePath` into the chamber (not in the bootAlloy options or CARRIED_WEBSDK), so "whatever is configured" is not proven. |
 | SR-25.3 | accepted | - | 071-60 | test/adobe-071-60-row-replays.test.js | 071-60 SR-25.3 the interact URL carries the configured datastreamId as configId | 72359856c9bc65f81ad82a231c38f44846c266c4 | test/fixtures/adobe-capture/s1-base.json; assert: expect(sent).toBe(datastreamId ?? "23190fa7-9e6b-4250-b87b-abcdc8ebc297") |
@@ -207,24 +207,24 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | SR-31.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-31.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-31.3 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-32.1 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-32.2 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-32.3 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-32.4 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-33.1 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-33.2 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-33.3 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-34.1 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-34.2 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| SR-34.3 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| SR-32.1 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-32.2 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-32.3 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-32.4 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-33.1 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-33.2 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-33.3 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-34.1 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-34.2 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| SR-34.3 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
 | SR-35.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-35.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | SR-35.3 | open | partial | - | - | - | - | 071-65 recorded stock keeping an unvalidated configuration-level `edgeConfigOverrides` in its configs; `bootAlloy` does not forward a configuration-level `edgeConfigOverrides` (only the per-event, host-gated path exists), so Airlock's `getLibraryInfo` has none. |
 | SR-36 | accepted | - | 071-61 | test/adobe-071-61-row-replays.test.js | 071-61 SR-36 getIdentity().edge exposes the region from x-adobe-edge | edf063e71606aaf1adf7eb2a51063355a2298949 | test/fixtures/adobe-capture/s5-fresh.json; assert: expect(fresh.results.getIdentity.result.edge).toEqual({ regionId: 9 }) |
 | SR-37 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| SR-38 | de-scoped | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
-| SR-39 | de-scoped | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
-| SR-40 | de-scoped | live-only | - | - | - | - | Live-only (A-13/A-11/DS-12): no live grant; required and open. |
+| SR-38 | de-scoped | live-only | - | - | - | - | De-scoped by ADR-0072; previously held open because: Live-only (A-13/A-11/DS-12): no live grant; required and open. |
+| SR-39 | de-scoped | live-only | - | - | - | - | De-scoped by ADR-0072; previously held open because: Live-only (A-13/A-11/DS-12): no live grant; required and open. |
+| SR-40 | de-scoped | live-only | - | - | - | - | De-scoped by ADR-0072; previously held open because: Live-only (A-13/A-11/DS-12): no live grant; required and open. |
 | SR-41.1 | accepted | - | 071-66 | test/adobe-071-66-row-replays.test.js | 071-66 SR-41.1 renderDecisions true renders the returned propositions and sends the display notification | 530034539b197f95631c765fc4a705c3887ae843 | test/fixtures/adobe-capture/s4-base.json; assert: expect(r.results.run.ok.propositions.every((p) => p.renderAttempted)).toBe(true); |
 | SR-41.2 | accepted | - | 071-57 | test/adobe-b3-commands.test.js | s4-base: SR-41.2 the first interact carries the scope and __view__ as recorded | 633d04f1677ddbc51aa77937bd141b311bb3ace4 | test/fixtures/adobe-capture/s4-base.json; assert: q.decisionScopes).toEqual([SCOPE, "__view__"]) |
 | SR-41.3 | open | partial | - | - | - | - | 071-66 replays the request half (the `personalization` scopes and surfaces reach `query.personalization`), but the `applyResponse` half has no capture of its own, so the multi-part row is not met (slice-55 rule 4). Owner ruling B (record `owner-decision-sr413-B.md`, sha256 0d90e77c3f7c1b927ed2911dcdf14b139133a94961ed57318585feba63116e77): keep open, partial; no follow-up slice. |
@@ -248,12 +248,12 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | E-06.2 | open | no-evidence | - | - | - | - | not tried by 071-63: not command-reachable through the airlock; no recording or replay asserts it. |
 | E-06.3 | open | partial | - | - | - | - | 071-63 replayed the string type; 071-65 recorded the others: stock rejects boolean, callback, regexp, array and number with "Expected <type>, but got <value>" and resolves a non-integer for an integer option, but through Airlock the boolean is pre-rejected by `bootAlloy` with its own text, a non-array `context` is silently defaulted, `onBeforeEventSend` never crosses the airlock, and regexp, integer and number options are not forwardable; the multi-part row is not met (slice-55 rule 4). |
 | E-06.4 | open | partial | - | - | - | - | 071-63: stock reports `edgeDomain`: Expected a valid domain; bootAlloy pre-validates `edgeDomain` and rejects with its own text before the stock validator runs. |
-| E-06.5 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-06.5 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
 | E-06.6 | open | partial | - | - | - | - | 071-65 re-check: stock rejects an out-of-enum `defaultConsent` with an anyOf message (recorded), but `bootAlloy` never forwards `defaultConsent` (only the chamber's own `pending` posture) and `autoCollectPropositionInteractions` goes to the renderer, so the clause is not reachable through the airlock. |
-| E-06.7 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-06.8 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-06.7 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-06.8 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
 | E-06.9 | open | partial | - | - | - | - | 071-65 re-check: stock lists every problem in one message ending with the configuration URL, but the only invalid value Airlock forwards to the chamber's validator is `orgId` (stock does not validate `context` items; `edgeDomain` and the booleans are pre-rejected by `bootAlloy`), so a multi-problem message cannot be produced through the airlock and the multi-part row is not met. |
-| E-06.10 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-06.10 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
 | E-07 | open | partial | - | - | - | - | 071-63: after a failed configure stock REJECTS later commands ("must be configured first"; the register wording "never resolve" was wrong for the pinned bundle); the airlock has no configured-first state and reports its own "failed to configure" text. |
 | E-10 | accepted | - | 071-63 | test/adobe-071-63-row-replays.test.js | 071-63 E-10 getIdentity rejects the CORE namespace when third-party cookies are disabled | c84591f1f6496c482fc8a706263077c3dde5da6b | test/fixtures/adobe-capture/local-recording-071-63.json; assert: expect(r.out.err).toBe(want); |
 | E-11 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -271,24 +271,24 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | E-19.4 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | E-20 | open | no-evidence | - | - | - | - | not recorded by 071-63: stock needs an identity acquire response (Edge) to show it; no network call is made. |
 | E-21 | open | no-evidence | - | - | - | - | not recorded by 071-63: stock sends the identity request first, so showing it needs an Edge response; no network call is made. |
-| E-22 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-25 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-26 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-27.1 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-27.2 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-27.3 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-27.4 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-27.5 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-28.1 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-28.2 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-28.3 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-28.4 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-28.5 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-29 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-30 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-31.1 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-31.2 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| E-32 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| E-22 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-25 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-26 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-27.1 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-27.2 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-27.3 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-27.4 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-27.5 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-28.1 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-28.2 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-28.3 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-28.4 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-28.5 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-29 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-30 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-31.1 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-31.2 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| E-32 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
 | E-33 | open | no-evidence | - | - | - | - | not recorded by 071-63: needs the Advertising component and Edge responses; no network call is made. |
 | E-34 | open | no-evidence | - | - | - | - | not tried by 071-63: not command-reachable through the airlock. |
 | E-35 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56 per-ID review: Candidates checked: SYNTHETIC "AC2 click collection" describe (b4 :486). No executed offline replay asserts that a click-collection failure is logged and not rejected. |
@@ -311,10 +311,10 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | S-08.1 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56 per-ID review: Candidates checked: the SYNTHETIC ruleset describe (b4 :1348). No executed offline replay asserts rules-engine storage writes or clearing. |
 | S-08.2 | open | differential | - | - | - | - | Differential-owned (PERS-01): compared-clean/differential results are not acceptance. 071-56 per-ID review: Candidates checked: the SYNTHETIC ruleset describe (b4 :1348). No executed offline replay asserts rules-engine storage writes or clearing. |
 | S-09 | open | differential | - | - | - | - | Differential-owned (LIFE-01): compared-clean/differential results are not acceptance. 071-56 per-ID review: Candidates checked: SYNTHETIC "AC2 click collection" describe (b4 :486). No executed offline replay asserts click activity being stored then removed. |
-| S-10 | de-scoped | push | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| S-12.1 | de-scoped | partial | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
-| S-12.2 | de-scoped | partial | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
-| S-12.3 | de-scoped | partial | - | - | - | - | Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
+| S-10 | de-scoped | push | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| S-12.1 | de-scoped | partial | - | - | - | - | De-scoped by ADR-0072; previously held open because: Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
+| S-12.2 | de-scoped | partial | - | - | - | - | De-scoped by ADR-0072; previously held open because: Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
+| S-12.3 | de-scoped | partial | - | - | - | - | De-scoped by ADR-0072; previously held open because: Mixed row, forced open as R-02/WIRE-02 lineage (safe side). 071-56: no replay assertion. |
 | S-12.4 | open | partial | - | - | - | - | 071-66 replays the "resolves immediately with an empty result" half (the beacon send resolves in under 1.5 s with `{ decisions: [], destinations: [], propositions: [] }` before the delayed recorded 204 is served), but once that 204 is served it is still relayed to the main thread as one response, so "no response is processed" is not shown; the multi-part row stays open (slice-55 rule 4). |
 | S-13 | open | no-replay-assertion | - | - | - | - | cited only by the compat report row table and its test (report arithmetic, not a replay); 071-66 tried it: the beacon edge header is recorded in `s10-base` alone and the s13 captures hold interact answers only, so no executed replay reads back a merged region, and the merge-versus-overwrite clause is not asserted. |
 | S-14 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
@@ -327,6 +327,6 @@ Reviewed keyword false positives (not family rows): E-05, E-06.1, E-06.2, E-39, 
 | S-18 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | S-19.1 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
 | S-19.2 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
-| S-20 | de-scoped | media | - | - | - | - | Media/push/conversation/streaming family: required and open. |
-| S-21 | de-scoped | conversation | - | - | - | - | Media/push/conversation/streaming family: required and open. |
+| S-20 | de-scoped | media | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
+| S-21 | de-scoped | conversation | - | - | - | - | De-scoped by ADR-0072; previously held open because: Media/push/conversation/streaming family: required and open. |
 | S-22 | open | no-evidence | - | - | - | - | Residual: no test cites this ID; behavior-level check not done. |
