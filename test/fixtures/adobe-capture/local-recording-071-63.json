@@ -17,7 +17,7 @@
     },
     "harness": {
       "file": "rig/adobe-local-recording.mjs",
-      "commit": "649bf55ac753dd110844797b0f6c68bec233d396"
+      "commit": "4e56acfa92a6f36d205255b72cb690688003059e"
     },
     "recorded": "2026-12-12",
     "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
