@@ -1,0 +1,271 @@
+{
+  "schema": "airlock.local-recording",
+  "capture": {
+    "alloy_loads": [
+      {
+        "name": "alloy-2.31.1.min.js",
+        "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      }
+    ]
+  },
+  "provenance": {
+    "slice": "071-65",
+    "bundle": {
+      "name": "alloy-2.31.1.min.js",
+      "version": "2.31.1",
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+    },
+    "harness": {
+      "file": "rig/adobe-local-recording.mjs",
+      "commit": "bda64b6a171ffd47cf296d89d113f6b260c0001d"
+    },
+    "recorded": "2026-12-13",
+    "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
+    "outbound_requests": 0,
+    "zero_outbound_asserted": true
+  },
+  "scenarios": {
+    "wrong-type-boolean": {
+      "rows": [
+        "E-06.3"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - 'thirdPartyCookiesEnabled': Expected true or false, but got \"yes\".\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "wrong-type-callback": {
+      "rows": [
+        "E-06.3"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - Error: 'onBeforeEventSend': Expected a function, but got 5.\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "wrong-type-regexp": {
+      "rows": [
+        "E-06.3"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - 'downloadLinkQualifier': Expected a string, but got 5.\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "wrong-type-array": {
+      "rows": [
+        "E-06.3"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - 'context': Expected an array, but got \"web\".\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "wrong-type-integer": {
+      "rows": [
+        "E-06.3"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "wrong-type-number": {
+      "rows": [
+        "E-06.3"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - 'streamingMedia.mainPingInterval': Expected a number, but got \"x\".\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "config-all-problems": {
+      "rows": [
+        "E-06.9"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - Error: 'orgId': Expected a string, but got 5.\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "default-consent-enum": {
+      "rows": [
+        "E-06.6"
+      ],
+      "result": {
+        "configure": {
+          "err": "[alloy] Resolve these configuration problems:\n\t - 'defaultConsent': Expected one of these values: [\"in\",\"out\",\"pending\"], but got \"maybe\".\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "name": "Error"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "append-identity-pending": {
+      "rows": [
+        "E-19.2"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "appendIdentityToUrl": {
+          "ok": {
+            "url": "https://example.com/landing"
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "append-identity-default-out": {
+      "rows": [
+        "E-19.3"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "appendIdentityToUrl": {
+          "ok": {
+            "url": "https://example.com/landing"
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "default-out-send": {
+      "rows": [
+        "E-18"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "ok": {}
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "merge-id": {
+      "rows": [
+        "SR-13"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "first": {
+          "ok": {
+            "eventMergeId": "16242380-b481-45ed-8458-08330b498889"
+          }
+        },
+        "second": {
+          "ok": {
+            "eventMergeId": "e875713f-e530-4786-afe9-6000f1b89fe5"
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "click-filter-config": {
+      "rows": [
+        "SR-22.3"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "lib": {
+          "clickCollectionEnabled": true
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "global-config-overrides": {
+      "rows": [
+        "SR-35.3"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "lib": {
+          "edgeConfigOverrides": {
+            "unknownKey": {
+              "nested": true
+            },
+            "another": 1
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "hook-throws": {
+      "rows": [
+        "E-15"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "err": "[alloy] [DataCollector] An error occurred while executing the sendEvent command.\nCaused by: hook failed",
+          "name": "Error"
+        },
+        "hookCalls": 1
+      },
+      "console": [],
+      "outbound": []
+    },
+    "hook-returns-false": {
+      "rows": [
+        "E-16"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "ok": {}
+        },
+        "hookCalls": 1
+      },
+      "console": [],
+      "outbound": []
+    }
+  }
+}
