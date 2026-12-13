@@ -1,0 +1,95 @@
+{
+  "file": "adobe-071-65-row-replays.test.js",
+  "tests": {
+    "071-65 local-recording replays (real Chromium) > E-19.2: appendIdentityToUrl with consent pending > 071-65 E-19.2 appendIdentityToUrl with consent pending returns its options unchanged": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-65 local-recording replays (real Chromium) > SR-13: createEventMergeId > 071-65 SR-13 createEventMergeId returns an id that reaches the sendEvent request as xdm.eventMergeId": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-65 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-65 E-06.3 (NOT accepted: partial) of the seven wrong types only the string type reaches the chamber's validator": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 14,
+        "page": 6,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-65 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-65 E-06.9 (NOT accepted: one forwardable problem) only orgId reaches the chamber validator, so a multi-problem message cannot be produced": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-65 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-65 E-06.6 (NOT accepted: not forwardable) defaultConsent is derived by the chamber, so an out-of-enum value cannot be configured": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-65 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-65 E-15 E-16 (NOT accepted) onBeforeEventSend is a function and does not cross the airlock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-65 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-65 E-18 E-19.3 (NOT accepted) defaultConsent out cannot be configured through the airlock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-65 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-65 SR-22.3 (NOT accepted) filterClickProperties is refused as a function and never reaches the config validator": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-65 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-65 SR-35.3 (NOT accepted) a configuration-level edgeConfigOverrides is not forwarded to the chamber": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 6,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

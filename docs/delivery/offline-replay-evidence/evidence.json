@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "45f2e8df0783ed1b0c15e4325d24c9f30fe18828",
-  "tree": "3ba1b4768705eacc65940f8d850b4596c1ee9eb6",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "2f31bed1afc2c44c0f45cd1fe49c40862fbb569a",
+  "tree": "336b72e240b6afac7969b2f636000903d5fda91a",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "6e7688e141945cc6fd664a64e7769d375e56306d24ba050898580fdf21794616",
+  "reportSha256": "02419532c56bde925abca1e2e69cf7116586f8d0475cd7cc4bdf9caecd4a2a8b",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "18eaf657380ac236cd520ce1f3f7b532d133620e1b39cc2c0660e11c01696abd",
-    "adobe-069-01-handle-results-chromium.test.js.json": "d586755e99566c158fa6ef89ce8d959313e98e82f9e0dc493bfcbe7af03a10eb",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "f711e8be0c38ea19b655918c7a79fdfa3641a96aa16fe8f29db1d630bc2dea2b",
+    "adobe-069-01-handle-results-chromium.test.js.json": "153077a25dc7f1febcd2b7e6a50e29c3f072e9ddd8858849c70efa21b51376ff",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "6a2db78ac8df419a887759160176daa70aef4111d87f19cdacc0004c31e6be81",
@@ -20,14 +20,15 @@
     "adobe-071-62-row-replays.test.js.json": "ea4979f3ee4a2635c90dfb2641a77abe29c41c524deef942779e3f4ef3d41a9d",
     "adobe-071-63-row-replays.test.js.json": "3275328a3d159f7b51a13ba9106f5e52f3e3226c798083ce0df13ceb948cefea",
     "adobe-071-64-row-replays.test.js.json": "b0eff1534116623b7a289636f9f7d7e62d3c79ba0b2f447b26b35c44e9d248d5",
-    "adobe-b1-replay.test.js.json": "915992ab0f8f05fb48ecaf4bf49fbb812ddffd507774c1aa622579461514aefa",
-    "adobe-b2-egress.test.js.json": "31f1d3080e4485d64b030370a6c85c23ca52b6fc013bda2b02776ea47c9d40ec",
-    "adobe-b3-commands.test.js.json": "64b0d061e051debcf8cd7a0dcdcacb89983279bc0ba887bc6df8f8bf40e4ecb7",
-    "adobe-b4-personalization.test.js.json": "de8e9014e7df8d98507e81d0dfd4add3510dad23c4bcd2b17abbf959ff2d4d0c",
+    "adobe-071-65-row-replays.test.js.json": "d783b49de159fedd6f24e41859348e032a3b5f700662c8995019e11c643ca134",
+    "adobe-b1-replay.test.js.json": "4f27bbeed1c2dbc301470968078cf36ca8232d88fa7ba57996f016c4fa2570b6",
+    "adobe-b2-egress.test.js.json": "4f819d36236dfdcc3bbcc1a1d5c7280d06095f338776cf289e4c364223f5ce02",
+    "adobe-b3-commands.test.js.json": "d95417d4c1c27cb0abaf776ce5a6de5addf7e07613dd587ff9e83f2ce7034c8e",
+    "adobe-b4-personalization.test.js.json": "436cbb4edabdc898cbbe02b5159e8ffc6794578030e94c28911e65e77cd9697d",
     "adobe-b5-martech.test.js.json": "e9f5620b77357339aac9433e281ee198d36038c8772812d958209013d18ba1cf",
-    "adobe-b6-surface.test.js.json": "9bbc4f62ab119a25fcc16bc698bb5c769ce34d3703defc5b910966ec973c1c45",
-    "adobe-h1-host-command.test.js.json": "fc4dfdf15a7118e851b7c14f2256e89236a1e4fdaa4bb5d48ad04e62b4c013e8",
-    "adobe-storage-grant.test.js.json": "9d557200461d875f16949ef139b31282b59facce062283cc8577b01799d6a782"
+    "adobe-b6-surface.test.js.json": "d3c40e8a8bb9f96e8dfef463414849cebb2f6b787ed9bb053d52c0e6833fbe40",
+    "adobe-h1-host-command.test.js.json": "4358a230ccb363d4bae501457c199e3c189fb6eb2ebf94d77c550096f6801004",
+    "adobe-storage-grant.test.js.json": "e8ff609bd499b285c9f15c24aa4992f98e1cfbdae416667d7e7ea963b9f8c7a8"
   },
   "bindings": {
     "testFiles": {
@@ -38,8 +39,9 @@
       "test/adobe-071-60-row-replays.test.js": "66b6deca3bde1472c1c13a2015fcc47c21cb8ad953054d03680c7383ca55711d",
       "test/adobe-071-61-row-replays.test.js": "58ff666704bdfc64e6b935fd6dfa52fa1b5c85442f6872e3844cd367c0695ab3",
       "test/adobe-071-62-row-replays.test.js": "e9b5b49da1f702e21d56fa0453e124592c51eab3e11f1373e4e897179f334011",
-      "test/adobe-071-63-row-replays.test.js": "ad1a8301b9e0e4d71c62f0b63128668cc20aa092bbdb61c56f6b406d85d04ef5",
+      "test/adobe-071-63-row-replays.test.js": "2b8bc3e1fed6cbc176e53750fc736cc81656f0c16d61e732d4fc1561a3e1fa45",
       "test/adobe-071-64-row-replays.test.js": "c9ee2a83633e7e41e97c8de635776acce516a4be3dd3bf349efc74d982d79570",
+      "test/adobe-071-65-row-replays.test.js": "c6b61d07f529cf646afbcb88153d806337ee4ba29e89308cce111625a104b9fc",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "6373b2fb2f26a2fd6f9afd5067772242158b20be3f383e889c565bbc7b955a70",
@@ -49,12 +51,12 @@
       "test/adobe-h1-host-command.test.js": "9c7d7417398c4fe00812a0d1c7ace536f23c54d4059e248953b684cff6480103",
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
-    "fixturesSha256": "3416e4201f98f8c9c464967e8842841f968c4f6be3c40921dfd5cf7b07b8e410",
+    "fixturesSha256": "0acc0a975265f01897a82541cf27526c983fd3df0e1cc746c22369a3612eea56",
     "guardSha256": "18f638ad40738b166f872ba80f7b0a3a43f7321cad38e0927e9b3160371c3063",
-    "productSha256": "8ef205ae5241fe025b77384c0459f762e397ba2d027dc7afb59546c1a668646a"
+    "productSha256": "6ec366809b343bf15d227259ba9e5330ee4bcdd9834a06f524b117893869ab46"
   },
   "totals": {
-    "passed": 198,
+    "passed": 207,
     "failed": 103,
     "skipped": 42
   },
@@ -759,6 +761,78 @@
       "file": "test/adobe-071-64-row-replays.test.js",
       "fullName": "071-64 recorded-capture re-acceptance replays (real Chromium) SR-04.5: the sendEvent request carries edgeConfigOverrides 071-64 SR-04.5 a per-event edgeConfigOverrides reaches meta.configOverrides as recorded when the host opts in, and is dropped by default",
       "title": "071-64 SR-04.5 a per-event edgeConfigOverrides reaches meta.configOverrides as recorded when the host opts in, and is dropped by default",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-65-row-replays.test.js",
+      "fullName": "071-65 local-recording replays (real Chromium) E-19.2: appendIdentityToUrl with consent pending 071-65 E-19.2 appendIdentityToUrl with consent pending returns its options unchanged",
+      "title": "071-65 E-19.2 appendIdentityToUrl with consent pending returns its options unchanged",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-65-row-replays.test.js",
+      "fullName": "071-65 local-recording replays (real Chromium) SR-13: createEventMergeId 071-65 SR-13 createEventMergeId returns an id that reaches the sendEvent request as xdm.eventMergeId",
+      "title": "071-65 SR-13 createEventMergeId returns an id that reaches the sendEvent request as xdm.eventMergeId",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-65-row-replays.test.js",
+      "fullName": "071-65 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-65 E-06.3 (NOT accepted: partial) of the seven wrong types only the string type reaches the chamber's validator",
+      "title": "071-65 E-06.3 (NOT accepted: partial) of the seven wrong types only the string type reaches the chamber's validator",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-65-row-replays.test.js",
+      "fullName": "071-65 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-65 E-06.9 (NOT accepted: one forwardable problem) only orgId reaches the chamber validator, so a multi-problem message cannot be produced",
+      "title": "071-65 E-06.9 (NOT accepted: one forwardable problem) only orgId reaches the chamber validator, so a multi-problem message cannot be produced",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-65-row-replays.test.js",
+      "fullName": "071-65 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-65 E-06.6 (NOT accepted: not forwardable) defaultConsent is derived by the chamber, so an out-of-enum value cannot be configured",
+      "title": "071-65 E-06.6 (NOT accepted: not forwardable) defaultConsent is derived by the chamber, so an out-of-enum value cannot be configured",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-65-row-replays.test.js",
+      "fullName": "071-65 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-65 E-15 E-16 (NOT accepted) onBeforeEventSend is a function and does not cross the airlock",
+      "title": "071-65 E-15 E-16 (NOT accepted) onBeforeEventSend is a function and does not cross the airlock",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-65-row-replays.test.js",
+      "fullName": "071-65 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-65 E-18 E-19.3 (NOT accepted) defaultConsent out cannot be configured through the airlock",
+      "title": "071-65 E-18 E-19.3 (NOT accepted) defaultConsent out cannot be configured through the airlock",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-65-row-replays.test.js",
+      "fullName": "071-65 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-65 SR-22.3 (NOT accepted) filterClickProperties is refused as a function and never reaches the config validator",
+      "title": "071-65 SR-22.3 (NOT accepted) filterClickProperties is refused as a function and never reaches the config validator",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-65-row-replays.test.js",
+      "fullName": "071-65 local-recording replays (real Chromium) open rows: pinned divergences (NOT accepted) 071-65 SR-35.3 (NOT accepted) a configuration-level edgeConfigOverrides is not forwarded to the chamber",
+      "title": "071-65 SR-35.3 (NOT accepted) a configuration-level edgeConfigOverrides is not forwarded to the chamber",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
