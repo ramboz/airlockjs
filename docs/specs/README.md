@@ -301,7 +301,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-59 — S4 cold notification rerun: one owner-authorised live run, no retries, decisions compared to propositions by ID; the run passed (2 propositions, decisions match by ID), replacing 071-58 item 2's open fail | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-65 — REC-2: second local recording batch: the pinned stock bundle recorded locally with no network; 12 rows tried, 1 accepted (SR-13; 39 of 304 accepted on head evidence) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-66 — H4 replay batch: 9 rows tried on existing recorded fixtures with no new recording, 4 accepted (SR-01, SR-10.3, SR-28.4, SR-41.1; SR-12.5, S-12.4, SR-41.3 (partial, owner ruling B), S-13 and SR-03.3 stay open; 43 of 304 accepted on head evidence) | done |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-67 (de-scope the 105 R55-5 rows by owner decision, ADR-0072; 43 of 199 in scope) | ready |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-67 (de-scope the 105 R55-5 rows by owner decision, ADR-0072; 43 of 199 in scope) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-63 — REC: local recording batch: the pinned stock bundle recorded locally with no network; 20 rows tried, 9 accepted after the independent review (38 of 304 accepted on head evidence) | done |  |
 
 ## Deferred slices

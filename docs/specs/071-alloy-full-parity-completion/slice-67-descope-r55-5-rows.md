@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-55, 071-66]
 last_verified: 2026-12-13
@@ -23,3 +23,7 @@ last_verified: 2026-12-13
 6. **No product change.** Only docs and checker tests change.
 7. **Fresh review.** The head carries `Jig-Review: pass tree:<tree> <reviewer> covers:071-67` from a fresh Opus review.
 8. **Verification.** `bash oracle.sh` composite 1.0000; the two checker tests pass; `jig lint` passes.
+
+### Review record
+
+Review date: 2026-12-13. Fresh independent Opus review of the slice commit `c76072169d7ba55055373b2b4018d54a04fbb60a` (tree `5ed6492949d3977e242cdbbaec9a264f9b21d387`): PASS. Exactly 105 rows changed to `de-scoped`; 43 accepted, 156 open, 105 de-scoped; 43 of 199 consistent across the map, register, status, spec, README, CHANGELOG, ADR and slice; the checker rejects a reverted or extra de-scoped row. The slice accepts no rows, so it has no per-ID review file.
