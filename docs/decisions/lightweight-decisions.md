@@ -271,6 +271,8 @@ fields), so the documented shape and the helper output agree.
 
 **Scope:** adapters/eds/alloy-bridge.js; docs/specs/071-alloy-full-parity-completion/slice-51-options-writer.md; test/adobe-071-51-options-writer.test.js
 
+**Note (2026-12-12):** ADR-0071 adds a host opt-in (`allowEdgeConfigOverrides`) that carries per-event overrides; the drop stays the default.
+
 ### 2026-12-12 — page function options reach `getLibraryInfo().configs` host-side (bug 009, SR-14.2)
 
 **Decision:** the command bridge's `getLibraryInfo` case merges the source text of the configured `onBeforeEventSend`, and the `command` entry in `adapters/eds/index.js` merges the boot `onBeforeLinkClickSend` (top-level only; nested `clickCollection` filters are not stringified by stock) into a copy of a successful `getLibraryInfo` reply, on the main thread.

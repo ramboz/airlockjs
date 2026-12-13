@@ -2817,8 +2817,16 @@ export async function bootAlloy(opts = {}) {
     if (dropped.length) diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: allowEdgeConfigOverrides === undefined ? "per-event config overrides are host-owned: set the boot option allowEdgeConfigOverrides to carry them" : `per-event config override keys not in the host's allowEdgeConfigOverrides were not carried: ${dropped.join(", ")}`, keys: dropped });
     if (!allowed.length) return undefined;
     const out = {};
-    for (const k of allowed) Object.defineProperty(out, k, { value: JSON.parse(JSON.stringify(given[k] ?? null)), enumerable: true, writable: true, configurable: true });
-    return out;
+    for (const k of allowed) {
+      const v = given[k];
+      // Stock omits an undefined value; a value that cannot be serialised is diagnosed, never thrown (it would strand the send).
+      if (v === undefined) continue;
+      let cloned;
+      try { const text = JSON.stringify(v); cloned = text === undefined ? undefined : JSON.parse(text); } catch (_) { cloned = undefined; }
+      if (cloned === undefined) { diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: `the per-event config override "${k}" is not serialisable and was not carried`, keys: [k] }); continue; }
+      Object.defineProperty(out, k, { value: cloned, enumerable: true, writable: true, configurable: true });
+    }
+    return Object.keys(out).length ? out : undefined;
   };
 
   const sendRedirectDisplay = (displayed) => new Promise((resolve) => {

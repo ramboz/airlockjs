@@ -74,6 +74,15 @@ describe.runIf(real)("bug 011: per-event edgeConfigOverrides are host-opt-in (re
     expect(configOverrides).toEqual(OVERRIDES);
   }, T);
 
+  it("bug 011: an undefined override value is omitted and a non-serialisable one is diagnosed, never thrown", async () => {
+    const odd = `(h, xdm, o) => h.sendEvent({ xdm, edgeConfigOverrides: { com_adobe_target: o.com_adobe_target, com_adobe_analytics: () => 1, com_adobe_identity: undefined } })`;
+    const { configOverrides, diags, r } = await send("allowEdgeConfigOverrides: true", odd);
+    expect(configOverrides).toEqual({ com_adobe_target: { enabled: false } });
+    expect(JSON.stringify(diags)).toContain("com_adobe_analytics");
+    expect(JSON.stringify(diags)).not.toContain("com_adobe_identity");
+    expect(r.results.run.out).toBeTruthy();
+  }, T);
+
   it("bug 011: a malformed host opt-in fails the boot", async () => {
     const r = await replayFixture(browser, "s9-00", { event: null, run: (page) => page.evaluate(async () => {
       const bad = [];

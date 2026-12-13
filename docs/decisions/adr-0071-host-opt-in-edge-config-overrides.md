@@ -1,6 +1,6 @@
 ---
 status: Proposed
-dependencies: [ADR-0006, ADR-0011, ADR-0060, ADR-0065]
+dependencies: [ADR-0006, ADR-0011, ADR-0062, ADR-0065]
 last_verified: 2026-12-12
 frame_review: false
 ---
@@ -9,7 +9,11 @@ frame_review: false
 
 ## Status
 
-Proposed (2026-12-12). The owner chose Option B below (record owner-decision-sr045-B.md, sha256 17d753fa…). Needs a fresh independent review before it is Accepted. It partially supersedes the "per-event overrides are never carried" stance in ADR-0011's host-owned config pin.
+Proposed (2026-12-12). The owner chose Option B below (record owner-decision-sr045-B.md, sha256 17d753fa…). Needs a fresh independent review before it is Accepted. It partially supersedes the drop rule recorded in three places, and changes only that rule:
+- ADR-0065 line 97 (`sendAnalyticsEvent`: "Non-empty `edgeConfigOverrides` are not carried (config-pin rule, ADR-0062)"): now carried when the host opts in; the default is unchanged.
+- ADR-0062 (stock-default parity, the config-pin rule it applies): per-event overrides become an explicit host opt-in exception; its other pins stand.
+- `lightweight-decisions.md` entries 071-42 / 071-51 ("host-owned, warned, not carried"): the object-value ruling stands as the default; the opt-in is new.
+ADR-0011 (config integrity) is unchanged and is cited only as the host-owned-config principle.
 
 ## Plain-language summary
 
@@ -36,4 +40,6 @@ Overrides change what the datastream does for one request (enable or disable a s
 
 - Default behaviour is unchanged for every existing host; hosts that opt in get `meta.configOverrides` as stock sends it (bug 011 test against capture s9-00).
 - Residual: a host that sets `true` trusts every page script that can reach `sendEvent` with the datastream's override surface. Prefer an allowlist.
-- The chamber is not trusted to add overrides: only the main thread writes the field.
+- Only the main thread writes the field; the chamber is not asked to add overrides.
+- Residual risk: the egress seam does not check `meta.configOverrides` on interact bodies (only the consent rebuild filters it, `core/wrapped-sdk-host.js`). A compromised chamber could in principle add overrides itself. Not widened here.
+- Values are cloned like stock: an undefined value is omitted; a value that cannot be serialised is dropped with an `unsupported-option` diagnostic, never thrown.
