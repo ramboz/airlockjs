@@ -83,6 +83,23 @@ describe.runIf(real)("bug 011: per-event edgeConfigOverrides are host-opt-in (re
     expect(r.results.run.out).toBeTruthy();
   }, T);
 
+  it("bug 011: through the bridge an override that cannot be copied is diagnosed and dropped, never rejecting the event (opt-in off)", async () => {
+    const circ = `(h, xdm) => { const c = { enabled: false }; c.self = c; return window.AirlockEds.createAlloyCommandBridge(h, { onDiagnostic: (d) => (window.__diags ||= []).push(d) })("sendEvent", { xdm, edgeConfigOverrides: { com_adobe_target: c } }); }`;
+    const off = await send("", circ);
+    expect(off.bodies).toHaveLength(1);
+    expect(off.configOverrides).toBeUndefined();
+    expect(off.r.results.run.out).toBeTruthy();
+    expect(JSON.stringify(off.diags)).toContain("com_adobe_target");
+  }, T);
+
+  it("bug 011: through the bridge a function or BigInt override is diagnosed and dropped under the opt-in", async () => {
+    const odd = `(h, xdm, o) => window.AirlockEds.createAlloyCommandBridge(h, { onDiagnostic: (d) => (window.__diags ||= []).push(d) })("sendEvent", { xdm, edgeConfigOverrides: { com_adobe_target: o.com_adobe_target, com_adobe_analytics: () => 1, com_adobe_identity: { n: 1n } } })`;
+    const on = await send("allowEdgeConfigOverrides: true", odd);
+    expect(on.configOverrides).toEqual({ com_adobe_target: { enabled: false } });
+    expect(JSON.stringify(on.diags)).toContain("com_adobe_analytics");
+    expect(JSON.stringify(on.diags)).toContain("com_adobe_identity");
+  }, T);
+
   it("bug 011: a malformed host opt-in fails the boot", async () => {
     const r = await replayFixture(browser, "s9-00", { event: null, run: (page) => page.evaluate(async () => {
       const bad = [];

@@ -364,6 +364,20 @@ export function createAlloyCommandBridge(handle, opts = {}) {
       if (ran.error !== undefined) throw new Error(`[alloy] [DataCollector] An error occurred while executing the sendEvent command.\nCaused by: ${String((ran.error && ran.error.message) || ran.error)}`);
       return {};
     }
+    // A value that cannot be copied (circular, BigInt, function) is diagnosed and dropped; the event itself is never rejected for it.
+    let overridesOut;
+    if (edgeConfigOverrides && Object.keys(edgeConfigOverrides).length) {
+      const copy = {};
+      for (const k of Object.keys(edgeConfigOverrides)) {
+        const v = edgeConfigOverrides[k];
+        if (v === undefined) continue;
+        let c;
+        try { c = clone(v); } catch { c = undefined; }
+        if (c === undefined) diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: `the per-event config override "${k}" is not serialisable and was not carried`, keys: [k] });
+        else Object.defineProperty(copy, k, { value: c, enumerable: true, writable: true, configurable: true });
+      }
+      if (Object.keys(copy).length) overridesOut = copy;
+    }
     const event = {
       event: "page_view",
       xdm: ran.xdm,
@@ -374,7 +388,7 @@ export function createAlloyCommandBridge(handle, opts = {}) {
       ...(pznOut !== undefined ? { personalization: pznOut } : {}),
       ...(unknownOptions ? { unknownOptions } : {}),
       ...(datasetId !== undefined ? { datasetId } : {}),
-      ...(edgeConfigOverrides && Object.keys(edgeConfigOverrides).length ? { edgeConfigOverrides: clone(edgeConfigOverrides) } : {}),
+      ...(overridesOut ? { edgeConfigOverrides: overridesOut } : {}),
       renderDecisions: renderDecisions === true, // stock defaults to false; the host default would render
     };
     if (typeof handle.sendEvent === "function") return handle.sendEvent(event);

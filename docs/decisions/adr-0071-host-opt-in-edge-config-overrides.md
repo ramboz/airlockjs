@@ -9,10 +9,10 @@ frame_review: false
 
 ## Status
 
-Proposed (2026-12-12). The owner chose Option B below (record owner-decision-sr045-B.md, sha256 17d753fa…). Needs a fresh independent review before it is Accepted. It partially supersedes the drop rule recorded in three places, and changes only that rule:
+Proposed (2026-12-12). The owner chose Option B below. The decision was recorded outside this repository (sha256 17d753fa… of the relayed text); verbatim: "Forward per-event edgeConfigOverrides only when the host config pin opts in, either fully or through a key allowlist. The default stays drop, with a diagnostic. … Never let page code set the opt-in itself; it is host-config only." Needs a fresh independent review before it is Accepted. It partially supersedes the drop rule recorded in three places, and changes only that rule:
 - ADR-0065 line 97 (`sendAnalyticsEvent`: "Non-empty `edgeConfigOverrides` are not carried (config-pin rule, ADR-0062)"): now carried when the host opts in; the default is unchanged.
 - ADR-0062 (stock-default parity, the config-pin rule it applies): per-event overrides become an explicit host opt-in exception; its other pins stand.
-- `lightweight-decisions.md` entries 071-42 / 071-51 ("host-owned, warned, not carried"): the object-value ruling stands as the default; the opt-in is new.
+- The 071-42 queue-screen ruling (`queue-screen-071-42.md`: per-event overrides are host-owned, warned, not carried), restated in the `lightweight-decisions.md` entry "`edgeConfigOverrides` host-owned, not reopened" (071-51): the object-value ruling stands as the default; the opt-in is new.
 ADR-0011 (config integrity) is unchanged and is cited only as the host-owned-config principle.
 
 ## Plain-language summary
