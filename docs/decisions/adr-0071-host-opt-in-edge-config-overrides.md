@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [ADR-0006, ADR-0011, ADR-0062, ADR-0065]
 last_verified: 2026-12-12
 frame_review: false
@@ -9,7 +9,7 @@ frame_review: false
 
 ## Status
 
-Proposed (2026-12-12). The owner chose Option B below. The decision was recorded outside this repository (sha256 17d753fa… of the relayed text); verbatim: "Forward per-event edgeConfigOverrides only when the host config pin opts in, either fully or through a key allowlist. The default stays drop, with a diagnostic. … Never let page code set the opt-in itself; it is host-config only." Needs a fresh independent review before it is Accepted. It partially supersedes the drop rule recorded in three places, and changes only that rule:
+Accepted (2026-12-12). The owner chose Option B below. The decision was recorded outside this repository (sha256 17d753fa24bf23b260c1cf3263a3e47a2e6abce4b95dab0c13dc863078e6a0c3 of the relayed text); verbatim: "Forward per-event edgeConfigOverrides only when the host config pin opts in, either fully or through a key allowlist. The default stays drop, with a diagnostic. … Never let page code set the opt-in itself; it is host-config only." Accepted after the fresh independent Opus review v3 passed (SR-04.5 bug fix 011, published at `1f5aea5e`). It partially supersedes the drop rule recorded in three places, and changes only that rule:
 - ADR-0065 line 97 (`sendAnalyticsEvent`: "Non-empty `edgeConfigOverrides` are not carried (config-pin rule, ADR-0062)"): now carried when the host opts in; the default is unchanged.
 - ADR-0062 (stock-default parity, the config-pin rule it applies): per-event overrides become an explicit host opt-in exception; its other pins stand.
 - The 071-42 queue-screen ruling (`queue-screen-071-42.md`: per-event overrides are host-owned, warned, not carried), restated in the `lightweight-decisions.md` entry "`edgeConfigOverrides` host-owned, not reopened" (071-51): the object-value ruling stands as the default; the opt-in is new.
