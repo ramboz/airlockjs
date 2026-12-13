@@ -21,7 +21,7 @@ last_verified: 2026-12-13
 4. **Offline-guard proof (c).** The ADR says how a run proves 0 outbound (resolver deny-all, per-test counters asserted 0, a sink receipt cross-check) and how that is recorded per run.
 5. **Rows (d).** The ADR enumerates the candidate rows from `docs/delivery/acceptance-map.md`, each tier with its reason, excludes the 105 R55-5 rows, and gives an estimate checked against 071-63 (9 of 20), 071-65 (1 of 12) and 071-66 (4 of 9).
 6. **Batch plan (e).** About 10 rows per batch, each with a per-batch check.
-7. **No contract change (f).** The ADR changes no product contract (bridge, seal, chamber globals, callback forwarding); rows that would need one are listed under "needs owner decision" and not counted.
+7. **No contract change (f).** The ADR changes no product contract (bridge, seal, chamber globals, callback forwarding); rows that would need one are listed under "needs owner decision" and not counted. The 12 hook and filter rows that 071-68 classifies as retry (E-15, E-16, SR-21.x, SR-22.1/2, SR-23.x) are outside the sink and not counted.
 8. **Reuse is cited.** Every reuse claim of existing harness or fixture code carries a `file:line` that exists on this head.
 9. **Minimal edits.** Apart from the ADR, this slice file, the ADR index line, and one 071-69 row each in `spec.md` and `docs/specs/README.md`, no file changes; the acceptance map, gap register and status rows are untouched.
 10. **Verification.** `python3 <jig> lint` reports no finding for this slice or ADR-0073; `bash oracle.sh` composite 1.0000; the scoped `test/adobe-071-*` vitest run passes.
