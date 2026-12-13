@@ -14,3 +14,4 @@
 | 006 | post-fold-oracle-stock-domain | medium | standard | DONE | yes | a stock arm is a pure stock page | bug-006-post-fold-oracle |  | [record](006-post-fold-oracle-stock-domain.md) |
 | 007 | martech-event-order-vs-stock | medium | standard | DONE | yes | bug 007: the bridge posts calls in the order the tag made them | martech-event-order-bug-007 |  | [record](007-martech-event-order-vs-stock.md) |
 | 008 | click-collection-not-forwarded | medium | standard | DONE | yes | bug 008: the clickCollectionEnabled boot option | corrected-adobe-harness |  |  |
+| 009 | page-function-options-not-in-libraryinfo | low | standard | FIXING | yes | bug 009: the page's configured onBeforeEventSend and boot onBeforeLinkClickSend appear as source text | sr-14-2-bug-writer |  | SR-14.2; main-thread merge of top-level page function source into `getLibraryInfo` — [record](009-page-function-options-not-in-libraryinfo.md) |

@@ -91,10 +91,10 @@ window.__command = (command, options) => new Promise((resolve) => {
 `;
 
 // Bug 006: `boot: false` is a pure stock page: no adapter script and no chamber, so the page runs only the rig's observers and the stock tag.
-const pageHtml = (bootOptions, title, bodyHtml = "", headHtml = "", boot = true) => boot
+const pageHtml = (bootOptions, title, bodyHtml = "", headHtml = "", boot = true, bootExpr = null) => boot
   ? `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>${headHtml}
 <script src="/rig/airlock-eds.js"></script><script>${PAGE_SCRIPT}</script></head><body>${bodyHtml}
-<script>AirlockEds.bootAlloy(${JSON.stringify(bootOptions)}).then((h) => { window.__handle = h; });</script></body></html>`
+<script>AirlockEds.bootAlloy(${bootExpr ?? JSON.stringify(bootOptions)}).then((h) => { window.__handle = h; });</script></body></html>`
   : `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>${headHtml}
 <script>${PAGE_SCRIPT}</script></head><body>${bodyHtml}</body></html>`;
 
@@ -117,7 +117,7 @@ const interactResponses = (fixture) => fixture.requests.filter((r) => r.method =
  *   064-18: `extraHosts` are further vendor hosts answered from the fixture (a first-party edge domain);
  *   `respond(request, index)` (may be async, 069-05) may return `{ status, headers, body }` to override the recorded answer.
  */
-export async function replayFixture(browser, name, { bootOptions = {}, title = "airlock064-page", seed = true, event = PAGE_VIEW, commands = [], extraHosts = [], respond = null, extraCookies = [], run = null, bodyHtml = "", headHtml = "", skipSteps = false, serve = {}, boot = true } = {}) {
+export async function replayFixture(browser, name, { bootOptions = {}, title = "airlock064-page", seed = true, event = PAGE_VIEW, commands = [], extraHosts = [], respond = null, extraCookies = [], run = null, bodyHtml = "", headHtml = "", skipSteps = false, serve = {}, boot = true, bootExpr = null } = {}) {
   // 064-22: a caller may pass a synthetic fixture object instead of a recorded file stem.
   const fixture = typeof name === "object" ? name : await loadFixture(name);
   if (!boot && (commands.length || event)) throw new Error("replayFixture: boot:false has no chamber, so it cannot take `commands` or a non-null `event`");
@@ -171,7 +171,7 @@ export async function replayFixture(browser, name, { bootOptions = {}, title = "
         if (url.pathname === "/rig/alloy.min.js") return route.fulfill({ contentType: "text/javascript", body: bundle });
         if (Object.hasOwn(serve, url.pathname)) return route.fulfill({ contentType: "text/javascript", body: serve[url.pathname] });
         const opts = { datastreamId, orgId, consentHold: false, bundleUrl: `${pageUrl.origin}/rig/alloy.min.js`, workerUrl: "/rig/chamber.js", ...bootOptions };
-        return route.fulfill({ contentType: "text/html", body: pageHtml(opts, title, bodyHtml, headHtml, boot) });
+        return route.fulfill({ contentType: "text/html", body: pageHtml(opts, title, bodyHtml, headHtml, boot, bootExpr && `Object.assign(${JSON.stringify(opts)}, ${bootExpr})`) });
       }
       if (/adobedc\.(demdex|net)|edge\.adobedc\.net/.test(url.hostname) || extraHosts.includes(url.hostname)) {
         const headers = await req.allHeaders();

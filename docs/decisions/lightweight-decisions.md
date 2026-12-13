@@ -270,3 +270,11 @@ fields), so the documented shape and the helper output agree.
 **Context:** the ruling lives in `queue-screen-071-42.md` and the 071-42 slice, not in this file; 071-47 (H4b, same validator class for `xdm`/`data`) and 071-48's click path had already moved past it. Queue screen `queue-screen-071-50.md`, READY 071-51.
 
 **Scope:** adapters/eds/alloy-bridge.js; docs/specs/071-alloy-full-parity-completion/slice-51-options-writer.md; test/adobe-071-51-options-writer.test.js
+
+### 2026-12-12 — page function options reach `getLibraryInfo().configs` host-side (bug 009, SR-14.2)
+
+**Decision:** the command bridge's `getLibraryInfo` case merges the source text of the configured `onBeforeEventSend`, and the `command` entry in `adapters/eds/index.js` merges the boot `onBeforeLinkClickSend` (top-level only; nested `clickCollection` filters are not stringified by stock) into a copy of a successful `getLibraryInfo` reply, on the main thread.
+
+**Context:** ADR-0063 kill criterion 1 is not tripped: the function source text is merged host-side, no function and no source text crosses the boundary, and `init`, `COMMAND_MESSAGE` and `connectors/alloy/host-commands.js` are unchanged.
+
+**Scope:** adapters/eds/index.js; adapters/eds/alloy-bridge.js; adapters/eds/before-event-send.js; adapters/eds/martech.js; test/adobe-bug-009-page-function-configs.test.js; rig/adobe-b1-replay.mjs (`bootExpr`)

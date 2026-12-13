@@ -17,10 +17,12 @@
 //                        the bare `{ viewName }` (the handle and the library render that cached view; the wrapper matches stock)
 //   subscribeRulesetItems -> handle.subscribeRulesetItems (main thread; the callback never crosses the airlock; the handle validates
 //                        the options like stock and rejects)
+//   getLibraryInfo    -> handle.command, with the configured `onBeforeEventSend` source text merged into a copy of the reply
+//                        (stock reports top-level function configs as text; the function itself never crosses the airlock)
 //   anything else     -> handle.command   (it rejects a name outside the allowlist with a plain Error)
 
 import { plainDataProblem } from "../../connectors/alloy/host-commands.js";
-import { collectStockContext, runBeforeEventSend } from "./before-event-send.js";
+import { collectStockContext, runBeforeEventSend, withConfigFunctionText } from "./before-event-send.js";
 
 /**
  * `consent` (Adobe 2.0) -> the host consent vector. `collect` and `personalize.content` are the two purposes the seam
@@ -405,6 +407,8 @@ export function createAlloyCommandBridge(handle, opts = {}) {
         if (!options || !Array.isArray(options.propositions) || options.propositions.length === 0) return Promise.resolve({ propositions: [] });
         return handle.applyPropositions(options);
       case "subscribeRulesetItems": return handle.subscribeRulesetItems(options);
+      // Bug 009: report the page's configured onBeforeEventSend as stock does, merged host-side into a copy of the reply.
+      case "getLibraryInfo": return handle.command(command, options).then((r) => withConfigFunctionText(r, { onBeforeEventSend }));
       default: return handle.command(command, options);
     }
   };

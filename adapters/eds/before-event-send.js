@@ -98,4 +98,22 @@ export function runBeforeEventSend(content, { hook, context, contextGroups, diag
   return { dropped: false, ...out };
 }
 
+/**
+ * Bug 009 (SR-14.2): stock's `getLibraryInfo` reports a TOP-LEVEL function-valued config key as its source text (pinned 2.31.1 bundle, the
+ * `getLibraryInfo` builder at byte 42777: `r={...e}; Object.keys(e).forEach(t => "function"==typeof e[t] && (r[t]=e[t].toString()))`).
+ * Nested functions are left as they are, and a function cannot cross the airlock as data, so only top-level keys are reported. The
+ * chamber reports Alloy's defaults for these keys because the page functions run on the main thread; merge the source text of the page's
+ * original functions into a COPY of a success reply, here on the main thread.
+ * @param {unknown} result the chamber's `getLibraryInfo` reply
+ * @param {Record<string, unknown>} functions option name -> the page's function (non-functions are ignored)
+ */
+export function withConfigFunctionText(result, functions) {
+  const configs = result && result.libraryInfo && result.libraryInfo.configs;
+  const entries = Object.entries(functions).filter(([, fn]) => typeof fn === "function");
+  if (!entries.length || !configs || typeof configs !== "object") return result;
+  const merged = { ...configs };
+  for (const [name, fn] of entries) merged[name] = String(fn);
+  return { ...result, libraryInfo: { ...result.libraryInfo, configs: merged } };
+}
+
 export { collectStockContext };

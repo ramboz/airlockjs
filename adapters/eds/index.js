@@ -53,6 +53,7 @@ import { VIEW_SCOPE, firstDuplicateScope } from "./placements.js";
 import { createHostCommandEntry } from "./host-command.js";
 import { REDIRECT_DISPLAY_WAIT_MS, createPropositionRenderer, createViewCache, createDeliveryTracker, isViewProposition, selectsRedirect, redirectOnly, displayNotificationXdm, applyPrehidingStyle } from "./personalization-render.js";
 import { installLinkClickCollection } from "./link-click.js";
+import { withConfigFunctionText } from "./before-event-send.js";
 import { sourceGa4Ctx, writeGa4SessionState } from "../../connectors/ga4/cookies.js";
 import { shapeMpConsent } from "../../connectors/ga4/consent.js";
 import { GA4_GTAG_COLLECT_ENDPOINT, GA4_GTAG_EVENTS, GA4_GTAG_EGRESS_PURPOSES } from "../../connectors/ga4/gtag.js";
@@ -2161,6 +2162,10 @@ export async function bootAlloy(opts = {}) {
   const cacheAppliedResponse = (responseBody) => {
     viewCache.store(viewPropositionsOf(responseBody && responseBody.handle), { fetched: false });
   };
+  // Bug 009: `onBeforeLinkClickSend` runs on the main thread (link-click.js), so the chamber's `getLibraryInfo` reports Alloy's default
+  // for it; report the page's function as stock does. A boot-option `onBeforeEventSend` is never forwarded (warned above), so it is
+  // not reported; the bridge reports the one set through `alloy("configure")`. Nested `filterClickDetails` is not a stock top-level entry.
+  const withPageFunctionConfigs = (result) => withConfigFunctionText(result, { onBeforeLinkClickSend: opts.onBeforeLinkClickSend });
   const commands = createHostCommandEntry({ worker, renderer, onApplyResponse: cacheAppliedResponse, diagnose });
   // 064-29: stock runs its commands in call order, so a push enqueued while an `applyResponse` is still in flight waits for it.
   const applyInFlight = new Set();
@@ -2914,6 +2919,7 @@ export async function bootAlloy(opts = {}) {
     command: (name, options) => {
       // getIdentity is the one command that can park under the hold: say why, once, as `push` does.
       if (name === "getIdentity") warnNoConsentInput();
+      if (name === "getLibraryInfo") return commands.command(name, options).then(withPageFunctionConfigs);
       if (name !== "applyResponse") return commands.command(name, options);
       // `warmed` settles once the chamber answered and the view cache holds the response (or the apply failed). A push called after this
       // apply waits for that, not for the render: stock runs the push without waiting for a redirect display, which follows it (064-32).
