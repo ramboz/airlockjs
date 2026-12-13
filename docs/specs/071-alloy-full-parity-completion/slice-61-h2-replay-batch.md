@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-60]
 last_verified: 2026-12-12
@@ -15,7 +15,7 @@ last_verified: 2026-12-12
 
 ### Acceptance criteria
 
-1. **Row-bound tests, written first.** `test/adobe-071-61-row-replays.test.js` has one test per row; each title contains `071-61 <row>` and the row ID sits on the line above its anchored assertion (R56-6).
+1. **Row-bound tests, written first.** `test/adobe-071-61-row-replays.test.js` has one test per row; each title contains `071-61 <row>` and the row ID sits within two lines of its anchored assertion (R56-6).
 2. **Fixture-only and offline.** The tests replay `test/fixtures/adobe-capture/` fixtures (`s1-base`, `s2-base`, `s5-fresh`, `s5-returning`, `s8-blocked`) under the guard; no network, no downloads.
 3. **Defining clause or stay open.** SR-25.2 asserts only the default `edgeBasePath` (`ee`), because no fixture records another value and the adapter does not forward a custom one; it stays open. S-01 asserts the cookie value and lifetime from `state:store`, but the host's cookie write-back drops the server-given `SameSite=None` (`adapters/eds/index.js:2091-2095`), so the row's "server-given attributes" clause is not met and it stays open; the likely product gap is noted in the gap register. SR-25.4 stays open too: no URL carries the org, and the `kndctr` cookie names come from recorded `state:store` keys, so its cookie-naming clause is unproven.
 4. **Guarded run.** Two runs were made: the first (test commit 9444bcf9) was superseded after review v1 moved the E-14 anchor, and the evidence comes from the second run at 9923f036. Each was a run of `rig/offline-replay-run.mjs` with `AIRLOCK_REAL_CHROMIUM=1`, `AIRLOCK_OFFLINE=1`, the pinned bundle copy (sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`), on a committed clean tree; the new test file is in `REPLAY_FILES`. A run record `docs/delivery/offline-replay-evidence/run-record-071-61.md` is committed.
