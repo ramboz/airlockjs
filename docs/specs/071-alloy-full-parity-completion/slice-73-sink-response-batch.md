@@ -1,5 +1,5 @@
 ---
-status: in progress
+status: done
 frame_review: false
 dependencies: [071-72]
 last_verified: 2026-12-14
@@ -21,7 +21,7 @@ last_verified: 2026-12-14
 4. **Guarded run.** One run of `rig/offline-replay-run.mjs` with `AIRLOCK_REAL_CHROMIUM=1`, `AIRLOCK_OFFLINE=1`, the pinned bundle copy, on a committed clean tree; the new test file is in `REPLAY_FILES`. The run record `docs/delivery/offline-replay-evidence/run-record-071-73.md` and the sink ledger `sink-ledger-071-73.json` are committed. Each accepted row has `nonFixtureRequests` 0 and `syntheticFulfils` 0.
 5. **Restamp.** No row passed the whole-clause bar, so 0 rows are stamped `accepted` and `071-73` is not an `EVIDENCE_SLICES` entry in `test/helpers/acceptance-map-check.js`. The 10 tried rows keep `open` with their real category (`partial` for E-12, SR-41.7, SR-25.7, E-17.1 and E-17.2) and reason text citing the 071-73 test (slice-55 rule 4).
 6. **Honest count.** The count is consistent in the acceptance map, status board, gap register, CHANGELOG, specs README and spec.md.
-7. **Fresh review.** The Jig-Review trailer and the done flip are added later by an independent reviewer.
+7. **Fresh review.** Independent fresh review, recorded on the guarded-run commit `c843398012adaa4feb59053b2ddccd8a0a8410b5` (tree `de7d4ac5663f9172fd3bd29472da48b6add3bb6d`) as the Jig-Review trailer: v1 FAIL (`faa52e7fbd622579a8c6dec18e9fe6f35ae29768400adedeff57f7452b46e4c2`), v2 PASS (`e538f2f716e904fe5c742d44eec9f4a0c3ed1304049ee94e1b3bdbae0b1d58f3`), v2 delta PASS (`05e2cdebbcd70be5a80329e0c14f364b17341bbd026cad6e35f713cf3f01cfb4`). 0 rows are accepted, so there is no acceptance-review document and no row carries a review commit.
 8. **Verification.** `bash oracle.sh` composite 1.0000 (recorded in `run-record-071-73.md` at the final run commit `b1958aced028bbb7020c728bd6719abfa4e43cf9`, tree `0ade608f315c1e3279eef237ab994a0dba603623`); the new tests, the acceptance-map and the 071-56 checker tests pass; eslint is clean.
 
 
