@@ -1,9 +1,12 @@
 // 071-81 (ADR-0074): the chamber config file loader. Part A drives the REAL chamber worker against a fake worker
 // scope whose importScripts runs a fake config file. Part B drives bootAlloy and initMartech over a fake Worker that
 // posts the chamber's config fatals. The real-Chromium Trusted Types arm is rig/alloy-csp.mjs (wrapped in Part C).
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import { bootAlloy } from "../adapters/eds/index.js";
 import { createMartech } from "../adapters/eds/martech.js";
@@ -258,6 +261,77 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
 });
 
 // ---------------------------------------------------------------------------------------------
+// Part A2: the BUILT (sloppy classic iife) chamber worker; the caller chain must not leak the private importScripts
+// ---------------------------------------------------------------------------------------------
+describe("071-81 A2: the built worker keeps the private importScripts reference out of the file's reach (ADR-0074, AC4)", () => {
+  let builtSource;
+  beforeAll(async () => {
+    const outfile = join(mkdtempSync(join(tmpdir(), "chamber-built-")), "worker.js");
+    await build({ entryPoints: [fileURLToPath(new URL("../connectors/alloy/alloy-chamber.worker.js", import.meta.url))], outfile, bundle: true, format: "iife", platform: "browser", target: "es2022", logLevel: "silent" });
+    builtSource = readFileSync(outfile, "utf8");
+    expect(builtSource.startsWith('"use strict"')).toBe(false); // the premise: the build is sloppy, so .caller is live
+  });
+  afterEach(() => { delete globalThis.self; });
+
+  // Runs the built worker; `probe(s, original)` is the file body and returns what it managed to reach.
+  async function runBuilt(file) {
+    const reached = { found: false, steps: 0 };
+    const fakeSelf = { postMessage: vi.fn(), fetch: vi.fn(), XMLHttpRequest: function XMLHttpRequest() {} };
+    const original = (u) => {
+      if (String(u).includes("alloy.config.js")) { file(fakeSelf, original, reached); return; }
+      fakeSelf.alloy = () => Promise.resolve({});
+    };
+    fakeSelf.importScripts = original;
+    globalThis.self = fakeSelf;
+    (0, eval)(builtSource);
+    fakeSelf.onmessage({ data: { type: "init", cookie: "", bundleUrl: "pinned", config: PAGE, consent: null, storage: null, apex: "" } });
+    await tick();
+    return { reached, msgs: fakeSelf.postMessage.mock.calls.map(([m]) => m) };
+  }
+
+  // Walks `.caller` from `start` and looks for the reference in every reachable frame's `.arguments`.
+  const walkChain = (start, original, reached) => {
+    let fn = start;
+    for (let i = 0; i < 20 && fn; i += 1) {
+      reached.steps += 1;
+      try {
+        if (fn.arguments && Array.from(fn.arguments).includes(original)) reached.found = true;
+      } catch { /* a strict frame refuses */ }
+      try { fn = fn.caller; } catch { fn = null; }
+    }
+  };
+
+  // The test module is strict, which has no `.caller`: the file's own code is built sloppy, as a real file would be.
+  const sloppy = (body, ...args) => new Function("walkChain", "original", "r", ...args, body);
+
+  it("a function-form config cannot walk the caller chain to the reference", async () => {
+    const { reached, msgs } = await runBuilt((s, original, r) => {
+      s.defineChamberConfig(sloppy("return function probe() { walkChain(arguments.callee, original, r); return {}; };")(walkChain, original, r));
+    });
+    expect(reached.found).toBe(false);
+    expect(msgs.find((m) => m.type === "fatal")).toBeUndefined();
+  });
+
+  it("a Proxy config cannot reach it from inside its traps", async () => {
+    const { reached } = await runBuilt((s, original, r) => {
+      const mk = (name) => sloppy("return function trap() { walkChain(arguments.callee, original, r); return Reflect[name].apply(null, arguments); };", "name")(walkChain, original, r, name);
+      const handler = {};
+      for (const name of ["ownKeys", "getPrototypeOf", "get", "has", "getOwnPropertyDescriptor"]) handler[name] = mk(name);
+      s.defineChamberConfig(new Proxy({}, handler));
+    });
+    expect(reached.found).toBe(false);
+  });
+
+  it("the probe does find the reference when a sloppy frame holds it (the walker is not blind)", () => {
+    const original = () => {};
+    const reached = { found: false, steps: 0 };
+    const holder = sloppy("function holder(ref) { return (function inner() { walkChain(arguments.callee, ref, r); })(); } holder(original);");
+    holder(walkChain, original, reached);
+    expect(reached.found).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
 // Part B: the host side
 // ---------------------------------------------------------------------------------------------
 class FakeWorker {
@@ -334,7 +408,7 @@ describe("071-81 B: the host maps every config fatal and boot awaits the config 
 
     it("bootAlloy rejects with the mode 2 message on an `error` event and on `messageerror`, and terminates the worker", async () => {
       FakeWorker.script = silent({ message: "Script error 404" });
-      await expect(bootAlloy(OPTS)).rejects.toThrow(MODE2("Script error 404"));
+      await expect(bootAlloy(OPTS)).rejects.toThrow(MODE2("the chamber worker failed to start: Script error 404"));
       expect(FakeWorker.instances.at(-1).terminated).toBe(true);
       FakeWorker.script = (w) => queueMicrotask(() => w.fail("messageerror", {}));
       await expect(bootAlloy(OPTS)).rejects.toThrow(MODE2("the chamber worker failed to start"));
@@ -342,7 +416,7 @@ describe("071-81 B: the host maps every config fatal and boot awaits the config 
 
     it("an error carrying a NetworkError name maps to mode 1", async () => {
       FakeWorker.script = silent({ message: "", error: Object.assign(new Error("fetch failed"), { name: "NetworkError" }) });
-      await expect(bootAlloy(OPTS)).rejects.toThrow(MODE1("fetch failed"));
+      await expect(bootAlloy(OPTS)).rejects.toThrow(MODE1("the chamber worker failed to start: fetch failed"));
     });
 
     it("initMartech's ensureBooted, a queued call and personalization settle, and the body is revealed", async () => {
@@ -351,9 +425,9 @@ describe("071-81 B: the host maps every config fatal and boot awaits the config 
       const m = createMartech(undefined, { onDiagnostic() {} });
       const init = m.initMartech({ orgId: "ORG@AdobeOrg", datastreamId: DS }, { performanceOptimized: false, airlock: { bundleUrl: OPTS.bundleUrl } });
       const queued = m.sendEvent({ xdm: {} }).then(() => "resolved", (e) => e.message);
-      await expect(init).rejects.toThrow(MODE2("blocked by CSP"));
-      expect(await queued).toBe(MODE2("blocked by CSP"));
-      await expect(m.martechLazy()).rejects.toThrow(MODE2("blocked by CSP"));
+      await expect(init).rejects.toThrow(MODE2("the chamber worker failed to start: blocked by CSP"));
+      expect(await queued).toBe(MODE2("the chamber worker failed to start: blocked by CSP"));
+      await expect(m.martechLazy()).rejects.toThrow(MODE2("the chamber worker failed to start: blocked by CSP"));
       expect(document.body.style.visibility).toBeNull();
     });
   });

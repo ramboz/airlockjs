@@ -41,11 +41,19 @@ const ALIASES = new Map([["edgeConfigId", "datastreamId"], ["datastream", "datas
 const MIRRORED = new Set(["datastreamId", "orgId", "edgeDomain", "edgeBasePath", "defaultConsent", "edgeConfigOverrides", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "downloadLinkQualifier", "context"]);
 const MIRRORED_CLICK = ["internalLinkEnabled", "externalLinkEnabled", "downloadLinkEnabled", "eventGroupingEnabled", "sessionStorageEnabled"];
 
-const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
+// The functions below run with file-controlled values (a function-form config, a Proxy) on the stack, and the built
+// chamber is a sloppy classic script: each carries its own directive so `.caller` and `.arguments` expose nothing
+// (ADR-0074: the private importScripts reference must stay unreachable from the file).
+const isPlain = (v) => {
+  "use strict";
+  return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
+};
 const sameData = (a, b) => {
+  "use strict";
   try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
 };
 const show = (v) => {
+  "use strict";
   try { return JSON.stringify(v); } catch { return String(v); }
 };
 
@@ -60,6 +68,7 @@ function conflictError(key, pageValue, fileValue) {
 
 /** Mode 5 (blocked keys) first for the whole file, then mode 6 (mirrored keys against the page). */
 export function validateChamberConfig(fileConfig, pageConfig, pageRaw) {
+  "use strict";
   const page = pageConfig || {};
   // `pageRaw` holds a page value exactly as set where the config carries a normalised form (edgeDomain).
   const raw = pageRaw || {};
@@ -86,6 +95,7 @@ export function validateChamberConfig(fileConfig, pageConfig, pageRaw) {
 
 /** The file's options first, then the page's mirrored values on top. `clickCollection` merges shallowly. */
 export function mergeChamberConfig(fileConfig, pageConfig) {
+  "use strict";
   const page = pageConfig || {};
   const merged = { ...fileConfig };
   for (const alias of ALIASES.keys()) delete merged[alias];
@@ -99,6 +109,7 @@ export function mergeChamberConfig(fileConfig, pageConfig) {
  * return value and `length`. On a throw it reports the key path once, then rethrows the original error object.
  */
 export function wrapCallbacks(config, reportThrew) {
+  "use strict";
   const seen = new WeakSet();
   const walk = (value, path) => {
     if (typeof value === "function") {
@@ -134,6 +145,7 @@ export function wrapCallbacks(config, reportThrew) {
 
 /** Mode 2 checks on what `defineChamberConfig` was given. Returns the resolved plain object. */
 export function resolveDefined(registered, ctx) {
+  "use strict";
   if (registered.length === 0) throw new Error("defineChamberConfig was not called");
   if (registered.length > 1) throw new Error("defineChamberConfig was called more than once");
   const given = registered[0];

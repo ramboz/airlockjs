@@ -152,6 +152,7 @@ function chamberConfigUrl() {
   try { return new URL(CONFIG_FILE_PATH, self.location.href).href; } catch (e) { return CONFIG_FILE_PATH; }
 }
 function loadChamberConfigFile(privateImportScripts, pageConfig, pageRaw) {
+  "use strict"; // keeps the private reference out of any sloppy frame the file could reach through `.caller`
   const registered = [];
   self.defineChamberConfig = (value) => { registered.push(value); };
   let defined;
