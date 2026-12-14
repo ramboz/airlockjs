@@ -157,6 +157,7 @@ describe.runIf(real)("071-73 sink response batch (real Chromium, sink-served)", 
     });
     const responseHandleTypes = () => {
       const types = new Set();
+      let repeatedInOneResponse = 0;
       let rulesetInResponse = 0;
       let rulesetInRequest = 0;
       for (const f of readdirSync("test/fixtures/adobe-capture").filter((x) => x.endsWith(".json"))) {
@@ -166,17 +167,20 @@ describe.runIf(real)("071-73 sink response batch (real Chromium, sink-served)", 
           try { j = JSON.parse(q.response_body); } catch { continue; }
           if (!j) continue;
           if (/ruleset-item/.test(JSON.stringify(j))) rulesetInResponse++;
-          for (const h of j.handle || []) types.add(h.type);
+          const own = (j.handle || []).map((h) => h.type);
+          if (new Set(own).size !== own.length) repeatedInOneResponse++;
+          for (const t of own) types.add(t);
         }
       }
-      return { types: [...types].sort(), rulesetInResponse, rulesetInRequest };
+      return { types: [...types].sort(), repeatedInOneResponse, rulesetInResponse, rulesetInRequest };
     };
     it("071-73 SR-03.3 (NOT accepted: no recording has several component responses in one response, so the merge order is not observable) the recorded handle types never repeat across components", () => {
-      const { types } = responseHandleTypes();
+      const { types, repeatedInOneResponse } = responseHandleTypes();
+      expect(repeatedInOneResponse).toBe(0);
       expect(types).toEqual(["consent:preferences", "identity:exchange", "identity:result", "locationHint:result", "personalization:decisions", "state:store"]);
     });
     it("071-73 S-13 (NOT accepted: every recorded response repeats one x-adobe-edge value, so a merge cannot be told from an overwrite) the beacon edge info merge cannot be compared", () => {
-      const vals = new Set(loadFixtureFile("s10-base").data.requests.map((q) => q.response_headers?.["x-adobe-edge"]).filter(Boolean));
+      const vals = new Set(readdirSync("test/fixtures/adobe-capture").filter((f) => f.endsWith(".json")).flatMap((f) => (loadFixtureFile(f.slice(0, -5)).data.requests || []).map((q) => q.response_headers?.["x-adobe-edge"])).filter(Boolean));
       expect([...vals]).toEqual(["OR2;9"]);
     });
     it("071-73 SR-41.5 (NOT accepted: ruleset-item appears only in request schema lists, never in a response handle, so no ruleset keyed on a context value is served) the decisionContext merge cannot be compared", () => {
