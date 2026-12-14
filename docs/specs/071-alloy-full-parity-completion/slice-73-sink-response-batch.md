@@ -22,7 +22,7 @@ last_verified: 2026-12-14
 5. **Restamp.** No row passed the whole-clause bar, so 0 rows are stamped `accepted` and `071-73` is not an `EVIDENCE_SLICES` entry in `test/helpers/acceptance-map-check.js`. The 10 tried rows keep `open` with their real category (`partial` for E-12, SR-41.7, SR-25.7, E-17.1 and E-17.2) and reason text citing the 071-73 test (slice-55 rule 4).
 6. **Honest count.** The count is consistent in the acceptance map, status board, gap register, CHANGELOG, specs README and spec.md.
 7. **Fresh review.** The Jig-Review trailer and the done flip are added later by an independent reviewer.
-8. **Verification.** `bash oracle.sh` composite 1.0000 (recorded 1.0000 at the final run commit); the new tests, the acceptance-map and the 071-56 checker tests pass; eslint is clean.
+8. **Verification.** `bash oracle.sh` composite 1.0000 (recorded in `run-record-071-73.md` at the final run commit `b1958aced028bbb7020c728bd6719abfa4e43cf9`, tree `0ade608f315c1e3279eef237ab994a0dba603623`); the new tests, the acceptance-map and the 071-56 checker tests pass; eslint is clean.
 
 
 ## Development note
