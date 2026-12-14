@@ -151,7 +151,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
   });
 
   describe("SR-12 consent gate", () => {
-    it("071-72 SR-12.5 no other egress leaves while setConsent is in flight, the same as stock", async () => {
+    it("071-72 SR-12.5 (NOT accepted: the first request also holds later ones through the identity cookie, so the consent hold is not isolated) the interact request follows the delayed consent response on both arms", async () => {
       const sink = await open("SR-12.5", "s6-in");
       const times = { stock: [], chamber: [] };
       const timed = (arm) => async (req) => {
@@ -181,7 +181,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
       for (const [arm, r] of [["stock", stock], ["chamber", chamber]]) {
         const consent = times[arm].find((t) => t.kind === "consent");
         const interact = times[arm].find((t) => t.kind === "interact");
-        // SR-12.5: the interact request is issued only after the (delayed) consent response, on both arms, and both calls resolve.
+        // SR-12.5 (open): both arms issue interact after the delayed consent response, but on a fresh profile the identity cookie hold gives the same order without the consent hold.
         expect(consent.end - consent.start).toBeGreaterThanOrEqual(550);
         expect(interact.start).toBeGreaterThanOrEqual(consent.end);
         expect(r.results.run).toEqual(["ok", "ok"]);
@@ -189,7 +189,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
       expect(wire(stock, /.*/).length).toBe(wire(chamber, /.*/).length);
     }, T);
 
-    it("071-72 SR-12.6 (NOT accepted: no recording shows the queue-empty cookie re-read) a stored consent cookie without the consent request is honored only with the identity cookie", async () => {
+    it("071-72 SR-12.6 (NOT accepted: no recording shows the queue-empty cookie re-read) with only the consent cookie both arms still send the consent request", async () => {
       const host = new URL(loadFixtureFile("s6-in").data.manifest.input_state.url).hostname;
       const cookie = (k, value) => ({ name: `kndctr_908936ED5D35CC220A495CD4_AdobeOrg_${k}`, value, domain: host });
       const { stock, chamber } = await pairOn("SR-12.6", "s6-in", { stockConfig: { defaultConsent: "pending" }, boot: { consentHold: null }, calls: [["setConsent", { consent: IN }]], extraCookies: [cookie("consent", "general=in")] });
