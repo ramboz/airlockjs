@@ -1,0 +1,35 @@
+{
+  "file": "adobe-071-74-sink-remainder.test.js",
+  "tests": {
+    "071-74 the sink is bound into the guard evidence hash > 071-74 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-74 sink remainder (real Chromium, sink-served) > S-04 consent cookie > 071-74 S-04.1 a stored consent cookie is removed when the identity cookie is missing, and kept when it is present, the same as stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 16,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-74 sink remainder (real Chromium, sink-served) > S-14 retry delay timer > 071-74 S-14 (NOT accepted: no recorded response is retryable and none carries Retry-After, so the sink cannot serve one and the timer is not observable) the corpus holds no 429, 502, 503 or 504": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
