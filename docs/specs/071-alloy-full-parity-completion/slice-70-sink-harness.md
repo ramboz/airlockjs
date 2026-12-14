@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-69]
 last_verified: 2026-12-13
@@ -24,3 +24,7 @@ last_verified: 2026-12-13
 9. **Harness only.** No change under `src/`, `adapters/`, `core/`, `connectors/`, `drivers/`, the bridge, the seal, chamber globals or callback forwarding; no row of `docs/delivery/acceptance-map.md` moves; the new test file is not yet in `REPLAY_FILES` (no guarded evidence run in this slice).
 10. **Verification.** `bash oracle.sh` composite 1.0000, `npx eslint` clean on the changed files, `test/adobe-071-55-acceptance-map.test.js` and `test/adobe-071-56-acceptance-checker.test.js` pass, `jig lint` reports no new finding versus base.
 11. **Fresh review.** The head carries `Jig-Spec: 071-70` and, after a fresh independent review, `Jig-Review: pass tree:<tree> <reviewer> covers:071-70`; the slice flips to `done` only at stamp time.
+
+### Review record
+
+Review date: 2026-12-14. Fresh independent Opus review of the slice commits through `5fb9bb64f06512f689118568af675dc057a4e61f` (v1 sha256 11c9ab90, v2 58e1ef64, v3 d6338891): PASS (v3; findings of v1 and v2 resolved). The slice is harness only: it adds the local receiving sink, its matching rule, ledger and run-record fields, and the proof that the offline guard still fails an unmatched request. It changes no row status and no product code; no acceptance-map row is claimed.
