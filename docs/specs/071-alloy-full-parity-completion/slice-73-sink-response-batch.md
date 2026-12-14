@@ -1,0 +1,30 @@
+---
+status: done
+frame_review: false
+dependencies: [071-72]
+last_verified: 2026-12-14
+---
+
+## Slice 073 — Sink response batch: ten response-side rows through the local receiving sink
+
+**Goal:** Try the 10 rows SR-41.5, SR-41.7, SR-25.7, SR-03.3, SR-03.4, S-13, E-12, E-17.1, E-17.2 and E-19.4 as the response batch of [ADR-0073](../../decisions/adr-0073-local-receiving-sink-evidence-layer.md) (all Tier B: response-side, or needing a specific recorded body), the same way as [071-72](slice-72-sink-request-batch-2.md): both arms are served only recorded bytes by the sink and compared on the row's whole defining clause. The test asserts the client's handling only and makes no claim about what Adobe returns. A row whose clause the recordings cannot show stays open, named, with no product change. No product code changes.
+
+**Plain summary.** Where a recording exists the stock bundle and the chamber each run the row against the sink; where none does the test pins which recording is missing. The outcome is under the development note.
+
+**Decision record.** ADR-0073 batch plan, row list as above. Test-side only; no network or vendor call.
+
+### Acceptance criteria
+
+1. **Row-bound tests, written first.** `test/adobe-071-73-sink-response-batch.test.js`: each title contains `071-73 <row>` and the row ID sits within two lines of its anchored assertion (R56-6); open rows say `(NOT accepted: ...)`.
+2. **Both requests in the ledger, whole clause compared.** Each row that is tried runs a stock arm (`boot:false`, the pinned bundle) and a chamber arm against one sink with arm labels `stock` and `chamber`, asserts no refusal and a clean receipt, and compares the two arms on the row's clause (request bodies with `diffBodies` where a body carries the clause).
+3. **Sink already bound.** `test/helpers/airlock-sink.js` stays in `GUARD_FILES`; a test fails if the binding is missing.
+4. **Guarded run.** One run of `rig/offline-replay-run.mjs` with `AIRLOCK_REAL_CHROMIUM=1`, `AIRLOCK_OFFLINE=1`, the pinned bundle copy, on a committed clean tree; the new test file is in `REPLAY_FILES`. The run record `docs/delivery/offline-replay-evidence/run-record-071-73.md` and the sink ledger `sink-ledger-071-73.json` are committed. Each accepted row has `nonFixtureRequests` 0 and `syntheticFulfils` 0.
+5. **Restamp.** Only rows that passed and cover their defining clause are stamped `accepted` with slice `071-73`; the rest stay `open` (a partly covered row `open | partial`, slice-55 rule 4). `071-73` is an evidence slice in `test/helpers/acceptance-map-check.js`.
+6. **Honest count.** The count is consistent in the acceptance map, status board, gap register, CHANGELOG, specs README and spec.md.
+7. **Fresh review.** The Jig-Review trailer and the done flip are added later by an independent reviewer.
+8. **Verification.** `bash oracle.sh` composite 1.0000; the new tests, the acceptance-map and the 071-56 checker tests pass; eslint is clean.
+
+
+## Development note
+
+**Outcome.** 0 of 10 rows accepted; all stay open and the count stays 51 of 304 accepted (51 of 199 in scope, 148 open, 105 de-scoped). Tried through the sink on both arms, each kept open for a named reason: E-12 (`open | partial`: a recorded 400 throws the same status and body text on both arms, but no malformed body is recorded and `onRequestFailure` cannot cross the bridge, E-11), SR-41.7 (`open | partial`: a failed first request rejects identically on both arms, but the pre-hidden style restore and the cancelled view cache update are not observable and only one failed request is recorded). Chamber differs from stock, flagged and not fixed: SR-25.7 (a per-call `datastreamId` override is sent by stock; the chamber holds it at the seal, `config-integrity`, so no interact request is sent; this looks like the ADR-0011 tenant pin working as designed, so an owner decision, Tier B, not a Tier A row), E-17.1 and E-17.2 (no interact on either arm after consent out; stock resolves the queued and later events with `{}`, the chamber with `{propositions:[],decisions:[],destinations:[]}`; the same result shape already owned by E-17.1, E-17.2 and E-18). Not tried for lack of a recording: SR-03.4 (no `activation:pull` handle recorded), SR-03.3 (no recording with several component responses), S-13 (every recorded `x-adobe-edge` is `OR2;9`, so a merge looks like an overwrite), SR-41.5 (no ruleset keyed on a context value), E-19.4 (no identity/acquire failure recorded; the sink would refuse it). No product change; no new Tier A row, the count stays three (SR-04.4, SR-30.6, S-04.3).
