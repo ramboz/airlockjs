@@ -573,7 +573,13 @@ async function boot({ cookie, config, pageRaw, bundleUrl, consent, storage, apex
     try {
       chamberConfig = loadChamberConfigFile(privateImportScripts, config, pageRaw);
     } catch (err) {
-      const detail = { name: (err && err.name) || "Error", message: String((err && err.message) || err) };
+      let detail;
+      try {
+        detail = { name: String((err && err.name) || "Error"), message: String((err && err.message) || err) };
+      } catch {
+        // a thrown value with no usable name/message (e.g. Object.create(null)) still has to reach the host as a fatal
+        detail = { name: "Error", message: "the chamber config file threw a value that cannot be described" };
+      }
       // only the chamber's own validation errors own a code; a code on an error the file threw is not trusted
       if (err instanceof ChamberConfigError) detail.code = err.code;
       post("fatal", { phase: "config", message: detail.message, detail, summary });

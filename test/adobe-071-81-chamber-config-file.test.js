@@ -245,6 +245,12 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
     expect(fatal().detail).toEqual({ name: "Error", message: "boom" });
   });
 
+  it("AC7 a file that throws a prototype-less value still posts a mode 2 fatal", async () => {
+    await run(() => { throw Object.create(null); });
+    expect(fatal().phase).toBe("config");
+    expect(fatal().detail).toEqual({ name: "Error", message: "the chamber config file threw a value that cannot be described" });
+  });
+
   it("AC8 mode 3: a callback that throws posts one chamber-config-callback-threw diagnostic and rethrows the original", async () => {
     const original = new RangeError("site code failed");
     const cb = function (...args) { return { args, self: this }; };
