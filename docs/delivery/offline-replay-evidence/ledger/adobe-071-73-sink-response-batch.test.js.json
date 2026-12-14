@@ -1,0 +1,115 @@
+{
+  "file": "adobe-071-73-sink-response-batch.test.js",
+  "tests": {
+    "071-73 the sink is bound into the guard evidence hash > 071-73 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows whose recorded clause is only partly servable > 071-73 E-12 (NOT accepted: no malformed body is recorded and onRequestFailure cannot cross the bridge) a recorded 400 throws with its status and body on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows whose recorded clause is only partly servable > 071-73 SR-41.7 (NOT accepted: the pre-hidden style restore and the cancelled cache update are not observable, and only one failed request is recorded) a failed first request rejects the same way on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 SR-25.7 (NOT accepted: PRODUCT CHANGE ROW, the chamber holds a datastreamId override at the seal that stock sends) a per-call datastreamId override reaches the wire on stock only (the chamber sends no interact)": {
+      "fulfils": {
+        "fixture": 6,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 E-17.1 (NOT accepted: PRODUCT CHANGE ROW, stock resolves the queued event with an empty result and the chamber with the three empty arrays) events queued during pending consent settle once consent is out": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 E-17.2 (NOT accepted: PRODUCT CHANGE ROW, same result-shape difference after consent is out) a new event after consent out does not reject on stock and sends nothing on either arm": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 SR-03.4 (NOT accepted: no recording carries an activation:pull handle) the destinations result cannot be compared": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 SR-03.3 (NOT accepted: no recording has several component responses to show the merge order) the merged return value cannot be compared": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 S-13 (NOT accepted: every recorded response repeats one x-adobe-edge value, so a merge cannot be told from an overwrite) the beacon edge info merge cannot be compared": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 SR-41.5 (NOT accepted: no recording carries a ruleset keyed on a context value) the decisionContext merge cannot be compared": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 E-19.4 (NOT accepted: no identity/acquire failure is recorded) appendIdentityToUrl with a failed fetch cannot be compared": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
