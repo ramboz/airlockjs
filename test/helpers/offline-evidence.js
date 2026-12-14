@@ -7,7 +7,7 @@ import { isAbsolute, join } from "node:path";
 
 export const EVIDENCE_DIR = "docs/delivery/offline-replay-evidence";
 export const EVIDENCE = `${EVIDENCE_DIR}/evidence.json`;
-export const GUARD_FILES = ["test/helpers/offline-guard.js", "test/helpers/offline-setup.js", "test/helpers/offline-evidence.js", "vitest.offline.config.js", "rig/adobe-b1-replay.mjs"];
+export const GUARD_FILES = ["test/helpers/offline-guard.js", "test/helpers/offline-setup.js", "test/helpers/offline-evidence.js", "vitest.offline.config.js", "rig/adobe-b1-replay.mjs", "test/helpers/airlock-sink.js"];
 export const PRODUCT_DIRS = ["adapters", "core", "connectors", "drivers", "contracts", "rig"];
 export const FIXTURES_DIR = "test/fixtures/adobe-capture";
 

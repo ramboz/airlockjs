@@ -29,6 +29,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-64-row-replays.test.js",
   "test/adobe-071-65-row-replays.test.js",
   "test/adobe-071-66-row-replays.test.js",
+  "test/adobe-071-71-sink-request-batch-1.test.js",
 ];
 
 if (!process.env.AIRLOCK_ALLOY_BUNDLE) throw new Error("set AIRLOCK_ALLOY_BUNDLE to the pinned bundle on disk; the run never downloads");
