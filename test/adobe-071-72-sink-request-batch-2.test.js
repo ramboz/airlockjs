@@ -121,6 +121,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
           expect(b.events[0].xdm.timestamp).toBeTypeOf("string");
           expect(b.events[0].xdm.implementationDetails.name).toBeTypeOf("string");
         }
+        // SR-30.7: the details block is stock's.
         expect(c.events[0].xdm.implementationDetails).toEqual(s.events[0].xdm.implementationDetails);
         expect(diffBodies(cText, sText)).toEqual([]);
       }
@@ -147,6 +148,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
         expect.stringMatching(/^https:\/\/d\.example\/p\?adobe_mc=[^#]+#frag$/),
         expect.stringMatching(/^https:\/\/d\.example\/p\?x=1&adobe_mc=[^#]+#frag$/),
       ]);
+      // SR-11.2: both arms agree.
       expect(c).toEqual(s);
     }, T);
   });
