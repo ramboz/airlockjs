@@ -1,0 +1,25 @@
+---
+status: in progress
+frame_review: false
+dependencies: [071-71]
+last_verified: 2026-12-14
+---
+
+## Slice 072 — Sink request batch 2: ten request-side rows through the local receiving sink
+
+**Goal:** Try the 10 rows SR-30.7, S-04.5, SR-12.5, SR-10.1, SR-11.2, SR-12.6, SR-25.4, SR-27.2, S-04.4 and S-12.4 as the second batch of [ADR-0073](../../decisions/adr-0073-local-receiving-sink-evidence-layer.md) (Tier A, request-side), the same way as [071-71](slice-71-sink-request-batch-1.md): the stock request and the chamber request both go through the sink (recorded bytes only) and are compared on the row's whole defining clause. A row whose clause the recordings cannot show stays open, named, with no product change. No product code changes.
+
+**Plain summary.** Stock Alloy and the airlock page handle each send their Edge requests to the local sink, which answers with a recorded body and writes every request into a ledger. The outcome (which rows agree with stock on their whole clause, which stay open and why) is written under the development note after the guarded run.
+
+**Decision record.** ADR-0073 batch plan (e), row list as above. The sink is test-side harness code (071-70); no network or vendor call.
+
+### Acceptance criteria
+
+1. **Row-bound tests, written first.** `test/adobe-071-72-sink-request-batch-2.test.js`: each title contains `071-72 <row>` and the row ID sits within two lines of its anchored assertion (R56-6); open rows say `(NOT accepted: ...)`.
+2. **Both requests in the ledger, whole clause compared.** Each accepted row runs a stock arm (`boot:false`, the pinned bundle) and a chamber arm against one sink with arm labels `stock` and `chamber`, asserts no refusal and a clean receipt, and compares the two arms on the row's clause (request bodies with `diffBodies` where a body carries the clause).
+3. **Sink already bound.** `test/helpers/airlock-sink.js` stays in `GUARD_FILES`; a test fails if the binding is missing.
+4. **Guarded run.** One run of `rig/offline-replay-run.mjs` with `AIRLOCK_REAL_CHROMIUM=1`, `AIRLOCK_OFFLINE=1`, the pinned bundle copy, on a committed clean tree; the new test file is in `REPLAY_FILES`. The run record `docs/delivery/offline-replay-evidence/run-record-071-72.md` and the sink ledger `sink-ledger-071-72.json` are committed. Each accepted row has `nonFixtureRequests` 0 and `syntheticFulfils` 0.
+5. **Restamp.** Only rows that passed and cover their defining clause are stamped `accepted` with slice `071-72`; the rest stay `open` (a partly covered row `open | partial`, slice-55 rule 4). `071-72` is an evidence slice in `test/helpers/acceptance-map-check.js`.
+6. **Honest count.** The count is consistent in the acceptance map, status board, gap register, CHANGELOG, specs README and spec.md.
+7. **Fresh review.** The Jig-Review trailer and the done flip are added later by an independent reviewer.
+8. **Verification.** `bash oracle.sh` composite 1.0000; the new tests, the acceptance-map and the 071-56 checker tests pass; eslint is clean.
