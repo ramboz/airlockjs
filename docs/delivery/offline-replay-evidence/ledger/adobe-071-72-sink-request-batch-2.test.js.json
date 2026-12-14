@@ -31,7 +31,7 @@
       "violations": [],
       "total": 0
     },
-    "071-72 sink request batch 2 (real Chromium, sink-served) > SR-12 consent gate > 071-72 SR-12.5 no other egress leaves while setConsent is in flight, the same as stock": {
+    "071-72 sink request batch 2 (real Chromium, sink-served) > SR-12 consent gate > 071-72 SR-12.5 (NOT accepted: the first request also holds later ones through the identity cookie, so the consent hold is not isolated) the interact request follows the delayed consent response on both arms": {
       "fulfils": {
         "fixture": 8,
         "static": 8,
@@ -41,7 +41,7 @@
       "violations": [],
       "total": 0
     },
-    "071-72 sink request batch 2 (real Chromium, sink-served) > SR-12 consent gate > 071-72 SR-12.6 (NOT accepted: no recording shows the queue-empty cookie re-read) a stored consent cookie without the consent request is honored only with the identity cookie": {
+    "071-72 sink request batch 2 (real Chromium, sink-served) > SR-12 consent gate > 071-72 SR-12.6 (NOT accepted: no recording shows the queue-empty cookie re-read) with only the consent cookie both arms still send the consent request": {
       "fulfils": {
         "fixture": 4,
         "static": 8,
