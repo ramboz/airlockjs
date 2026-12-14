@@ -72,7 +72,6 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
       for (const [cmd, opts] of calls) out.push(await window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) })));
       return out;
   }, { config, calls });
-  const stockArm = (sink, fixture, config, calls) => replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: (page) => stockRun(page, config, calls) });
   // The airlock arm: the real chamber boots, the same calls go through the page handle.
   const chamberRun = async (page, calls) => {
       const out = [];
@@ -87,7 +86,6 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
       }
       return out;
   };
-  const chamberArm = (sink, fixture, bootOptions, calls) => replayFixture(browser, fixture, { event: null, bootOptions, respond: respondFrom(sink, "chamber"), run: (page) => chamberRun(page, calls) });
   const wire = (r, re) => r.network.filter((n) => n.method === "POST" && re.test(n.url)).map((n) => n.body);
   const bothSeen = (sink) => {
     sink.assertNoRefusals();
@@ -104,7 +102,6 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
     bothSeen(sink);
     return { sink, stock, chamber };
   };
-  const interactOf = (r) => JSON.parse(wire(r, /\/v1\/interact\?/)[0]);
 
   describe("SR-30 required contexts", () => {
     it("071-72 SR-30.7 timestamp and implementationDetails are collected whatever context is listed, the same as stock", async () => {
@@ -115,8 +112,8 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
         const [cText] = wire(chamber, /\/v1\/interact\?/);
         bodies.push({ context, s: JSON.parse(sText), c: JSON.parse(cText), sText, cText });
       }
-      for (const { context, s, c, sText, cText } of bodies) {
-        // SR-30.7: with context ${JSON.stringify(context)} both requests still carry xdm.timestamp and xdm.implementationDetails, and the whole bodies agree.
+      for (const { s, c, sText, cText } of bodies) {
+        // SR-30.7: with each listed context both requests still carry xdm.timestamp and xdm.implementationDetails, and the whole bodies agree.
         for (const b of [s, c]) {
           expect(b.events[0].xdm.timestamp).toBeTypeOf("string");
           expect(b.events[0].xdm.implementationDetails.name).toBeTypeOf("string");
