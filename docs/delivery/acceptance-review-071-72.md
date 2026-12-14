@@ -5,7 +5,7 @@ Review date: 2026-12-14
 > Draft: written by the slice author; the independent review is pending. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
 Per-ID review of the 4 rows accepted by [slice 071-72](../specs/071-alloy-full-parity-completion/spec.md) (10 rows tried). Each row replays the stock bundle and the airlock chamber in real Chromium, both served only recorded bytes by the local receiving sink ([ADR-0073](../decisions/adr-0073-local-receiving-sink-evidence-layer.md)), and compares the two arms.
-Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `9891fde758d3e97de3e4bb3027e429b3cfe3251f`; run record: [run-record-071-72.md](offline-replay-evidence/run-record-071-72.md); sink ledger: `offline-replay-evidence/sink-ledger-071-72.json` (20 received, 20 served, 0 refused).
+Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `25b735325d9bcfbd597de986d98121df591ab280`; run record: [run-record-071-72.md](offline-replay-evidence/run-record-071-72.md); sink ledger: `offline-replay-evidence/sink-ledger-071-72.json` (20 received, 20 served, 0 refused).
 
 | ID | Verdict | Evidence entry | Row text checked against the test body |
 |---|---|---|---|
