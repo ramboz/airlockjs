@@ -4,7 +4,7 @@
     "071-62 recorded-capture replays (real Chromium) > SR-03: the sendEvent result > 071-62 SR-03.1 the result always carries a propositions array, empty when the answer returned none": {
       "fulfils": {
         "fixture": 4,
-        "static": 12,
+        "static": 16,
         "page": 4,
         "synthetic": 0
       },
@@ -14,7 +14,7 @@
     "071-62 recorded-capture replays (real Chromium) > SR-03: the sendEvent result > 071-62 SR-03.2 unrendered visible items are in decisions; render-attempted ones are not": {
       "fulfils": {
         "fixture": 8,
-        "static": 12,
+        "static": 16,
         "page": 4,
         "synthetic": 0
       },
@@ -24,7 +24,7 @@
     "071-62 recorded-capture replays (real Chromium) > SR-41.4: renderDecisions false by default > 071-62 SR-41.4 renderDecisions false or omitted returns the propositions unrendered and sends no display notification": {
       "fulfils": {
         "fixture": 8,
-        "static": 18,
+        "static": 24,
         "page": 6,
         "synthetic": 0
       },
@@ -34,7 +34,7 @@
     "071-62 recorded-capture replays (real Chromium) > SR-04: the request carries xdm and edgeConfigOverrides > 071-62 SR-04.1 the sendEvent request carries the custom xdm": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -44,7 +44,7 @@
     "071-62 recorded-capture replays (real Chromium) > SR-04: the request carries xdm and edgeConfigOverrides > 071-62 SR-04.5 (NOT accepted: product gap) a per-event edgeConfigOverrides is not carried onto the wire by the handle": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -54,7 +54,7 @@
     "071-62 recorded-capture replays (real Chromium) > SR-12: setConsent > 071-62 SR-12.1 setConsent resolves with no value although the response carries identity data": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -64,7 +64,7 @@
     "071-62 recorded-capture replays (real Chromium) > SR-12: setConsent > 071-62 SR-12.2 the consent object is carried in the set-consent request, for y and n": {
       "fulfils": {
         "fixture": 4,
-        "static": 12,
+        "static": 16,
         "page": 4,
         "synthetic": 0
       },
@@ -74,7 +74,7 @@
     "071-62 recorded-capture replays (real Chromium) > E-19.1: a send while consent is pending waits > 071-62 E-19.1 queued sends make no egress until consent is in, then both proceed after the set-consent": {
       "fulfils": {
         "fixture": 6,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -84,7 +84,7 @@
     "071-62 recorded-capture replays (real Chromium) > S-04.4: the consent-hash store > 071-62 S-04.4 the Adobe 2.0 consent hash is stored only after setConsent succeeds (one standard recorded, so the row stays open)": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },

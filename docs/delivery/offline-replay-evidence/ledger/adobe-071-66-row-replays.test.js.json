@@ -4,7 +4,7 @@
     "071-66 recorded-capture replays (real Chromium) > SR-01: configure > 071-66 SR-01 configure resolves and the effective configuration matches the recorded stock configs": {
       "fulfils": {
         "fixture": 0,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -14,7 +14,7 @@
     "071-66 recorded-capture replays (real Chromium) > SR-10: getIdentity > 071-66 SR-10.3 getIdentity with no namespaces returns the ECID namespace only": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -24,7 +24,7 @@
     "071-66 recorded-capture replays (real Chromium) > SR-12.5: other egress is held while setConsent is in flight > 071-66 SR-12.5 (NOT accepted: no in-flight recording) the recorded s6-in order is consent then send, but it is an initial pending queue flush, not consent.suspend during setConsent": {
       "fulfils": {
         "fixture": 4,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -34,7 +34,7 @@
     "071-66 recorded-capture replays (real Chromium) > SR-28.4: thirdPartyCookiesEnabled false > 071-66 SR-28.4 with third-party cookies off the identity query fetches the ECID namespace only": {
       "fulfils": {
         "fixture": 4,
-        "static": 12,
+        "static": 16,
         "page": 4,
         "synthetic": 0
       },
@@ -44,7 +44,7 @@
     "071-66 recorded-capture replays (real Chromium) > SR-41: renderDecisions and the personalization option > 071-66 SR-41.1 renderDecisions true renders the returned propositions and sends the display notification": {
       "fulfils": {
         "fixture": 4,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -54,7 +54,7 @@
     "071-66 recorded-capture replays (real Chromium) > SR-41: renderDecisions and the personalization option > 071-66 SR-41.3 (NOT accepted: partial) the personalization option is carried in the request; the applyResponse half is not replayed": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -64,7 +64,7 @@
     "071-66 recorded-capture replays (real Chromium) > S-12.4 and S-13: the beacon response > 071-66 S-12.4 (NOT accepted: partial) a beacon send resolves immediately with an empty result, but its 204 still reaches the main thread as a response": {
       "fulfils": {
         "fixture": 6,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -84,7 +84,7 @@
     "071-66 recorded-capture replays (real Chromium) > SR-03.3: merged return values > 071-66 SR-03.3 (NOT accepted: ordering unobservable) one response yields a combined propositions list, but merge order needs several components": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },

@@ -4,7 +4,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-25: the datastream id is the configId query value > 071-60 SR-25.3 the interact URL carries the configured datastreamId as configId": {
       "fulfils": {
         "fixture": 4,
-        "static": 12,
+        "static": 16,
         "page": 4,
         "synthetic": 0
       },
@@ -14,7 +14,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-27/SR-28: default consent and the identity query > 071-60 SR-27.1 defaultConsent in releases the event with no set-consent call": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -24,7 +24,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-27/SR-28: default consent and the identity query > 071-60 SR-28.3 the identity query fetches ECID and CORE with third-party cookies on": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -34,7 +34,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-30: default context collection > 071-60 SR-30.1 xdm.web carries the page URL, name and referrer as recorded": {
       "fulfils": {
         "fixture": 4,
-        "static": 12,
+        "static": 16,
         "page": 4,
         "synthetic": 0
       },
@@ -44,7 +44,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-30: default context collection > 071-60 SR-30.2 xdm.device equals the recorded device for each viewport": {
       "fulfils": {
         "fixture": 4,
-        "static": 12,
+        "static": 16,
         "page": 4,
         "synthetic": 0
       },
@@ -54,7 +54,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-30: default context collection > 071-60 SR-30.3 xdm.environment equals the recorded environment for each viewport": {
       "fulfils": {
         "fixture": 4,
-        "static": 12,
+        "static": 16,
         "page": 4,
         "synthetic": 0
       },
@@ -64,7 +64,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-30: default context collection > 071-60 SR-30.4 xdm.placeContext carries the offset of the page timezone": {
       "fulfils": {
         "fixture": 4,
-        "static": 12,
+        "static": 16,
         "page": 4,
         "synthetic": 0
       },
@@ -74,7 +74,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-30: default context collection > 071-60 SR-30.7 every egress event carries timestamp and implementationDetails": {
       "fulfils": {
         "fixture": 4,
-        "static": 12,
+        "static": 16,
         "page": 4,
         "synthetic": 0
       },
@@ -84,7 +84,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-14: getLibraryInfo reports the effective build > 071-60 SR-14.2 libraryInfo.configs equals the recorded effective config": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -94,7 +94,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-14: getLibraryInfo reports the effective build > 071-60 SR-14.3 libraryInfo.commands is the sorted registered command list": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -104,7 +104,7 @@
     "071-60 recorded-capture replays (real Chromium) > SR-14: getLibraryInfo reports the effective build > 071-60 SR-14.4 libraryInfo.components is the registered component list": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },

@@ -84,7 +84,7 @@
     "bug 006: a stock arm is a pure stock page (real Chromium) > boot: false loads no adapter, constructs no Worker and requests no chamber; the default still boots one": {
       "fulfils": {
         "fixture": 0,
-        "static": 6,
+        "static": 8,
         "page": 4,
         "synthetic": 0
       },
