@@ -15,7 +15,7 @@ const { bootAlloy } = await import("../adapters/eds/index.js");
 
 class RecordingWorker {
   constructor(url) { RecordingWorker.instances.push(this); this.url = String(url); this.messages = []; this.handlers = []; }
-  postMessage(m) { this.messages.push(m); }
+  postMessage(m) { this.messages.push(m); if (m.type === "init") queueMicrotask(() => this.emit({ type: "phase", name: "loaded" })); }
   addEventListener(type, fn) { if (type === "message") this.handlers.push(fn); }
   terminate() {}
   emit(msg) { for (const h of this.handlers.slice()) h({ data: msg }); }

@@ -426,6 +426,12 @@ export function createWrappedSdkHost({
   // immediately rather than parking in `queuedEvent` waiting for a configured that
   // never fires again. Event #1 (before configured) still queues, unchanged (014-01).
   let configured = false;
+  // ADR-0074: settles when the chamber has taken its config file (phase loaded/configured), or rejects with the
+  // chamber's fatal{phase:"config"} message. A fatal in any other phase settles it too (boot failures keep
+  // their own channel). The noop catch keeps a never-awaited gate from reporting an unhandled rejection.
+  let settleConfig = null;
+  const configSettled = new Promise((resolve, reject) => { settleConfig = { resolve, reject }; });
+  configSettled.catch(() => {});
 
   /**
    * Answer one intercepted-fetch: call the injected `caps.egress.dispatch`
@@ -752,6 +758,7 @@ export function createWrappedSdkHost({
     const m = raw || {};
     if (m.type === "phase") {
       state.phases.push(m.name);
+      if (m.name === "loaded" || m.name === "configured") settleConfig.resolve();
       // Mirrors the harness's reactive drive: the moment the chamber reports
       // it configured, send the queued page event (see driveEvent below) — and
       // latch `configured` so every LATER driveEvent dispatches immediately
@@ -856,8 +863,13 @@ export function createWrappedSdkHost({
         onResult = null;
         resolve({ summary: m.summary, ready: m.ready || [] });
       }
+    } else if (m.type === "diagnostic" && m.kind === "chamber-config-callback-threw") {
+      // ADR-0074 failure mode 3: attribute a throwing config-file callback to its key; the error itself reaches Alloy unchanged.
+      diagnose({ level: "warn", kind: "chamber-config-callback-threw", disposition: "not-bridged", reason: `a callback in chamber config threw: ${String(m.key)}`, beaconId: `${inspectorTag}#config` });
     } else if (m.type === "fatal") {
       state.fatal = m;
+      if (m.phase === "config") settleConfig.reject(Object.assign(new Error(m.message || "chamber config failed"), { detail: m.detail || { name: "Error", message: m.message } }));
+      else settleConfig.resolve();
       if (onResult) {
         const { reject } = onResult;
         onResult = null;
@@ -874,6 +886,8 @@ export function createWrappedSdkHost({
   chamber.onMessage(handleMessage);
 
   return {
+    /** ADR-0074: resolves once the chamber took its config file; rejects with `.detail` {name, message, code?} on a config failure. */
+    configSettled,
     /** Boot the chamber: posts `{ type: "init", ...initMsg }`. */
     init(initMsg) {
       chamber.postMessage({ type: "init", ...(initMsg || {}) });

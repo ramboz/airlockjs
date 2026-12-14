@@ -35,7 +35,10 @@ const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/jav
 // the worker script inherits it (models a CDN applying it globally).
 const CSP =
   "script-src 'nonce-aem' 'strict-dynamic' 'unsafe-inline' http: https:; " +
-  "base-uri 'self'; object-src 'none'; frame-src 'self' https:; require-trusted-types-for 'script';";
+  "base-uri 'self'; object-src 'none'; frame-src 'self' https:; require-trusted-types-for 'script'; " +
+  // ADR-0074 071-81: restrictive allow-list WITHOUT allow-duplicates, so a second createPolicy of
+  // the same name would throw; the bundle load and the config file load must share one cached policy.
+  "trusted-types default airlock-alloy;";
 
 function fail(verdict, extra = {}) {
   console.log(JSON.stringify({ pass: false, verdict, ...extra }, null, 2));
@@ -56,6 +59,8 @@ const server = http.createServer(async (req, res) => {
   try {
     let p = decodeURIComponent((req.url || "/").split("?")[0]);
     if (p === "/") p = "/rig/alloy-csp-harness.html";
+    // The chamber config file path is fixed (ADR-0074); the rig serves its stub from the origin root.
+    if (p === "/airlock/chambers/alloy.config.js") p = "/rig/alloy-csp-stub-config.js";
     const file = join(ROOT, normalize(p));
     if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
     const body = await readFile(file);
@@ -90,12 +95,17 @@ if (!R) fail("FAIL — no result captured from the CSP harness", { consoleErrors
 const cspEnforced = R.cspControlRan === false; // negative control blocked => enforced
 const importScriptsAdmitted = R.reachedLoaded === true || R.reachedConfigured === true;
 const notFatalOnLoad = !(R.fatal && R.fatal.phase === "load");
+const configLoaded = R.phases.includes("config") && R.phases.indexOf("config") < R.phases.indexOf("loaded");
+const noFatalAtAll = !R.fatal;
+const noTrustedTypesViolation = !R.violations.some((v) => /trusted-types|require-trusted-types-for/.test(v.violatedDirective || ""));
 
 const assertions = {
   csp_enforced_negative_control: cspEnforced,
   worker_installs_own_tt_policy: usesTrustedTypesPolicy,
   classic_worker_importscripts_admitted_under_boilerplate_csp: importScriptsAdmitted,
   not_fatal_on_load: notFatalOnLoad,
+  config_phase_then_second_load_admitted_without_allow_duplicates: configLoaded && noFatalAtAll && importScriptsAdmitted,
+  no_trusted_types_violation: noTrustedTypesViolation,
   uses_importScripts_load_route: usesImportScripts,
   has_dynamic_import_false_AD7: hasDynamicImport === false,
 };

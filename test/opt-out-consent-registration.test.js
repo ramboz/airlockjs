@@ -24,9 +24,10 @@ const entry = (extra = {}) => ({ type: "alloy", bundleUrl: "https://airlock.exam
 const wire = (val) => [{ standard: "Adobe", version: "2.0", value: { collect: { val } } }];
 
 class Worker1 {
-  addEventListener() {}
+  handlers = [];
+  addEventListener(type, fn) { if (type === "message") this.handlers.push(fn); }
   removeEventListener() {}
-  postMessage() {}
+  postMessage(m) { if (m && m.type === "init") queueMicrotask(() => this.handlers.forEach((h) => h({ data: { type: "phase", name: "loaded" } }))); }
   terminate() {}
 }
 

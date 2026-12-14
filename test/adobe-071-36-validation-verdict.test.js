@@ -14,7 +14,7 @@ describe("R36-1: the real chamber reports the validation verdict", () => {
   const results = () => fakeSelf.postMessage.mock.calls.map(([m]) => m).filter((m) => m.type === "result");
   const drive = async (reject) => {
     alloy = vi.fn((cmd) => (cmd === "sendEvent" && reject ? Promise.reject(typeof reject === "string" ? new Error(reject) : reject) : Promise.resolve({})));
-    fakeSelf = { postMessage: vi.fn(), fetch: vi.fn(), importScripts: () => { fakeSelf.alloy = alloy; } };
+    fakeSelf = { postMessage: vi.fn(), fetch: vi.fn(), importScripts: (u) => { if (String(u).includes("alloy.config.js")) fakeSelf.defineChamberConfig({}); else fakeSelf.alloy = alloy; } };
     globalThis.self = fakeSelf;
     vi.resetModules();
     await import("../connectors/alloy/alloy-chamber.worker.js");
@@ -50,7 +50,7 @@ describe("R36-2..4, G36: the grouped click is restored only after a validation r
   const GROUP = { eventGroupingEnabled: true };
   class RecordingWorker {
     constructor(url) { RecordingWorker.instances.push(this); this.url = String(url); this.messages = []; this.handlers = []; }
-    postMessage(m) { this.messages.push(m); }
+    postMessage(m) { this.messages.push(m); if (m.type === "init") queueMicrotask(() => this.emit({ type: "phase", name: "loaded" })); }
     addEventListener(type, fn) { if (type === "message") this.handlers.push(fn); }
     removeEventListener(type, fn) { this.handlers = this.handlers.filter((h) => h !== fn); }
     terminate() {}

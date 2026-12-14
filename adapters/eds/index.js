@@ -113,6 +113,7 @@ const DEFAULT_ENDPOINTS = ["https://www.google-analytics.com/mp/collect"];
  */
 export { META_EGRESS_PURPOSES, LINKEDIN_EGRESS_PURPOSES, BING_EGRESS_PURPOSES };
 export { createAlloyCommandBridge, consentToVector, classifyAdobeConsent } from "./alloy-bridge.js";
+import { chamberConfigBootError } from "./chamber-config.js";
 import { classifyAdobeConsent, isEdgeConsent, identityMapRejected, wireIdentityMap } from "./alloy-bridge.js";
 
 /**
@@ -2921,7 +2922,7 @@ export async function bootAlloy(opts = {}) {
       }),
     });
   });
-  return {
+  const handle = {
     /**
      * 069-01: stock `sendEvent` — the same queue, order, seal and consent hold as `push`; resolves with the interact
      * result `{ propositions, decisions, destinations }` once the event's deliveries settle. The propositions are collected
@@ -3145,6 +3146,15 @@ export async function bootAlloy(opts = {}) {
       if (worker && typeof worker.terminate === "function") worker.terminate();
     },
   };
+  // ADR-0074 (owner decision A): boot awaits the chamber's config phase, so a missing, throwing or invalid chamber
+  // config file rejects here, with nothing sent, instead of surfacing on the first command.
+  try {
+    await host.configSettled;
+  } catch (err) {
+    handle.dispose();
+    throw chamberConfigBootError(err && err.detail);
+  }
+  return handle;
 }
 
 /**

@@ -77,6 +77,7 @@ import { createSyncCookieCache } from "./sync-cookie-cache.js";
 import { applyEgressConfinement } from "../../core/egress-confinement.js";
 import { shapeAlloyBoot } from "./consent.js";
 import { createSyncStorage } from "./sync-storage.js";
+import { CONFIG_FILE_PATH, CALLBACK_THREW_KIND, resolveDefined, validateChamberConfig, mergeChamberConfig, wrapCallbacks } from "./chamber-config.js";
 import { createElementLoads, LOAD_REASONS } from "./chamber-element-loads.js";
 import { COMMAND_MESSAGE, COMMAND_RESULT_MESSAGE, errorEnvelope, isAllowedCommand, plainDataProblem, refusalMessage } from "./host-commands.js";
 
@@ -118,19 +119,51 @@ function shortStack() {
  *      `trustedTypes` (a CSP-less rig / older engine) → the raw string still loads; a
  *      restrictive `trusted-types <names>` directive omitting this policy name is the
  *      disclosed residual (ADR-0016 kill-criterion — re-confirm on the live host). */
-function loadStockBundle(bundleUrl) {
-  let scriptUrl = bundleUrl;
+// ADR-0074: the `airlock-alloy` policy is created once and cached, so the second load (the chamber config file)
+// does not hit a duplicate-name TypeError under a `trusted-types` directive without `allow-duplicates`.
+let ttPolicy;
+function airlockPolicy() {
+  if (ttPolicy !== undefined) return ttPolicy;
+  ttPolicy = null;
   try {
     if (self.trustedTypes && typeof self.trustedTypes.createPolicy === "function") {
-      const policy = self.trustedTypes.createPolicy("airlock-alloy", { createScriptURL: (s) => s });
-      scriptUrl = policy.createScriptURL(bundleUrl);
+      ttPolicy = self.trustedTypes.createPolicy("airlock-alloy", { createScriptURL: (s) => s });
     }
   } catch (e) {
     // TT unavailable, or this policy name is disallowed by a restrictive
     // `trusted-types` directive (the ADR-0016 residual) — fall back to the raw url.
-    scriptUrl = bundleUrl;
+    ttPolicy = null;
   }
-  self.importScripts(scriptUrl);
+  return ttPolicy;
+}
+function trustedScriptUrl(url) {
+  const policy = airlockPolicy();
+  if (!policy) return url;
+  try { return policy.createScriptURL(url); } catch (e) { return url; }
+}
+function loadStockBundle(bundleUrl) {
+  self.importScripts(trustedScriptUrl(bundleUrl));
+}
+
+/* ---- ADR-0074 (071-81): the chamber config file. Loaded through the PRIVATE importScripts reference boot()
+ *      captured before revoking self.importScripts; same-origin, fixed path. `defineChamberConfig` exists only
+ *      while the file runs. Any failure carries {name, message, code?} so the host can map it. ---- */
+function chamberConfigUrl() {
+  try { return new URL(CONFIG_FILE_PATH, self.location.href).href; } catch (e) { return CONFIG_FILE_PATH; }
+}
+function loadChamberConfigFile(privateImportScripts, pageConfig) {
+  const registered = [];
+  self.defineChamberConfig = (value) => { registered.push(value); };
+  let defined;
+  try {
+    privateImportScripts.call(self, trustedScriptUrl(chamberConfigUrl()));
+    defined = resolveDefined(registered, { environment: undefined });
+  } finally {
+    try { delete self.defineChamberConfig; } catch (e) {}
+  }
+  validateChamberConfig(defined, pageConfig);
+  const merged = mergeChamberConfig(defined, pageConfig);
+  return wrapCallbacks(merged, (key) => post("diagnostic", { kind: CALLBACK_THREW_KIND, key }));
 }
 
 /* ---- AC3: the synchronous cookie cache + the granted sync-read surface ---- */
@@ -513,6 +546,9 @@ async function boot({ cookie, config, bundleUrl, consent, storage, apex }) {
 
     loadStockBundle(bundleUrl); // load the UNMODIFIED stock bundle (033-02 AC1: TT-policy'd importScripts)
     summary.booted = true;
+    // ADR-0074: capture a private importScripts reference, local to this function (never top level, never on
+    // `self`), BEFORE revoking it, so only boot can load the config file; the file's own top level cannot reach it.
+    const privateImportScripts = self.importScripts;
     // AC2 prose: revoke importScripts so untrusted post-boot code cannot re-load
     // remote script. alloy is a single IIFE — it never re-imports (R-004).
     try { self.importScripts = undefined; summary.importScriptsRevoked = true; } catch (e) {}
@@ -528,6 +564,19 @@ async function boot({ cookie, config, bundleUrl, consent, storage, apex }) {
     confinement.shimSendBeacon = "bridged";
     summary.egressConfinement = confinement;
     summary.egressConfined = confinement.fetchPreserved === true;
+
+    // ADR-0074: the config file runs under confinement with importScripts revoked. Every failure here is a
+    // fatal{phase:"config"} the host maps; nothing is configured or sent.
+    post("phase", { name: "config" });
+    let chamberConfig;
+    try {
+      chamberConfig = loadChamberConfigFile(privateImportScripts, config);
+    } catch (err) {
+      const detail = { name: (err && err.name) || "Error", message: String((err && err.message) || err) };
+      if (err && err.code) detail.code = err.code;
+      post("fatal", { phase: "config", message: detail.message, detail, summary });
+      return;
+    }
 
     post("phase", { name: "loaded" });
 
@@ -546,6 +595,7 @@ async function boot({ cookie, config, bundleUrl, consent, storage, apex }) {
     // boots carry NO defaultConsent key (byte-unchanged).
     host = createConnectorHost(createAlloyConnector, {
       ...(config || {}),
+      ...chamberConfig,
       ...(bootConsent.defaultConsent !== undefined ? { defaultConsent: bootConsent.defaultConsent } : {}),
       alloy: self.alloy,
     });

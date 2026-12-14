@@ -1,0 +1,333 @@
+// 071-81 (ADR-0074): the chamber config file loader. Part A drives the REAL chamber worker against a fake worker
+// scope whose importScripts runs a fake config file. Part B drives bootAlloy and initMartech over a fake Worker that
+// posts the chamber's config fatals. The real-Chromium Trusted Types arm is rig/alloy-csp.mjs (wrapped in Part C).
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { bootAlloy } from "../adapters/eds/index.js";
+import { createMartech } from "../adapters/eds/martech.js";
+import { chamberConfigBootError } from "../adapters/eds/chamber-config.js";
+
+const tick = (n = 30) => new Promise((r) => setTimeout(r, n));
+const DS = "12345678-1234-1234-1234-123456789012";
+const FILE = "airlock/chambers/alloy.config.js";
+const PAGE = { datastreamId: DS, orgId: "ORG@AdobeOrg" };
+
+const MODE1 = (m) => `airlock bootAlloy: chamber config ${FILE} is required but could not be loaded (${m}); create it (defineChamberConfig({}) is enough)`;
+const MODE2 = (m) => `airlock bootAlloy: chamber config ${FILE} failed to load: ${m}`;
+const MODE5 = (key, reason, where) => `airlock bootAlloy: chamber config ${FILE} key ${key} is not accepted: ${reason}; ${where}`;
+
+// ---------------------------------------------------------------------------------------------
+// Part A: the real chamber worker
+// ---------------------------------------------------------------------------------------------
+describe("071-81 A: the chamber loads the config file in the fixed order", () => {
+  let fakeSelf;
+  let alloy;
+  const msgs = () => fakeSelf.postMessage.mock.calls.map(([m]) => m);
+  const fatal = () => msgs().find((m) => m.type === "fatal");
+  const phases = () => msgs().filter((m) => m.type === "phase").map((m) => m.name);
+
+  // `file` is the fake config file: it runs with the worker scope when the chamber importScripts its URL.
+  async function run(file, { page = PAGE, bundle } = {}) {
+    alloy = vi.fn(() => Promise.resolve({}));
+    const loaded = [];
+    fakeSelf = { postMessage: vi.fn(), fetch: vi.fn(), XMLHttpRequest: function XMLHttpRequest() {} };
+    const original = (u) => {
+      loaded.push(String(u));
+      if (String(u).includes("alloy.config.js")) { file(fakeSelf, original); return; }
+      if (bundle) bundle(fakeSelf); else fakeSelf.alloy = alloy;
+    };
+    fakeSelf.importScripts = original;
+    globalThis.self = fakeSelf;
+    vi.resetModules();
+    await import("../connectors/alloy/alloy-chamber.worker.js");
+    fakeSelf.onmessage({ data: { type: "init", cookie: "", bundleUrl: "pinned", config: page, consent: null, storage: null, apex: "" } });
+    await tick();
+    return { loaded, original };
+  }
+  afterEach(() => { delete globalThis.self; });
+
+  it("AC1 order: bundle, then the file through the private reference; config phase posts before the load; configure runs with the merged config", async () => {
+    const order = [];
+    const { loaded } = await run((s) => {
+      order.push(["file", typeof s.importScripts, phases().slice()]);
+      s.defineChamberConfig({ clickCollection: { eventGroupingEnabled: true } });
+      // The captured file ran with confinement already applied.
+      order.push(["xhr", s.XMLHttpRequest === undefined || /withheld/.test(safeNew(s.XMLHttpRequest))]);
+    }, { page: { ...PAGE, clickCollection: { eventGroupingEnabled: true } } });
+    expect(loaded).toEqual(["pinned", "/airlock/chambers/alloy.config.js"]);
+    expect(order[0]).toEqual(["file", "undefined", ["install", "config"]]);
+    expect(order[1]).toEqual(["xhr", true]);
+    expect(phases()).toEqual(["install", "config", "loaded", "configured"]);
+    expect(fatal()).toBeUndefined();
+    const configure = alloy.mock.calls.find((c) => c[0] === "configure")[1];
+    expect(configure).toMatchObject({ datastreamId: DS, orgId: "ORG@AdobeOrg", clickCollection: { eventGroupingEnabled: true } });
+  });
+
+  function safeNew(Ctor) { try { new Ctor(); return "constructed"; } catch (e) { return String(e.message); } }
+
+  it("AC2 a file capturing XMLHttpRequest at its top level gets the throwing stub", async () => {
+    let captured;
+    await run((s) => { captured = s.XMLHttpRequest; s.defineChamberConfig({}); });
+    expect(typeof captured).toBe("function");
+    expect(() => new captured()).toThrow(/XMLHttpRequest is withheld in the chamber/);
+    expect(fatal()).toBeUndefined();
+  });
+
+  it("AC3 a file reading self.importScripts at its top level gets undefined", async () => {
+    let seen = "unset";
+    await run((s) => { seen = s.importScripts; s.defineChamberConfig({}); });
+    expect(seen).toBeUndefined();
+    expect(fatal()).toBeUndefined();
+  });
+
+  it("AC4 a file cannot reach the captured importScripts reference through self or globalThis", async () => {
+    const found = [];
+    const { original } = await run((s, original) => {
+      const scopes = [s, globalThis];
+      for (const scope of scopes) {
+        for (const key of [...Object.getOwnPropertyNames(scope), ...Object.getOwnPropertySymbols(scope)]) {
+          let v;
+          try { v = scope[key]; } catch { continue; }
+          if (typeof v === "function" && v === original) found.push(String(key));
+        }
+      }
+      try { s.importScripts("https://evil.example/x.js"); found.push("call:called"); } catch { found.push("call:threw"); }
+      s.defineChamberConfig({});
+    });
+    expect(found).toEqual(["call:threw"]);
+    // And no own property of the scope still holds the reference once boot finished.
+    const holders = Object.getOwnPropertyNames(fakeSelf).filter((k) => fakeSelf[k] === original);
+    expect(holders).toEqual([]);
+    expect(fatal()).toBeUndefined();
+  });
+
+  it("AC5 dynamic import() from the file's top level is NOT withheld (the named residual)", async () => {
+    const probe = { outcome: "pending" };
+    await run((s) => {
+      // Recorded, not asserted as blocked: core/egress-confinement.js:47-52 names dynamic import() as a residual
+      // that only the seal, a worker connect-src CSP or the consent gate can bound. No "no network" claim is made.
+      import(/* @vite-ignore */ "data:text/javascript,export default 1").then(
+        () => { probe.outcome = "resolved"; },
+        (e) => { probe.outcome = "rejected: " + String(e && e.message); },
+      );
+      s.defineChamberConfig({});
+    });
+    await tick();
+    expect(probe.outcome).toBe("resolved");
+  });
+
+  it("AC6 defineChamberConfig exists only while the file runs", async () => {
+    await run((s) => s.defineChamberConfig({}));
+    expect(fakeSelf.defineChamberConfig).toBeUndefined();
+  });
+
+  describe("AC7 each failure is a fatal{phase:config} with detail {name, message, code}", () => {
+    const failure = async (file, page) => {
+      await run(file, { page });
+      const f = fatal();
+      expect(f.phase).toBe("config");
+      expect(phases()).toEqual(["install", "config"]);
+      expect(alloy.mock.calls.length).toBe(0); // nothing configured, nothing sent
+      return f;
+    };
+
+    it("mode 1: a missing file (importScripts NetworkError) carries name NetworkError", async () => {
+      const f = await failure(() => { const e = new Error("Failed to execute 'importScripts'"); e.name = "NetworkError"; throw e; });
+      expect(f.detail).toEqual({ name: "NetworkError", message: "Failed to execute 'importScripts'" });
+    });
+
+    it("mode 2: a throwing file, a missing defineChamberConfig, two calls and a non-object", async () => {
+      const cases = [
+        [() => { throw new TypeError("boom"); }, { name: "TypeError", message: "boom" }],
+        [() => {}, { name: "Error", message: "defineChamberConfig was not called" }],
+        [(s) => { s.defineChamberConfig({}); s.defineChamberConfig({}); }, { name: "Error", message: "defineChamberConfig was called more than once" }],
+        [(s) => s.defineChamberConfig("nope"), { name: "Error", message: "defineChamberConfig did not resolve to an object" }],
+      ];
+      for (const [file, detail] of cases) {
+        expect((await failure(file)).detail).toEqual(detail);
+      }
+    });
+
+    it("mode 5: a blocked key carries code chamber-config-key and the exact message", async () => {
+      const f = await failure((s) => s.defineChamberConfig({ placements: [] }));
+      expect(f.detail.code).toBe("chamber-config-key");
+      expect(f.detail.message).toBe(MODE5("placements", "page-only; it is read on the main thread (the host derives decision scopes and reserves boxes)", "the page bootAlloy option `placements` (or chamberConfig.placements)"));
+    });
+
+    it("mode 6: a mirrored key the page does not carry, and one that differs, carry chamber-config-conflict", async () => {
+      const a = await failure((s) => s.defineChamberConfig({ edgeDomain: "edge.example" }));
+      expect(a.detail.code).toBe("chamber-config-conflict");
+      expect(a.detail.message).toBe(`airlock bootAlloy: edgeDomain is set in chamber config ${FILE} but not on the page; the host enforces it from the page, set it there`);
+      const b = await failure((s) => s.defineChamberConfig({ orgId: "OTHER@AdobeOrg" }));
+      expect(b.detail.code).toBe("chamber-config-conflict");
+      expect(b.detail.message).toContain("orgId differs between the page");
+      expect(b.detail.message).toContain(FILE);
+      expect(b.detail.message).toContain('"ORG@AdobeOrg"');
+      expect(b.detail.message).toContain('"OTHER@AdobeOrg"');
+    });
+
+    it("mode 6 accepts the same value on both sides and a file option the page does not carry", async () => {
+      await run((s) => s.defineChamberConfig({ orgId: "ORG@AdobeOrg", debugEnabled: false }));
+      expect(fatal()).toBeUndefined();
+      expect(phases()).toEqual(["install", "config", "loaded", "configured"]);
+    });
+  });
+
+  it("AC8 mode 3: a callback that throws posts one chamber-config-callback-threw diagnostic and rethrows the original", async () => {
+    const original = new RangeError("site code failed");
+    const cb = function (...args) { return { args, self: this }; };
+    const thrower = () => { throw original; };
+    await run((s) => s.defineChamberConfig({ onBeforeEventSend: thrower, nested: { cb } }));
+    const configure = alloy.mock.calls.find((c) => c[0] === "configure")[1];
+    expect(configure.onBeforeEventSend).not.toBe(thrower);
+    let thrown;
+    try { configure.onBeforeEventSend({}); } catch (e) { thrown = e; }
+    expect(thrown).toBe(original);
+    const diag = msgs().filter((m) => m.type === "diagnostic");
+    expect(diag).toEqual([{ type: "diagnostic", kind: "chamber-config-callback-threw", key: "onBeforeEventSend" }]);
+    // Transparent: same this, arguments and return.
+    const ctx = {};
+    expect(configure.nested.cb.call(ctx, 1, 2)).toEqual({ args: [1, 2], self: ctx });
+    expect(msgs().filter((m) => m.type === "diagnostic")).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Part B: the host side
+// ---------------------------------------------------------------------------------------------
+class FakeWorker {
+  static instances = [];
+  static script = () => {};
+  constructor(url) { FakeWorker.instances.push(this); this.url = String(url); this.messages = []; this.handlers = []; }
+  postMessage(m) {
+    this.messages.push(m);
+    if (m.type === "init") queueMicrotask(() => FakeWorker.script(this));
+  }
+  addEventListener(type, fn) { if (type === "message") this.handlers.push(fn); }
+  removeEventListener(type, fn) { this.handlers = this.handlers.filter((h) => h !== fn); }
+  terminate() { this.terminated = true; }
+  emit(msg) { for (const h of this.handlers.slice()) h({ data: msg }); }
+}
+const configFatal = (detail) => (w) => {
+  w.emit({ type: "phase", name: "install" });
+  w.emit({ type: "phase", name: "config" });
+  w.emit({ type: "fatal", phase: "config", message: detail.message, detail });
+};
+const OPTS = { type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: DS, orgId: "ORG@AdobeOrg", consentHold: false, onDiagnostic() {} };
+
+describe("071-81 B: the host maps every config fatal and boot awaits the config phase", () => {
+  beforeEach(() => {
+    FakeWorker.instances = [];
+    vi.stubGlobal("Worker", FakeWorker);
+    vi.stubGlobal("location", { href: "https://site.example/p", hostname: "site.example", pathname: "/p", search: "" });
+    vi.stubGlobal("window", { location: globalThis.location, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 } });
+    vi.stubGlobal("document", { cookie: "", documentElement: {}, body: { style: {} }, createElement: () => ({}), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {} });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const mappings = [
+    ["mode 5 passes through unchanged", { name: "ChamberConfigError", message: MODE5("placements", "r", "w"), code: "chamber-config-key" }, MODE5("placements", "r", "w"), "chamber-config-key"],
+    ["mode 6 passes through unchanged", { name: "ChamberConfigError", message: "airlock bootAlloy: orgId differs", code: "chamber-config-conflict" }, "airlock bootAlloy: orgId differs", "chamber-config-conflict"],
+    ["detail.code wins over a NetworkError name", { name: "NetworkError", message: "x", code: "chamber-config-key" }, "x", "chamber-config-key"],
+    ["NetworkError maps to mode 1", { name: "NetworkError", message: "404 not found" }, MODE1("404 not found")],
+    ["any other error maps to mode 2", { name: "TypeError", message: "x is not a function" }, MODE2("x is not a function")],
+    ["a detail-less fatal maps to mode 2", undefined, MODE2("")],
+  ];
+
+  it.each(mappings)("mapper: %s", (_n, detail, message, code) => {
+    const err = chamberConfigBootError(detail);
+    expect(err.message).toBe(message);
+    expect(err.code).toBe(code);
+  });
+
+  it.each(mappings)("bootAlloy rejects: %s", async (_n, detail, message) => {
+    FakeWorker.script = configFatal(detail || { message: "" });
+    await expect(bootAlloy(OPTS)).rejects.toThrow(message);
+    expect(FakeWorker.instances.every((w) => w.terminated)).toBe(true); // a failed boot leaves no live chamber
+  });
+
+  it("initMartech's ensureBooted rejects with the chamber-file message for modes 1, 2, 5 and 6 and queued calls fail with it", async () => {
+    const cases = [
+      [{ name: "NetworkError", message: "gone" }, MODE1("gone")],
+      [{ name: "Error", message: "bad" }, MODE2("bad")],
+      [{ name: "ChamberConfigError", message: MODE5("environment", "r", "w"), code: "chamber-config-key" }, MODE5("environment", "r", "w")],
+      [{ name: "ChamberConfigError", message: "airlock bootAlloy: orgId differs", code: "chamber-config-conflict" }, "airlock bootAlloy: orgId differs"],
+    ];
+    for (const [detail, message] of cases) {
+      FakeWorker.script = configFatal(detail);
+      const m = createMartech(undefined, { onDiagnostic() {} });
+      const init = m.initMartech({ orgId: "ORG@AdobeOrg", datastreamId: DS }, { airlock: { bundleUrl: OPTS.bundleUrl } });
+      const queued = m.sendEvent({ xdm: {} }).then(() => "resolved", (e) => e.message);
+      await expect(init).rejects.toThrow(message);
+      expect(await queued).toBe(message);
+    }
+  });
+
+  it("boot waits for the config phase: it does not resolve until the chamber has loaded the file", async () => {
+    let release;
+    FakeWorker.script = (w) => {
+      w.emit({ type: "phase", name: "install" });
+      w.emit({ type: "phase", name: "config" });
+      release = () => { w.emit({ type: "phase", name: "loaded" }); w.emit({ type: "phase", name: "configured" }); };
+    };
+    let settled = false;
+    const boot = bootAlloy(OPTS).then((h) => { settled = true; return h; });
+    await tick();
+    expect(settled).toBe(false);
+    release();
+    const handle = await boot;
+    expect(settled).toBe(true);
+    handle.dispose();
+  });
+
+  it("the chamber's callback diagnostic surfaces on the host as a not-bridged warn", async () => {
+    const diags = [];
+    FakeWorker.script = (w) => { w.emit({ type: "phase", name: "loaded" }); w.emit({ type: "phase", name: "configured" }); };
+    const handle = await bootAlloy({ ...OPTS, onDiagnostic: (d) => diags.push(d) });
+    FakeWorker.instances.at(-1).emit({ type: "diagnostic", kind: "chamber-config-callback-threw", key: "onBeforeEventSend" });
+    const d = diags.find((x) => x.kind === "chamber-config-callback-threw");
+    expect(d).toMatchObject({ level: "warn", disposition: "not-bridged" });
+    expect(d.reason).toContain("onBeforeEventSend");
+    handle.dispose();
+  });
+
+  it("initMartech's own configure hook is unaffected: boot completes and an event passes the hook to the chamber", async () => {
+    FakeWorker.script = (w) => { w.emit({ type: "phase", name: "loaded" }); w.emit({ type: "phase", name: "configured" }); };
+    const m = createMartech(undefined, { onDiagnostic() {} });
+    await m.initMartech({ orgId: "ORG@AdobeOrg", datastreamId: DS }, { airlock: { bundleUrl: OPTS.bundleUrl } });
+    const w = FakeWorker.instances.filter((x) => x.url.includes("alloy-chamber.worker.js")).pop();
+    expect(w.messages.some((x) => x.type === "init")).toBe(true);
+    const sent = m.sendEvent({ xdm: { eventType: "web.webpagedetails.pageViews" } });
+    sent.catch(() => {});
+    await tick();
+    expect(w.messages.some((x) => x.type === "event")).toBe(true);
+    // No function crossed to the worker: the hook stays on the main thread.
+    expect(w.messages.every((x) => { try { structuredClone(x); return true; } catch { return false; } })).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Part C: real Chromium, Trusted Types, no allow-duplicates (the existing rig)
+// ---------------------------------------------------------------------------------------------
+describe("071-81 C: the cached Trusted Types policy in real Chromium", () => {
+  it("rig/alloy-csp.mjs: both loads are admitted under `require-trusted-types-for 'script'` and `trusted-types` without allow-duplicates", () => {
+    const root = fileURLToPath(new URL("..", import.meta.url));
+    let out;
+    try {
+      out = execFileSync("node", ["rig/alloy-csp.mjs"], { cwd: root, encoding: "utf8", timeout: 90000 });
+    } catch (e) {
+      // Chromium missing on this machine is reported, never faked as a pass.
+      if (/Executable doesn't exist|browserType\.launch/.test(String(e.stdout) + String(e.stderr) + String(e.message))) {
+        console.warn("071-81 C skipped: real Chromium is not installed here");
+        return;
+      }
+      throw e;
+    }
+    const result = JSON.parse(out.slice(out.indexOf("{")));
+    expect(result.pass).toBe(true);
+    expect(result.assertions.config_phase_then_second_load_admitted_without_allow_duplicates).toBe(true);
+    expect(result.assertions.no_trusted_types_violation).toBe(true);
+    expect(result.phases).toEqual(["install", "config", "loaded", "configured"]);
+  }, 120000);
+});

@@ -39,7 +39,7 @@ export function createHostCommandEntry({ worker, renderer, onApplyResponse, diag
       if (state !== "booting") return;
       state = "ready";
       for (const call of waiting.splice(0)) post(call);
-    } else if (m.type === "fatal" && (m.phase === "load" || m.phase === "post-load")) {
+    } else if (m.type === "fatal" && (m.phase === "load" || m.phase === "post-load" || m.phase === "config")) {
       fail(`airlock command: the Alloy chamber was lost (${m.message || m.phase})`);
     } else if (m.type === COMMAND_RESULT_MESSAGE) {
       const call = pending.get(m.id);

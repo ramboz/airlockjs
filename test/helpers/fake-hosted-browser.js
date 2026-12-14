@@ -27,7 +27,14 @@ const nextTick = () => new Promise((r) => setImmediate(r));
 
 export async function realAirlockState({ datastreamId, orgId, context } = {}) {
   const prior = { Worker: globalThis.Worker, window: globalThis.window };
-  globalThis.Worker = class { postMessage() {} addEventListener() {} removeEventListener() {} terminate() {} };
+  // The chamber now settles boot on its config phase (ADR-0074), so the fake answers init with `loaded`.
+  globalThis.Worker = class {
+    handlers = [];
+    postMessage(m) { if (m && m.type === "init") queueMicrotask(() => this.handlers.forEach((h) => h({ data: { type: "phase", name: "loaded" } }))); }
+    addEventListener(type, fn) { if (type === "message") this.handlers.push(fn); }
+    removeEventListener() {}
+    terminate() {}
+  };
   globalThis.window = {};
   try {
     const { bootAlloy } = await import("../../adapters/eds/index.js");

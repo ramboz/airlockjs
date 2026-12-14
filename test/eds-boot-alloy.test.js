@@ -71,7 +71,7 @@ class RecordingWorker {
     this.handlers = [];
     this.terminated = 0;
   }
-  postMessage(m) { this.messages.push(m); }
+  postMessage(m) { this.messages.push(m); if (m.type === "init") queueMicrotask(() => this.emit({ type: "phase", name: "loaded" })); }
   addEventListener(type, fn) { if (type === "message") this.handlers.push(fn); }
   removeEventListener(type, fn) { this.handlers = this.handlers.filter((h) => h !== fn); }
   terminate() { this.terminated++; }
@@ -1389,7 +1389,8 @@ describe("T-CFG config forwarding characterization (071-03)", () => {
       const recorder = vi.fn(() => Promise.resolve({}));
       const workerFetch = vi.fn(() => { throw new Error("T-CFG characterization: unexpected worker fetch"); });
       const fakeSelf = { postMessage: vi.fn(), fetch: workerFetch };
-      fakeSelf.importScripts = vi.fn(() => { fakeSelf.alloy = recorder; });
+      // Two loads (ADR-0074): the stock bundle, then the chamber config file, which registers an empty config.
+      fakeSelf.importScripts = vi.fn((u) => { if (String(u).includes("alloy.config.js")) fakeSelf.defineChamberConfig({}); else fakeSelf.alloy = recorder; });
       const importScripts = fakeSelf.importScripts; // the worker revokes the property after load
       globalThis.self = fakeSelf;
       vi.resetModules();
@@ -1398,7 +1399,7 @@ describe("T-CFG config forwarding characterization (071-03)", () => {
       await waitFor(() => recorder.mock.calls.some((c) => c[0] === "configure"));
 
       // Zero-I/O boundary, enforced for every caller.
-      expect(importScripts).toHaveBeenCalledTimes(1);
+      expect(importScripts).toHaveBeenCalledTimes(2);
       expect(workerFetch).not.toHaveBeenCalled();
       expect(hostFetch).not.toHaveBeenCalled();
       expect(fakeSelf.postMessage.mock.calls.some((c) => c[0] && c[0].type === "intercepted-fetch")).toBe(false);
