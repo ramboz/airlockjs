@@ -69,27 +69,40 @@ describe.runIf(real)("071-73 sink response batch (real Chromium, sink-served)", 
       await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
       window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
       const out = [];
-      for (const [cmd, opts] of calls) out.push(await window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) })));
-      return out;
+      for (const [cmd, opts, nowait] of calls) {
+        const p = window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) }));
+        out.push(nowait ? p : await p);
+      }
+      return Promise.all(out);
   }, { config, calls });
   const chamberRun = async (page, calls) => {
     const out = [];
-    for (const [cmd, opts] of calls) {
-      out.push(await page.evaluate(async ({ cmd, opts }) => {
-        try {
-          const h = window.__handle;
-          const v = cmd === "sendEvent" ? await h.sendEvent(opts) : cmd === "setConsent" ? await h.setAdobeConsent(opts.consent, { identityMap: opts.identityMap }) : await h.command(cmd, opts);
-          return { ok: JSON.parse(JSON.stringify(v ?? null)) };
-        } catch (e) { return { err: String(e && e.message) }; }
-      }, { cmd, opts }));
+    await page.evaluate(() => { window.__pending = []; });
+    for (const [cmd, opts, nowait] of calls) {
+      const slot = out.length;
+      out.push(null);
+      const run = page.evaluate(async ({ cmd, opts, nowait, slot }) => {
+        const go = async () => {
+          try {
+            const h = window.__handle;
+            const v = cmd === "sendEvent" ? await h.sendEvent(opts) : cmd === "setConsent" ? await h.setAdobeConsent(opts.consent, { identityMap: opts.identityMap }) : await h.command(cmd, opts);
+            return { ok: JSON.parse(JSON.stringify(v ?? null)) };
+          } catch (e) { return { err: String(e && e.message) }; }
+        };
+        if (!nowait) return go();
+        window.__pending[slot] = go();
+        return null;
+      }, { cmd, opts, nowait, slot });
+      out[slot] = nowait ? (await run, "pending") : await run;
     }
+    for (let i = 0; i < out.length; i++) if (out[i] === "pending") out[i] = await page.evaluate((i) => window.__pending[i], i);
     return out;
   };
   const pair = async (row, fixture, { stockConfig = {}, boot = { consentHold: false }, calls }) => {
     const sink = await open(row, fixture);
     const stock = await replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: (page) => stockRun(page, stockConfig, calls) });
     const chamber = await replayFixture(browser, fixture, { event: null, bootOptions: boot, respond: respondFrom(sink, "chamber"), run: (page) => chamberRun(page, calls) });
-    return { stock: stock.results.run, chamber: chamber.results.run, ledger: sink.ledger().records };
+    return { stock: stock.results.run, chamber: chamber.results.run, ledger: sink.ledger().records, stockUrls: stock.network.map((n) => n.url), chamberUrls: chamber.network.map((n) => n.url) };
   };
   const msg = (r) => (r.err || "").replace(/^\[[a-zA-Z]+\] /, "").replace(/requestId": "[^"]*"/, "");
   const recorded = (needle) => readdirSync("test/fixtures/adobe-capture").filter((f) => f.endsWith(".json")).filter((f) => readFileSync(`test/fixtures/adobe-capture/${f}`, "utf8").includes(needle));
@@ -103,27 +116,31 @@ describe.runIf(real)("071-73 sink response batch (real Chromium, sink-served)", 
       expect(r.ledger.filter((x) => x.outcome === "refused")).toEqual([]);
     }, T);
 
-    it("071-73 SR-41.7 (NOT accepted: the pre-hidden style restore and the cancelled cache update are not observable, and only one failed request is recorded) a failed first request rejects the same way on both arms", async () => {
+    it("071-73 SR-41.7 (NOT accepted: the pre-hidden style restore and the cancelled cache update are not observable, and s8-blocked records two failed interacts, seq 2 and 3, one per host, served per arm as recorded-failure) a failed first request rejects the same way on both arms", async () => {
       const r = await pair("SR-41.7", "s8-blocked", { stockConfig: { prehidingStyle: "body{opacity:0}" }, boot: { consentHold: false, prehidingStyle: "body{opacity:0}" }, calls: [["sendEvent", { xdm: { eventType: PV } }]] });
       expect(r.stock[0].err).toContain("Network request failed");
       expect(msg(r.chamber[0]).replace("[alloy]", "")).toBe(msg(r.stock[0]).replace("[stockAlloy]", ""));
+      expect(r.ledger.filter((x) => x.outcome === "refused")).toEqual([]);
+      expect(r.ledger.filter((x) => x.outcome === "recorded-failure").length).toBe(4);
     }, T);
   });
 
   describe("rows where the chamber differs from stock (product-change candidates, flagged, not fixed)", () => {
-    it("071-73 SR-25.7 (NOT accepted: PRODUCT CHANGE ROW, the chamber holds a datastreamId override at the seal that stock sends) a per-call datastreamId override reaches the wire on stock only (the chamber sends no interact)", async () => {
+    it("071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, awaiting the owner's classification; stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override", async () => {
       const dsOther = "11111111-2222-4333-8444-555555555555";
       const r = await pair("SR-25.7", "s6-in", { stockConfig: { defaultConsent: "pending" }, boot: { consentHold: null, allowEdgeConfigOverrides: true }, calls: [["setConsent", { consent: IN }], ["sendEvent", { xdm: { eventType: PV }, edgeConfigOverrides: { datastreamId: dsOther } }]] });
       expect(r.stock[1].ok).toBeTruthy();
       expect(r.chamber[1].err).toContain("held at the seal: config-integrity");
+      expect(r.stockUrls.filter((u) => /\/interact\?/.test(u) && u.includes(`configId=${dsOther}`)).length).toBe(1);
+      expect(r.chamberUrls.filter((u) => /\/interact\?/.test(u))).toEqual([]);
       expect(r.ledger.filter((x) => x.arm === "stock" && x.matchKey.includes("interact")).length).toBe(1);
       expect(r.ledger.filter((x) => x.arm === "chamber" && x.matchKey.includes("interact")).length).toBe(0);
     }, T);
 
-    it("071-73 E-17.1 (NOT accepted: PRODUCT CHANGE ROW, stock resolves the queued event with an empty result and the chamber with the three empty arrays) events queued during pending consent settle once consent is out", async () => {
-      const r = await pair("E-17.1", "s6-out", { stockConfig: { defaultConsent: "pending" }, boot: { consentHold: null }, calls: [["setConsent", { consent: OUT }], ["sendEvent", { xdm: { eventType: PV } }]] });
-      expect(r.stock[1]).toEqual({ ok: {} });
-      expect(r.chamber[1]).toEqual({ ok: { propositions: [], decisions: [], destinations: [] } });
+    it("071-73 E-17.1 (NOT accepted: PRODUCT CHANGE ROW, the queued event settles with {} on stock and with three empty arrays on the chamber; the register's reject clause is what neither arm does) an event queued during pending consent settles once consent is out", async () => {
+      const r = await pair("E-17.1", "s6-out", { stockConfig: { defaultConsent: "pending" }, boot: { consentHold: null }, calls: [["sendEvent", { xdm: { eventType: PV } }, true], ["setConsent", { consent: OUT }]] });
+      expect(r.stock[0]).toEqual({ ok: {} });
+      expect(r.chamber[0]).toEqual({ ok: { propositions: [], decisions: [], destinations: [] } });
       expect(r.ledger.filter((x) => x.matchKey.includes("interact"))).toEqual([]);
     }, T);
 
@@ -138,15 +155,34 @@ describe.runIf(real)("071-73 sink response batch (real Chromium, sink-served)", 
     it("071-73 SR-03.4 (NOT accepted: no recording carries an activation:pull handle) the destinations result cannot be compared", () => {
       expect(recorded("activation:pull")).toEqual([]);
     });
-    it("071-73 SR-03.3 (NOT accepted: no recording has several component responses to show the merge order) the merged return value cannot be compared", () => {
-      expect(recorded("activation:pull")).toEqual([]);
+    const responseHandleTypes = () => {
+      const types = new Set();
+      let rulesetInResponse = 0;
+      let rulesetInRequest = 0;
+      for (const f of readdirSync("test/fixtures/adobe-capture").filter((x) => x.endsWith(".json"))) {
+        for (const q of loadFixtureFile(f.slice(0, -5)).data.requests || []) {
+          if (/ruleset-item/.test(String(q.request_body || ""))) rulesetInRequest++;
+          let j;
+          try { j = JSON.parse(q.response_body); } catch { continue; }
+          if (!j) continue;
+          if (/ruleset-item/.test(JSON.stringify(j))) rulesetInResponse++;
+          for (const h of j.handle || []) types.add(h.type);
+        }
+      }
+      return { types: [...types].sort(), rulesetInResponse, rulesetInRequest };
+    };
+    it("071-73 SR-03.3 (NOT accepted: no recording has several component responses in one response, so the merge order is not observable) the recorded handle types never repeat across components", () => {
+      const { types } = responseHandleTypes();
+      expect(types).toEqual(["consent:preferences", "identity:exchange", "identity:result", "locationHint:result", "personalization:decisions", "state:store"]);
     });
     it("071-73 S-13 (NOT accepted: every recorded response repeats one x-adobe-edge value, so a merge cannot be told from an overwrite) the beacon edge info merge cannot be compared", () => {
       const vals = new Set(loadFixtureFile("s10-base").data.requests.map((q) => q.response_headers?.["x-adobe-edge"]).filter(Boolean));
       expect([...vals]).toEqual(["OR2;9"]);
     });
-    it("071-73 SR-41.5 (NOT accepted: no recording carries a ruleset keyed on a context value) the decisionContext merge cannot be compared", () => {
-      expect(recorded("rules-engine")).toEqual([]);
+    it("071-73 SR-41.5 (NOT accepted: ruleset-item appears only in request schema lists, never in a response handle, so no ruleset keyed on a context value is served) the decisionContext merge cannot be compared", () => {
+      const { rulesetInResponse, rulesetInRequest } = responseHandleTypes();
+      expect(rulesetInRequest).toBeGreaterThan(0);
+      expect(rulesetInResponse).toBe(0);
     });
     it("071-73 E-19.4 (NOT accepted: no identity/acquire failure is recorded) appendIdentityToUrl with a failed fetch cannot be compared", () => {
       const fails = readdirSync("test/fixtures/adobe-capture").filter((f) => f.endsWith(".json")).flatMap((f) => (loadFixtureFile(f.slice(0, -5)).data.requests || []).filter((q) => /identity\/acquire/.test(q.url || "") && q.status !== 200));
