@@ -199,4 +199,53 @@ describe.runIf(real)("071-71 sink request batch 1 (real Chromium, sink-served)",
       expect(diffBodies(JSON.stringify(c), JSON.stringify(s))).toEqual([]);
     }, T);
   });
+
+  describe("SR-30 opt-in context and SR-41 authoring mode", () => {
+    // Both arms send one event through the sink; `pre` runs in the page first (a location change).
+    const pair = async (row, context, pre) => {
+      const sink = await open(row, "s1-base");
+      const calls = [["sendEvent", { xdm: { eventType: PV } }]];
+      const stock = await replayFixture(browser, "s1-base", { boot: false, event: null, respond: respondFrom(sink, "stock"), run: async (page) => { if (pre) await page.evaluate(pre); return stockRun(page, { context }, calls); } });
+      const chamber = await replayFixture(browser, "s1-base", { event: null, bootOptions: { consentHold: false, context }, respond: respondFrom(sink, "chamber"), run: async (page) => { if (pre) await page.evaluate(pre); return chamberRun(page, calls); } });
+      bothSeen(sink);
+      const [sText] = wire(stock, /\/v1\/interact\?/);
+      const [cText] = wire(chamber, /\/v1\/interact\?/);
+      return { s: JSON.parse(sText), c: JSON.parse(cText), sText, cText };
+    };
+    const HINTS = (b) => b.events[0].xdm.environment?.browserDetails?.userAgentClientHints;
+    const REFERRER = (b) => b.events[0].data?.__adobe?.analytics?.referrer;
+
+    it("071-71 SR-30.5 highEntropyUserAgentHints are collected only when listed in context, the same as stock", async () => {
+      const listed = await pair("SR-30.5", ["web", "highEntropyUserAgentHints"]);
+      const unlisted = await pair("SR-30.5", ["web"]);
+      // SR-30.5: listed, both requests carry the hints and the whole bodies agree; not listed, neither carries them.
+      expect(HINTS(listed.s)).toBeDefined();
+      expect(HINTS(listed.c)).toEqual(HINTS(listed.s));
+      expect(diffBodies(listed.cText, listed.sText)).toEqual([]);
+      expect(HINTS(unlisted.s)).toBeUndefined();
+      expect(HINTS(unlisted.c)).toBeUndefined();
+    }, T);
+
+    it("071-71 SR-30.6 oneTimeAnalyticsReferrer is collected only when listed in context, the same as stock", async () => {
+      const listed = await pair("SR-30.6", ["web", "oneTimeAnalyticsReferrer"]);
+      const unlisted = await pair("SR-30.6", ["web"]);
+      // SR-30.6: listed, both requests carry data.__adobe.analytics.referrer and the whole bodies agree; not listed, neither does.
+      expect(REFERRER(listed.s)).toBeDefined();
+      expect(REFERRER(listed.c)).toEqual(REFERRER(listed.s));
+      expect(diffBodies(listed.cText, listed.sText)).toEqual([]);
+      expect(REFERRER(unlisted.s)).toBeUndefined();
+      expect(REFERRER(unlisted.c)).toBeUndefined();
+    }, T);
+
+    it("071-71 SR-41.6 in authoring mode the request disables personalization (query.personalization.enabled false), the same as stock", async () => {
+      const authoring = await pair("SR-41.6", ["web"], () => history.pushState({}, "", "/?adobe_authoring_enabled=true"));
+      const normal = await pair("SR-41.6", ["web"]);
+      // SR-41.6: with adobe_authoring_enabled in the page URL both requests send personalization enabled:false and agree on the whole body; without it neither does.
+      expect(authoring.s.events[0].query.personalization).toEqual({ enabled: false });
+      expect(authoring.c.events[0].query.personalization).toEqual({ enabled: false });
+      expect(diffBodies(authoring.cText, authoring.sText)).toEqual([]);
+      expect(normal.s.events[0].query.personalization.enabled).toBeUndefined();
+      expect(normal.c.events[0].query.personalization.enabled).toBeUndefined();
+    }, T);
+  });
 });
