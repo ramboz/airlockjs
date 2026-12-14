@@ -14,6 +14,8 @@ import { build } from "esbuild";
 import { matchesFormat } from "./field-rules.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
+// ADR-0074: the chamber loads airlock/chambers/alloy.config.js (fail closed); the replays serve the committed empty stub.
+const CHAMBER_CONFIG_STUB = join(ROOT, "rig/alloy-csp-stub-config.js");
 const OUT = join(ROOT, "rig/out/b1");
 export const ALLOY_VERSION = "2.31.1";
 export const ALLOY_SHA256 = "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8";
@@ -168,6 +170,7 @@ export async function replayFixture(browser, name, { bootOptions = {}, title = "
       if (url.origin === pageUrl.origin) {
         if (url.pathname === "/rig/airlock-eds.js") return route.fulfill({ contentType: "text/javascript", body: adapter });
         if (url.pathname === "/rig/chamber.js") return route.fulfill({ contentType: "text/javascript", body: worker });
+        if (url.pathname === "/airlock/chambers/alloy.config.js") return route.fulfill({ contentType: "text/javascript", path: CHAMBER_CONFIG_STUB });
         if (url.pathname === "/rig/alloy.min.js") return route.fulfill({ contentType: "text/javascript", body: bundle });
         if (Object.hasOwn(serve, url.pathname)) return route.fulfill({ contentType: "text/javascript", body: serve[url.pathname] });
         const opts = { datastreamId, orgId, consentHold: false, bundleUrl: `${pageUrl.origin}/rig/alloy.min.js`, workerUrl: "/rig/chamber.js", ...bootOptions };
