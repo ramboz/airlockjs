@@ -10,7 +10,7 @@ The 123 inventory rows map to **54 items** for placement and ownership. The **30
 outcome IDs** in the current canonical tally are the frozen denominator for parity, not the
 item or inventory totals. The [scorecard](status.md) adopted the denominator after reconciliation.
 
-- **Accepted on head evidence: 47 of 304** (47 of 199 in scope after [ADR-0072](../decisions/adr-0072-descope-r55-5-rows.md) de-scoped the 105 R55-5 rows; release closeout blockers 3 and 4 remain open; 071-71 accepted SR-04.2, SR-04.3, SR-12.3 and SR-30.8 through the sink; 071-56 accepted SR-14.1 and SR-41.2, 071-60, 071-61, 071-62, 071-64, 071-63, 071-65 and 071-66 accepted 9, 8, 7, 3, 9, 1 and 4 more, 156 stay open and 105 are de-scoped; see the map). 16 items are candidates (compared-clean in the inventory), but closeout blockers
+- **Accepted on head evidence: 50 of 304** (50 of 199 in scope after [ADR-0072](../decisions/adr-0072-descope-r55-5-rows.md) de-scoped the 105 R55-5 rows; release closeout blockers 3 and 4 remain open; 071-71 accepted SR-04.2, SR-04.3, SR-12.3, SR-30.5, SR-30.6, SR-30.8 and SR-41.6 through the sink; 071-56 accepted SR-14.1 and SR-41.2, 071-60, 071-61, 071-62, 071-64, 071-63, 071-65 and 071-66 accepted 9, 8, 7, 3, 9, 1 and 4 more, 149 stay open and 105 are de-scoped; see the map). 16 items are candidates (compared-clean in the inventory), but closeout blockers
   3 and 4 (applicability on the measured head; source/build identity) are open. Compared-clean and
   differential results are not acceptance; "51 of 123" is not a progress figure.
 - **A-11, A-13 and DS-12 stay live-only, required and open.** No live grant exists (the V19 hosted
@@ -25,7 +25,7 @@ item or inventory totals. The [scorecard](status.md) adopted the denominator aft
 This header is the one current tally. Every earlier running total (208, 232, 239, 247, 263, 271, 273) and
 "pending baseline" or "denominator pending" phrase below is historical, kept for the change trail, and
 superseded by this header. The frozen membership is every distinct ID in the first column of an E, S or SR
-definition table, less the retirement IDs below. **Accepted on head evidence: 47 of 304** (071-71 added 4 rows; 071-67: ADR-0072 de-scoped 105 rows, 47 of 199 in scope; 071-66 added 4 rows; 071-65 added 1 row; 071-63 added 9 rows; 071-55 baseline 86ea0f57 was 0; recounted by 071-56: SR-14.1 and SR-41.2 accepted; 071-60 added 9 rows, 071-61 added 8, 071-62 added 7 and 071-64 added 3; release closeout blockers 3 and 4 remain open; see [acceptance-map.md](acceptance-map.md)); no retained acceptance
+definition table, less the retirement IDs below. **Accepted on head evidence: 50 of 304** (071-71 added 7 rows; 071-67: ADR-0072 de-scoped 105 rows, 43 of 199 in scope; 071-66 added 4 rows; 071-65 added 1 row; 071-63 added 9 rows; 071-55 baseline 86ea0f57 was 0; recounted by 071-56: SR-14.1 and SR-41.2 accepted; 071-60 added 9 rows, 071-61 added 8, 071-62 added 7 and 071-64 added 3; release closeout blockers 3 and 4 remain open; see [acceptance-map.md](acceptance-map.md)); no retained acceptance
 applies to a current outcome without applicable evidence. Any membership change requires a dated
 change-log entry naming the affected IDs and rationale, and a matching status change.
 

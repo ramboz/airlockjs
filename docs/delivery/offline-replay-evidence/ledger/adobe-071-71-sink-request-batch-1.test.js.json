@@ -70,6 +70,36 @@
       },
       "violations": [],
       "total": 0
+    },
+    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-30 opt-in context and SR-41 authoring mode > 071-71 SR-30.5 highEntropyUserAgentHints are collected only when listed in context, the same as stock": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 16,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-30 opt-in context and SR-41 authoring mode > 071-71 SR-30.6 oneTimeAnalyticsReferrer is collected only when listed in context, the same as stock": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 16,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-30 opt-in context and SR-41 authoring mode > 071-71 SR-41.6 in authoring mode the request disables personalization (query.personalization.enabled false), the same as stock": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 16,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
     }
   }
 }
