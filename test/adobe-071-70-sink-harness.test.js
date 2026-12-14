@@ -1,6 +1,7 @@
 // Spec 071-70 (ADR-0073): the local receiving sink harness, no rows. Unit tests run in the default suite
 // (the sink is a loopback http server, no browser). The offline-guard proof needs real Chromium under the
 // offline config: `AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-071-70-sink-harness.test.js --config vitest.offline.config.js`.
+import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import { createHash } from "node:crypto";
@@ -141,6 +142,44 @@ describe("071-70 sink: serving", () => {
     await sink.fulfillRoute(bad, { arm: "stock" });
     expect(bad.out).toEqual({ aborted: "blockedbyclient" });
     expect(bad.out.fulfilled).toBeUndefined();
+    expect(violations().map((v) => v.kind)).toContain("no-recorded-match");
+    clearViolations();
+  });
+
+  it("a refusal records a guard violation by itself, and an unrefused run records none", async () => {
+    sink = await createSink({ fixture: "s6-in" });
+    const [, first] = recorded("s6-in");
+    await sink.fulfillRoute(fakeRoute({ method: "POST", url: EDGE, body: first.request_body }), { arm: "stock" });
+    expect(violations()).toEqual([]);
+    await sink.fulfillRoute(fakeRoute({ method: "POST", url: EDGE, body: JSON.stringify({ events: [] }) }), { arm: "stock" });
+    expect(violations().map((v) => v.kind)).toEqual(["no-recorded-match"]);
+    expect(() => assertClean()).toThrow(/offline guard/);
+    clearViolations();
+  });
+
+  it("the recorded host set excludes the page host, so a relay aimed at it is rejected", async () => {
+    sink = await createSink({ fixture: "s6-in" });
+    const pageUrl = loadFixtureFile("s6-in").data.manifest.input_state.url;
+    expect(sink.ledger().recordedHosts).not.toContain(new URL(pageUrl).hostname);
+    await sink.handle({ method: "GET", url: pageUrl, body: "" });
+    expect(() => sink.assertReceipt()).toThrow(/intended host/);
+  });
+
+  it("concurrent relays get distinct request numbers", async () => {
+    sink = await createSink({ fixture: "s6-in" });
+    const { port } = sink.ledger();
+    const open = Array.from({ length: 3 }, (_, i) => {
+      const req = http.request({ host: BIND_HOST, port, method: "POST", path: "/__airlock-sink/relay", agent: false, headers: {
+        "x-airlock-method": "POST", "x-airlock-url": encodeURIComponent(`${EDGE}?i=${i}`), "x-airlock-arm": "default", "transfer-encoding": "chunked" } });
+      const done = new Promise((resolve) => req.on("response", (res) => { res.resume(); res.on("end", resolve); }));
+      req.write("{");
+      return { req, done };
+    });
+    await new Promise((r) => setTimeout(r, 100));
+    for (const { req } of open) req.end("}");
+    await Promise.all(open.map((o) => o.done));
+    const ns = sink.ledger().records.map((r) => r.n);
+    expect(ns.sort()).toEqual([1, 2, 3]);
   });
 
   it("refuses a recording that is not on the pinned bundle", async () => {
@@ -264,7 +303,9 @@ describe.runIf(guarded)("071-70 sink: the offline guard still fails an unmatched
     expect(await post(page, JSON.stringify({ events: [{ xdm: { eventType: "no.recording" } }] }))).toBe("BLOCKED");
     expect(sink.refusals()).toHaveLength(1);
     expect(() => sink.assertNoRefusals()).toThrow(/no-recorded-match/);
-    expect(violations()).toEqual([]);
+    expect(violations().map((v) => v.kind)).toEqual(["no-recorded-match"]);
+    expect(() => assertClean()).toThrow(/offline guard/);
+    clearViolations();
     await context.close();
   }, T);
 

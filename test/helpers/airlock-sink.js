@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { recordViolation } from "./offline-guard.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 export const FIXTURES_DIR = join(ROOT, "test/fixtures/adobe-capture");
@@ -96,7 +97,7 @@ export function indexFixture(fixture) {
     if (reason) { excluded.push({ seq: r.seq, url: `${new URL(r.url).origin}${new URL(r.url).pathname}`, reason }); continue; }
     entries.push({ seq: r.seq, key: matchKey(r.method, r.url, r.request_body), entry: r });
   }
-  return { entries, excluded, hosts: new Set(fixture.data.requests.map((r) => new URL(r.url).hostname)) };
+  return { entries, excluded, hosts: new Set(fixture.data.requests.filter((r) => new URL(r.url).host !== pageHost).map((r) => new URL(r.url).hostname)) };
 }
 
 const configIdOf = (url) => { try { return new URL(url).searchParams.get("configId"); } catch { return null; } };
@@ -114,10 +115,10 @@ export async function createSink({ fixture: fixtureName, dir } = {}) {
   let intercepted = 0;
   let received = 0;
 
-  const answer = (meta) => {
+  const answer = (meta, n) => {
     const key = matchKey(meta.method, meta.url, meta.body);
     const host = new URL(meta.url).hostname;
-    const base = { n: received, arm: meta.arm, method: meta.method, intendedHost: host, intendedUrl: `${new URL(meta.url).origin}${new URL(meta.url).pathname}`, matchKey: key, liveConfigId: configIdOf(meta.url) };
+    const base = { n, arm: meta.arm, method: meta.method, intendedHost: host, intendedUrl: `${new URL(meta.url).origin}${new URL(meta.url).pathname}`, matchKey: key, liveConfigId: configIdOf(meta.url) };
     const hit = index.entries.find((e) => e.key === key && !served.has(`${meta.arm}:${e.seq}`));
     if (!hit) {
       records.push({ ...base, outcome: "refused", reason: "no-recorded-match" });
@@ -145,7 +146,7 @@ export async function createSink({ fixture: fixtureName, dir } = {}) {
   };
 
   const server = http.createServer((req, res) => {
-    received += 1;
+    const n = ++received;
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
@@ -158,9 +159,9 @@ export async function createSink({ fixture: fixtureName, dir } = {}) {
           arm: decodeURIComponent(req.headers["x-airlock-arm"] || "default"),
           body: Buffer.concat(chunks).toString("utf8"),
         };
-        out = answer(meta);
+        out = answer(meta, n);
       } catch (e) {
-        records.push({ n: received, arm: null, intendedHost: null, outcome: "refused", reason: String(e.message) });
+        records.push({ n, arm: null, intendedHost: null, outcome: "refused", reason: String(e.message) });
         out = { outcome: "refused", reason: String(e.message) };
       }
       res.writeHead(200, { "content-type": "application/json" });
@@ -205,6 +206,8 @@ export async function createSink({ fixture: fixtureName, dir } = {}) {
       const req = route.request();
       const out = await sink.handle({ method: req.method(), url: req.url(), body: req.postData(), arm });
       if (out.outcome === "served") return route.fulfill({ status: out.status, headers: out.headers, body: out.body });
+      // A refusal fails the test by itself (ADR-0073 (b)): the guard records it as a violation.
+      if (out.outcome === "refused") recordViolation("no-recorded-match", `${req.method()} ${out.key || out.reason}`);
       return route.abort("blockedbyclient");
     },
     refusals: () => records.filter((r) => r.outcome === "refused"),
