@@ -1,0 +1,75 @@
+{
+  "file": "adobe-071-71-sink-request-batch-1.test.js",
+  "tests": {
+    "071-71 the sink is bound into the guard evidence hash > 071-71 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-04: sendEvent options > 071-71 SR-04.2 sendEvent data reaches the request as events[0].data, the same as stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-04: sendEvent options > 071-71 SR-04.3 sendEvent type reaches the request as events[0].xdm.eventType, the same as stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-04: sendEvent options > 071-71 SR-04.4 (NOT accepted: mergeId is validated, not forwarded) stock puts mergeId on the request as xdm.eventMergeId; the chamber request does not": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-12: setConsent identityMap > 071-71 SR-12.3 each setConsent identityMap entry is added to the consent request as an identity, the same as stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-71 sink request batch 1 (real Chromium, sink-served) > S-04: consent hash store > 071-71 S-04.3 (NOT accepted: the chamber keeps the stale hash) with both cookies missing stock clears the stored consent hash and sends the consent again; the chamber sends nothing": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 16,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-30: context > 071-71 SR-30.8 a default context group left out of an explicit context list is not collected, the same as stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

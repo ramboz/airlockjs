@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "93a02b61905b35bcdd34191228eea56d8082b286",
-  "tree": "ddaec2a9a0ada9c7e43cd371336e5e79dd8d40e2",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "36e182bcb183c411c5988e2ff8604aedd222085b",
+  "tree": "746cf13126bf15cc207c9a1bd8ad3849fed21d05",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "c5cbc4ce1f21f79fe6ceefe51bc56380363bb918acf9112f305b4d5478f4f7a9",
+  "reportSha256": "20e87a6340298ef91f966a16ff4520f8f4cdde0e9ad57fa6ca8f4db875a5d6e7",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "fe192588366b057f96b0d58f925abacc24d5024b9c9ebff086d9dff45e9a9732",
-    "adobe-069-01-handle-results-chromium.test.js.json": "83ff5387b86865a7576fe899bd8d28fcd4450fa051d879c4703b2279534dd147",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "418017788f920d90a61759debfa7f139e19b184ca83436bd7535ae395c636891",
+    "adobe-069-01-handle-results-chromium.test.js.json": "13b23b8c9bca28efe935ad68ded48ed37ebda5668d9d812b2a5126e3d511ca69",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "6a2db78ac8df419a887759160176daa70aef4111d87f19cdacc0004c31e6be81",
@@ -22,14 +22,15 @@
     "adobe-071-64-row-replays.test.js.json": "b0eff1534116623b7a289636f9f7d7e62d3c79ba0b2f447b26b35c44e9d248d5",
     "adobe-071-65-row-replays.test.js.json": "0d85a4fafad4869e011c5a2202053be6bfead7e92014bb40eaaa3cd1e1d7cd55",
     "adobe-071-66-row-replays.test.js.json": "661331b23d0963a4ea429b0ceca904d8b2967d2be27214c82f9469557169f2a7",
-    "adobe-b1-replay.test.js.json": "6964afdfd5d79ae93567cb5457640ad7d796e5332dfdc5ac2384588cd8991642",
-    "adobe-b2-egress.test.js.json": "253b5d2bf276200cf61aa79f5cbb5e0f1ceb282504d6b27e33c1599f3a0ad9c7",
-    "adobe-b3-commands.test.js.json": "2a03422b3f6d9b630e1da61647503f978aefaae56407d6634a97c1346d321ef4",
-    "adobe-b4-personalization.test.js.json": "7acd57ee4404685cb187e83262cad2220f8e17904a0097854c5435770ce92926",
+    "adobe-071-71-sink-request-batch-1.test.js.json": "a92b89042145ee4444df90833ec8d167322e00826367e27b85921f8cb3754712",
+    "adobe-b1-replay.test.js.json": "9480089e30b234820fdcc7c2ccaa483de13ad90684e064eb022c6fe00f13a508",
+    "adobe-b2-egress.test.js.json": "91dec0542ff3821948b32bd80c398c2809733be8bd4b128193929c5623a23450",
+    "adobe-b3-commands.test.js.json": "45c34c441021bc5fb4007d19c0c8a2afca7e4dc1a4444ee2fb317e1090e50015",
+    "adobe-b4-personalization.test.js.json": "24e6b65f1f77b7e2f1486e40804d4d0e04d8af388e7b9fccbd1863bbeffc59bf",
     "adobe-b5-martech.test.js.json": "e9f5620b77357339aac9433e281ee198d36038c8772812d958209013d18ba1cf",
-    "adobe-b6-surface.test.js.json": "4df1e81fc468f5eb6850781893ed468e6fe665d480761915eb4ab5b39adb7e21",
-    "adobe-h1-host-command.test.js.json": "ace659f79856b5a6bba78393d776603f2943ea3b19d2855f5803b0562d341800",
-    "adobe-storage-grant.test.js.json": "6f63313504e6342156f3a31a16ab4d331bab79d2974125de15adbdb1444bc81f"
+    "adobe-b6-surface.test.js.json": "b82c1a7f5f5be78e4867835e0f36b74fb20fedcfc716fb2fed9fee18cb199a44",
+    "adobe-h1-host-command.test.js.json": "693b1717f410a2b6cf87faedc874a534b2ad86dfd0583e43e969c751767eb6bb",
+    "adobe-storage-grant.test.js.json": "3e4ee7b907210a8740b219c8c2f9b0bfcb6c8455226cdd9f3e640c252d7910b9"
   },
   "bindings": {
     "testFiles": {
@@ -44,6 +45,7 @@
       "test/adobe-071-64-row-replays.test.js": "c9ee2a83633e7e41e97c8de635776acce516a4be3dd3bf349efc74d982d79570",
       "test/adobe-071-65-row-replays.test.js": "805e5ba16b7c1560398d725f0cb20fc2e2d176ce7801c9f7c1859bc12731e7ac",
       "test/adobe-071-66-row-replays.test.js": "5c4c39a63a0bd3f3360733f621b269f4b38d7e5bf942e5b994e5746cf0dd903f",
+      "test/adobe-071-71-sink-request-batch-1.test.js": "2a498c2e534908435a3b8a10875ba1f44b29f92e5dc08cb9d95f721625584ee2",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "6373b2fb2f26a2fd6f9afd5067772242158b20be3f383e889c565bbc7b955a70",
@@ -54,11 +56,11 @@
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
     "fixturesSha256": "a8cb4ea40074e1bf0f85b0b1cbe4345be2c5cde59d9260befbd3e2787f913fa7",
-    "guardSha256": "18f638ad40738b166f872ba80f7b0a3a43f7321cad38e0927e9b3160371c3063",
-    "productSha256": "dbe38a98e1aaeb2abd78f47d023a9523c93def4877e9d515925878591a28465c"
+    "guardSha256": "5af885e5ebb6c3590b762ee3b6909807b500d9c70b2fe81e33bee3ec53157684",
+    "productSha256": "959c5d652fa31c035b232c45f5f9eb5bb9fddf321934caacdd396ef68320e5aa"
   },
   "totals": {
-    "passed": 216,
+    "passed": 223,
     "failed": 103,
     "skipped": 42
   },
@@ -907,6 +909,62 @@
       "file": "test/adobe-071-66-row-replays.test.js",
       "fullName": "071-66 recorded-capture replays (real Chromium) SR-03.3: merged return values 071-66 SR-03.3 (NOT accepted: ordering unobservable) one response yields a combined propositions list, but merge order needs several components",
       "title": "071-66 SR-03.3 (NOT accepted: ordering unobservable) one response yields a combined propositions list, but merge order needs several components",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-71-sink-request-batch-1.test.js",
+      "fullName": "071-71 the sink is bound into the guard evidence hash 071-71 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence",
+      "title": "071-71 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-71-sink-request-batch-1.test.js",
+      "fullName": "071-71 sink request batch 1 (real Chromium, sink-served) SR-04: sendEvent options 071-71 SR-04.2 sendEvent data reaches the request as events[0].data, the same as stock",
+      "title": "071-71 SR-04.2 sendEvent data reaches the request as events[0].data, the same as stock",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-71-sink-request-batch-1.test.js",
+      "fullName": "071-71 sink request batch 1 (real Chromium, sink-served) SR-04: sendEvent options 071-71 SR-04.3 sendEvent type reaches the request as events[0].xdm.eventType, the same as stock",
+      "title": "071-71 SR-04.3 sendEvent type reaches the request as events[0].xdm.eventType, the same as stock",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-71-sink-request-batch-1.test.js",
+      "fullName": "071-71 sink request batch 1 (real Chromium, sink-served) SR-04: sendEvent options 071-71 SR-04.4 (NOT accepted: mergeId is validated, not forwarded) stock puts mergeId on the request as xdm.eventMergeId; the chamber request does not",
+      "title": "071-71 SR-04.4 (NOT accepted: mergeId is validated, not forwarded) stock puts mergeId on the request as xdm.eventMergeId; the chamber request does not",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-71-sink-request-batch-1.test.js",
+      "fullName": "071-71 sink request batch 1 (real Chromium, sink-served) SR-12: setConsent identityMap 071-71 SR-12.3 each setConsent identityMap entry is added to the consent request as an identity, the same as stock",
+      "title": "071-71 SR-12.3 each setConsent identityMap entry is added to the consent request as an identity, the same as stock",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-71-sink-request-batch-1.test.js",
+      "fullName": "071-71 sink request batch 1 (real Chromium, sink-served) S-04: consent hash store 071-71 S-04.3 (NOT accepted: the chamber keeps the stale hash) with both cookies missing stock clears the stored consent hash and sends the consent again; the chamber sends nothing",
+      "title": "071-71 S-04.3 (NOT accepted: the chamber keeps the stale hash) with both cookies missing stock clears the stored consent hash and sends the consent again; the chamber sends nothing",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-71-sink-request-batch-1.test.js",
+      "fullName": "071-71 sink request batch 1 (real Chromium, sink-served) SR-30: context 071-71 SR-30.8 a default context group left out of an explicit context list is not collected, the same as stock",
+      "title": "071-71 SR-30.8 a default context group left out of an explicit context list is not collected, the same as stock",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
