@@ -12,3 +12,13 @@ export function chamberConfigBootError(detail) {
   }
   return new Error(`airlock bootAlloy: chamber config ${FILE} failed to load: ${message}`);
 }
+
+const CLICK_DATA_KEYS = ["internalLinkEnabled", "externalLinkEnabled", "downloadLinkEnabled", "eventGroupingEnabled", "sessionStorageEnabled"];
+
+/** The page's `clickCollection` data flags, as the chamber config carries them. The filter functions stay on the main thread. */
+export function pageClickData(clickCollection) {
+  if (!clickCollection || typeof clickCollection !== "object") return {};
+  const out = {};
+  for (const k of CLICK_DATA_KEYS) if (typeof clickCollection[k] === "boolean") out[k] = clickCollection[k];
+  return Object.keys(out).length ? { clickCollection: out } : {};
+}

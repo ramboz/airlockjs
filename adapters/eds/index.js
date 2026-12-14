@@ -113,7 +113,7 @@ const DEFAULT_ENDPOINTS = ["https://www.google-analytics.com/mp/collect"];
  */
 export { META_EGRESS_PURPOSES, LINKEDIN_EGRESS_PURPOSES, BING_EGRESS_PURPOSES };
 export { createAlloyCommandBridge, consentToVector, classifyAdobeConsent } from "./alloy-bridge.js";
-import { chamberConfigBootError } from "./chamber-config.js";
+import { chamberConfigBootError, pageClickData } from "./chamber-config.js";
 import { classifyAdobeConsent, isEdgeConsent, identityMapRejected, wireIdentityMap } from "./alloy-bridge.js";
 
 /**
@@ -2387,7 +2387,9 @@ export async function bootAlloy(opts = {}) {
   // crosses into the untrusted chamber — so createSyncCookieCache is seeded with
   // nothing the connector didn't declare, and a chamber read can never surface a
   // foreign cookie (closes the live whole-jar READ leak).
-  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
+  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(typeof opts.downloadLinkQualifier === "string" ? { downloadLinkQualifier: opts.downloadLinkQualifier } : {}), ...pageClickData(opts.clickCollection), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
+  // ADR-0074: the page values exactly as set, for the file-vs-page equality check (the config above carries the normalised edgeDomain).
+  const pageRaw = edgeDomain == null ? undefined : { edgeDomain: String(edgeDomain) };
   const rawSeedCookie = (typeof document !== "undefined" && document.cookie) || "";
   const seedCookie = scopeSeedCookies(rawSeedCookie, resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).names);
   // 067-08 (ADR-0062 point 2): feed Alloy's listed `context` groups from the stock-context
@@ -2507,7 +2509,7 @@ export async function bootAlloy(opts = {}) {
   const restoreOnTimeout = new WeakMap(); // request object -> its one-shot restore, for the host's timeout hook
   addOptOutGeneration();
   const apex = probeApexDomain(resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).narrowed ? resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).names : null);
-  host.init({ cookie: seedCookie, config, bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
+  host.init({ cookie: seedCookie, config, ...(pageRaw ? { pageRaw } : {}), bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
 
   // Serialize push/pushCritical through the single-slot driveEvent: events run one at a time
   // (the re-entry guard at wrapped-sdk-host.js is respected — one page event per host round-trip).
@@ -3148,8 +3150,17 @@ export async function bootAlloy(opts = {}) {
   };
   // ADR-0074 (owner decision A): boot awaits the chamber's config phase, so a missing, throwing or invalid chamber
   // config file rejects here, with nothing sent, instead of surfacing on the first command.
+  // A worker that never starts (404, CSP block, parse error) posts no phase, so its error event settles the gate too. No timeout.
+  const workerFailed = new Promise((_, reject) => {
+    const fail = (e) => reject({ detail: { name: (e && e.error && e.error.name) || "Error", message: (e && (e.message || (e.error && e.error.message))) || "the chamber worker failed to start" } });
+    if (typeof worker.addEventListener === "function") {
+      worker.addEventListener("error", fail);
+      worker.addEventListener("messageerror", fail);
+    }
+  });
+  workerFailed.catch(() => {});
   try {
-    await host.configSettled;
+    await Promise.race([host.configSettled, workerFailed]);
   } catch (err) {
     handle.dispose();
     throw chamberConfigBootError(err && err.detail);

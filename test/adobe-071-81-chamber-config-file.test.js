@@ -3,6 +3,7 @@
 // posts the chamber's config fatals. The real-Chromium Trusted Types arm is rig/alloy-csp.mjs (wrapped in Part C).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { bootAlloy } from "../adapters/eds/index.js";
 import { createMartech } from "../adapters/eds/martech.js";
@@ -17,6 +18,24 @@ const MODE1 = (m) => `airlock bootAlloy: chamber config ${FILE} is required but 
 const MODE2 = (m) => `airlock bootAlloy: chamber config ${FILE} failed to load: ${m}`;
 const MODE5 = (key, reason, where) => `airlock bootAlloy: chamber config ${FILE} key ${key} is not accepted: ${reason}; ${where}`;
 
+// The init message the REAL bootAlloy builds for these page options (a fake Worker records it).
+async function captureInit(options) {
+  FakeWorker.instances = [];
+  vi.stubGlobal("Worker", FakeWorker);
+  vi.stubGlobal("location", { href: "https://site.example/p", hostname: "site.example", pathname: "/p", search: "" });
+  vi.stubGlobal("window", { location: globalThis.location, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 } });
+  vi.stubGlobal("document", { cookie: "", documentElement: {}, body: { style: {} }, createElement: () => ({}), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {} });
+  FakeWorker.script = (w) => { w.emit({ type: "phase", name: "loaded" }); w.emit({ type: "phase", name: "configured" }); };
+  try {
+    const handle = await bootAlloy({ ...OPTS, ...options });
+    const { config, pageRaw } = FakeWorker.instances.at(-1).messages.find((m) => m.type === "init");
+    handle.dispose();
+    return { config, ...(pageRaw ? { pageRaw } : {}) };
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Part A: the real chamber worker
 // ---------------------------------------------------------------------------------------------
@@ -28,7 +47,7 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
   const phases = () => msgs().filter((m) => m.type === "phase").map((m) => m.name);
 
   // `file` is the fake config file: it runs with the worker scope when the chamber importScripts its URL.
-  async function run(file, { page = PAGE, bundle } = {}) {
+  async function run(file, { page = PAGE, bundle, init } = {}) {
     alloy = vi.fn(() => Promise.resolve({}));
     const loaded = [];
     fakeSelf = { postMessage: vi.fn(), fetch: vi.fn(), XMLHttpRequest: function XMLHttpRequest() {} };
@@ -41,7 +60,7 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
     globalThis.self = fakeSelf;
     vi.resetModules();
     await import("../connectors/alloy/alloy-chamber.worker.js");
-    fakeSelf.onmessage({ data: { type: "init", cookie: "", bundleUrl: "pinned", config: page, consent: null, storage: null, apex: "" } });
+    fakeSelf.onmessage({ data: { type: "init", cookie: "", bundleUrl: "pinned", config: page, consent: null, storage: null, apex: "", ...(init || {}) } });
     await tick();
     return { loaded, original };
   }
@@ -49,12 +68,14 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
 
   it("AC1 order: bundle, then the file through the private reference; config phase posts before the load; configure runs with the merged config", async () => {
     const order = [];
+    // The init message is the one the real bootAlloy builds from the page options.
+    const init = await captureInit({ clickCollection: { eventGroupingEnabled: true } });
     const { loaded } = await run((s) => {
       order.push(["file", typeof s.importScripts, phases().slice()]);
       s.defineChamberConfig({ clickCollection: { eventGroupingEnabled: true } });
       // The captured file ran with confinement already applied.
       order.push(["xhr", s.XMLHttpRequest === undefined || /withheld/.test(safeNew(s.XMLHttpRequest))]);
-    }, { page: { ...PAGE, clickCollection: { eventGroupingEnabled: true } } });
+    }, { init });
     expect(loaded).toEqual(["pinned", "/airlock/chambers/alloy.config.js"]);
     expect(order[0]).toEqual(["file", "undefined", ["install", "config"]]);
     expect(order[1]).toEqual(["xhr", true]);
@@ -62,6 +83,47 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
     expect(fatal()).toBeUndefined();
     const configure = alloy.mock.calls.find((c) => c[0] === "configure")[1];
     expect(configure).toMatchObject({ datastreamId: DS, orgId: "ORG@AdobeOrg", clickCollection: { eventGroupingEnabled: true } });
+  });
+
+  describe("AC1b equal mirrored values from the real bootAlloy boot message are accepted; a different one is mode 6", () => {
+    const PAGE_OPTS = {
+      edgeDomain: "Edge.Example.com",
+      thirdPartyCookiesEnabled: false,
+      clickCollectionEnabled: true,
+      downloadLinkQualifier: "\\.(pdf|zip)$",
+      clickCollection: { internalLinkEnabled: true, externalLinkEnabled: false, downloadLinkEnabled: true, eventGroupingEnabled: true, sessionStorageEnabled: false, filterClickProperties: () => ({}) },
+    };
+    const EQUAL = {
+      datastreamId: DS, orgId: "ORG@AdobeOrg", edgeDomain: "Edge.Example.com", thirdPartyCookiesEnabled: false, clickCollectionEnabled: true,
+      downloadLinkQualifier: "\\.(pdf|zip)$",
+      clickCollection: { internalLinkEnabled: true, externalLinkEnabled: false, downloadLinkEnabled: true, eventGroupingEnabled: true, sessionStorageEnabled: false },
+    };
+
+    it("the boot message carries the page's data values (never the filter function) and the raw edgeDomain", async () => {
+      const init = await captureInit(PAGE_OPTS);
+      expect(init.config.clickCollection).toEqual(EQUAL.clickCollection);
+      expect(init.config.downloadLinkQualifier).toBe(EQUAL.downloadLinkQualifier);
+      expect(init.pageRaw).toEqual({ edgeDomain: "Edge.Example.com" });
+    });
+
+    it("every equal value is accepted, including a mixed-case edgeDomain compared with what the page set", async () => {
+      await run((s) => s.defineChamberConfig({ ...EQUAL }), { init: await captureInit(PAGE_OPTS) });
+      expect(fatal()).toBeUndefined();
+      expect(phases()).toEqual(["install", "config", "loaded", "configured"]);
+    });
+
+    it.each([
+      ["edgeDomain", { edgeDomain: "edge.example.com" }],
+      ["downloadLinkQualifier", { downloadLinkQualifier: "other" }],
+      ["clickCollection.eventGroupingEnabled", { clickCollection: { eventGroupingEnabled: false } }],
+      ["thirdPartyCookiesEnabled", { thirdPartyCookiesEnabled: true }],
+    ])("a different %s is chamber-config-conflict", async (key, diff) => {
+      await run((s) => s.defineChamberConfig({ ...EQUAL, ...diff }), { init: await captureInit(PAGE_OPTS) });
+      const f = fatal();
+      expect(f.phase).toBe("config");
+      expect(f.detail.code).toBe("chamber-config-conflict");
+      expect(f.detail.message).toContain(key);
+    });
   });
 
   function safeNew(Ctor) { try { new Ctor(); return "constructed"; } catch (e) { return String(e.message); } }
@@ -102,7 +164,7 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
     expect(fatal()).toBeUndefined();
   });
 
-  it("AC5 dynamic import() from the file's top level is NOT withheld (the named residual)", async () => {
+  it("AC5 residual, recorded in Node (not a chamber test): dynamic import() is not a global the confinement can withhold", async () => {
     const probe = { outcome: "pending" };
     await run((s) => {
       // Recorded, not asserted as blocked: core/egress-confinement.js:47-52 names dynamic import() as a residual
@@ -189,6 +251,8 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
     // Transparent: same this, arguments and return.
     const ctx = {};
     expect(configure.nested.cb.call(ctx, 1, 2)).toEqual({ args: [1, 2], self: ctx });
+    expect(configure.nested.cb.length).toBe(cb.length);
+    expect(configure.onBeforeEventSend.length).toBe(thrower.length);
     expect(msgs().filter((m) => m.type === "diagnostic")).toHaveLength(1);
   });
 });
@@ -199,14 +263,15 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
 class FakeWorker {
   static instances = [];
   static script = () => {};
-  constructor(url) { FakeWorker.instances.push(this); this.url = String(url); this.messages = []; this.handlers = []; }
+  constructor(url) { FakeWorker.instances.push(this); this.url = String(url); this.messages = []; this.handlers = []; this.listeners = {}; }
   postMessage(m) {
     this.messages.push(m);
     if (m.type === "init") queueMicrotask(() => FakeWorker.script(this));
   }
-  addEventListener(type, fn) { if (type === "message") this.handlers.push(fn); }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); if (type === "message") this.handlers.push(fn); }
   removeEventListener(type, fn) { this.handlers = this.handlers.filter((h) => h !== fn); }
   terminate() { this.terminated = true; }
+  fail(type, event) { for (const h of (this.listeners[type] || []).slice()) h(event); }
   emit(msg) { for (const h of this.handlers.slice()) h({ data: msg }); }
 }
 const configFatal = (detail) => (w) => {
@@ -264,6 +329,35 @@ describe("071-81 B: the host maps every config fatal and boot awaits the config 
     }
   });
 
+  describe("a worker that never starts rejects boot instead of hanging it (ADR-0074 owner decision A, no timeout)", () => {
+    const silent = (event) => (w) => queueMicrotask(() => w.fail("error", event));
+
+    it("bootAlloy rejects with the mode 2 message on an `error` event and on `messageerror`, and terminates the worker", async () => {
+      FakeWorker.script = silent({ message: "Script error 404" });
+      await expect(bootAlloy(OPTS)).rejects.toThrow(MODE2("Script error 404"));
+      expect(FakeWorker.instances.at(-1).terminated).toBe(true);
+      FakeWorker.script = (w) => queueMicrotask(() => w.fail("messageerror", {}));
+      await expect(bootAlloy(OPTS)).rejects.toThrow(MODE2("the chamber worker failed to start"));
+    });
+
+    it("an error carrying a NetworkError name maps to mode 1", async () => {
+      FakeWorker.script = silent({ message: "", error: Object.assign(new Error("fetch failed"), { name: "NetworkError" }) });
+      await expect(bootAlloy(OPTS)).rejects.toThrow(MODE1("fetch failed"));
+    });
+
+    it("initMartech's ensureBooted, a queued call and personalization settle, and the body is revealed", async () => {
+      FakeWorker.script = silent({ message: "blocked by CSP" });
+      document.body.style.visibility = "hidden";
+      const m = createMartech(undefined, { onDiagnostic() {} });
+      const init = m.initMartech({ orgId: "ORG@AdobeOrg", datastreamId: DS }, { performanceOptimized: false, airlock: { bundleUrl: OPTS.bundleUrl } });
+      const queued = m.sendEvent({ xdm: {} }).then(() => "resolved", (e) => e.message);
+      await expect(init).rejects.toThrow(MODE2("blocked by CSP"));
+      expect(await queued).toBe(MODE2("blocked by CSP"));
+      await expect(m.martechLazy()).rejects.toThrow(MODE2("blocked by CSP"));
+      expect(document.body.style.visibility).toBeNull();
+    });
+  });
+
   it("boot waits for the config phase: it does not resolve until the chamber has loaded the file", async () => {
     let release;
     FakeWorker.script = (w) => {
@@ -310,20 +404,16 @@ describe("071-81 B: the host maps every config fatal and boot awaits the config 
 // ---------------------------------------------------------------------------------------------
 // Part C: real Chromium, Trusted Types, no allow-duplicates (the existing rig)
 // ---------------------------------------------------------------------------------------------
+let chromiumInstalled = false;
+try {
+  const { chromium } = await import("playwright");
+  chromiumInstalled = existsSync(chromium.executablePath());
+} catch { /* playwright or its browser is absent: Part C is skipped, never faked */ }
+
 describe("071-81 C: the cached Trusted Types policy in real Chromium", () => {
-  it("rig/alloy-csp.mjs: both loads are admitted under `require-trusted-types-for 'script'` and `trusted-types` without allow-duplicates", () => {
+  it.skipIf(!chromiumInstalled)("rig/alloy-csp.mjs: both loads are admitted under `require-trusted-types-for 'script'` and `trusted-types` without allow-duplicates", () => {
     const root = fileURLToPath(new URL("..", import.meta.url));
-    let out;
-    try {
-      out = execFileSync("node", ["rig/alloy-csp.mjs"], { cwd: root, encoding: "utf8", timeout: 90000 });
-    } catch (e) {
-      // Chromium missing on this machine is reported, never faked as a pass.
-      if (/Executable doesn't exist|browserType\.launch/.test(String(e.stdout) + String(e.stderr) + String(e.message))) {
-        console.warn("071-81 C skipped: real Chromium is not installed here");
-        return;
-      }
-      throw e;
-    }
+    const out = execFileSync("node", ["rig/alloy-csp.mjs"], { cwd: root, encoding: "utf8", timeout: 90000 });
     const result = JSON.parse(out.slice(out.indexOf("{")));
     expect(result.pass).toBe(true);
     expect(result.assertions.config_phase_then_second_load_admitted_without_allow_duplicates).toBe(true);

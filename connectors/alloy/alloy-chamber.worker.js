@@ -151,7 +151,7 @@ function loadStockBundle(bundleUrl) {
 function chamberConfigUrl() {
   try { return new URL(CONFIG_FILE_PATH, self.location.href).href; } catch (e) { return CONFIG_FILE_PATH; }
 }
-function loadChamberConfigFile(privateImportScripts, pageConfig) {
+function loadChamberConfigFile(privateImportScripts, pageConfig, pageRaw) {
   const registered = [];
   self.defineChamberConfig = (value) => { registered.push(value); };
   let defined;
@@ -161,7 +161,7 @@ function loadChamberConfigFile(privateImportScripts, pageConfig) {
   } finally {
     try { delete self.defineChamberConfig; } catch (e) {}
   }
-  validateChamberConfig(defined, pageConfig);
+  validateChamberConfig(defined, pageConfig, pageRaw);
   const merged = mergeChamberConfig(defined, pageConfig);
   return wrapCallbacks(merged, (key) => post("diagnostic", { kind: CALLBACK_THREW_KIND, key }));
 }
@@ -535,7 +535,7 @@ function applyStockContext() {
 // message below. `null` until a boot supplies one (no CMP wired -> stays null).
 let consentVector = null;
 
-async function boot({ cookie, config, bundleUrl, consent, storage, apex }) {
+async function boot({ cookie, config, pageRaw, bundleUrl, consent, storage, apex }) {
   try {
     install(cookie, storage, apex);
     contextGroups = Array.isArray(config && config.context) ? config.context : ALLOY_DEFAULT_CONTEXT;
@@ -570,7 +570,7 @@ async function boot({ cookie, config, bundleUrl, consent, storage, apex }) {
     post("phase", { name: "config" });
     let chamberConfig;
     try {
-      chamberConfig = loadChamberConfigFile(privateImportScripts, config);
+      chamberConfig = loadChamberConfigFile(privateImportScripts, config, pageRaw);
     } catch (err) {
       const detail = { name: (err && err.name) || "Error", message: String((err && err.message) || err) };
       if (err && err.code) detail.code = err.code;

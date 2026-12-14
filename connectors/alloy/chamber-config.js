@@ -59,8 +59,10 @@ function conflictError(key, pageValue, fileValue) {
 }
 
 /** Mode 5 (blocked keys) first for the whole file, then mode 6 (mirrored keys against the page). */
-export function validateChamberConfig(fileConfig, pageConfig) {
+export function validateChamberConfig(fileConfig, pageConfig, pageRaw) {
   const page = pageConfig || {};
+  // `pageRaw` holds a page value exactly as set where the config carries a normalised form (edgeDomain).
+  const raw = pageRaw || {};
   for (const key of Object.keys(fileConfig)) {
     const blocked = BLOCKED.get(key);
     if (blocked) throw keyError(key, blocked[0], blocked[1]);
@@ -69,7 +71,8 @@ export function validateChamberConfig(fileConfig, pageConfig) {
     const canonical = ALIASES.get(key) || key;
     if (MIRRORED.has(canonical)) {
       if (fileConfig[key] === undefined) continue;
-      if (!sameData(page[canonical], fileConfig[key]) || page[canonical] === undefined) throw conflictError(key, page[canonical], fileConfig[key]);
+      const pageValue = raw[canonical] !== undefined ? raw[canonical] : page[canonical];
+      if (pageValue === undefined || !sameData(pageValue, fileConfig[key])) throw conflictError(key, pageValue, fileConfig[key]);
     } else if (key === "clickCollection" && isPlain(fileConfig[key])) {
       const pageClick = isPlain(page.clickCollection) ? page.clickCollection : {};
       for (const sub of MIRRORED_CLICK) {
