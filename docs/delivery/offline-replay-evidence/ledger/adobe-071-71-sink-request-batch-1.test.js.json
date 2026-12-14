@@ -81,7 +81,7 @@
       "violations": [],
       "total": 0
     },
-    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-30 opt-in context and SR-41 authoring mode > 071-71 SR-30.6 oneTimeAnalyticsReferrer is collected only when listed in context, the same as stock": {
+    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-30 opt-in context and SR-41 authoring mode > 071-71 SR-30.6 (NOT accepted: the chamber collects the referrer only when web is also listed) oneTimeAnalyticsReferrer matches stock with web listed, diverges without it": {
       "fulfils": {
         "fixture": 8,
         "static": 16,
@@ -91,7 +91,7 @@
       "violations": [],
       "total": 0
     },
-    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-30 opt-in context and SR-41 authoring mode > 071-71 SR-41.6 in authoring mode the request disables personalization (query.personalization.enabled false), the same as stock": {
+    "071-71 sink request batch 1 (real Chromium, sink-served) > SR-30 opt-in context and SR-41 authoring mode > 071-71 SR-41.6 (NOT accepted: only the request half is checked) in authoring mode the request disables personalization (query.personalization.enabled false), the same as stock": {
       "fulfils": {
         "fixture": 8,
         "static": 16,

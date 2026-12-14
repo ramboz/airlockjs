@@ -294,14 +294,14 @@
       "intendedUrl": "https://adobedc.demdex.net/ee/v1/interact",
       "matchKey": "POST interact https://adobedc.demdex.net/ee/v1/interact events:web.webpagedetails.pageViews|personalization:false",
       "liveConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
-      "fixture": "test/fixtures/adobe-capture/s1-base.json",
-      "fixtureSha256": "e4da26251b69efe5fb72da4ba3ac5d8856701f8ab414c3a677c6a8c1a5515019",
-      "requestSeq": 2,
-      "capturedAt": "2026-11-19T16:25:26.282Z",
+      "fixture": "test/fixtures/adobe-capture/s1-referrer.json",
+      "fixtureSha256": "80d3131947824a896ebf821e04ca581230bd57b8ebebf69317cf7d9a3c3de1bd",
+      "requestSeq": 3,
+      "capturedAt": "2026-11-19T16:25:54.553Z",
       "bundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
       "recordedConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
       "outcome": "served",
-      "bodySha256": "dcf5b11bcc3bca38ec77dc9479a2af9a3d345f3feaefead162d4eaf01f774156"
+      "bodySha256": "7b19fc9cb49e42a2dc2181da73923c255a1b549e8b7b56acc778f66f33ab224c"
     },
     {
       "row": "SR-30.6",
@@ -312,14 +312,14 @@
       "intendedUrl": "https://adobedc.demdex.net/ee/v1/interact",
       "matchKey": "POST interact https://adobedc.demdex.net/ee/v1/interact events:web.webpagedetails.pageViews|personalization:false",
       "liveConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
-      "fixture": "test/fixtures/adobe-capture/s1-base.json",
-      "fixtureSha256": "e4da26251b69efe5fb72da4ba3ac5d8856701f8ab414c3a677c6a8c1a5515019",
-      "requestSeq": 2,
-      "capturedAt": "2026-11-19T16:25:26.282Z",
+      "fixture": "test/fixtures/adobe-capture/s1-referrer.json",
+      "fixtureSha256": "80d3131947824a896ebf821e04ca581230bd57b8ebebf69317cf7d9a3c3de1bd",
+      "requestSeq": 3,
+      "capturedAt": "2026-11-19T16:25:54.553Z",
       "bundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
       "recordedConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
       "outcome": "served",
-      "bodySha256": "dcf5b11bcc3bca38ec77dc9479a2af9a3d345f3feaefead162d4eaf01f774156"
+      "bodySha256": "7b19fc9cb49e42a2dc2181da73923c255a1b549e8b7b56acc778f66f33ab224c"
     },
     {
       "row": "SR-30.6",
@@ -330,14 +330,14 @@
       "intendedUrl": "https://adobedc.demdex.net/ee/v1/interact",
       "matchKey": "POST interact https://adobedc.demdex.net/ee/v1/interact events:web.webpagedetails.pageViews|personalization:false",
       "liveConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
-      "fixture": "test/fixtures/adobe-capture/s1-base.json",
-      "fixtureSha256": "e4da26251b69efe5fb72da4ba3ac5d8856701f8ab414c3a677c6a8c1a5515019",
-      "requestSeq": 2,
-      "capturedAt": "2026-11-19T16:25:26.282Z",
+      "fixture": "test/fixtures/adobe-capture/s1-referrer.json",
+      "fixtureSha256": "80d3131947824a896ebf821e04ca581230bd57b8ebebf69317cf7d9a3c3de1bd",
+      "requestSeq": 3,
+      "capturedAt": "2026-11-19T16:25:54.553Z",
       "bundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
       "recordedConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
       "outcome": "served",
-      "bodySha256": "dcf5b11bcc3bca38ec77dc9479a2af9a3d345f3feaefead162d4eaf01f774156"
+      "bodySha256": "7b19fc9cb49e42a2dc2181da73923c255a1b549e8b7b56acc778f66f33ab224c"
     },
     {
       "row": "SR-30.6",
@@ -348,14 +348,14 @@
       "intendedUrl": "https://adobedc.demdex.net/ee/v1/interact",
       "matchKey": "POST interact https://adobedc.demdex.net/ee/v1/interact events:web.webpagedetails.pageViews|personalization:false",
       "liveConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
-      "fixture": "test/fixtures/adobe-capture/s1-base.json",
-      "fixtureSha256": "e4da26251b69efe5fb72da4ba3ac5d8856701f8ab414c3a677c6a8c1a5515019",
-      "requestSeq": 2,
-      "capturedAt": "2026-11-19T16:25:26.282Z",
+      "fixture": "test/fixtures/adobe-capture/s1-referrer.json",
+      "fixtureSha256": "80d3131947824a896ebf821e04ca581230bd57b8ebebf69317cf7d9a3c3de1bd",
+      "requestSeq": 3,
+      "capturedAt": "2026-11-19T16:25:54.553Z",
       "bundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
       "recordedConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
       "outcome": "served",
-      "bodySha256": "dcf5b11bcc3bca38ec77dc9479a2af9a3d345f3feaefead162d4eaf01f774156"
+      "bodySha256": "7b19fc9cb49e42a2dc2181da73923c255a1b549e8b7b56acc778f66f33ab224c"
     },
     {
       "row": "SR-41.6",
