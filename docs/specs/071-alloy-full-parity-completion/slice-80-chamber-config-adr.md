@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-68, 071-69]
 last_verified: 2026-12-14
@@ -15,7 +15,7 @@ last_verified: 2026-12-14
 
 ### Acceptance criteria
 
-1. **ADR exists in the repo format.** `docs/decisions/adr-0074-chamber-config-file.md` has Status (Proposed), a plain-language summary, Context, Decision Options Considered, Recommended Decision, Consequences and an index line in `docs/decisions/README.md`.
+1. **ADR exists in the repo format.** `docs/decisions/adr-0074-chamber-config-file.md` has Status (Accepted), a plain-language summary, Context, Decision Options Considered, Recommended Decision, Consequences and an index line in `docs/decisions/README.md`.
 2. **Page data-only override (a).** The ADR states the one page-versus-file rule (page = data the host must read or vet before the chamber exists; file = everything Alloy consumes), derives each key's side from it, and lists the allowed override keys, precedence over the chamber file, and validation.
 3. **Failure modes (b).** The ADR gives the exact errors for a missing file, a file that throws at load, a callback that throws at run time, and a site-supplied function in the page's Alloy configure options, and a passed `shouldProcessEvent` (host options are outside the function rule); a missing or blocked file fails boot.
 4. **v1 options (c).** The ADR lists the accepted options and the blocked or data-out ones with a reason each (including `subscribeRulesetItems`, `getPlayerDetails` and the media tracker).
@@ -27,4 +27,4 @@ last_verified: 2026-12-14
 10. **Real citations.** Every load-bearing claim about current code carries a `file:line` that exists on this head.
 11. **Minimal edits.** Only docs change: the ADR, this slice file, the ADR index line, the ADR-0065 note, `design-limit-classification.md`, and one 071-80 row each in `spec.md` and `docs/specs/README.md`. No acceptance-map, gap-register or row status change.
 12. **Verification.** `jig lint` reports no new error in files this slice touches (the pre-existing `spec.md` `LINT_STATUS` error and others elsewhere are unchanged); `bash oracle.sh` composite 1.0000; the 071-55 and 071-56 checker tests pass; `git diff --name-only` against `ecdb1f28` lists docs only.
-13. **Fresh review.** The head carries `Jig-Spec: 071-80`; the coordinator's independent Opus review records `Jig-Review`; the slice flips to `done` at stamp time. The ADR is Proposed until its stamp, then Accepted; 071-80 flips to done at the same stamp (Q1 to Q6 are answered).
+13. **Fresh review.** The head carries `Jig-Spec: 071-80`; the coordinator's independent Opus review records `Jig-Review`; the slice flips to `done` at stamp time. Reviews v6 to v8 failed and were addressed; v9 to v13 passed (v13 on the pre-rebase range ending 0499d3dc); the rebase onto 25680fe8 and this stamp were reviewed at head 39b49c7e308354942ab15b7f45a01ae1c49edc12; the ADR is Accepted and 071-80 is done at the stamp (Q1 to Q6 are answered).

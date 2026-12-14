@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [ADR-0011, ADR-0016, ADR-0039, ADR-0061, ADR-0062, ADR-0063, ADR-0065, ADR-0071, ADR-0073]
 last_verified: 2026-12-14
 frame_review: false
@@ -9,7 +9,7 @@ frame_review: false
 
 ## Status
 
-Proposed (2026-12-14). Owner questions Q1 to Q6 are answered (records below); the ADR goes to Accepted at its stamp once the independent review passes, and slice 071-80 flips to done then. Design only: no code changes in slice 071-80.
+Accepted (2026-12-14). Owner questions Q1 to Q6 are answered (records below). The fresh independent Opus reviews v6 to v8 failed and were addressed; v9 to v13 passed (v13 on the pre-rebase range ending 0499d3dc); the rebase onto 25680fe8 and this stamp were reviewed at head 39b49c7e308354942ab15b7f45a01ae1c49edc12 (review shas: v6 c0a69e9b, v7 71dd1073, v8 32f01d30, v9 be6cea59, v10 4ede615f, v11 0220cfd6, v12 64d2abb0, v13 b92102d6); slice 071-80 is done. Design only: no code changes in slice 071-80.
 
 Owner answers: Q1 to Q5 (record `owner-decision-07180-q1-q5.md`, sha256 `200671262336c961a23bc9fc2a4154b036e4a5a408cdc7298dd3e2fe1370e6e7`) and Q6 (record `owner-decision-07180-q6.md`, sha256 `53d2605f352f7d8db3b0d5f4b844b853d278684c4086124c30958ae2c678a8b9`). Summary: page identity, routing and consent data stay page data and the file may repeat them only with equal values; `shouldProcessEvent` and the `__adobe` scaffolding around the hook are dropped, matching stock Alloy; a missing or blocked file fails boot; `debugEnabled` lives in the file; a page `defaultConsent` `"out"` holds until the consent manager grants.
 
@@ -202,7 +202,7 @@ Counts: the 12 folded retry rows (E-15, E-16, SR-21.1 to SR-21.4, SR-22.1, SR-22
 
 ## Owner answers
 
-Recorded from `owner-decision-07180-q1-q5.md` (sha256 `200671262336c961a23bc9fc2a4154b036e4a5a408cdc7298dd3e2fe1370e6e7`) and `owner-decision-07180-q6.md` (sha256 `53d2605f352f7d8db3b0d5f4b844b853d278684c4086124c30958ae2c678a8b9`). None is open; the ADR goes to Accepted at its stamp once the independent review passes.
+Recorded from `owner-decision-07180-q1-q5.md` (sha256 `200671262336c961a23bc9fc2a4154b036e4a5a408cdc7298dd3e2fe1370e6e7`) and `owner-decision-07180-q6.md` (sha256 `53d2605f352f7d8db3b0d5f4b844b853d278684c4086124c30958ae2c678a8b9`). None is open; the ADR was accepted on 2026-12-14 (see Status).
 
 1. **Host-vetted keys stay page data (owner Q1: yes).** `datastreamId`, `orgId`, `edgeDomain`, `edgeBasePath`, `defaultConsent` and config-level `edgeConfigOverrides` stay page data; the file may repeat them only with equal values and a different value is a boot error. The owner also asked for a clean, principled split: section 2 states one rule and derives each key's side from it. A datastream id only in the file does not boot, because the host pins from page data before the worker starts (`adapters/eds/index.js:2342`, ADR-0011).
 2. **`shouldProcessEvent` is dropped (owner Q1/Q2).** It is `aem-martech`'s option, not stock Alloy's. Not moved to the file; a page hard error names the removal; ADR-0065 amendment (section 7).
