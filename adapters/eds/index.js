@@ -3152,7 +3152,11 @@ export async function bootAlloy(opts = {}) {
   // config file rejects here, with nothing sent, instead of surfacing on the first command.
   // A worker that never starts (404, CSP block, parse error) posts no phase, so its error event settles the gate too. No timeout.
   const workerFailed = new Promise((_, reject) => {
-    const fail = (e) => reject({ detail: { name: (e && e.error && e.error.name) || "Error", code: "chamber-worker-start", message: (e && (e.message || (e.error && e.error.message))) || "" } });
+    const fail = (e) => {
+      // The worker never started, so the config file was never read: no config-file wording, whatever the error name.
+      const reason = (e && (e.message || (e.error && e.error.message))) || "";
+      reject({ workerStart: Object.assign(new Error(`airlock bootAlloy: the alloy chamber worker failed to start${reason ? ` (${reason})` : ""}`), { code: "chamber-worker-start" }) });
+    };
     if (typeof worker.addEventListener === "function") {
       worker.addEventListener("error", fail);
       worker.addEventListener("messageerror", fail);
@@ -3163,7 +3167,7 @@ export async function bootAlloy(opts = {}) {
     await Promise.race([host.configSettled, workerFailed]);
   } catch (err) {
     handle.dispose();
-    throw chamberConfigBootError(err && err.detail);
+    throw (err && err.workerStart) || chamberConfigBootError(err && err.detail);
   }
   return handle;
 }

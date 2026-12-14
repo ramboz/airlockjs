@@ -77,7 +77,7 @@ import { createSyncCookieCache } from "./sync-cookie-cache.js";
 import { applyEgressConfinement } from "../../core/egress-confinement.js";
 import { shapeAlloyBoot } from "./consent.js";
 import { createSyncStorage } from "./sync-storage.js";
-import { CONFIG_FILE_PATH, CALLBACK_THREW_KIND, resolveDefined, validateChamberConfig, mergeChamberConfig, wrapCallbacks } from "./chamber-config.js";
+import { CONFIG_FILE_PATH, CALLBACK_THREW_KIND, ChamberConfigError, resolveDefined, validateChamberConfig, mergeChamberConfig, wrapCallbacks } from "./chamber-config.js";
 import { createElementLoads, LOAD_REASONS } from "./chamber-element-loads.js";
 import { COMMAND_MESSAGE, COMMAND_RESULT_MESSAGE, errorEnvelope, isAllowedCommand, plainDataProblem, refusalMessage } from "./host-commands.js";
 
@@ -574,7 +574,8 @@ async function boot({ cookie, config, pageRaw, bundleUrl, consent, storage, apex
       chamberConfig = loadChamberConfigFile(privateImportScripts, config, pageRaw);
     } catch (err) {
       const detail = { name: (err && err.name) || "Error", message: String((err && err.message) || err) };
-      if (err && err.code) detail.code = err.code;
+      // only the chamber's own validation errors own a code; a code on an error the file threw is not trusted
+      if (err instanceof ChamberConfigError) detail.code = err.code;
       post("fatal", { phase: "config", message: detail.message, detail, summary });
       return;
     }

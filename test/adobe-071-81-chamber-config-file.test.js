@@ -240,6 +240,11 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
     });
   });
 
+  it.each(["chamber-worker-start", "ERR_X"])("AC7 a file that throws an error carrying code %s posts a mode 2 fatal with no code", async (code) => {
+    await run(() => { throw Object.assign(new Error("boom"), { code }); });
+    expect(fatal().detail).toEqual({ name: "Error", message: "boom" });
+  });
+
   it("AC8 mode 3: a callback that throws posts one chamber-config-callback-threw diagnostic and rethrows the original", async () => {
     const original = new RangeError("site code failed");
     const cb = function (...args) { return { args, self: this }; };
@@ -379,6 +384,17 @@ describe("071-81 B: the host maps every config fatal and boot awaits the config 
     const err = chamberConfigBootError(detail);
     expect(err.message).toBe(message);
     expect(err.code).toBe(code);
+  });
+
+  it.each(["chamber-worker-start", "ERR_X"])("mapper: an unowned detail.code %s does not skip the mode 2 wrapper", (code) => {
+    const err = chamberConfigBootError({ name: "Error", message: "boom", code });
+    expect(err.message).toBe(MODE2("boom"));
+    expect(err.code).toBeUndefined();
+  });
+
+  it.each(["chamber-worker-start", "ERR_X"])("bootAlloy rejects a chamber fatal carrying code %s with the mode 2 message", async (code) => {
+    FakeWorker.script = configFatal({ name: "Error", message: "boom", code });
+    await expect(bootAlloy(OPTS)).rejects.toThrow(MODE2("boom"));
   });
 
   it.each(mappings)("bootAlloy rejects: %s", async (_n, detail, message) => {
