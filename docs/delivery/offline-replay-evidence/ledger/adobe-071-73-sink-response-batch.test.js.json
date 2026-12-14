@@ -14,7 +14,7 @@
     "071-73 sink response batch (real Chromium, sink-served) > rows whose recorded clause is only partly servable > 071-73 E-12 (NOT accepted: no malformed body is recorded and onRequestFailure cannot cross the bridge) a recorded 400 throws with its status and body on both arms": {
       "fulfils": {
         "fixture": 4,
-        "static": 8,
+        "static": 10,
         "page": 4,
         "synthetic": 0
       },
@@ -24,7 +24,7 @@
     "071-73 sink response batch (real Chromium, sink-served) > rows whose recorded clause is only partly servable > 071-73 SR-41.7 (NOT accepted: the pre-hidden style restore and the cancelled cache update are not observable, and s8-blocked records two failed interacts, seq 2 and 3, one per host, served per arm as recorded-failure) a failed first request rejects the same way on both arms": {
       "fulfils": {
         "fixture": 0,
-        "static": 8,
+        "static": 10,
         "page": 4,
         "synthetic": 0
       },
@@ -34,7 +34,7 @@
     "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, awaiting the owner's classification; stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override": {
       "fulfils": {
         "fixture": 6,
-        "static": 8,
+        "static": 10,
         "page": 4,
         "synthetic": 0
       },
@@ -44,7 +44,7 @@
     "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 E-17.1 (NOT accepted: PRODUCT CHANGE ROW, the queued event settles with {} on stock and with three empty arrays on the chamber; the register's reject clause is what neither arm does) an event queued during pending consent settles once consent is out": {
       "fulfils": {
         "fixture": 4,
-        "static": 8,
+        "static": 10,
         "page": 4,
         "synthetic": 0
       },
@@ -54,7 +54,7 @@
     "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 E-17.2 (NOT accepted: PRODUCT CHANGE ROW, same result-shape difference after consent is out) a new event after consent out does not reject on stock and sends nothing on either arm": {
       "fulfils": {
         "fixture": 4,
-        "static": 8,
+        "static": 10,
         "page": 4,
         "synthetic": 0
       },

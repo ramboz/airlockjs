@@ -34,7 +34,7 @@
     "064-19 command coverage (real Chromium) > AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) > s3-base: the interact compares clean": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -44,7 +44,7 @@
     "064-19 command coverage (real Chromium) > AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) > s3-repeat: the interact compares clean": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -54,7 +54,7 @@
     "064-19 command coverage (real Chromium) > AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) > s11-s3: the interact compares clean": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -64,7 +64,7 @@
     "064-19 command coverage (real Chromium) > AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) > createEventMergeId returns a UUID (format only)": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -74,7 +74,7 @@
     "064-19 command coverage (real Chromium) > AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) > SR-14.1 getLibraryInfo reports the pinned build version": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -84,7 +84,7 @@
     "064-19 command coverage (real Chromium) > AC1/AC4 S3: custom XDM and mergeId (row 3, row 9) > applyResponse runs worker-native on a recorded body (row 4)": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -94,7 +94,7 @@
     "064-19 command coverage (real Chromium) > AC4 S4: decision scopes ride the interact (request side; rendering is B4's) > s4-base: SR-41.2 the first interact carries the scope and __view__ as recorded": {
       "fulfils": {
         "fixture": 4,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -104,7 +104,7 @@
     "064-19 command coverage (real Chromium) > AC4 S4: decision scopes ride the interact (request side; rendering is B4's) > s4-repeat: the first interact carries the scope and __view__ as recorded": {
       "fulfils": {
         "fixture": 4,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -114,7 +114,7 @@
     "064-19 command coverage (real Chromium) > AC4 S4: decision scopes ride the interact (request side; rendering is B4's) > s4-active-base: the first interact carries the scope and __view__ as recorded": {
       "fulfils": {
         "fixture": 4,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -124,7 +124,7 @@
     "064-19 command coverage (real Chromium) > AC4 S4: decision scopes ride the interact (request side; rendering is B4's) > s4-active-repeat: the first interact carries the scope and __view__ as recorded": {
       "fulfils": {
         "fixture": 4,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -134,7 +134,7 @@
     "064-19 command coverage (real Chromium) > AC3/AC4 S5: identity (rows 5 and 6) > fresh: getIdentity and appendIdentityToUrl are worker-native after the one acquire": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -144,7 +144,7 @@
     "064-19 command coverage (real Chromium) > AC3/AC4 S5: identity (rows 5 and 6) > returning: nothing is sent, the stored ECID is the identity": {
       "fulfils": {
         "fixture": 0,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -154,7 +154,7 @@
     "064-19 command coverage (real Chromium) > AC4 S6: the consent hold with the recorded consent state (row 8) > s6-in: nothing leaves while pending; on grant the set-consent and both queued events go as recorded": {
       "fulfils": {
         "fixture": 6,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -164,7 +164,7 @@
     "064-19 command coverage (real Chromium) > AC4 S6: the consent hold with the recorded consent state (row 8) > s6-pending-in: a three-second wait while pending sends nothing, then the grant behaves like s6-in": {
       "fulfils": {
         "fixture": 6,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -174,7 +174,7 @@
     "064-19 command coverage (real Chromium) > AC4 S6: the consent hold with the recorded consent state (row 8) > s6-out: queued events are dropped; only the opt-out set-consent n is forwarded, without the identity fetch (068-02)": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -184,7 +184,7 @@
     "064-19 command coverage (real Chromium) > AC4 S7: page view, link click and SPA view (row 3, section 2.2 lifecycle) > s7-base: the three interacts compare clean": {
       "fulfils": {
         "fixture": 6,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -194,7 +194,7 @@
     "064-19 command coverage (real Chromium) > AC4 S7: page view, link click and SPA view (row 3, section 2.2 lifecycle) > s7-repeat: the three interacts compare clean": {
       "fulfils": {
         "fixture": 6,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 0
       },
@@ -204,18 +204,18 @@
     "064-19 command coverage (real Chromium) > 067-03 residual (resolved by 068-01): a request held under pending consent is flushed once on grant > the seam holds the stale-cookie request once; the grant sends it exactly once": {
       "fulfils": {
         "fixture": 2,
-        "static": 6,
+        "static": 8,
         "page": 2,
         "synthetic": 2
       },
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ae29059f-7de6-4640-9b2b-c8bd0a3979b0"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f7dd7a3a-e195-4094-8bf4-c5317d507181"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ae29059f-7de6-4640-9b2b-c8bd0a3979b0"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f7dd7a3a-e195-4094-8bf4-c5317d507181"
         }
       ],
       "total": 2

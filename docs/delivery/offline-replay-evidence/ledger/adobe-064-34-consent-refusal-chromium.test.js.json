@@ -4,26 +4,26 @@
     "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) > a page refusal forwards the object stock Alloy puts on the wire, unchanged": {
       "fulfils": {
         "fixture": 0,
-        "static": 8,
+        "static": 10,
         "page": 4,
         "synthetic": 4
       },
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=7b462a3a-2790-436b-b0e7-642ab68676c2"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=213270fc-75c5-429d-ab09-a958aa883b28"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=7b462a3a-2790-436b-b0e7-642ab68676c2"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=213270fc-75c5-429d-ab09-a958aa883b28"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=cc6471dc-7dd6-41f5-8c6d-c1651e36c33a"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d9e089a8-b5a7-48e0-bc23-079d700853ae"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=cc6471dc-7dd6-41f5-8c6d-c1651e36c33a"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d9e089a8-b5a7-48e0-bc23-079d700853ae"
         }
       ],
       "total": 4
@@ -31,42 +31,42 @@
     "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) > two updates in one tick: both refusals reach the wire, in order, as stock sends them": {
       "fulfils": {
         "fixture": 0,
-        "static": 8,
+        "static": 10,
         "page": 4,
         "synthetic": 8
       },
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=805a7354-686f-4f6b-9ba9-1bd5b38f2c75"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=bef560eb-e4fd-439a-9d89-f54b644a2820"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=805a7354-686f-4f6b-9ba9-1bd5b38f2c75"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=bef560eb-e4fd-439a-9d89-f54b644a2820"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=e83b4e00-2297-4e92-93b1-1e1f4ed37df1"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=62ec8379-ee96-469a-9bc2-e12a70de3997"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=e83b4e00-2297-4e92-93b1-1e1f4ed37df1"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=62ec8379-ee96-469a-9bc2-e12a70de3997"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f856fd0c-bb8f-4bd8-a692-dfb00c717829"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=81708e16-a44f-4bf1-bcd4-d0e3f5e69e34"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f856fd0c-bb8f-4bd8-a692-dfb00c717829"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=81708e16-a44f-4bf1-bcd4-d0e3f5e69e34"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bd637a17-dd07-463f-bc51-3764d7aad966"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=02fb27e1-b436-4a5b-9fa6-b3bef68defc9"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bd637a17-dd07-463f-bc51-3764d7aad966"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=02fb27e1-b436-4a5b-9fa6-b3bef68defc9"
         }
       ],
       "total": 8
