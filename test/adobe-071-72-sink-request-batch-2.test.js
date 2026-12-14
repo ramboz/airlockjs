@@ -193,7 +193,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
       const host = new URL(loadFixtureFile("s6-in").data.manifest.input_state.url).hostname;
       const cookie = (k, value) => ({ name: `kndctr_908936ED5D35CC220A495CD4_AdobeOrg_${k}`, value, domain: host });
       const { stock, chamber } = await pairOn("SR-12.6", "s6-in", { stockConfig: { defaultConsent: "pending" }, boot: { consentHold: null }, calls: [["setConsent", { consent: IN }]], extraCookies: [cookie("consent", "general=in")] });
-      // SR-12.6: with only the consent cookie both arms still send the consent request (the cookie is not applied); the re-read after an empty queue is not recorded, which is why the row stays open.
+      // SR-12.6: with only the consent cookie both arms still send the consent request (observed: a consent request is still sent); the re-read after an empty queue is not recorded, which is why the row stays open.
       expect(wire(stock, /\/privacy\/set-consent/)).toHaveLength(1);
       expect(wire(chamber, /\/privacy\/set-consent/)).toHaveLength(1);
     }, T);
