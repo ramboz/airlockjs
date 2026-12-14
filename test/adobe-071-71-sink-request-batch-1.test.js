@@ -202,11 +202,11 @@ describe.runIf(real)("071-71 sink request batch 1 (real Chromium, sink-served)",
 
   describe("SR-30 opt-in context and SR-41 authoring mode", () => {
     // Both arms send one event through the sink; `pre` runs in the page first (a location change).
-    const pair = async (row, context, pre) => {
-      const sink = await open(row, "s1-base");
+    const pair = async (row, context, pre, fixture = "s1-base") => {
+      const sink = await open(row, fixture);
       const calls = [["sendEvent", { xdm: { eventType: PV } }]];
-      const stock = await replayFixture(browser, "s1-base", { boot: false, event: null, respond: respondFrom(sink, "stock"), run: async (page) => { if (pre) await page.evaluate(pre); return stockRun(page, { context }, calls); } });
-      const chamber = await replayFixture(browser, "s1-base", { event: null, bootOptions: { consentHold: false, context }, respond: respondFrom(sink, "chamber"), run: async (page) => { if (pre) await page.evaluate(pre); return chamberRun(page, calls); } });
+      const stock = await replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: async (page) => { if (pre) await page.evaluate(pre); return stockRun(page, { context }, calls); } });
+      const chamber = await replayFixture(browser, fixture, { event: null, bootOptions: { consentHold: false, context }, respond: respondFrom(sink, "chamber"), run: async (page) => { if (pre) await page.evaluate(pre); return chamberRun(page, calls); } });
       bothSeen(sink);
       const [sText] = wire(stock, /\/v1\/interact\?/);
       const [cText] = wire(chamber, /\/v1\/interact\?/);
@@ -226,18 +226,18 @@ describe.runIf(real)("071-71 sink request batch 1 (real Chromium, sink-served)",
       expect(HINTS(unlisted.c)).toBeUndefined();
     }, T);
 
-    it("071-71 SR-30.6 oneTimeAnalyticsReferrer is collected only when listed in context, the same as stock", async () => {
-      const listed = await pair("SR-30.6", ["web", "oneTimeAnalyticsReferrer"]);
-      const unlisted = await pair("SR-30.6", ["web"]);
-      // SR-30.6: listed, both requests carry data.__adobe.analytics.referrer and the whole bodies agree; not listed, neither does.
-      expect(REFERRER(listed.s)).toBeDefined();
-      expect(REFERRER(listed.c)).toEqual(REFERRER(listed.s));
-      expect(diffBodies(listed.cText, listed.sText)).toEqual([]);
-      expect(REFERRER(unlisted.s)).toBeUndefined();
-      expect(REFERRER(unlisted.c)).toBeUndefined();
+    it("071-71 SR-30.6 (NOT accepted: the chamber collects the referrer only when web is also listed) oneTimeAnalyticsReferrer matches stock with web listed, diverges without it", async () => {
+      const withWeb = await pair("SR-30.6", ["web", "oneTimeAnalyticsReferrer"], null, "s1-referrer");
+      const alone = await pair("SR-30.6", ["oneTimeAnalyticsReferrer"], null, "s1-referrer");
+      // SR-30.6: with web listed both requests carry the recorded referrer and agree; without web stock still sends it and the airlock request does not, which is why the row stays open.
+      expect(REFERRER(withWeb.s)).toBe("https://referrer.example/start");
+      expect(REFERRER(withWeb.c)).toEqual(REFERRER(withWeb.s));
+      expect(diffBodies(withWeb.cText, withWeb.sText)).toEqual([]);
+      expect(REFERRER(alone.s)).toBe("https://referrer.example/start");
+      expect(REFERRER(alone.c)).toBeUndefined();
     }, T);
 
-    it("071-71 SR-41.6 in authoring mode the request disables personalization (query.personalization.enabled false), the same as stock", async () => {
+    it("071-71 SR-41.6 (NOT accepted: only the request half is checked) in authoring mode the request disables personalization (query.personalization.enabled false), the same as stock", async () => {
       const authoring = await pair("SR-41.6", ["web"], () => history.pushState({}, "", "/?adobe_authoring_enabled=true"));
       const normal = await pair("SR-41.6", ["web"]);
       // SR-41.6: with adobe_authoring_enabled in the page URL both requests send personalization enabled:false and agree on the whole body; without it neither does.
