@@ -18,6 +18,7 @@ const FILE = "airlock/chambers/alloy.config.js";
 const PAGE = { datastreamId: DS, orgId: "ORG@AdobeOrg" };
 
 const MODE1 = (m) => `airlock bootAlloy: chamber config ${FILE} is required but could not be loaded (${m}); create it (defineChamberConfig({}) is enough)`;
+const WORKER = (m) => `airlock bootAlloy: the alloy chamber worker failed to start${m ? ` (${m})` : ""}`;
 const MODE2 = (m) => `airlock bootAlloy: chamber config ${FILE} failed to load: ${m}`;
 const MODE5 = (key, reason, where) => `airlock bootAlloy: chamber config ${FILE} key ${key} is not accepted: ${reason}; ${where}`;
 
@@ -406,17 +407,19 @@ describe("071-81 B: the host maps every config fatal and boot awaits the config 
   describe("a worker that never starts rejects boot instead of hanging it (ADR-0074 owner decision A, no timeout)", () => {
     const silent = (event) => (w) => queueMicrotask(() => w.fail("error", event));
 
-    it("bootAlloy rejects with the mode 2 message on an `error` event and on `messageerror`, and terminates the worker", async () => {
+    it("bootAlloy rejects naming the worker (not the config file) on an `error` event and on `messageerror`, and terminates the worker", async () => {
       FakeWorker.script = silent({ message: "Script error 404" });
-      await expect(bootAlloy(OPTS)).rejects.toThrow(MODE2("the chamber worker failed to start: Script error 404"));
+      await expect(bootAlloy(OPTS)).rejects.toThrow(WORKER("Script error 404"));
       expect(FakeWorker.instances.at(-1).terminated).toBe(true);
       FakeWorker.script = (w) => queueMicrotask(() => w.fail("messageerror", {}));
-      await expect(bootAlloy(OPTS)).rejects.toThrow(MODE2("the chamber worker failed to start"));
+      await expect(bootAlloy(OPTS)).rejects.toThrow(WORKER(""));
     });
 
-    it("an error carrying a NetworkError name maps to mode 1", async () => {
+    it("an error carrying a NetworkError name still names the worker, not the config file", async () => {
       FakeWorker.script = silent({ message: "", error: Object.assign(new Error("fetch failed"), { name: "NetworkError" }) });
-      await expect(bootAlloy(OPTS)).rejects.toThrow(MODE1("the chamber worker failed to start: fetch failed"));
+      const err = await bootAlloy(OPTS).catch((e) => e);
+      expect(err.message).toBe(WORKER("fetch failed"));
+      expect(err.message).not.toMatch(/config|create it/);
     });
 
     it("initMartech's ensureBooted, a queued call and personalization settle, and the body is revealed", async () => {
@@ -425,9 +428,9 @@ describe("071-81 B: the host maps every config fatal and boot awaits the config 
       const m = createMartech(undefined, { onDiagnostic() {} });
       const init = m.initMartech({ orgId: "ORG@AdobeOrg", datastreamId: DS }, { performanceOptimized: false, airlock: { bundleUrl: OPTS.bundleUrl } });
       const queued = m.sendEvent({ xdm: {} }).then(() => "resolved", (e) => e.message);
-      await expect(init).rejects.toThrow(MODE2("the chamber worker failed to start: blocked by CSP"));
-      expect(await queued).toBe(MODE2("the chamber worker failed to start: blocked by CSP"));
-      await expect(m.martechLazy()).rejects.toThrow(MODE2("the chamber worker failed to start: blocked by CSP"));
+      await expect(init).rejects.toThrow(WORKER("blocked by CSP"));
+      expect(await queued).toBe(WORKER("blocked by CSP"));
+      await expect(m.martechLazy()).rejects.toThrow(WORKER("blocked by CSP"));
       expect(document.body.style.visibility).toBeNull();
     });
   });
