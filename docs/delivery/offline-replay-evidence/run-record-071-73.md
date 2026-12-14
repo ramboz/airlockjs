@@ -1,6 +1,6 @@
 # 071-73 guarded offline run record
 
-- Guarded run executed at commit `ae63378c43afbd884aa4c2ab7636daab0714160f`, tree `deddccb5086ddda4fc60012e185a4638c6925a90` (committed tree, no tracked changes at run time), 2026-12-14. One guarded run; it is the evidence of record.
+- Guarded run executed at commit `360b8cd3d92a7505e2a20a3f0df04e5407ed5242`, tree `bbbba6631e8c2a309bf16e773004800a6a246212` (committed tree, no tracked changes at run time), 2026-12-14. One guarded run; it is the evidence of record.
 - Command: `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 AIRLOCK_ALLOY_BUNDLE=<pinned copy> node rig/offline-replay-run.mjs`. Bundle sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`.
 - Totals: 246 passed, 103 failed, 42 skipped. Baseline (071-72) was 235/103/42: the delta is exactly +11 passed, the 11 tests of the 071-73 file; the 103 failures and 42 skips are the same synthetic and b5 tests as before.
 - The 11 tests: the guard-binding test and 10 pins of open rows (E-12, SR-41.7, SR-25.7, E-17.1, E-17.2, SR-03.4, SR-03.3, S-13, SR-41.5, E-19.4). No row is accepted. Every 071-73 entry in the per-test ledger shows `syntheticFulfils` 0, no violations and `nonFixtureRequests` 0.

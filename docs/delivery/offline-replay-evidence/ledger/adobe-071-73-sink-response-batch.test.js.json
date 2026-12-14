@@ -21,7 +21,7 @@
       "violations": [],
       "total": 0
     },
-    "071-73 sink response batch (real Chromium, sink-served) > rows whose recorded clause is only partly servable > 071-73 SR-41.7 (NOT accepted: the pre-hidden style restore and the cancelled cache update are not observable, and only one failed request is recorded) a failed first request rejects the same way on both arms": {
+    "071-73 sink response batch (real Chromium, sink-served) > rows whose recorded clause is only partly servable > 071-73 SR-41.7 (NOT accepted: the pre-hidden style restore and the cancelled cache update are not observable, and s8-blocked records two failed interacts, seq 2 and 3, one per host, served per arm as recorded-failure) a failed first request rejects the same way on both arms": {
       "fulfils": {
         "fixture": 0,
         "static": 8,
@@ -31,7 +31,7 @@
       "violations": [],
       "total": 0
     },
-    "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 SR-25.7 (NOT accepted: PRODUCT CHANGE ROW, the chamber holds a datastreamId override at the seal that stock sends) a per-call datastreamId override reaches the wire on stock only (the chamber sends no interact)": {
+    "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, awaiting the owner's classification; stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override": {
       "fulfils": {
         "fixture": 6,
         "static": 8,
@@ -41,7 +41,7 @@
       "violations": [],
       "total": 0
     },
-    "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 E-17.1 (NOT accepted: PRODUCT CHANGE ROW, stock resolves the queued event with an empty result and the chamber with the three empty arrays) events queued during pending consent settle once consent is out": {
+    "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 E-17.1 (NOT accepted: PRODUCT CHANGE ROW, the queued event settles with {} on stock and with three empty arrays on the chamber; the register's reject clause is what neither arm does) an event queued during pending consent settles once consent is out": {
       "fulfils": {
         "fixture": 4,
         "static": 8,
@@ -71,7 +71,7 @@
       "violations": [],
       "total": 0
     },
-    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 SR-03.3 (NOT accepted: no recording has several component responses to show the merge order) the merged return value cannot be compared": {
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 SR-03.3 (NOT accepted: no recording has several component responses in one response, so the merge order is not observable) the recorded handle types never repeat across components": {
       "fulfils": {
         "fixture": 0,
         "static": 0,
@@ -91,7 +91,7 @@
       "violations": [],
       "total": 0
     },
-    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 SR-41.5 (NOT accepted: no recording carries a ruleset keyed on a context value) the decisionContext merge cannot be compared": {
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 SR-41.5 (NOT accepted: ruleset-item appears only in request schema lists, never in a response handle, so no ruleset keyed on a context value is served) the decisionContext merge cannot be compared": {
       "fulfils": {
         "fixture": 0,
         "static": 0,
