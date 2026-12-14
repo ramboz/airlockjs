@@ -19,4 +19,4 @@ Rows tried and kept open: SR-04.4 (partial: stock sends `xdm.eventMergeId`, the 
 
 Points for the reviewer: the only drop-out at batch start is SR-04.4 (option not forwarded, ADR-0073 line 124, no product change); SR-30.5, SR-30.6 and SR-41.6 were first dropped wrongly and are now run with both arms; only SR-30.5 passes, SR-30.6 and SR-41.6 stay open with the gaps named above. SR-30.8 asserts absence of the left-out groups on both sides; check the "whole clause" reading.
 
-Count: **48 of 304** accepted once the review passes; 256 open; release closeout blockers 3 and 4 remain open.
+Count: **48 of 304** accepted once the review passes; 151 open, 105 de-scoped (48 of 199 in scope); release closeout blockers 3 and 4 remain open.

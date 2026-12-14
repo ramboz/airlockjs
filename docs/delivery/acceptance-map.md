@@ -10,7 +10,7 @@ Open: 151 of 304
 De-scoped: 105 of 304
 In scope: 48 of 199
 
-**Denominator rule (ADR-0072, owner decision 2026-12-13).** The 105 rows R55-5 held open (SR-38, SR-39, SR-40 and the 102-ID media, push, conversation and streaming list) are `de-scoped`: accepted + open + de-scoped = 304, in scope = 304 minus de-scoped = 199, so the measure is 43 of 199 in scope (43 accepted, 156 open). A de-scoped row is neither accepted nor open, keeps its category and reason as the record, and is not a product claim. See [ADR-0072](../decisions/adr-0072-descope-r55-5-rows.md) and [slice 071-67](../specs/071-alloy-full-parity-completion/slice-67-descope-r55-5-rows.md).
+**Denominator rule (ADR-0072, owner decision 2026-12-13).** The 105 rows R55-5 held open (SR-38, SR-39, SR-40 and the 102-ID media, push, conversation and streaming list) are `de-scoped`: accepted + open + de-scoped = 304, in scope = 304 minus de-scoped = 199, so the measure is 43 of 199 in scope (43 accepted, 156 open) at ADR-0072; after 071-71 it is 48 of 199 (48 accepted, 151 open). A de-scoped row is neither accepted nor open, keeps its category and reason as the record, and is not a product claim. See [ADR-0072](../decisions/adr-0072-descope-r55-5-rows.md) and [slice 071-67](../specs/071-alloy-full-parity-completion/slice-67-descope-r55-5-rows.md).
 
 This is a qualified measure, not release acceptance. Closeout blockers 3 and 4
 (`docs/releases/adobe-compatibility-closeout.md:181-187`) are not redefined or resolved here.
