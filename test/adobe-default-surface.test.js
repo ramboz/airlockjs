@@ -25,8 +25,10 @@ const stockSurface = (u) => {
 describe.skipIf(!have)("default personalization surface: real chamber path vs stock's rule (pinned Alloy 2.31.1)", () => {
   let chamber;
   let alloy;
+  let configStub;
   beforeAll(async () => {
     alloy = readFileSync(BUNDLE_PATH, "utf8");
+    configStub = readFileSync(join(ROOT, "rig/alloy-csp-stub-config.js"), "utf8");
     const out = await build({ entryPoints: [join(ROOT, "connectors/alloy/alloy-chamber.worker.js")], bundle: true, format: "iife", platform: "browser", target: "es2022", write: false, logLevel: "silent" });
     chamber = out.outputFiles[0].text;
   });
@@ -42,7 +44,8 @@ describe.skipIf(!have)("default personalization surface: real chamber path vs st
     self.postMessage = (m) => msgs.push(m);
     self.fetch = async () => new Response("{}");
     const ctx = vm.createContext(self);
-    self.importScripts = () => vm.runInContext(alloy, ctx);
+    // ADR-0074 (071-81): the chamber loads airlock/chambers/alloy.config.js (fail closed) through the same importScripts, so serve the committed empty stub for it.
+    self.importScripts = (url) => vm.runInContext(String(url).endsWith("/airlock/chambers/alloy.config.js") ? configStub : alloy, ctx);
     vm.runInContext(chamber, ctx);
     const send = (m) => self.onmessage({ data: m });
 
