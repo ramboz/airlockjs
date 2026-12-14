@@ -9,7 +9,7 @@ last_verified: 2026-12-14
 
 **Goal:** Write [ADR-0074](../../decisions/adr-0074-chamber-config-file.md), the design of the per-chamber config file `airlock/chambers/<name>.config.js`, and the implementation slice plan 071-81 to 071-88. No code under `src/`, `adapters/`, `connectors/` or `rig/`, and no acceptance-map row status change.
 
-**Plain summary.** The owner decided that site-written Alloy callbacks move into one file the chamber loads, and that page config stays plain data. This slice records the details the decision left open (which page keys may override, what each failure says, which Alloy options the file accepts, CSP and Trusted Types), places the approved D1 to D4 settings on the right side of the split, and plans the code slices, including where the 12 retry rows and SR-22.3 land.
+**Plain summary.** The owner decided that site-written Alloy callbacks move into one file the chamber loads, and that the page's Alloy settings stay plain data. This slice records the details the decision left open (which page keys may override, what each failure says, which Alloy options the file accepts, CSP and Trusted Types), places the approved D1 to D4 settings on the right side of the split, and plans the code slices, including where the 12 retry rows and SR-22.3 land.
 
 **Decision record.** Owner decision `owner-decision-chamber-config.md` (sha256 `d761f830602f4e0d5a87f1ddefd543d05beacd42e6d6ff2fbacbdd6a63d7eefe`), superseding the never-implemented D5 rule, with D1 c, D2 out, D3 yes, D4 no kept. The parent coordinator directed: "First an ADR slice that settles the file's open items ... then implementation slices. SR-22.3 (filterClickProperties) now lands in the chamber file."
 
@@ -17,7 +17,7 @@ last_verified: 2026-12-14
 
 1. **ADR exists in the repo format.** `docs/decisions/adr-0074-chamber-config-file.md` has Status (Proposed), a plain-language summary, Context, Decision Options Considered, Recommended Decision, Consequences and an index line in `docs/decisions/README.md`.
 2. **Page data-only override (a).** The ADR lists the allowed override keys, precedence over the chamber file, and validation.
-3. **Failure modes (b).** The ADR gives the exact errors for a missing file, a file that throws at load, a callback that throws at run time, and a function in page config.
+3. **Failure modes (b).** The ADR gives the exact errors for a missing file, a file that throws at load, a callback that throws at run time, and a site-supplied function in the page's Alloy configure options (host options and `shouldProcessEvent` are outside the rule).
 4. **v1 options (c).** The ADR lists the accepted options and the blocked or data-out ones with a reason each (including `subscribeRulesetItems`, `getPlayerDetails` and the media tracker).
 5. **CSP and Trusted Types (d).** The ADR states the allowance for the config path and the per-environment file guidance.
 6. **Side-of-split table (e).** The ADR places each D1 to D3 setting on the page or chamber side, keeping the approved behaviour, and states that D4 still holds and what narrows.
