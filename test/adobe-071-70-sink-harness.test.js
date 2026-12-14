@@ -274,7 +274,7 @@ describe.runIf(guarded)("071-70 sink: the offline guard still fails an unmatched
   const origin = new URL(loadFixtureFile("s6-in").data.manifest.input_state.url).origin;
   beforeAll(async () => { browser = await chromium.launch(); }, T);
   afterAll(async () => { await browser?.close(); });
-  afterEach(async () => { clearViolations(); await sink?.close(); sink = null; });
+  afterEach(async () => { await sink?.close(); sink = null; });
 
   const fresh = async () => {
     sink = await createSink({ fixture: "s6-in" });
