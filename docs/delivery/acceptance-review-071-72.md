@@ -2,7 +2,7 @@
 
 Review date: 2026-12-14
 
-> Draft: written by the slice author; the independent review is pending. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
+> Confirmed: written by the slice author and passed by a fresh independent Opus review. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
 Per-ID review of the 3 rows accepted by [slice 071-72](../specs/071-alloy-full-parity-completion/spec.md) (8 of 10 rows tried, SR-25.4 and S-12.4 not tried again). Each row replays the stock bundle and the airlock chamber in real Chromium, both served only recorded bytes by the local receiving sink ([ADR-0073](../decisions/adr-0073-local-receiving-sink-evidence-layer.md)), and compares the two arms.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json), run at commit `d84edeaca69e94e82619073fd875042bdf42f518`; run record: [run-record-071-72.md](offline-replay-evidence/run-record-071-72.md); sink ledger: `offline-replay-evidence/sink-ledger-071-72.json` (20 received, 20 served, 0 refused).
@@ -20,3 +20,10 @@ Points for the reviewer: the sink serves in recording order, so S-04.5 uses the 
 Count: **51 of 304** accepted; 148 open, 105 de-scoped (51 of 199 in scope); release closeout blockers 3 and 4 remain open.
 
 No row is a new Tier A product-change candidate (S-12.4 is Tier B, an owner decision). The Tier A product-change count stays at three rows (SR-04.4, SR-30.6, S-04.3), exactly at the ADR-0073 limit, not over it. The result shape for a declined consent (stock `{}`, chamber an empty propositions object, seen while exploring SR-27.2) is owned by E-17.1, E-17.2 and E-18, not a new row.
+
+**Review record.** Fresh independent Opus reviews (`opus-fresh-reviewer`), identified by review id in the coordinator's session files:
+- v1 FAIL, sha256 `3dcb73cf85c2873d9e9c5fcda0e17eaae91f98da8d8773e69815d0ec434a9a32` (SR-12.5 confounded by the identity hold; S-12.4 and SR-12.6 wording).
+- v2 FAIL, sha256 `8362c507ec4a5c464d04689e702561be4651ffed6e17c6e0c36c245dfdbc32cf` (a stale open count and tier and tried-count wording).
+- v3 PASS (delta), sha256 `2732756eb65d59d34f1ae390593c4faf229da9d6f9577279527fba90de99a1c6`: no content findings.
+
+The `Jig-Review: pass tree:1272954d5e14a7e6ca35c5092b479d447e4fd57f opus-fresh-reviewer covers:071-72` trailer is on commit `b7660987d5837c3044e91580aa62fb0b6f4690b8`, the review commit (R), which is also the Review commit of the three accepted rows in the map.

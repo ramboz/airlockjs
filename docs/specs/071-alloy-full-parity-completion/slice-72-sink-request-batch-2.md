@@ -1,5 +1,5 @@
 ---
-status: in progress
+status: done
 frame_review: false
 dependencies: [071-71]
 last_verified: 2026-12-14
@@ -7,7 +7,7 @@ last_verified: 2026-12-14
 
 ## Slice 072 — Sink request batch 2: ten request-side rows through the local receiving sink
 
-**Goal:** Try the 10 rows SR-30.7, S-04.5, SR-12.5, SR-10.1, SR-11.2, SR-12.6, SR-25.4, SR-27.2, S-04.4 and S-12.4 as the second batch of [ADR-0073](../../decisions/adr-0073-local-receiving-sink-evidence-layer.md) (ADR-0073 tiers: SR-30.7, S-04.5 and SR-12.5 are Tier A; the other 7 rows are Tier B; request-side), the same way as [071-71](slice-71-sink-request-batch-1.md): the stock request and the chamber request both go through the sink (recorded bytes only) and are compared on the row's whole defining clause. A row whose clause the recordings cannot show stays open, named, with no product change. No product code changes.
+**Goal:** Try the 10 rows SR-30.7, S-04.5, SR-12.5, SR-10.1, SR-11.2, SR-12.6, SR-25.4, SR-27.2, S-04.4 and S-12.4 as the second batch of [ADR-0073](../../decisions/adr-0073-local-receiving-sink-evidence-layer.md) (Tier A, request-side, for SR-30.7, S-04.5 and SR-12.5; the other 7 rows are Tier B), the same way as [071-71](slice-71-sink-request-batch-1.md): the stock request and the chamber request both go through the sink (recorded bytes only) and are compared on the row's whole defining clause. A row whose clause the recordings cannot show stays open, named, with no product change. No product code changes.
 
 **Plain summary.** Stock Alloy and the airlock page handle each send their Edge requests to the local sink, which answers with a recorded body and writes every request into a ledger. The outcome (which rows agree with stock on their whole clause, which stay open and why) is written under the development note after the guarded run.
 
