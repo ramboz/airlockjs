@@ -7,7 +7,7 @@ last_verified: 2026-12-14
 
 ## Slice 071-80 — Chamber config file ADR (docs only)
 
-**Goal:** Write [ADR-0074](../../decisions/adr-0074-chamber-config-file.md), the design of the per-chamber config file `airlock/chambers/<name>.config.js`, and the implementation slice plan 071-81 to 071-88. No code under `src/`, `adapters/`, `connectors/` or `rig/`, and no acceptance-map row status change.
+**Goal:** Write [ADR-0074](../../decisions/adr-0074-chamber-config-file.md), the design of the per-chamber config file `airlock/chambers/<name>.config.js`, and the implementation slice plan 071-81 to 071-89. No code under `src/`, `adapters/`, `connectors/` or `rig/`, and no acceptance-map row status change.
 
 **Plain summary.** The owner decided that site-written Alloy callbacks move into one file the chamber loads, and that the page's Alloy settings stay plain data. This slice records the details the decision left open (which page keys may override, what each failure says, which Alloy options the file accepts, CSP and Trusted Types), places the approved D1 to D4 settings on the right side of the split, and plans the code slices, including where the 12 retry rows and SR-22.3 land.
 

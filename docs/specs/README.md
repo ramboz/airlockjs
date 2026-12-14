@@ -306,6 +306,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-69 — sink design ADR (docs only): a local receiving sink as an ADR-0039 evidence layer, 0 outbound; no product or contract change, no row moved | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-70 — sink harness, no rows: local receiving sink (loopback only), matching rule, ledger, run-record fields; offline guard still fails an unmatched request; harness only, no row moved | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-80 — chamber config file ADR (docs only): ADR-0074 settles the override, failure modes, accepted options, CSP/TT, D1-D4 split and slice plan 071-81 to 071-88; no code or row change | ready |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-80 — chamber config file ADR (docs only): ADR-0074 settles the override, failure modes, accepted options, CSP/TT, D1-D4 split and slice plan 071-81 to 071-89; no code or row change | ready |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-63 — REC: local recording batch: the pinned stock bundle recorded locally with no network; 20 rows tried, 9 accepted after the independent review (38 of 304 accepted on head evidence) | done |  |
 
 ## Deferred slices
