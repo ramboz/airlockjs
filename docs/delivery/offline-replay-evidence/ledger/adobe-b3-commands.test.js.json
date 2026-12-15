@@ -1,7 +1,7 @@
 {
   "file": "adobe-b3-commands.test.js",
   "tests": {
-    "064-19 AC2: function-valued options are never dropped silently (hermetic) > a function-valued option is reported with its name before boot continues": {
+    "064-19 AC2: function-valued options are never dropped silently (hermetic) > 071-82: a function-valued option is a hard error naming its path, before any boot work": {
       "fulfils": {
         "fixture": 0,
         "static": 0,
@@ -11,7 +11,7 @@
       "violations": [],
       "total": 0
     },
-    "064-19 AC2: function-valued options are never dropped silently (hermetic) > 071-08: grouped mode no longer reports the link filters as unsupported": {
+    "064-19 AC2: function-valued options are never dropped silently (hermetic) > 071-82: grouped mode with a link filter function is the same hard error (filters move to the chamber config file)": {
       "fulfils": {
         "fixture": 0,
         "static": 0,
@@ -211,11 +211,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f79880e9-362f-4e3d-9b37-9d0fe6f8e5bd"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=af07c3ba-4b38-4db9-b42f-1b7cfa662de1"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f79880e9-362f-4e3d-9b37-9d0fe6f8e5bd"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=af07c3ba-4b38-4db9-b42f-1b7cfa662de1"
         }
       ],
       "total": 2
