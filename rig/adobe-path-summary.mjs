@@ -11,7 +11,7 @@ export const MIN_EDGE_CALLS = 4;
 export const MEDIAN_KEYS = ["tbt_ms", "lcp_ms", "cls", "journey_ms", "first_edge_ms", "render_ms", "inp_upper_ms"];
 /** Files and trees whose identity the measurement depends on (the retained pinned code is hash-verified at fetch time). */
 export const SOURCE_PATHS = [
-  "rig/adobe-path-budget.mjs", "rig/adobe-path-summary.mjs", "rig/adobe-b1-replay.mjs", "rig/adobe-b5-martech.mjs", "rig/b1-chamber-entry.js",
+  "rig/adobe-path-budget.mjs", "rig/adobe-path-summary.mjs", "rig/adobe-b1-replay.mjs", "rig/adobe-b5-martech.mjs", "rig/b1-chamber-entry.js", "rig/adapter-entry.js",
   "rig/lh-core.mjs", "rig/alloy-queue-shim.mjs", "rig/cwv-budget.mjs", "adapters", "connectors", "core", "drivers",
 ];
 

@@ -2,7 +2,7 @@
 // Three arms on equivalent input, offline, in desktop Chromium:
 //   none    - the page with no martech
 //   stock   - the pinned aem-martech with the pinned stock Alloy 2.31.1 on the main thread
-//   chamber - the same pinned aem-martech with the command wrapper over the real chamber
+//   chamber - the same pinned aem-martech over the real chamber; its own onBeforeEventSend runs on the module-internal library bridge (LAB_LIMITS)
 // The edge answers are the recorded s10-base answers, delayed by a fixed SYNTHETIC latency (the same in
 // both martech arms), except the propositionFetch answer, which carries one SYNTHETIC offer (no capture has one)
 // so the host's rendering cost is in the path. No network leaves the machine except the hash-verified fetch
@@ -33,6 +33,7 @@ const AIRLOCK_BOOT = { consent: {}, context: ["web", "device", "environment"], e
 const OFFER_MARK = "airlock-adobe-path-offer";
 export const OFFER_LABEL = "SYNTHETIC offer: one dom-action setHtml proposition added to the propositionFetch answer, identical in both martech arms (the corpus has no recorded offer)";
 export const LAB_LIMITS = [
+  "The chamber arm installs stock aem-martech's own onBeforeEventSend on the module-internal library bridge. A production page cannot reach that bridge: the public wrapper still refuses stock aem-martech (ADR-0074 failure mode 4, 071-89). The hook runs on the main thread, as with Airlock's martech library. This arm is a lab measurement, not a supported deployment.",
   "One desktop Chromium on one machine, no CPU or network throttling, so values are lab-relative, not field data.",
   "The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured. The one offer is SYNTHETIC.",
   "The journey is the S10 POC page's call sequence (init, consent, propositionFetch with one decision scope, page view, one data layer link event) and the render of the SYNTHETIC offer. Render time runs from the propositionFetch result to the offer text being in the page; stock applies the returned propositions with applyPropositions, the chamber renders its declared placement itself, so the two render mechanisms differ as the two paths do. Only one offer shape (setHtml) is rendered.",
@@ -143,7 +144,8 @@ async function runArm(browser, arm, serve, delayMs) {
           return (command, options) => {
             if (command === "configure" && options && typeof options.onBeforeEventSend === "function") {
               const { onBeforeEventSend, ...rest } = options;
-              inner = createLibraryAlloyBridge(handle, { onDiagnostic: () => {}, onBeforeEventSend });
+              const counted = (payload) => { window.__hookCalls = (window.__hookCalls || 0) + 1; return onBeforeEventSend(payload); };
+              inner = createLibraryAlloyBridge(handle, { onDiagnostic: () => {}, onBeforeEventSend: counted });
               return inner("configure", rest);
             }
             return inner(command, options);
@@ -167,6 +169,7 @@ async function runArm(browser, arm, serve, delayMs) {
         complete: withJourney ? !error && j.rendered === true : null,
         error,
         edge_calls: edge.calls,
+        hook_calls: arm === "chamber" ? await page.evaluate(() => window.__hookCalls || 0) : null,
         journey_ms: j.journey_ms,
         first_edge_ms: edge.firstAt === null ? null : edge.firstAt - startedAt,
         render_ms: j.render_ms,
