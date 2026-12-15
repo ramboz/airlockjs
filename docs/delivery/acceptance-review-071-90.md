@@ -16,4 +16,4 @@ Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/eviden
 
 Points for the reviewer: E-17 is the 4th Tier A product change, approved by the owner for this row only. S-12.4 is asserted in the 071-66 test (the sink cannot serve a beacon: the recording has no request body). The chamber's beacon result carries `decisions: []` (pinned, not this row, needs an owner decision). SR-25.7 stays open as intentional non-parity (ADR-0011) and is not reviewed here.
 
-Count: **54 of 304** accepted; 145 open, 105 de-scoped (54 of 199 in scope); release closeout blockers 3 and 4 remain open.
+Count: **55 of 304** accepted; 144 open, 105 de-scoped (55 of 199 in scope); release closeout blockers 3 and 4 remain open.
