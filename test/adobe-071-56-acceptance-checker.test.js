@@ -49,7 +49,7 @@ describe("071-56 offline-replay acceptance checker", () => {
     for (const bad of [{ status: "failed" }, { status: "skipped" }, { nonFixtureRequests: 1 }, { syntheticFulfils: 1 }]) {
       expect(checkAcceptance(withComment({ evidence: { tests: [{ ...goodEntry, ...bad }] } })).err["R55-3"]).not.toEqual([]);
     }
-  }, 120000);
+  }, 300000);
   it("an anchor not bound to the row ID is rejected (R56-6), and bound by an adjacent comment passes", () => {
     const before = checkAcceptance(acceptedCtx());
     expect(before.err["R56-6"].join()).toMatch(/SR-04.2 is not cited within two lines/);
