@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 frame_review: false
 dependencies: [071-72, 071-86, 071-92, 071-93]
 last_verified: 2026-12-15
@@ -25,8 +25,8 @@ last_verified: 2026-12-15
 6. **Discriminates.** Pure tests show the order check fails a timeline where the interact leaves before the set-consent response, before set-consent is sent, with no interact or no consent request, or with a consent that was never in flight. A chamber that failed the hold would fail the replay. A real negative check runs the stock arm on a temp copy of the pinned bundle with `suspend(){e.pending()}` emptied to `suspend(){}` (never committed, never over the pinned file): the interact leaves while B is in flight and the helper flags it.
 7. **Derivation.** `probes/derive-071-95-fixtures.mjs` derives the redacted replay fixture (event tokens replaced by `redacted-event-token-NN`, org label mapped, derivation recorded) from the staged capture; run after the live run, never before.
 8. **Dry check.** `--dry-run` with `AIRLOCK_OFFLINE=1` and the pinned bundle makes 0 outbound requests, 0 guard violations, gitleaks clean; the unit tests pass.
-9. **Not done here.** No live run, no `.env` access, no row status change, no done flip: SR-12.5 stays `open | partial` until the live run, the derived fixture, the pending replay and an independent review exist.
+9. **Not done here (phase 1).** No live run, no `.env` access, no row status change and no done flip were made in phase 1; SR-12.5 stayed `open | partial` until the live run, the derived fixture, the pending replay and an independent review existed. All of them now exist (see the outcome below).
 
 ### Outcome (phase 2)
 
-The one live run executed 2026-12-15T15:26:02Z to 15:26:08Z (see the [run record](../../delivery/live-capture-95/run-record.md)): matched setup, 4 requests (alloy.js, set-consent A, set-consent B, interact), fixture derived and redacted. The replay passes on both arms and the `suspend(){}` mutant is flagged, so SR-12.5 is accepted (59 of 304; 140 open; 105 de-scoped), with the per-ID review in [acceptance-review-071-95.md](../../delivery/acceptance-review-071-95.md) still a draft. The slice is not flipped done.
+The one live run executed 2026-12-15T15:26:02Z to 15:26:08Z (see the [run record](../../delivery/live-capture-95/run-record.md)): matched setup, 4 requests (alloy.js, set-consent A, set-consent B, interact), fixture derived and redacted. The replay passes on both arms and the `suspend(){}` mutant is flagged, so SR-12.5 was accepted (66 of 304 after rebasing onto 071-83 and 071-96; 133 open; 105 de-scoped). The independent review (v5 PASS, review commit `49197fbd374cb295be8a27799aeaf46ca0e5ce86`) is recorded in [acceptance-review-071-95.md](../../delivery/acceptance-review-071-95.md). The slice is done.

@@ -2,7 +2,7 @@
 
 Tombstone: the one granted run is spent (`started.marker` written, plus the shared marker outside the worktree; this file makes the runner refuse any further `--run`). Authority: owner record `owner-decision-c40-batch1.md` sha256 `633a5df28fb410c3c3eabf725aca898b3a9112e789950c6ea87c0c44f707d43e` (`q2_boot_pending_row=new_run`: ONE live run, no retries, scoped to SR-12.5) and owner record `owner-decision-07192-run-with-poc-env.md` sha256 `c9b1a4b08bcc650c41b2d377334032aa5315b0644982226c48b90b8d40fbc115` (credentials handling). No credential value appears here.
 
-Probe reviews: v1 sha256 `0317bb4bc36842831a6b259c8359937bb4e0a2028702a9a61bed72a0cd28eda8` FAIL (suspend is a no-op when pending-booted with no consent cookie, so the scenario did not discriminate); v2 sha256 `092fc3febae7f7441bd6a65ffba1df371f3265b32f25408f675133d93e897de2` PASS, run authorized at `ee38e1640b91e2836641fe74433d2a734b552290` with no probe edits before the run.
+Probe reviews: v1 sha256 `0317bb4bc36842831a6b259c8359937bb4e0a2028702a9a61bed72a0cd28eda8` FAIL (suspend is a no-op when pending-booted with no consent cookie, so the scenario did not discriminate); v2 sha256 `092fc3febae7f7441bd6a65ffba1df371f3265b32f25408f675133d93e897de2` PASS, run authorized at `ee38e1640b91e2836641fe74433d2a734b552290` (pre-squash commit, not on the branch; the probe blob 9ae05e73 is unchanged at ea00f12e) with no probe edits before the run.
 
 ## `.env` copy (a single `cp`, key presence only)
 
@@ -31,4 +31,4 @@ Notes:
 
 | Row | Status | Evidence or reason |
 |---|---|---|
-| SR-12.5 | accepted by the offline replay `test/adobe-071-95-pending-boot-replay.test.js` (review pending) | Both arms booted pending; the interact leaves only after the second set-consent response and the request order is equal; a `suspend(){}` bundle mutant leaks the interact and the order check flags it. |
+| SR-12.5 | accepted by the offline replay `test/adobe-071-95-pending-boot-replay.test.js` (reviewed; review commit 49197fbd374cb295be8a27799aeaf46ca0e5ce86) | Both arms booted pending; the interact leaves only after the second set-consent response and the request order is equal; a `suspend(){}` bundle mutant leaks the interact and the order check flags it. |
