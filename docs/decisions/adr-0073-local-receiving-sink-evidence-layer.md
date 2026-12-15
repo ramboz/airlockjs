@@ -171,6 +171,8 @@ Stop and return to the owner if: the first request batch accepts fewer than 3 of
 
 **Tier A product-change tally.** 3 (SR-04.4, SR-30.6, S-04.3) -> 4 with E-17.1 and E-17.2 in [071-90](../specs/071-alloy-full-parity-completion/slice-90-owner-decision-rows.md): the chamber's send result after consent out becomes `{}` as on stock. The owner approved this 4th change, over the limit of 3, for this row only (decision sha256 808a6e5ffef5754be458c445ac44a589e72a055ba155454bab590985aefde662, item 2). The kill criterion above is unchanged; any further Tier A product change stops and returns to the owner.
 
+**5th Tier A product change (071-94).** SR-27.2: the seam honours a stored Alloy `general=in` consent cookie of the configured org (a stored `out`, missing, malformed or other-org cookie still waits). The owner approved this 5th change, over the limit of 3, for this row only, like E-17 (`owner-decision-c40-batch1.md`, sha256 `633a5df2…`, `q1_stored_yes_cookie=match`); trade-off recorded in the [ADR-0007 amendment](adr-0007-consent-purpose-model.md). Further Tier A rows still need an owner decision.
+
 ## Open questions
 
 None blocks the design. The exact shape-class key may need one more field per endpoint when a batch finds two recorded requests that collide; the batch slice records it.

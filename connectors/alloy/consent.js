@@ -171,3 +171,21 @@ export function mergeDefaultConsent(pageValue, derived) {
   if (pageValue === "out") return "out";
   return derived !== undefined ? derived : pageValue;
 }
+
+/**
+ * 071-94 (SR-27.2, ADR-0007 amendment): true only when the document cookie string holds Alloy's consent cookie
+ * for THIS org (`kndctr_<org id, "@" as "_">_consent`) with `general=in`. A `out`, malformed, missing or other-org
+ * cookie is false, so the seam keeps waiting.
+ */
+export function storedAlloyConsentIn(cookieString, orgId) {
+  if (typeof cookieString !== "string" || typeof orgId !== "string" || !orgId) return false;
+  const name = `kndctr_${orgId.replace(/@/g, "_")}_consent`;
+  for (const part of cookieString.split(";")) {
+    const i = part.indexOf("=");
+    if (i < 0 || part.slice(0, i).trim() !== name) continue;
+    let value = part.slice(i + 1).trim();
+    try { value = decodeURIComponent(value); } catch { return false; }
+    return /^general=in$/.test(value);
+  }
+  return false;
+}

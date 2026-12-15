@@ -34,7 +34,7 @@
 import { createAirlock, MAX_HELD_BEACONS } from "../../core/airlock.js";
 import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host.js";
 import { ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
-import { shapeAlloyConsent } from "../../connectors/alloy/consent.js";
+import { shapeAlloyConsent, storedAlloyConsentIn } from "../../connectors/alloy/consent.js";
 import { hostOf } from "../../core/config-integrity.js";
 import { resolveConsent } from "../../core/consent.js";
 import { resolveOnetrustBootConsent, subscribeOnetrustConsentChanges } from "../../drivers/consent/onetrust.js";
@@ -2520,6 +2520,12 @@ export async function bootAlloy(pageOpts = {}) {
   addOptOutGeneration();
   const apex = probeApexDomain(resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).narrowed ? resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).names : null);
   host.init({ cookie: seedCookie, config, ...(pageRaw ? { pageRaw } : {}), ...(chamberEnvironment !== undefined ? { environment: chamberEnvironment } : {}), bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
+  // 071-94 (SR-27.2, ADR-0007 amendment, owner decision): with no page consent vector, a stored Alloy consent cookie
+  // of `general=in` for the configured org opens the seam, as it does stock. Applied after `host.init` so the chamber still boots with the unchanged vector (seal-only, like an Edge verdict: Alloy sends no set-consent). Only `in` is read; everything else waits.
+  if (consentRef && !consent && typeof document !== "undefined" && storedAlloyConsentIn(document.cookie, orgId)) {
+    consentRef.analytics_storage = "granted";
+    consentRef.personalization = "granted";
+  }
 
   // Serialize push/pushCritical through the single-slot driveEvent: events run one at a time
   // (the re-entry guard at wrapped-sdk-host.js is respected — one page event per host round-trip).

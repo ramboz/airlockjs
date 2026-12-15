@@ -248,3 +248,9 @@ choice surface (finer than purpose — ADR-0006's "user choices" horizon) are la
 - OQ13 item 1: confirm the identity-cookie write gates on `analytics_storage`
   with the cookie-grant-wrapper work.
 - Interaction with AD-9 prerender-aware holding, now evaluated per purpose.
+
+## Amendment (071-94, owner decision 2026-12-16): a stored Alloy `general=in` cookie opens the seam
+
+Scope: the Alloy connector's seam consent hold, row SR-27.2 only. With no page consent vector, `bootAlloy` reads the Alloy consent cookie of the configured org once at boot (`kndctr_<orgId, "@" as "_">_consent`) and, only when it is exactly `general=in`, sets the seam's live `analytics_storage` and `personalization` to granted. `out`, a missing, malformed or other-org cookie changes nothing (still pending). A page `consent` vector and any later `setConsent` still win, because they mutate the same live consent.
+
+Trade-off, disclosed to and accepted by the owner (`q1_stored_yes_cookie=match`, `owner-decision-c40-batch1.md`, sha256 `633a5df2…`): the cookie is readable and writable by page script, so a page script that writes `general=in` can now open the seam without a consent manager grant. Stock Alloy has the same property; the chamber now matches it for `in` only. Applied after `host.init`, so the chamber boots with the unchanged vector and Alloy sends no extra `set-consent`.

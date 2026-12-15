@@ -151,13 +151,36 @@ describe.runIf(real)("071-93 or2 consent and identity-failure replay (real Chrom
   const r2 = (r) => r.results.run[2];
 
   describe("SR-27 consent precedence, on the recorded or2 exchange", () => {
-    it("071-93 SR-27.2 (NOT accepted: the chamber's seam holds the event until the host grants consent and does not read the stored consent cookie even with defaultConsent out booted on both arms, so the cookie-in direction diverges; ADR-0007 hold, owner decision needed) a stored consent cookie of in beats defaultConsent out on stock, the chamber stays held", async () => {
+    it("071-94 SR-27.2 a stored consent cookie of in beats defaultConsent out on stock, and the chamber sends the interact too", async () => {
       const calls = [["sendEvent", { xdm: { eventType: PV } }]];
       const { stock, chamber } = await pair("SR-27.2", "071-93-or2-stored-in", { calls, stockConfig: { defaultConsent: "out" }, boot: { consentHold: null, defaultConsent: "out" }, relaxed: true });
+      // SR-27.2: same request count and order on both arms, and the send settles.
       expect(interactOf(stock)).toHaveLength(1);
       expect(stock.results.run[0].ok).not.toBe("__UNSETTLED__");
+      expect(interactOf(chamber)).toHaveLength(1);
+      expect(chamber.results.run[0].ok).not.toBe("__UNSETTLED__");
+      expect(chamber.network.map((n) => new URL(n.url).pathname)).toEqual(stock.network.map((n) => new URL(n.url).pathname));
+    }, T);
+
+    // 071-94: the narrow cases around the stored-in read. Only the chamber side is asserted; the cookie value is the only input.
+    const heldWith = (cookies, extra = {}) => pair("SR-27.2", "071-93-or2-stored-in", { seed: false, extraCookies: [...WARM, ...cookies], calls: [["sendEvent", { xdm: { eventType: PV } }]], stockConfig: { defaultConsent: "out" }, boot: { consentHold: null, defaultConsent: "out", ...extra }, relaxed: true });
+    it("071-94 SR-27.2 a stored consent cookie of out keeps the chamber send held", async () => {
+      const { chamber } = await heldWith([{ name: COOKIE_KEY("consent"), value: "general=out" }]);
       expect(interactOf(chamber)).toHaveLength(0);
-      expect(chamber.results.run[0].ok).toBe("__UNSETTLED__");
+    }, T);
+    it("071-94 SR-27.2 a missing consent cookie keeps the chamber send held", async () => {
+      const { chamber } = await heldWith([]);
+      expect(interactOf(chamber)).toHaveLength(0);
+    }, T);
+    it("071-94 SR-27.2 a malformed or other-org consent cookie keeps the chamber send held", async () => {
+      for (const cookies of [
+        [{ name: COOKIE_KEY("consent"), value: "general=in2" }],
+        [{ name: COOKIE_KEY("consent"), value: "garbage" }],
+        [{ name: "kndctr_0000000000000000000000AA_AdobeOrg_consent", value: "general=in" }],
+      ]) {
+        const { chamber } = await heldWith(cookies);
+        expect(interactOf(chamber)).toHaveLength(0);
+      }
     }, T);
   });
 
