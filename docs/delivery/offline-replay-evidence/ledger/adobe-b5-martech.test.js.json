@@ -11,7 +11,7 @@
       "violations": [],
       "total": 0
     },
-    "spec 064-21: the alloy command wrapper (hermetic) > diagnoses a callback it cannot carry and hands per-event config overrides to the handle, whose host policy decides (ADR-0071)": {
+    "spec 064-21: the alloy command wrapper (hermetic) > rejects a callback in configure (ADR-0074 mode 4) and hands per-event config overrides to the handle, whose host policy decides (ADR-0071)": {
       "fulfils": {
         "fixture": 0,
         "static": 0,
