@@ -14,7 +14,7 @@
     "071-74 sink remainder (real Chromium, sink-served) > S-04 consent cookie > 071-74 S-04.1 a stored consent cookie is removed when the identity cookie is missing, and kept when it is present, the same as stock": {
       "fulfils": {
         "fixture": 4,
-        "static": 16,
+        "static": 20,
         "page": 8,
         "synthetic": 0
       },
