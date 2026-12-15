@@ -64,6 +64,28 @@ describe("AC2: sendBeacon goes through the seal", () => {
   });
 });
 
+describe("071-90 S-12.4: a timed-out dispatch", () => {
+  const timedOut = async (beacon) => {
+    const chamber = fakeChamber();
+    const caps = { egress: { dispatch: () => new Promise(() => {}) } };
+    createWrappedSdkHost({
+      chamber, caps, onDiagnostic: () => {}, timeoutMs: 20,
+      endpointCeiling: [...ALLOY_STOCK_ENDPOINTS],
+      knownHandleTypes: ALLOY_KNOWN_HANDLE_TYPES,
+      configIntegrity: { pinnedHost: "adobedc.demdex.net", extraHosts: ["edge.adobedc.net"], tenantKey: "configId", pinnedTenant: DS },
+    });
+    const p = chamber.next();
+    chamber.emit({ type: "intercepted-fetch", id: "t1", url: `https://edge.adobedc.net/ee/or2/v1/collect?configId=${DS}`, method: "POST", headers: {}, body: "{}", beacon });
+    return Promise.race([p, new Promise((r) => setTimeout(r, 150))]);
+  };
+  it("relays no response for a beacon send", async () => {
+    expect(await timedOut(true)).toBeUndefined();
+  });
+  it("still relays the timeout for a non-beacon request", async () => {
+    expect(await timedOut(false)).toMatchObject({ status: 0, id: "t1" });
+  });
+});
+
 describe("AC4: an unknown handle type is loud", () => {
   const body = (types) => JSON.stringify({ handle: types.map((type) => ({ type, payload: [] })) });
   it("emits an error diagnostic for an unlisted type", async () => {

@@ -2923,7 +2923,7 @@ export async function bootAlloy(opts = {}) {
           if (failure) reject(new Error(String((failure && failure.message) || failure)));
           else if (dropped.length) reject(new Error(String(dropped[0].reason || "sendEvent was dropped")));
           // 071-90 E-17: stock resolves `{}` for a send that never left because consent is out.
-          else if (!sent && !consentOpen()) resolve({});
+          else if (!sent && consentRef && !consentOpen()) resolve({});
           else resolve(sendResult(ctx, slot));
         } catch (e) { reject(new Error(String((e && e.message) || e))); }
       }),

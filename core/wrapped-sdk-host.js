@@ -689,6 +689,7 @@ export function createWrappedSdkHost({
       if (dispatched && !settled && typeof caps.egress.onTimeout === "function") {
         try { caps.egress.onTimeout(dispatched); } catch { /* a throwing hook must not stop the timeout answer */ }
       }
+      if (m.beacon && dispatched) { settled = true; return; }
       respond({
         status: 0,
         statusText: `intercepted-fetch timed out after ${timeoutMs}ms (no main-thread response)`,
