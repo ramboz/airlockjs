@@ -90,6 +90,16 @@ describe("071-92 live capture staging", () => {
     expect(stepMismatches([{ step: "g", ok: false, error: { name: "Error" }, expect: "settle" }])).toEqual([]);
   });
 
+  it("requires appendIdentityToUrl to resolve with the input URL unchanged", () => {
+    const url = "https://destination.example/landing";
+    const base = { step: "appendIdentityToUrl", expect: "resolve", expect_url: url };
+    expect(stepMismatches([{ ...base, ok: true, result: { url } }])).toEqual([]);
+    expect(stepMismatches([{ ...base, ok: true, result: { url: `${url}?adobe_mc=x` } }])).toEqual(["appendIdentityToUrl"]);
+    expect(stepMismatches([{ ...base, ok: false, error: { name: "Error" } }])).toEqual(["appendIdentityToUrl"]);
+    const src = SCENARIOS.find((s) => s.id === "92-identity-failure").phases[0].fn.toString();
+    expect(src).toContain("expect_url");
+  });
+
   it("declares the E-19.4 acquire failure as an expected rejection", () => {
     const src = SCENARIOS.find((s) => s.id === "92-identity-failure").phases[1].fn.toString();
     expect(src).toContain('"reject"');

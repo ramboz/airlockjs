@@ -205,6 +205,7 @@ export function stepMismatches(steps) {
   return steps.filter((s) => "ok" in s).filter((s) => {
     const name = s.error?.name;
     if (name === "StepTimeout" || name === "StepRejected") return true;
+    if (s.expect_url !== undefined && s.result?.url !== s.expect_url) return true;
     const want = s.expect ?? "resolve";
     return want === "settle" ? false : want === "reject" ? s.ok !== false : s.ok !== true;
   }).map((s) => s.step);
@@ -215,12 +216,6 @@ const call = (page, command, options) => settle(page.evaluate(async ([c, o]) => 
     return { ok: true, result: JSON.parse(JSON.stringify(r ?? null)) };
   } catch (e) { return { ok: false, error: { name: e.name, message: e.message, code: e.code } }; }
 }, [command, options]));
-const queue = (page, command, options) => page.evaluate(([c, o]) => {
-  window.__queued = window.__queued ?? [];
-  window.__queued.push(window.alloy(c, o).then((r) => ({ ok: true, result: JSON.parse(JSON.stringify(r ?? null)) }),
-    (e) => ({ ok: false, error: { name: e.name, message: e.message } })));
-}, [command, options]);
-const drain = (page) => page.evaluate(async () => Promise.all(window.__queued ?? []));
 const clusterCookie = (org, value) => ({ name: `kndctr_${org.replace("@", "_")}_cluster`, value, path: "/", domain: "127.0.0.1" });
 const cfg = (e, extra = {}) => ({ datastreamId: e.datastream, orgId: e.org, defaultConsent: "in", clickCollectionEnabled: false, ...extra });
 
@@ -290,8 +285,10 @@ export const SCENARIOS = [
     phases: [
       { name: "acquire-fails", fn: async (page, step, e) => {
         await step("configure", call(page, "configure", cfg(e)));
-        // appendIdentityToUrl first: after a failed getIdentity the pinned bundle never settles it (StepTimeout).
-        await step("appendIdentityToUrl", call(page, "appendIdentityToUrl", { url: "https://destination.example/landing" }), "settle");
+        // appendIdentityToUrl first (a getIdentity after the failed acquire is observed on its own page load below);
+        // the pinned bundle resolves it with the input URL unchanged.
+        const landing = "https://destination.example/landing";
+        await step("appendIdentityToUrl", call(page, "appendIdentityToUrl", { url: landing }), "resolve", { expect_url: landing });
       } },
       // Fresh page load: a getIdentity issued after the failed acquire is observed on its own, not behind appendIdentityToUrl.
       { name: "acquire-fails-getIdentity", reload: true, fn: async (page, step, e) => {
@@ -403,10 +400,10 @@ async function main() {
         const page = await context.newPage();
         const before = { cookies: await context.cookies(), localStorage: {}, sessionStorage: {} };
         const started = Date.now();
-        const step = async (name, promise, expect = "resolve") => {
+        const step = async (name, promise, expect = "resolve", extra = {}) => {
           const timeout = new Promise((r) => setTimeout(() => r({ ok: false, error: { name: "StepTimeout" } }), DRY ? 8000 : 30000));
           const result = await Promise.race([promise, timeout]);
-          steps.push({ step: name, expect, at_ms: Date.now() - started, ...(result && typeof result === "object" && "ok" in result ? result : {}) });
+          steps.push({ step: name, expect, ...extra, at_ms: Date.now() - started, ...(result && typeof result === "object" && "ok" in result ? result : {}) });
           return result;
         };
         for (const phase of scenario.phases) {
