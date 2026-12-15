@@ -173,7 +173,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
         window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
         return Promise.all(calls.map(([cmd, opts]) => window.stockAlloy(cmd, opts).then(() => "ok", (e) => String(e && e.message))));
       }, { calls })) });
-      const chamber = await replayFixture(browser, "s6-in", { event: null, bootOptions: { consentHold: null, defaultConsent: "in" }, respond: timed("chamber"), run: (page) => page.evaluate(async ({ consent }) => {
+      const chamber = await replayFixture(browser, "s6-in", { event: null, bootOptions: { consentHold: null }, respond: timed("chamber"), run: (page) => page.evaluate(async ({ consent }) => {
         const h = window.__handle;
         return Promise.all([h.setAdobeConsent(consent, {}), h.sendEvent({ xdm: { eventType: "web.webpagedetails.pageViews" } })].map((p) => p.then(() => "ok", (e) => String(e && e.message))));
       }, { consent: IN }) });
@@ -250,7 +250,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
       const host = new URL(loadFixtureFile("s6-in").data.manifest.input_state.url).hostname;
       const ck = (k, value) => ({ name: `kndctr_908936ED5D35CC220A495CD4_AdobeOrg_${k}`, value, domain: host });
       const idc = "CiY1OTkzNjkyNDYzNjkyNDAwMTY3MzgzMzAzOTE2NTQzODA5Mzk0NVISCO_qhqWfNBABGAEqA09SMjAA8AHv6oalnzQ=";
-      const { stock, chamber } = await pairOn("SR-27.2", "s6-in", { stockConfig: { defaultConsent: "in" }, boot: { consentHold: null, defaultConsent: "in" }, calls: [["sendEvent", { xdm: { eventType: PV } }]], extraCookies: [ck("identity", idc), ck("consent", "general=out")] });
+      const { stock, chamber } = await pairOn("SR-27.2", "s6-in", { stockConfig: { defaultConsent: "in" }, boot: { consentHold: null }, calls: [["sendEvent", { xdm: { eventType: PV } }]], extraCookies: [ck("identity", idc), ck("consent", "general=out")] });
       // SR-27.2: with the cookie out and the default in, both arms send no request; the opposite direction (cookie in, default out) needs a recorded consent exchange on the or2 host, which no recording has, so the row stays open.
       expect(wire(stock, /\/v1\/interact\?/)).toHaveLength(0);
       expect(wire(chamber, /\/v1\/interact\?/)).toHaveLength(0);
