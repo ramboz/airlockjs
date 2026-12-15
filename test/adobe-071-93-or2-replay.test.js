@@ -116,7 +116,7 @@ describe.runIf(real)("071-93 or2 consent and identity-failure replay (real Chrom
   const interactOf = (r) => wire(r, /\/v1\/interact\?/);
 
   describe("SR-12 consent gate, on the recorded or2 consent exchange", () => {
-    it("071-93 SR-12.5 (NOT accepted: the chamber boots pending because the seam ignores defaultConsent, so both arms are not configured alike and the chamber cannot fail the goes-pending clause) with the identity cookie present, a send issued while setConsent is in flight waits for the consent response on both arms", async () => {
+    it("071-93 SR-12.5 (NOT accepted: the chamber boots pending because the seam refuses defaultConsent in, so the chamber boots pending while stock is configured in; both arms are not configured alike and the chamber cannot fail the goes-pending clause) with the identity cookie present, a send issued while setConsent is in flight waits for the consent response on both arms", async () => {
       const calls = [["setConsent", { consent: IN }], ["sendEvent", { xdm: { eventType: PV } }]];
       const { stock, chamber, times } = await pair("SR-12.5", "071-93-or2-in-flight", { seed: false, extraCookies: WARM, calls, together: true, stockConfig: { defaultConsent: "in" }, boot: { consentHold: null }, delayConsentMs: 600 });
       for (const [arm, r] of [["stock", stock], ["chamber", chamber]]) {
