@@ -1,0 +1,168 @@
+// Spec 071-85 (ADR-0074 D1): `debugEnabled` is set in the chamber file, `setDebug` is the sixth host command (its own ADR-0063 entry),
+// and the chamber's debug log reaches the page console only after the main thread scrubs it. SR-02.1, SR-02.2 and E-19.2 are compared
+// through the local receiving sink (ADR-0073): stock Alloy 2.31.1 on the main thread (the reference arm) against the REAL chamber, both in
+// real Chromium, served only recorded bytes. The stock recordings are the local ones of 071-63 and 071-65 (no Edge traffic), under the
+// owner grant /Users/ramboz/.copilot/session-state/96fe1bfb-d0f9-42f5-9699-126e459c263d/files/owner-decision-c41-batch2.md
+// (sha256 a2210763b0e2a547915579373da80c8b725db06652d4e3296388212c90f231cf). Gated like the other real-browser tests
+// (`AIRLOCK_REAL_CHROMIUM=1`) and counted only from the guarded offline run. Each anchored assertion carries its row ID within two lines (R56-6).
+import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
+import { mkdirSync, readFileSync } from "node:fs";
+import { chromium } from "playwright";
+import { replayFixture } from "../rig/adobe-b1-replay.mjs";
+import { bootAlloy } from "../adapters/eds/index.js";
+import { ALLOY_HOST_COMMANDS, isAllowedCommand, refusalMessage } from "../connectors/alloy/host-commands.js";
+import { scrubDebugLog } from "../adapters/eds/debug-log.js";
+import { EVIDENCE_DIR } from "./helpers/offline-evidence.js";
+import { createSink, writeSinkLedger } from "./helpers/airlock-sink.js";
+import { recordViolation, launchArgsUsed } from "./helpers/offline-guard.js";
+
+const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
+const guarded = real && globalThis.__airlockOfflineGuard === true;
+const T = 60000;
+const LANDING = "https://example.com/landing";
+const rec63 = (scenario) => JSON.parse(readFileSync("test/fixtures/adobe-capture/local-recording-071-63.json", "utf8")).scenarios[scenario];
+const rec65 = (scenario) => JSON.parse(readFileSync("test/fixtures/adobe-capture/local-recording-071-65.json", "utf8")).scenarios[scenario];
+
+describe("071-85 setDebug is the sixth host command and the rest of the list is unchanged", () => {
+  it("071-85 the allowlist is the five ADR-0063 commands plus setDebug, and a refusal names it", () => {
+    expect(ALLOY_HOST_COMMANDS).toEqual(["getIdentity", "appendIdentityToUrl", "applyResponse", "getLibraryInfo", "createEventMergeId", "setDebug"]);
+    expect(isAllowedCommand("setDebug")).toBe(true);
+    expect(isAllowedCommand("configure")).toBe(false);
+    expect(refusalMessage("bogus")).toContain("setDebug");
+    expect(refusalMessage("configure")).toContain("set it through the bootAlloy options");
+  });
+});
+
+describe("071-85 the page never sets debugEnabled", () => {
+  const base = { bundleUrl: "/rig/alloy.min.js", datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg" };
+  const pointer = /debugEnabled is set in the chamber config file airlock\/chambers\/alloy\.config\.js.*setDebug/;
+
+  it("071-85 SR-02.2 a top-level debugEnabled is refused with a pointer to the chamber file and setDebug", async () => {
+    await expect(bootAlloy({ ...base, debugEnabled: true })).rejects.toThrow(pointer);
+    await expect(bootAlloy({ ...base, debugEnabled: false })).rejects.toThrow(pointer);
+  });
+
+  it("071-85 SR-02.2 chamberConfig.debugEnabled is refused the same way", async () => {
+    await expect(bootAlloy({ ...base, chamberConfig: { debugEnabled: true } })).rejects.toThrow(pointer);
+  });
+});
+
+describe("071-85 the debug log is scrubbed on the main thread", () => {
+  it("071-85 a line is kept only for a known level, with string arguments, capped, control characters removed", () => {
+    expect(scrubDebugLog({ level: "info", args: ["[alloy]", "setDebug command resolved. Result: {}"] })).toEqual({ level: "info", args: ["[alloy]", "setDebug command resolved. Result: {}"] });
+    expect(scrubDebugLog({ level: "exec", args: ["x"] })).toBeNull();
+    expect(scrubDebugLog({ level: "info", args: "x" })).toBeNull();
+    expect(scrubDebugLog({ level: "info", args: [5, { a: 1 }, "a\u0000b\u001b[31m"] }).args).toEqual(["5", "[object Object]", "ab[31m"]);
+    expect(scrubDebugLog({ level: "info", args: ["x".repeat(5000)] }).args[0].length).toBeLessThanOrEqual(2000);
+    expect(scrubDebugLog({ level: "info", args: new Array(50).fill("a") }).args.length).toBeLessThanOrEqual(20);
+  });
+
+  it("071-85 identifiers and credentials in a line are redacted", () => {
+    const ecid = "12345678901234567890123456789012345678";
+    const out = scrubDebugLog({ level: "info", args: [`ECID ${ecid} Authorization: Bearer abc.def token=secret123`] }).args[0];
+    expect(out).not.toContain(ecid);
+    expect(out).not.toContain("abc.def");
+    expect(out).not.toContain("secret123");
+  });
+});
+
+describe.runIf(real)("071-85 debug (real Chromium, sink-served)", () => {
+  let browser;
+  const sinks = [];
+  beforeAll(async () => { browser = await chromium.launch(); }, T);
+  afterAll(async () => {
+    await browser?.close();
+    if (guarded && sinks.length) {
+      const ledgers = sinks.map(({ row, sink }) => ({ row, ledger: sink.ledger() }));
+      const ledger = {
+        schema: "airlock-sink-ledger/1",
+        boundAddress: ledgers[0].ledger.boundAddress,
+        received: ledgers.reduce((n, l) => n + l.ledger.received, 0),
+        relayed: ledgers.reduce((n, l) => n + l.ledger.relayed, 0),
+        served: ledgers.reduce((n, l) => n + l.ledger.served, 0),
+        refused: ledgers.reduce((n, l) => n + l.ledger.refused, 0),
+        launchArgs: launchArgsUsed(),
+        records: ledgers.flatMap(({ row, ledger: l }) => l.records.map((r) => ({ row, ...r }))),
+      };
+      mkdirSync(EVIDENCE_DIR, { recursive: true });
+      writeSinkLedger("071-85", ledger, EVIDENCE_DIR);
+    }
+  });
+  afterEach(async () => { for (const s of sinks) await s.sink.close().catch(() => {}); });
+
+  const respondFrom = (sink, arm) => async (req) => {
+    const out = await sink.handle({ method: req.method(), url: req.url(), body: req.postData(), arm });
+    if (out.outcome === "served") return { status: out.status, headers: out.headers, body: out.body };
+    if (out.outcome === "refused") recordViolation("no-recorded-match", `${req.method()} ${out.key || out.reason}`);
+    return "abort";
+  };
+  const stockRun = (page, config, calls) => page.evaluate(async ({ config, calls }) => {
+    window.__alloyNS = ["stockAlloy"];
+    window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
+    window.stockAlloy.q = [];
+    await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
+    const out = [];
+    for (const [cmd, opts] of calls) out.push(await window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) })));
+    return out;
+  }, { config, calls });
+  const chamberRun = (page, calls) => page.evaluate(async (calls) => {
+    const out = [];
+    for (const [cmd, opts] of calls) {
+      try { out.push({ ok: JSON.parse(JSON.stringify((await window.__handle.command(cmd, opts)) ?? null)) }); } catch (e) { out.push({ err: String(e && e.message) }); }
+    }
+    return out;
+  }, calls);
+  // Stock gets the config option the chamber file carries; both arms run the same calls and each arm's page console is kept.
+  const pair = async (row, { stockConfig, file, bootOptions = {}, calls }) => {
+    const fixture = "s6-in";
+    const sink = await createSink({ fixture });
+    sinks.push({ row, sink });
+    const stock = await replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: (page) => stockRun(page, stockConfig, calls) });
+    const chamber = await replayFixture(browser, fixture, { event: null, chamberFile: file, bootOptions: { consentHold: null, ...bootOptions }, respond: respondFrom(sink, "chamber"), run: (page) => chamberRun(page, calls) });
+    return { stock: stock.results.run, chamber: chamber.results.run, stockLogs: stock.logs.filter((l) => l.startsWith("[alloy]")), chamberLogs: chamber.logs.filter((l) => l.startsWith("[alloy]")), ledger: sink.ledger().records };
+  };
+  const FILE_ON = "self.defineChamberConfig({ debugEnabled: true });";
+
+  it("071-85 SR-02.2 debugEnabled in the chamber file starts debug logging at configure: getLibraryInfo reports it and the log reaches the page console, as on stock", async () => {
+    const r = await pair("SR-02.2", { stockConfig: { debugEnabled: true }, file: FILE_ON, calls: [["getLibraryInfo", {}]] });
+    // SR-02.2: stock reports debugEnabled true from the configuration (the 071-63 recording); the chamber arm reports the same.
+    expect(r.stock[0].ok.libraryInfo.configs.debugEnabled).toBe(rec63("debug-config").result.lib.debugEnabled);
+    expect(r.chamber[0].ok.libraryInfo.configs.debugEnabled).toBe(true);
+    expect(r.chamberLogs.some((l) => /Executing getLibraryInfo command/.test(l))).toBe(true);
+    expect(r.chamberLogs.some((l) => /Instance configured\. Computed configuration/.test(l))).toBe(r.stockLogs.some((l) => /Instance configured\. Computed configuration/.test(l)));
+    expect(r.ledger).toEqual([]);
+  }, T);
+
+  it("071-85 SR-02.2 without the file setting, no log line reaches the page console", async () => {
+    const r = await pair("SR-02.2", { stockConfig: { debugEnabled: false }, file: "self.defineChamberConfig({});", calls: [["getLibraryInfo", {}]] });
+    // SR-02.2: debug off by default; the chamber posts nothing and the page console stays free of alloy lines.
+    expect(r.stockLogs).toEqual([]);
+    expect(r.chamberLogs).toEqual([]);
+  }, T);
+
+  it("071-85 SR-02.1 setDebug switches the log on and off, resolving {} like stock", async () => {
+    const r = await pair("SR-02.1", { stockConfig: {}, file: "self.defineChamberConfig({});", calls: [["setDebug", { enabled: true }], ["getLibraryInfo", {}], ["setDebug", { enabled: false }], ["getLibraryInfo", {}]] });
+    // SR-02.1: stock resolves setDebug with {} (the 071-63 recording) and so does the chamber; the toggle is read by getLibraryInfo the same on both arms.
+    expect(r.stock[0]).toEqual(rec63("debug-on-off").result.on);
+    expect(r.chamber[0]).toEqual(r.stock[0]);
+    expect(r.chamber[1].ok.libraryInfo.configs.debugEnabled).toBe(r.stock[1].ok.libraryInfo.configs.debugEnabled);
+    expect(r.chamber[2]).toEqual(r.stock[2]);
+    // SR-02.1: after setDebug true the log shows the getLibraryInfo lines on both arms; after setDebug false only the closing setDebug line was logged.
+    expect(r.chamberLogs.some((l) => /setDebug command resolved/.test(l))).toBe(r.stockLogs.some((l) => /setDebug command resolved/.test(l)));
+    expect(r.chamberLogs.some((l) => /Executing getLibraryInfo command/.test(l))).toBe(true);
+    expect(r.chamberLogs.filter((l) => /Executing getLibraryInfo command/.test(l)).length).toBe(r.stockLogs.filter((l) => /Executing getLibraryInfo command/.test(l)).length);
+    expect(r.ledger).toEqual([]);
+  }, T);
+
+  it("071-85 E-19.2 with consent pending appendIdentityToUrl warns on the page console and returns its options unchanged, as on stock", async () => {
+    const r = await pair("E-19.2", { stockConfig: { defaultConsent: "pending", debugEnabled: true }, file: FILE_ON, bootOptions: { defaultConsent: "pending" }, calls: [["appendIdentityToUrl", { url: LANDING }]] });
+    const warning = rec65("append-identity-pending").console.find((l) => /Consent is pending/.test(l)).replace(/^warning: /, "");
+    // E-19.2: the recorded stock warning, then the same warning from the chamber arm through the scrubbed relay, and the same unchanged result.
+    expect(r.stockLogs).toContain(warning);
+    expect(r.chamberLogs).toContain(warning);
+    expect(r.stock[0]).toEqual(rec65("append-identity-pending").result.appendIdentityToUrl);
+    expect(r.chamber[0]).toEqual(r.stock[0]);
+    expect(r.ledger).toEqual([]);
+  }, T);
+});
