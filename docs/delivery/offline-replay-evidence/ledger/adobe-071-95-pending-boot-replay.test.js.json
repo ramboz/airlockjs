@@ -1,0 +1,55 @@
+{
+  "file": "adobe-071-95-pending-boot-replay.test.js",
+  "tests": {
+    "071-95 pending-hold order check discriminates (no browser) > passes when the interact leaves after the set-consent response": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-95 pending-hold order check discriminates (no browser) > fails a chamber that lets the interact leave while set-consent is still in flight": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-95 pending-hold order check discriminates (no browser) > fails a chamber that sends the interact before set-consent was even sent": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-95 pending-hold order check discriminates (no browser) > fails when no interact or no consent request is observed, and when consent was never in flight": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-95 SR-12.5 both arms booted consent pending (real Chromium, sink-served) > 071-95 SR-12.5 other egress is held while setConsent is in flight: on both arms booted consent pending a send issued during the second setConsent leaves only after its response, in the same request order": {
+      "fulfils": {
+        "fixture": 12,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

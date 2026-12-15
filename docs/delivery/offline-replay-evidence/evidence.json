@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "1fd216cd00f9addf2ac85c41a47e66bc8d30fb75",
-  "tree": "e43f492d3be06f74ea4270e1c78cecd83f2acbfe",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "ea00f12e5d505b1bf12a8209b72b53c5ba2e0622",
+  "tree": "5bc9a03fec225d98c5efd85b959d96b2b45794e0",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "7ec660f06318e71184404cd540d82227c3932e17d045cfd0552440b930c80e61",
+  "reportSha256": "5f60b7996c03732816f12a0420b1ff134fed29f1bbb2e79d511e7ca7921b3315",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "035de55ae1b220b44eb8b4bd0d0d848a3c442ca57d53ed8d8564640f6f2cd0c1",
-    "adobe-069-01-handle-results-chromium.test.js.json": "f9e9c1774c728841b45b36ad25a75fd693e5a68f70f5e0b8cfd5176a42547c8f",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "1796958c847953f748decb84f0be7b3273e8c4d945180637cc519c4424ff4c1d",
+    "adobe-069-01-handle-results-chromium.test.js.json": "394fb8459f2db0afd5e8c3eec5ddb38d082b9acf49ff4b786c55d766d78dd633",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
@@ -30,14 +30,15 @@
     "adobe-071-86-default-consent.test.js.json": "2066e7be7b64b9dd35b2a032c76e9d598903425d51c4cca5c9b5580075bcc9e1",
     "adobe-071-90-owner-decision-rows.test.js.json": "1327305d835264b790d68157c3904e73044e3436bd0a424f26b5e2d85e9c5a4a",
     "adobe-071-93-or2-replay.test.js.json": "2bb2cb245b1b73101f6e3c9e6e3aa4e640e16efccee71826612a2b68dd7cbb50",
-    "adobe-b1-replay.test.js.json": "ce48d8f01c1e0bc0d59e2ce233569641d778057454f6a380c26a5a19e5406f36",
-    "adobe-b2-egress.test.js.json": "4810184b42b1a69cc2ae995186a4f420f05e2f06e94d691ef67aacb913f6e10a",
-    "adobe-b3-commands.test.js.json": "5186d610526e968b65870ebcf1767e966c4724ab46c94df61a5829df88c8dd02",
-    "adobe-b4-personalization.test.js.json": "0c06c5bc59fa9136ec1d0b3e863a435d4a5ba9d66444455d4b09f4005bc9f92a",
+    "adobe-071-95-pending-boot-replay.test.js.json": "e4a7e0f59ef0011d884ebe890214d00e3560b4356d8eefabeccfac743727abed",
+    "adobe-b1-replay.test.js.json": "6f52b8fe78325942ab86e12d0e0e3aefef3624e0e1282fda51fb492ca849a022",
+    "adobe-b2-egress.test.js.json": "858802eb5a659ebdb5c53839d9ae9e492e30184cbe04b74038d985f51bc38e4c",
+    "adobe-b3-commands.test.js.json": "9fcc4af253485880f9a57e99e3ff8116387b1aeb9e67b81203d20bdef5d4bb0c",
+    "adobe-b4-personalization.test.js.json": "d0d84caaf0a0c148d2248e1b797225a06d8369d01b61efca3919f53361a15a64",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "b51fed2a7d2d5659b490c76379c4117e3fe877f2cbf12d952f82be51f8fcd849",
-    "adobe-h1-host-command.test.js.json": "dfb396a7e7da4a539eb83892dee54fc48237bc7c8ef678d8c4a6645e7ddf656e",
-    "adobe-storage-grant.test.js.json": "2f7d8b0af0fd24fd624ac389e0c790bf47e550f9ffeeb89333f43f0b163ffbbb"
+    "adobe-b6-surface.test.js.json": "5be01038f81be400166720c72242170c3b27b7615188f03cde27d6d2fa381fba",
+    "adobe-h1-host-command.test.js.json": "ddecc6fb54a94ddef0ea54ab0bfba7fae164f339fed317297f3ab48cf41a0f8a",
+    "adobe-storage-grant.test.js.json": "81b4d0181100abb45345b88857755e297cbda857ebcf4d29ac25311367bbdf16"
   },
   "bindings": {
     "testFiles": {
@@ -60,6 +61,7 @@
       "test/adobe-071-86-default-consent.test.js": "0a6061a54daa8d5b78bc859867230af8f1af9237fe1707671f953b6486909029",
       "test/adobe-071-90-owner-decision-rows.test.js": "1115b60a264ee78b641adc60b33521fea685ad1cea1f6ffd13b4389a7c8f10cf",
       "test/adobe-071-93-or2-replay.test.js": "51f9e3bf1a29a1e81aac24eec8fe7d867a2c793eadef35cd36e3d8d649443de7",
+      "test/adobe-071-95-pending-boot-replay.test.js": "b219d6d909131337e6bfba0a4f17500d5fcdc8abe135865f071a92891420c728",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
       "test/adobe-b2-egress.test.js": "dea83239dbaf9314bbe5a879b65424b61db81c789c1e1c58ed82a4e3a07d2740",
       "test/adobe-b3-commands.test.js": "42536d1a8d873ca83b53d788a644761c70af383e6e5905d466f87b58571ae55c",
@@ -69,14 +71,14 @@
       "test/adobe-h1-host-command.test.js": "9c7d7417398c4fe00812a0d1c7ace536f23c54d4059e248953b684cff6480103",
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
-    "fixturesSha256": "4aac340660c6c1db9326693f7a7847fb64ecc0e1a3a2f244f7c329a8f48df0f6",
+    "fixturesSha256": "66c2c8d9f78870603dfe109dbe82ebd8fa25f711b043494cc963d60927c10cdb",
     "guardSha256": "d52f060cb15712040087d213b655667602e59d08c05fdb9fdf25d61efa9fb439",
-    "productSha256": "95f2a80384421293f5dfc17b1f6e30a9429c5123134b83c78c1a18fc258f885f"
+    "productSha256": "63a20624a7ae81cfb6e612ab6c2174db29f05ad5f6a1b8f9ec9c9961455f6aa1"
   },
   "totals": {
-    "passed": 277,
+    "passed": 282,
     "failed": 103,
-    "skipped": 43
+    "skipped": 44
   },
   "tests": [
     {
@@ -1414,6 +1416,54 @@
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-95-pending-boot-replay.test.js",
+      "fullName": "071-95 pending-hold order check discriminates (no browser) passes when the interact leaves after the set-consent response",
+      "title": "passes when the interact leaves after the set-consent response",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-95-pending-boot-replay.test.js",
+      "fullName": "071-95 pending-hold order check discriminates (no browser) fails a chamber that lets the interact leave while set-consent is still in flight",
+      "title": "fails a chamber that lets the interact leave while set-consent is still in flight",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-95-pending-boot-replay.test.js",
+      "fullName": "071-95 pending-hold order check discriminates (no browser) fails a chamber that sends the interact before set-consent was even sent",
+      "title": "fails a chamber that sends the interact before set-consent was even sent",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-95-pending-boot-replay.test.js",
+      "fullName": "071-95 pending-hold order check discriminates (no browser) fails when no interact or no consent request is observed, and when consent was never in flight",
+      "title": "fails when no interact or no consent request is observed, and when consent was never in flight",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-95-pending-boot-replay.test.js",
+      "fullName": "071-95 SR-12.5 both arms booted consent pending (real Chromium, sink-served) 071-95 SR-12.5 other egress is held while setConsent is in flight: on both arms booted consent pending a send issued during the second setConsent leaves only after its response, in the same request order",
+      "title": "071-95 SR-12.5 other egress is held while setConsent is in flight: on both arms booted consent pending a send issued during the second setConsent leaves only after its response, in the same request order",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-95-pending-boot-replay.test.js",
+      "fullName": "071-95 SR-12.5 both arms booted consent pending (real Chromium, sink-served) 071-95 SR-12.5 negative: a suspend(){} bundle mutant leaks the interact and the order check flags it",
+      "title": "071-95 SR-12.5 negative: a suspend(){} bundle mutant leaks the interact and the order check flags it",
+      "status": "skipped",
+      "nonFixtureRequests": null,
+      "syntheticFulfils": null
     },
     {
       "file": "test/adobe-b1-replay.test.js",
