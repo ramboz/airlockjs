@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "b0429361cb10d6151c56d7deae49f4b1feeba3d0",
-  "tree": "aface893e806f0c7be755de07ea7a4dd302068e1",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "be98f91050a51b8853bf92f7776e9eeb4f3d71c2",
+  "tree": "0286fd53d08f9bf7a708f8977e00a45b2b3c6fe5",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "aeae465ab09e0e0eb352f5b1dca1a95ec9cb3ee16606994e1213fe827645e5f1",
+  "reportSha256": "a820d2f858a01d11b1e5b91a61e96aa519c037d9ac216873b6a1296c70ca9c0f",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "529509aa8b5d887ceface6f68f413583f9c83167bf8044d189c71bc13eba3e61",
-    "adobe-069-01-handle-results-chromium.test.js.json": "3c56c7ae4e0317ff6feb4c8d46318ec74551eb08c68e8476b97444fa14871a3a",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "3d2215d347c18c63acbf5eecfc7df33d627ab183382994803d7a99a2d485ce1a",
+    "adobe-069-01-handle-results-chromium.test.js.json": "c5a87c1fde4228b4bbdd2fd324bbba339773c0d5b43ef4e73c1701f9afaee06c",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
@@ -26,17 +26,18 @@
     "adobe-071-72-sink-request-batch-2.test.js.json": "6691761b616c36fc2439bb65bfca3b55857da6bc75f9a141a148e7a01571be3a",
     "adobe-071-73-sink-response-batch.test.js.json": "c77648f6fc9b62744b559f538a59db556072e0af839032698126429d0a52d4d1",
     "adobe-071-74-sink-remainder.test.js.json": "823ebd8ea0d4cd42189fce354167cb0b5d6e0a51778b4e235687595cd11884e8",
+    "adobe-071-83-chamber-hook.test.js.json": "7ef84e5f09c0e8788f24e4a8457ca5270701d30dd67f0f306a25a929e4b18772",
     "adobe-071-86-default-consent.test.js.json": "2066e7be7b64b9dd35b2a032c76e9d598903425d51c4cca5c9b5580075bcc9e1",
     "adobe-071-90-owner-decision-rows.test.js.json": "1327305d835264b790d68157c3904e73044e3436bd0a424f26b5e2d85e9c5a4a",
-    "adobe-071-93-or2-replay.test.js.json": "2bb2cb245b1b73101f6e3c9e6e3aa4e640e16efccee71826612a2b68dd7cbb50",
-    "adobe-b1-replay.test.js.json": "7b2eebf4944f4d831079362504a3323dc812ab522257ffbe41c627d621d65492",
-    "adobe-b2-egress.test.js.json": "45c6001325ddfeb015dfcd35e9b7a05172a585910c11b1ce011f1442b821f526",
-    "adobe-b3-commands.test.js.json": "37164306bb2b9deb35eb78a1a1de0539d5e2de46873b73e2d77ccc0613c489ed",
-    "adobe-b4-personalization.test.js.json": "5a6da44cd972d2b8e8e73a3b0514cd7bb1ae3442816b55e5ec7efda270e0e51f",
+    "adobe-071-93-or2-replay.test.js.json": "3c78ecb515fbac5422b823c36e97dc087a7b4259c5448a808bc2ea7d7cefaaa3",
+    "adobe-b1-replay.test.js.json": "b7b61b293ff7ea6426943d2d38e9a46e6ab68d6373366de285145aa10e51b5dd",
+    "adobe-b2-egress.test.js.json": "b3ce2b33a7b4d26e51939f37ee647c944798782bc6cbe6102d249017f0ff6bdb",
+    "adobe-b3-commands.test.js.json": "138b27f32b325ac514dcffe4a3b8aec31ed221a85713660048c7a6c21e385e77",
+    "adobe-b4-personalization.test.js.json": "607b70e2246e6e01ca0dbabbf723c1bf3d7c7cdee2a6b775b68bc5e1b05d6f5f",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "553b994253fbdacb5d756b0a015f06176e5307721936983d3f4f9f638a999101",
-    "adobe-h1-host-command.test.js.json": "dbc9952594f42f2383ca8c70adc0d1fd294c4e3b925036f209410f8ae1ac763f",
-    "adobe-storage-grant.test.js.json": "b728b60d6ca0d989a8639b1d598ba2cc7db6561fdb17999c0dabf51ea678d82f"
+    "adobe-b6-surface.test.js.json": "8bd13e5196cda4096886eedb9f4eed137bba32c7254feabbfe7ce8a62a80c833",
+    "adobe-h1-host-command.test.js.json": "580f112f249a56ed15a2b1234fb24f9ef258f706557b520c31c74e95074e8758",
+    "adobe-storage-grant.test.js.json": "d13a9ed12136fbb35fb33b9389e512e209abb6f0c8e55bc074ac53de67927da2"
   },
   "bindings": {
     "testFiles": {
@@ -55,24 +56,25 @@
       "test/adobe-071-72-sink-request-batch-2.test.js": "89c7ad251dc03094aedad691255cdb3750584a9b462fde3452da00cbba42b42c",
       "test/adobe-071-73-sink-response-batch.test.js": "f92bd2f24879b29a0f89390926795ceaec037a2a78f742f5117d161f986fd579",
       "test/adobe-071-74-sink-remainder.test.js": "b91f20a6da4e4ace6b1ede5b0dc2e771bd937a6a7ec5758473b1009d481c9137",
+      "test/adobe-071-83-chamber-hook.test.js": "a95727e354a3b94a5cfc900f62cfae51991c50071d2ac40d1463d450f55cac8a",
       "test/adobe-071-86-default-consent.test.js": "0a6061a54daa8d5b78bc859867230af8f1af9237fe1707671f953b6486909029",
       "test/adobe-071-90-owner-decision-rows.test.js": "1115b60a264ee78b641adc60b33521fea685ad1cea1f6ffd13b4389a7c8f10cf",
-      "test/adobe-071-93-or2-replay.test.js": "51f9e3bf1a29a1e81aac24eec8fe7d867a2c793eadef35cd36e3d8d649443de7",
+      "test/adobe-071-93-or2-replay.test.js": "b8a9191ac93b904f098d131d42e482ba1c3ba359d8be041c19384c2a4fff3bc5",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
-      "test/adobe-b2-egress.test.js": "dea83239dbaf9314bbe5a879b65424b61db81c789c1e1c58ed82a4e3a07d2740",
+      "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "42536d1a8d873ca83b53d788a644761c70af383e6e5905d466f87b58571ae55c",
       "test/adobe-b4-personalization.test.js": "b94140200ec9631621888e5aa96e7fc213eedf105ac080063c2fbd2fb9b3059d",
-      "test/adobe-b5-martech.test.js": "e6806ad79ea4a35353bf6edf84349102f33cdb62767d79afaaeef0469f9e9b44",
+      "test/adobe-b5-martech.test.js": "f8c2ce1ad9aa8a9265a7bab059046715bdd3060aae07dbcc67c6c1078b0c30c7",
       "test/adobe-b6-surface.test.js": "308d030fa7e55732954f85b88d15cbe124cac671560a6b720ef16da4ff8f90f3",
       "test/adobe-h1-host-command.test.js": "9c7d7417398c4fe00812a0d1c7ace536f23c54d4059e248953b684cff6480103",
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
-    "fixturesSha256": "351f4b80c32dc25a585b026f8428f239445f4d9d1d0df5b81f4298d8f5db63b7",
-    "guardSha256": "9b8203e204f06e087ae0302810b56b72f0c708e1ce22d7ccb1d9ba449f99bc51",
-    "productSha256": "37120ea5916a20602201a8c9dd24430b4c47a0cead12f01d288fac577450e400"
+    "fixturesSha256": "4aac340660c6c1db9326693f7a7847fb64ecc0e1a3a2f244f7c329a8f48df0f6",
+    "guardSha256": "d52f060cb15712040087d213b655667602e59d08c05fdb9fdf25d61efa9fb439",
+    "productSha256": "46e3d84323c00bdd5e4228c164e307bf2a141d0802990b07f615f072d30e43ba"
   },
   "totals": {
-    "passed": 267,
+    "passed": 273,
     "failed": 103,
     "skipped": 41
   },
@@ -1182,6 +1184,86 @@
       "syntheticFulfils": 0
     },
     {
+      "file": "test/adobe-071-83-chamber-hook.test.js",
+      "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) E-15 and E-16: a throwing hook and a false return 071-83 E-15 a throwing onBeforeEventSend in the chamber file rejects sendEvent with stock's error and sends nothing",
+      "title": "071-83 E-15 a throwing onBeforeEventSend in the chamber file rejects sendEvent with stock's error and sends nothing",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-83-chamber-hook.test.js",
+      "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) E-15 and E-16: a throwing hook and a false return 071-83 E-16 a chamber-file onBeforeEventSend returning false resolves sendEvent empty and sends nothing",
+      "title": "071-83 E-16 a chamber-file onBeforeEventSend returning false resolves sendEvent empty and sends nothing",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-83-chamber-hook.test.js",
+      "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) SR-21: what the hook edits and returns 071-83 SR-21.1 a hook's mutation of the xdm is on the wire event exactly as stock sent it",
+      "title": "071-83 SR-21.1 a hook's mutation of the xdm is on the wire event exactly as stock sent it",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-83-chamber-hook.test.js",
+      "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) SR-21: what the hook edits and returns 071-83 SR-21.1 deleting a collected xdm field in the hook removes it from the wire, as stock does",
+      "title": "071-83 SR-21.1 deleting a collected xdm field in the hook removes it from the wire, as stock does",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-83-chamber-hook.test.js",
+      "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) SR-21: what the hook edits and returns 071-83 SR-21.3 a hook's mutation of the data is on the wire event, as stock sent it",
+      "title": "071-83 SR-21.3 a hook's mutation of the data is on the wire event, as stock sent it",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-83-chamber-hook.test.js",
+      "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) SR-21: what the hook edits and returns 071-83 SR-21.1 and SR-21.3 reassigning the xdm and data sends exactly the reassigned objects, as stock does",
+      "title": "071-83 SR-21.1 and SR-21.3 reassigning the xdm and data sends exactly the reassigned objects, as stock does",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-83-chamber-hook.test.js",
+      "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) SR-21: what the hook edits and returns 071-83 SR-21.2 a hook that empties the xdm sends no xdm, as stock does",
+      "title": "071-83 SR-21.2 a hook that empties the xdm sends no xdm, as stock does",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-83-chamber-hook.test.js",
+      "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) SR-21: what the hook edits and returns 071-83 SR-21.4 a hook returning true, undefined or 0 does not cancel the event; only the literal false does",
+      "title": "071-83 SR-21.4 a hook returning true, undefined or 0 does not cancel the event; only the literal false does",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-83-chamber-hook.test.js",
+      "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) ADR-0074 Q6: the chamber does not scaffold data.__adobe 071-83 a hook writing data.__adobe.analytics without creating it rejects sendEvent, exactly as stock does",
+      "title": "071-83 a hook writing data.__adobe.analytics without creating it rejects sendEvent, exactly as stock does",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-83-chamber-hook.test.js",
+      "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) ADR-0074 Q6: the chamber does not scaffold data.__adobe 071-83 a hook that creates data.__adobe first sends it on the wire, as stock does",
+      "title": "071-83 a hook that creates data.__adobe first sends it on the wire, as stock does",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
       "file": "test/adobe-071-86-default-consent.test.js",
       "fullName": "071-86 the merge: a page out is never replaced by the derived pending 071-86 merge: page out wins over a derived pending; otherwise the derived posture, then the page value",
       "title": "071-86 merge: page out wins over a derived pending; otherwise the derived posture, then the page value",
@@ -1287,40 +1369,8 @@
     },
     {
       "file": "test/adobe-071-93-or2-replay.test.js",
-      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-94 SR-27.2 a stored consent cookie of in beats defaultConsent out on stock, and the chamber sends the interact too",
-      "title": "071-94 SR-27.2 a stored consent cookie of in beats defaultConsent out on stock, and the chamber sends the interact too",
-      "status": "passed",
-      "nonFixtureRequests": 0,
-      "syntheticFulfils": 0
-    },
-    {
-      "file": "test/adobe-071-93-or2-replay.test.js",
-      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-94 SR-27.2 positive control: the same held setup with a stored general=in sends one interact and raises no no-consent-input warning",
-      "title": "071-94 SR-27.2 positive control: the same held setup with a stored general=in sends one interact and raises no no-consent-input warning",
-      "status": "passed",
-      "nonFixtureRequests": 0,
-      "syntheticFulfils": 0
-    },
-    {
-      "file": "test/adobe-071-93-or2-replay.test.js",
-      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-94 SR-27.2 a stored consent cookie of out keeps the chamber send held",
-      "title": "071-94 SR-27.2 a stored consent cookie of out keeps the chamber send held",
-      "status": "passed",
-      "nonFixtureRequests": 0,
-      "syntheticFulfils": 0
-    },
-    {
-      "file": "test/adobe-071-93-or2-replay.test.js",
-      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-94 SR-27.2 a missing consent cookie keeps the chamber send held, with the no-consent-input warning",
-      "title": "071-94 SR-27.2 a missing consent cookie keeps the chamber send held, with the no-consent-input warning",
-      "status": "passed",
-      "nonFixtureRequests": 0,
-      "syntheticFulfils": 0
-    },
-    {
-      "file": "test/adobe-071-93-or2-replay.test.js",
-      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-94 SR-27.2 a malformed or other-org consent cookie keeps the chamber send held",
-      "title": "071-94 SR-27.2 a malformed or other-org consent cookie keeps the chamber send held",
+      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-93 SR-27.2 (NOT accepted: the chamber's seam holds the event until the host grants consent and does not read the stored consent cookie even with defaultConsent out booted on both arms, so the cookie-in direction diverges; ADR-0007 hold, owner decision needed) a stored consent cookie of in beats defaultConsent out on stock, the chamber stays held",
+      "title": "071-93 SR-27.2 (NOT accepted: the chamber's seam holds the event until the host grants consent and does not read the stored consent cookie even with defaultConsent out booted on both arms, so the cookie-in direction diverges; ADR-0007 hold, owner decision needed) a stored consent cookie of in beats defaultConsent out on stock, the chamber stays held",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
@@ -1631,8 +1681,8 @@
     },
     {
       "file": "test/adobe-b2-egress.test.js",
-      "fullName": "064-18 egress bridge (real Chromium) a seal hold does not trigger Alloy's other-host fallback a consent-held request (stale 'in' cookie, an explicit pending page consent vector) is held once, with no second try",
-      "title": "a consent-held request (stale 'in' cookie, an explicit pending page consent vector) is held once, with no second try",
+      "fullName": "064-18 egress bridge (real Chromium) a seal hold does not trigger Alloy's other-host fallback a consent-held request (stale 'in' cookie, page consent pending) is held once, with no second try",
+      "title": "a consent-held request (stale 'in' cookie, page consent pending) is held once, with no second try",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
@@ -2727,8 +2777,8 @@
     },
     {
       "file": "test/adobe-b5-martech.test.js",
-      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC4g (071-82): the page hook that deletes implementationDetails runs only on the stock arm; the library takes no page hook, so the chamber always sends it (the file-hook form is deferred to 071-83)",
-      "title": "AC4g (071-82): the page hook that deletes implementationDetails runs only on the stock arm; the library takes no page hook, so the chamber always sends it (the file-hook form is deferred to 071-83)",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC4g (071-83): a hook that deletes implementationDetails gives the same requests as stock when stock takes it on the page and the library takes it in the chamber config file",
+      "title": "AC4g (071-83): a hook that deletes implementationDetails gives the same requests as stock when stock takes it on the page and the library takes it in the chamber config file",
       "status": "skipped",
       "nonFixtureRequests": null,
       "syntheticFulfils": null
