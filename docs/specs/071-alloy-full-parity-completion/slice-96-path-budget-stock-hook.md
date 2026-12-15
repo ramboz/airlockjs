@@ -2,7 +2,7 @@
 status: in-progress
 frame_review: false
 dependencies: [071-83]
-last_verified: 2026-12-17
+last_verified: 2026-12-15
 ---
 
 ## Slice 071-96 — the path-budget chamber arm accepts the stock aem-martech hook
