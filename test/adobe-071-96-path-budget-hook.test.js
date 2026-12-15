@@ -14,7 +14,7 @@ const dir = process.env.AIRLOCK_MARTECH_DIR;
 const ready = process.env.AIRLOCK_REAL_CHROMIUM === "1" && !!dir && existsSync(join(dir, "index.js")) && !!process.env.AIRLOCK_ALLOY_BUNDLE;
 
 describe.runIf(ready)("071-96 path-budget chamber arm with the stock aem-martech hook (real Chromium)", () => {
-  it("measures all three arms, with no error, a rendered offer and the edge calls in the chamber arm", () => {
+  it("measures all three arms, with no error, a rendered offer, the edge calls and the stock hook having run in the chamber arm", () => {
     let out;
     let status = 0;
     try {
@@ -29,6 +29,7 @@ describe.runIf(ready)("071-96 path-budget chamber arm with the stock aem-martech
     expect(c.complete).toBe(true);
     expect(c.rendered).toBe(true);
     expect(c.edge_calls).toBeGreaterThanOrEqual(3);
+    expect(c.hook_calls).toBeGreaterThanOrEqual(3);
     expect(status).toBe(0);
   }, 180000);
 });
