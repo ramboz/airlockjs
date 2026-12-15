@@ -5,7 +5,7 @@ Delivery Services first). The main thread only captures and enqueues; all mappin
 egress happen behind the airlock, in isolated worker "chambers". See
 [docs/product-vision.md](docs/product-vision.md) for the vision and its
 [customer, integrator, and operator use cases](docs/product-vision.md#use-cases), and
-[docs/architecture.md](docs/architecture.md) for the module boundaries.
+[docs/architecture.md](docs/architecture.md) for the module boundaries. For Alloy adopters, [docs/adoption/alloy-configure-non-parity.md](docs/adoption/alloy-configure-non-parity.md) lists where `bootAlloy` configuration errors differ from stock Alloy.
 
 > Pre-1.0. The **stable core** — the connector, capability, `push()`, seam-driver, and adopter-boot surfaces — is
 > **frozen** ([ADR-0017](docs/decisions/adr-0017-airlock-1-0-api-contract.md)); the instrumentation-config layer
