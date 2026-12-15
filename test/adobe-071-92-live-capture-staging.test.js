@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { analyzeRequests, settle, stepMismatches, gitleaksProblems, PAGE_PORT, missingEnvNames, makeRedactor, leakFindings, REQUIRED_ENV, SCENARIOS } from "../probes/alloy-live-capture-92.mjs";
+import { analyzeRequests, settle, stepMismatches, gitleaksProblems, PAGE_PORT, missingEnvNames, secondOrgMode, NO_SECOND_ORG_EVIDENCE, makeRedactor, leakFindings, REQUIRED_ENV, SCENARIOS } from "../probes/alloy-live-capture-92.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../probes/alloy-live-capture-92.mjs", import.meta.url));
 const ORG_A = "ABCDEF0123456789ABCDEF01@AdobeOrg";
@@ -20,15 +20,36 @@ describe("071-92 live capture staging", () => {
   });
 
   it("reports only the names of absent env vars, never values", () => {
-    expect(missingEnvNames({})).toEqual(REQUIRED_ENV);
+    expect(missingEnvNames({})).toEqual(["ALLOY_ORG_ID", "ALLOY_DATASTREAM_ID"]);
     expect(missingEnvNames({ ALLOY_ORG_ID: "x", ALLOY_DATASTREAM_ID: "y", ALLOY_ORG_ID_2: "z", ALLOY_DATASTREAM_ID_2: "w" })).toEqual([]);
+  });
+
+  it("runs single-org when both _2 keys are absent, and fails a half-present pair", () => {
+    const base = { ALLOY_ORG_ID: "x", ALLOY_DATASTREAM_ID: "y" };
+    expect(secondOrgMode(base)).toBe("absent");
+    expect(missingEnvNames(base)).toEqual([]);
+    expect(secondOrgMode({ ...base, ALLOY_ORG_ID_2: "z", ALLOY_DATASTREAM_ID_2: "w" })).toBe("present");
+    expect(secondOrgMode({ ...base, ALLOY_ORG_ID_2: "z" })).toBe("partial");
+    expect(missingEnvNames({ ...base, ALLOY_ORG_ID_2: "z" })).toEqual(["ALLOY_DATASTREAM_ID_2"]);
+    expect(missingEnvNames({ ...base, ALLOY_DATASTREAM_ID_2: "w", ALLOY_ORG_ID_2: " " })).toEqual(["ALLOY_ORG_ID_2"]);
+    expect(NO_SECOND_ORG_EVIDENCE).toBe("no-evidence: second-org credentials not provided");
   });
 
   it("preflight fails fast with exit 2 and prints names only when env is absent", () => {
     const env = { PATH: process.env.PATH };
     const out = spawnSync(process.execPath, [SCRIPT, "--preflight"], { env, encoding: "utf8" });
     expect(out.status).toBe(2);
-    for (const name of REQUIRED_ENV) expect(out.stdout).toContain(name);
+    for (const name of ["ALLOY_ORG_ID", "ALLOY_DATASTREAM_ID"]) expect(out.stdout).toContain(name);
+  });
+
+  it("preflight notices single-org mode but only fails on the other missing pieces", () => {
+    const env = { PATH: process.env.PATH, ALLOY_ORG_ID: "AAAAAAAAAAAAAAAAAAAAAAAA@AdobeOrg", ALLOY_DATASTREAM_ID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", AIRLOCK_ALLOY_BUNDLE: "/x", AIRLOCK_OFFLINE: "1" };
+    const out = JSON.parse(spawnSync(process.execPath, [SCRIPT, "--preflight"], { env, encoding: "utf8" }).stdout);
+    expect(out.ok).toBe(true);
+    expect(out.second_org).toBe("absent");
+    expect(out.notice).toContain(NO_SECOND_ORG_EVIDENCE);
+    const half = JSON.parse(spawnSync(process.execPath, [SCRIPT, "--preflight"], { env: { ...env, ALLOY_ORG_ID_2: "z" }, encoding: "utf8" }).stdout);
+    expect(half.ok).toBe(false);
   });
 
   it("redacts orgs, datastreams, ECIDs and identity cookies and passes its own leak check", () => {

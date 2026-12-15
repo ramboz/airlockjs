@@ -28,7 +28,10 @@ const MARKER = "started.marker";
 const MAX_REQUESTS = 80;
 export const PAGE_PORT = 4392; // fixed so a pre-configured AJO code-based campaign surface (web://127.0.0.1:4392/) can match
 const TOMBSTONE_DIR = "docs/delivery/live-capture-92"; // committed run record: its presence means the run is spent
-export const REQUIRED_ENV = ["ALLOY_ORG_ID", "ALLOY_DATASTREAM_ID", "ALLOY_ORG_ID_2", "ALLOY_DATASTREAM_ID_2"];
+const PRIMARY_ENV = ["ALLOY_ORG_ID", "ALLOY_DATASTREAM_ID"];
+const SECOND_ORG_ENV = ["ALLOY_ORG_ID_2", "ALLOY_DATASTREAM_ID_2"];
+export const REQUIRED_ENV = [...PRIMARY_ENV, ...SECOND_ORG_ENV]; // the _2 pair is optional: both absent means single-org mode
+export const NO_SECOND_ORG_EVIDENCE = "no-evidence: second-org credentials not provided";
 export const OPTIONAL_ENV = ["AIRLOCK_WITHHELD_ANALYTICS_SUITE", "AIRLOCK_WITHHELD_TARGET_PROPERTY", "AIRLOCK_WITHHELD_TARGET_ENVIRONMENT"];
 const EDGE_HOST = "edge.adobedc.net";
 const DEMDEX_HOST = "adobedc.demdex.net";
@@ -77,8 +80,15 @@ if (MODE) guardNode();
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 const run = (cmd, a) => execFileSync(cmd, a, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
+const isSet = (env, n) => typeof env[n] === "string" && env[n].trim() !== "";
+// "present" (both), "absent" (neither: single-org mode, SR-25.4 gets no evidence) or "partial" (a preflight failure).
+export function secondOrgMode(env = process.env) {
+  const n = SECOND_ORG_ENV.filter((k) => isSet(env, k)).length;
+  return n === 2 ? "present" : n === 0 ? "absent" : "partial";
+}
 export function missingEnvNames(env = process.env) {
-  return REQUIRED_ENV.filter((n) => typeof env[n] !== "string" || env[n].trim() === "");
+  const second = secondOrgMode(env) === "partial" ? SECOND_ORG_ENV : [];
+  return [...PRIMARY_ENV, ...second].filter((n) => !isSet(env, n));
 }
 
 function preflightLive() {
@@ -88,7 +98,7 @@ function preflightLive() {
   if (!process.env.AIRLOCK_ALLOY_BUNDLE) problems.push("AIRLOCK_ALLOY_BUNDLE is not set");
   if (process.env.AIRLOCK_OFFLINE !== "1") problems.push("AIRLOCK_OFFLINE must be 1 (the bundle is never downloaded)");
   if (process.env.AIRLOCK_RETRY) problems.push("AIRLOCK_RETRY is set: this run allows no retries");
-  if (process.env.ALLOY_ORG_ID && process.env.ALLOY_ORG_ID === process.env.ALLOY_ORG_ID_2) problems.push("ALLOY_ORG_ID_2 must differ from ALLOY_ORG_ID");
+  if (secondOrgMode() === "present" && process.env.ALLOY_ORG_ID === process.env.ALLOY_ORG_ID_2) problems.push("ALLOY_ORG_ID_2 must differ from ALLOY_ORG_ID");
   if (existsSync(join(ROOT, LIVE_DIR, MARKER))) problems.push("a live run already started (marker present): the one granted run is spent");
   const tomb = join(ROOT, TOMBSTONE_DIR);
   if (existsSync(tomb) && readdirSync(tomb).some((f) => /^run-record\./.test(f))) problems.push(`a committed run record exists under ${TOMBSTONE_DIR}: the one granted run is spent`);
@@ -330,7 +340,9 @@ async function main() {
   if (!MODE) { console.error("usage: --run | --dry-run | --preflight"); process.exit(2); }
   if (MODE === "preflight") {
     const problems = preflightLive();
-    console.log(JSON.stringify({ mode: "preflight", ok: problems.length === 0, required_env_names: REQUIRED_ENV, problems }));
+    const second_org = secondOrgMode();
+    const notice = second_org === "absent" ? `single-org mode: scenario 92-second-org is skipped; SR-25.4 is recorded as ${NO_SECOND_ORG_EVIDENCE}` : null;
+    console.log(JSON.stringify({ mode: "preflight", ok: problems.length === 0, required_env_names: REQUIRED_ENV, second_org, notice, problems }));
     process.exit(problems.length ? 2 : 0);
   }
   if (MODE === "run") {
@@ -346,8 +358,8 @@ async function main() {
     ? { A: { org: "AAAAAAAAAAAAAAAAAAAAAAAA@AdobeOrg", datastream: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" },
         B: { org: "BBBBBBBBBBBBBBBBBBBBBBBB@AdobeOrg", datastream: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" } }
     : { A: { org: process.env.ALLOY_ORG_ID, datastream: process.env.ALLOY_DATASTREAM_ID },
-        B: { org: process.env.ALLOY_ORG_ID_2, datastream: process.env.ALLOY_DATASTREAM_ID_2 } };
-  const secrets = { orgs: [env.A.org, env.B.org], datastreams: [env.A.datastream, env.B.datastream],
+        ...(secondOrgMode() === "present" ? { B: { org: process.env.ALLOY_ORG_ID_2, datastream: process.env.ALLOY_DATASTREAM_ID_2 } } : {}) };
+  const secrets = { orgs: [env.A.org, env.B?.org].filter(Boolean), datastreams: [env.A.datastream, env.B?.datastream].filter(Boolean),
     extra: OPTIONAL_ENV.map((n) => process.env[n]).filter(Boolean) };
   const redactor = makeRedactor(secrets);
 
@@ -375,6 +387,10 @@ async function main() {
       const e = env[scenario.org];
       const entry = { id: scenario.id, rows: scenario.rows, ok: false };
       report.scenarios.push(entry);
+      if (!e) {
+        Object.assign(entry, { ok: true, skipped: true, evidence: Object.fromEntries(scenario.rows.map((r) => [r, NO_SECOND_ORG_EVIDENCE])) });
+        continue;
+      }
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US", timezoneId: "America/New_York" });
       const recorder = attachCaptureRecorder(context, { pageOrigin: origin });
       const steps = [];

@@ -49,7 +49,7 @@ AIRLOCK_ALLOY_BUNDLE=/Users/ramboz/Projects/misc/airlock/.worktrees/curly-telegr
 Env var **names** required in `.env` (the runner checks presence only and prints names, never values):
 
 - `ALLOY_ORG_ID`, `ALLOY_DATASTREAM_ID`: the primary org and datastream.
-- `ALLOY_ORG_ID_2`, `ALLOY_DATASTREAM_ID_2`: a second org and a datastream under it (SR-25.4).
+- `ALLOY_ORG_ID_2`, `ALLOY_DATASTREAM_ID_2`: a second org and a datastream under it (SR-25.4). Optional as a pair: with both absent the runner is in single-org mode (preflight passes with a notice, `92-second-org` is skipped and its run-record entry carries `no-evidence: second-org credentials not provided` for SR-25.4); with only one of the two set, preflight fails.
 - Optional, scrubbed from output when set: `AIRLOCK_WITHHELD_ANALYTICS_SUITE`, `AIRLOCK_WITHHELD_TARGET_PROPERTY`, `AIRLOCK_WITHHELD_TARGET_ENVIRONMENT`.
 
 `node probes/alloy-live-capture-92.mjs --preflight` checks only the names, with no network.
