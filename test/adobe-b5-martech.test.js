@@ -11,7 +11,7 @@ import { consentToVector, createAlloyCommandBridge } from "../adapters/eds/alloy
 import { hookedBridge } from "./helpers/hooked-bridge.js";
 import { attachQueueShim } from "../rig/alloy-queue-shim.mjs";
 import { chromium } from "playwright";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { diffBodies, ensureAlloyBundle, loadFixture, replayFixture, splitRequestUrl } from "../rig/adobe-b1-replay.mjs";
@@ -316,6 +316,45 @@ describe.runIf(real)("spec 069-03: the Airlock martech library in the S10 differ
     expect(present(s).flat().every((v) => v === false)).toBe(true);
     expect(present(l).flat().every((v) => v === false)).toBe(true);
     comparePosts(l, s);
+  }, T);
+
+  // 071-83 (ADR-0074 Q6, through initMartech): the library's public sendEvent with a chamber-file hook is judged by the recorded stock hook.
+  const q6 = (hookSource, name) => {
+    const dir = join(fileURLToPath(new URL("..", import.meta.url)), "rig/out");
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, `b5-q6-${name}.js`);
+    writeFileSync(file, `self.defineChamberConfig({ onBeforeEventSend: ${hookSource} });`);
+    return replayFixture(browser, "s10-base", {
+      event: null, skipSteps: true, serve: serveLib, bootOptions: AIRLOCK_BOOT, chamberConfigFile: file,
+      run: (page) => page.evaluate(async ({ orgId, datastreamId }) => {
+        const m = await (0, eval)('import("/martech/index.js")');
+        m.initMartech({ orgId, datastreamId, edgeDomain: "edge.adobedc.net", defaultConsent: "pending", debugEnabled: false, thirdPartyCookiesEnabled: false, idMigrationEnabled: false, targetMigrationEnabled: false, clickCollectionEnabled: false },
+          { analytics: true, personalization: true, performanceOptimized: true, trackPageView: false, dataLayer: false, launchUrls: [], alloyInstanceName: "alloy", dataLayerInstanceName: "adobeDataLayer", handle: window.__handle });
+        const settle = (p) => Promise.race([p.then((v) => ({ ok: v === undefined ? null : JSON.parse(JSON.stringify(v)) }), (e) => ({ err: String(e && e.message) })), new Promise((r) => setTimeout(() => r({ pending: true }), 4000))]);
+        const consent = await settle(m.updateUserConsent({ collect: true, personalize: true, marketing: false, share: false }));
+        const sendEvent = await settle(m.sendEvent({ xdm: { eventType: "web.webpagedetails.pageViews" }, data: { orig: 1 } }));
+        await new Promise((r) => setTimeout(r, 500));
+        return { consent, sendEvent };
+      }, { orgId: ORG, datastreamId: DATASTREAM }),
+    });
+  };
+  const interactBodies = (r) => posts(r.network).filter((p) => /\/v1\/interact\?/.test(p.path ?? p.url ?? "")).map((p) => JSON.parse(p.body));
+  const Q6 = JSON.parse(readFileSync("test/fixtures/adobe-capture/local-recording-071-83.json", "utf8")).scenarios;
+
+  it("071-83 Q6 through initMartech: a chamber-file hook writing data.__adobe.analytics without creating it rejects the library's sendEvent with stock's error and sends no interact", async () => {
+    const rec = Q6["hook-writes-adobe-uncreated"].result;
+    const r = await q6("(c) => { c.data.__adobe.analytics.pageName = 'from-hook'; }", "uncreated");
+    expect(rec.sendEvent.name).toBe("TypeError");
+    expect(r.results.run.sendEvent.err).toBe(rec.sendEvent.err);
+    expect(interactBodies(r)).toHaveLength(0);
+  }, T);
+
+  it("071-83 Q6 through initMartech: a chamber-file hook that creates data.__adobe first puts it on the library's wire event, as stock does", async () => {
+    const rec = Q6["hook-creates-adobe-first"].result;
+    const r = await q6("(c) => { c.data.__adobe = c.data.__adobe || {}; c.data.__adobe.analytics = { pageName: 'from-hook' }; }", "created");
+    const wire = interactBodies(r).flatMap((b) => b.events || []);
+    expect(wire.length).toBeGreaterThanOrEqual(1);
+    expect(wire[0].data.__adobe).toEqual(rec.event.data.__adobe);
   }, T);
 
   it("AC1 (boot path): martechConfig.airlock (no pre-booted handle) boots the chamber and sends the stock run's requests", async () => {
