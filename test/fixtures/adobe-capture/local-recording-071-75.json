@@ -1,0 +1,1240 @@
+{
+  "schema": "airlock.local-recording",
+  "capture": {
+    "alloy_loads": [
+      {
+        "name": "alloy-2.31.1.min.js",
+        "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      }
+    ]
+  },
+  "provenance": {
+    "slice": "071-75",
+    "bundle": {
+      "name": "alloy-2.31.1.min.js",
+      "version": "2.31.1",
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+    },
+    "harness": {
+      "file": "rig/adobe-local-recording.mjs",
+      "commit": "5ba06bb6dc994f4c0ec02550de28c013d4f1e1f3"
+    },
+    "recorded": "2026-12-14",
+    "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
+    "outbound_requests": 0,
+    "zero_outbound_asserted": true
+  },
+  "scenarios": {
+    "hook-mutates-xdm-data": {
+      "rows": [
+        "SR-21.1",
+        "SR-21.3"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "pending": true
+        },
+        "hookCalls": 1,
+        "requests": 1,
+        "event": {
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          },
+          "xdm": {
+            "web": {
+              "webPageDetails": {
+                "URL": "https://local-recording.test/",
+                "name": "hook-page"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-14T07:50:19.555-08:00"
+            },
+            "timestamp": "2026-12-14T15:50:19.555Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            },
+            "eventType": "web.webpagedetails.pageViews",
+            "custom": {
+              "flag": "x"
+            }
+          },
+          "data": {
+            "orig": 1,
+            "fromHook": 1
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "hook-reassigns-xdm-data": {
+      "rows": [
+        "SR-21.1",
+        "SR-21.3"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "pending": true
+        },
+        "hookCalls": 1,
+        "requests": 1,
+        "event": {
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          },
+          "xdm": {
+            "eventType": "hook.event",
+            "reassigned": true
+          },
+          "data": {
+            "reassigned": 2
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "hook-empties-xdm": {
+      "rows": [
+        "SR-21.2"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "pending": true
+        },
+        "hookCalls": 1,
+        "requests": 1,
+        "event": {
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          },
+          "data": {
+            "orig": 1
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "hook-returns-true": {
+      "rows": [
+        "SR-21.4"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "pending": true
+        },
+        "hookCalls": 1,
+        "requests": 1,
+        "event": {
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          },
+          "xdm": {
+            "web": {
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-14T07:50:21.330-08:00"
+            },
+            "timestamp": "2026-12-14T15:50:21.330Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            },
+            "eventType": "web.webpagedetails.pageViews"
+          },
+          "data": {
+            "orig": 1
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "hook-returns-undefined": {
+      "rows": [
+        "SR-21.4"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "pending": true
+        },
+        "hookCalls": 1,
+        "requests": 1,
+        "event": {
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          },
+          "xdm": {
+            "web": {
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-14T07:50:21.938-08:00"
+            },
+            "timestamp": "2026-12-14T15:50:21.938Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            },
+            "eventType": "web.webpagedetails.pageViews"
+          },
+          "data": {
+            "orig": 1
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "hook-returns-zero": {
+      "rows": [
+        "SR-21.4"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "pending": true
+        },
+        "hookCalls": 1,
+        "requests": 1,
+        "event": {
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          },
+          "xdm": {
+            "web": {
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-14T07:50:22.520-08:00"
+            },
+            "timestamp": "2026-12-14T15:50:22.520Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            },
+            "eventType": "web.webpagedetails.pageViews"
+          },
+          "data": {
+            "orig": 1
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "modern-filter-false": {
+      "rows": [
+        "SR-22.1"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": {
+          "keys": [
+            "clickedElement",
+            "linkName",
+            "linkRegion",
+            "linkType",
+            "linkUrl",
+            "pageIDType",
+            "pageName"
+          ],
+          "linkName": "Go",
+          "linkType": "exit",
+          "linkUrl": "https://external.example/exit",
+          "linkRegion": "BODY",
+          "element": "lnk"
+        },
+        "requests": 0,
+        "event": null
+      },
+      "console": [],
+      "outbound": []
+    },
+    "modern-filter-promise-false": {
+      "rows": [
+        "SR-22.1"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": {
+          "keys": [
+            "clickedElement",
+            "linkName",
+            "linkRegion",
+            "linkType",
+            "linkUrl",
+            "pageIDType",
+            "pageName"
+          ],
+          "linkName": "Go",
+          "linkType": "exit",
+          "linkUrl": "https://external.example/exit",
+          "linkRegion": "BODY",
+          "element": "lnk"
+        },
+        "requests": 1,
+        "event": {
+          "xdm": {
+            "eventType": "web.webinteraction.linkClicks",
+            "web": {
+              "webInteraction": {
+                "name": "Go",
+                "region": "BODY",
+                "type": "exit",
+                "URL": "https://external.example/exit",
+                "linkClicks": {
+                  "value": 1
+                }
+              },
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-14T07:50:23.694-08:00"
+            },
+            "timestamp": "2026-12-14T15:50:23.694Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            }
+          },
+          "data": {
+            "__adobe": {
+              "analytics": {
+                "contextData": {
+                  "a": {
+                    "activitymap": {
+                      "page": "https://local-recording.test/",
+                      "link": "Go",
+                      "region": "BODY",
+                      "pageIDType": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "modern-filter-keeps": {
+      "rows": [
+        "SR-22.1"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": {
+          "keys": [
+            "clickedElement",
+            "linkName",
+            "linkRegion",
+            "linkType",
+            "linkUrl",
+            "pageIDType",
+            "pageName"
+          ],
+          "linkName": "Go",
+          "linkType": "exit",
+          "linkUrl": "https://external.example/exit",
+          "linkRegion": "BODY",
+          "element": "lnk"
+        },
+        "requests": 1,
+        "event": {
+          "xdm": {
+            "eventType": "web.webinteraction.linkClicks",
+            "web": {
+              "webInteraction": {
+                "name": "Go",
+                "region": "BODY",
+                "type": "exit",
+                "URL": "https://external.example/exit",
+                "linkClicks": {
+                  "value": 1
+                }
+              },
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-14T07:50:24.306-08:00"
+            },
+            "timestamp": "2026-12-14T15:50:24.306Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            }
+          },
+          "data": {
+            "__adobe": {
+              "analytics": {
+                "contextData": {
+                  "a": {
+                    "activitymap": {
+                      "page": "https://local-recording.test/",
+                      "link": "Go",
+                      "region": "BODY",
+                      "pageIDType": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "modern-filter-mutates": {
+      "rows": [
+        "SR-22.2"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": {
+          "keys": [
+            "clickedElement",
+            "linkName",
+            "linkRegion",
+            "linkType",
+            "linkUrl",
+            "pageIDType",
+            "pageName"
+          ],
+          "linkName": "Go",
+          "linkType": "exit",
+          "linkUrl": "https://external.example/exit",
+          "linkRegion": "BODY",
+          "element": "lnk"
+        },
+        "requests": 1,
+        "event": {
+          "xdm": {
+            "eventType": "web.webinteraction.linkClicks",
+            "web": {
+              "webInteraction": {
+                "name": "renamed",
+                "region": "region-x",
+                "type": "exit",
+                "URL": "https://external.example/exit",
+                "linkClicks": {
+                  "value": 1
+                }
+              },
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-14T07:50:24.927-08:00"
+            },
+            "timestamp": "2026-12-14T15:50:24.927Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            }
+          },
+          "data": {
+            "__adobe": {
+              "analytics": {
+                "contextData": {
+                  "a": {
+                    "activitymap": {
+                      "page": "https://local-recording.test/",
+                      "link": "renamed",
+                      "region": "region-x",
+                      "pageIDType": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "legacy-filter-keeps": {
+      "rows": [
+        "SR-23.1"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": {
+          "keys": [
+            "clickedElement",
+            "data",
+            "xdm"
+          ],
+          "element": "lnk",
+          "eventType": "web.webinteraction.linkClicks",
+          "wi": {
+            "name": "Go",
+            "type": "exit",
+            "URL": "https://external.example/exit"
+          },
+          "dataKeys": [
+            "__adobe"
+          ]
+        },
+        "requests": 1,
+        "event": {
+          "xdm": {
+            "eventType": "web.webinteraction.linkClicks",
+            "web": {
+              "webInteraction": {
+                "name": "Go",
+                "region": "BODY",
+                "type": "exit",
+                "URL": "https://external.example/exit",
+                "linkClicks": {
+                  "value": 1
+                }
+              },
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-14T07:50:25.559-08:00"
+            },
+            "timestamp": "2026-12-14T15:50:25.559Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            }
+          },
+          "data": {
+            "__adobe": {
+              "analytics": {
+                "contextData": {
+                  "a": {
+                    "activitymap": {
+                      "page": "https://local-recording.test/",
+                      "link": "Go",
+                      "region": "BODY",
+                      "pageIDType": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "legacy-filter-false": {
+      "rows": [
+        "SR-23.2"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": {
+          "keys": [
+            "clickedElement",
+            "data",
+            "xdm"
+          ],
+          "element": "lnk",
+          "eventType": "web.webinteraction.linkClicks",
+          "wi": {
+            "name": "Go",
+            "type": "exit",
+            "URL": "https://external.example/exit"
+          },
+          "dataKeys": [
+            "__adobe"
+          ]
+        },
+        "requests": 0,
+        "event": null
+      },
+      "console": [],
+      "outbound": []
+    },
+    "legacy-filter-mutates": {
+      "rows": [
+        "SR-23.3"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": {
+          "keys": [
+            "clickedElement",
+            "data",
+            "xdm"
+          ],
+          "element": "lnk",
+          "eventType": "web.webinteraction.linkClicks",
+          "wi": {
+            "name": "Go",
+            "type": "exit",
+            "URL": "https://external.example/exit"
+          },
+          "dataKeys": [
+            "__adobe"
+          ]
+        },
+        "requests": 1,
+        "event": {
+          "xdm": {
+            "eventType": "web.webinteraction.linkClicks",
+            "web": {
+              "webInteraction": {
+                "name": "legacy-renamed",
+                "region": "BODY",
+                "type": "exit",
+                "URL": "https://external.example/exit",
+                "linkClicks": {
+                  "value": 1
+                }
+              },
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-14T07:50:26.768-08:00"
+            },
+            "timestamp": "2026-12-14T15:50:26.768Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            }
+          },
+          "data": {
+            "__adobe": {
+              "analytics": {
+                "contextData": {
+                  "a": {
+                    "activitymap": {
+                      "page": "https://local-recording.test/",
+                      "link": "Go",
+                      "region": "BODY",
+                      "pageIDType": 0
+                    }
+                  }
+                }
+              }
+            },
+            "extra": 1
+          },
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "grouping-internal-no-filter": {
+      "rows": [
+        "SR-23.4"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 0,
+        "arg": null,
+        "requests": 0,
+        "event": null
+      },
+      "console": [],
+      "outbound": []
+    },
+    "grouping-internal-legacy": {
+      "rows": [
+        "SR-23.4"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": {
+          "keys": [
+            "clickedElement",
+            "data",
+            "xdm"
+          ],
+          "element": "lnk",
+          "eventType": "web.webinteraction.linkClicks",
+          "wi": {
+            "name": "Go",
+            "type": "other",
+            "URL": "https://local-recording.test/internal"
+          },
+          "dataKeys": [
+            "__adobe"
+          ]
+        },
+        "requests": 1,
+        "event": {
+          "xdm": {
+            "eventType": "web.webinteraction.linkClicks",
+            "web": {
+              "webInteraction": {
+                "name": "Go",
+                "region": "BODY",
+                "type": "other",
+                "URL": "https://local-recording.test/internal",
+                "linkClicks": {
+                  "value": 1
+                }
+              },
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-14T07:50:27.947-08:00"
+            },
+            "timestamp": "2026-12-14T15:50:27.947Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            }
+          },
+          "data": {
+            "__adobe": {
+              "analytics": {
+                "contextData": {
+                  "a": {
+                    "activitymap": {
+                      "page": "https://local-recording.test/",
+                      "link": "Go",
+                      "region": "BODY",
+                      "pageIDType": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "grouping-internal-modern": {
+      "rows": [
+        "SR-23.4"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": {
+          "keys": [
+            "clickedElement",
+            "linkName",
+            "linkRegion",
+            "linkType",
+            "linkUrl",
+            "pageIDType",
+            "pageName"
+          ],
+          "linkName": "Go",
+          "linkType": "other",
+          "linkUrl": "https://local-recording.test/internal",
+          "linkRegion": "BODY",
+          "element": "lnk"
+        },
+        "requests": 0,
+        "event": null
+      },
+      "console": [],
+      "outbound": []
+    },
+    "grouping-internal-both": {
+      "rows": [
+        "SR-23.4"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": {
+          "keys": [
+            "clickedElement",
+            "linkName",
+            "linkRegion",
+            "linkType",
+            "linkUrl",
+            "pageIDType",
+            "pageName"
+          ],
+          "linkName": "Go",
+          "linkType": "other",
+          "linkUrl": "https://local-recording.test/internal",
+          "linkRegion": "BODY",
+          "element": "lnk"
+        },
+        "requests": 0,
+        "event": null
+      },
+      "console": [],
+      "outbound": []
+    }
+  }
+}

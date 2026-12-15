@@ -2,6 +2,8 @@
 // The pinned stock bundle runs in real Chromium with boot:false and a network guard: every request is served from
 // this process (the page and the bundle) or aborted and counted, every WebSocket is closed and counted, and the
 // recording fails unless the outbound count is zero. No Edge, vendor or other host is ever contacted.
+// 071-75 adds a third scenario set (SCENARIOS_75, fixture local-recording-071-75.json) with a page-side wire stub; see the comment there.
+// 071-83 adds a fourth set (SCENARIOS_83, fixture local-recording-071-83.json): hook writes that need no page global.
 // 071-65 adds a second scenario set (SCENARIOS_65) with its own fixture; the 071-63 set and fixture are unchanged.
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs                       # write the 071-63 fixture
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs --slice=071-65        # write the 071-65 fixture
@@ -17,6 +19,8 @@ import { ALLOY_SHA256, ALLOY_VERSION, ensureAlloyBundle } from "./adobe-b1-repla
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const FIXTURE = "test/fixtures/adobe-capture/local-recording-071-63.json";
 export const FIXTURE_65 = "test/fixtures/adobe-capture/local-recording-071-65.json";
+export const FIXTURE_75 = "test/fixtures/adobe-capture/local-recording-071-75.json";
+export const FIXTURE_83 = "test/fixtures/adobe-capture/local-recording-071-83.json";
 const HARNESS = "rig/adobe-local-recording.mjs";
 const ORIGIN = "https://local-recording.test";
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
@@ -232,9 +236,72 @@ export const SCENARIOS_65 = {
   },
 };
 
+/**
+ * 071-75 (retry rows). A scenario with `wire: true` sees `window.__wire`: the page's own `fetch` and `navigator.sendBeacon` are
+ * replaced before stock loads by a stub that records the request URL and body in the page and returns a promise that never settles
+ * (`sendBeacon` returns true). No request leaves the browser and no response is made up, so the outbound count stays zero; the
+ * Route guard below still aborts and counts anything that reaches the network. Hooks and click filters are literals only.
+ */
+const WIRE_BODIES = "window.__wire.filter((w) => /\\/v1\\/(interact|collect)\\?/.test(w.url)).map((w) => JSON.parse(w.body))";
+const wireRun = (body) => `async (a, settle, mark, cfg) => { const out = {}; let calls = 0; const seen = []; const bodies = () => ${WIRE_BODIES}; ${body} }`;
+const SEND = 'a("sendEvent", { xdm: { eventType: "web.webpagedetails.pageViews" }, data: { orig: 1 } })';
+const hookScenario = (rows, hook) => ({
+  rows, wire: true,
+  run: wireRun(`out.configure = await settle(a("configure", { ...cfg, onBeforeEventSend: ${hook} })); out.sendEvent = await settle(${SEND}); out.hookCalls = calls; out.requests = bodies().length; out.event = (bodies()[0] || {}).events?.[0] || null; return out;`),
+});
+const clickScenario = (rows, { href, top = "", cc = "", legacy = "" }) => ({
+  rows, wire: true,
+  run: wireRun(`const link = document.createElement("a"); link.id = "lnk"; link.href = ${JSON.stringify(href)}; link.textContent = "Go"; document.body.appendChild(link); document.addEventListener("click", (e) => e.preventDefault());
+    out.configure = await settle(a("configure", { ...cfg, clickCollectionEnabled: true${top ? `, ${top}` : ""}${cc ? `, clickCollection: { ${cc} }` : ""}${legacy ? `, onBeforeLinkClickSend: ${legacy}` : ""} }));
+    link.click(); out.callsAfterDispatch = calls; await new Promise((r) => setTimeout(r, 500)); out.calls = calls; out.arg = seen[0] || null; out.requests = bodies().length; out.event = (bodies()[0] || {}).events?.[0] || null; return out;`),
+});
+const FILTER_ARG = "seen.push({ keys: Object.keys(p).sort(), linkName: p.linkName, linkType: p.linkType, linkUrl: p.linkUrl, linkRegion: p.linkRegion, element: p.clickedElement && p.clickedElement.id })";
+const LEGACY_ARG = "seen.push({ keys: Object.keys(o).sort(), element: o.clickedElement && o.clickedElement.id, eventType: o.xdm && o.xdm.eventType, wi: o.xdm && o.xdm.web && o.xdm.web.webInteraction && { name: o.xdm.web.webInteraction.name, type: o.xdm.web.webInteraction.type, URL: o.xdm.web.webInteraction.URL }, dataKeys: o.data ? Object.keys(o.data) : null })";
+const EXT = "https://external.example/exit";
+const INT = "https://local-recording.test/internal";
+/** The page-side hook and click-filter sources, exported so the Airlock replay (test/adobe-071-75-row-replays.test.js) runs the same text. */
+export const HOOKS_75 = {
+  "hook-mutates-xdm-data": { rows: ["SR-21.1", "SR-21.3"], src: '(c) => { calls += 1; c.xdm.web.webPageDetails.name = "hook-page"; c.xdm.custom = { flag: "x" }; c.data.fromHook = 1; }' },
+  "hook-reassigns-xdm-data": { rows: ["SR-21.1", "SR-21.3"], src: '(c) => { calls += 1; c.xdm = { eventType: "hook.event", reassigned: true }; c.data = { reassigned: 2 }; }' },
+  "hook-empties-xdm": { rows: ["SR-21.2"], src: "(c) => { calls += 1; c.xdm = {}; }" },
+  "hook-returns-true": { rows: ["SR-21.4"], src: "(c) => { calls += 1; return true; }" },
+  "hook-returns-undefined": { rows: ["SR-21.4"], src: "(c) => { calls += 1; }" },
+  "hook-returns-zero": { rows: ["SR-21.4"], src: "(c) => { calls += 1; return 0; }" },
+};
+export const CLICKS_75 = {
+  "modern-filter-false": { rows: ["SR-22.1"], href: EXT, cc: `filterClickDetails: (p) => { calls += 1; ${FILTER_ARG}; return false; }` },
+  "modern-filter-promise-false": { rows: ["SR-22.1"], href: EXT, cc: `filterClickDetails: (p) => { calls += 1; ${FILTER_ARG}; return Promise.resolve(false); }` },
+  "modern-filter-keeps": { rows: ["SR-22.1"], href: EXT, cc: `filterClickDetails: (p) => { calls += 1; ${FILTER_ARG}; }` },
+  "modern-filter-mutates": { rows: ["SR-22.2"], href: EXT, cc: `filterClickDetails: (p) => { calls += 1; ${FILTER_ARG}; p.linkName = "renamed"; p.linkRegion = "region-x"; }` },
+  "legacy-filter-keeps": { rows: ["SR-23.1"], href: EXT, legacy: `(o) => { calls += 1; ${LEGACY_ARG}; }` },
+  "legacy-filter-false": { rows: ["SR-23.2"], href: EXT, legacy: `(o) => { calls += 1; ${LEGACY_ARG}; return false; }` },
+  "legacy-filter-mutates": { rows: ["SR-23.3"], href: EXT, legacy: `(o) => { calls += 1; ${LEGACY_ARG}; o.xdm.web.webInteraction.name = "legacy-renamed"; o.data.extra = 1; }` },
+  "grouping-internal-no-filter": { rows: ["SR-23.4"], href: INT, cc: "eventGroupingEnabled: true" },
+  "grouping-internal-legacy": { rows: ["SR-23.4"], href: INT, cc: "eventGroupingEnabled: true", legacy: `(o) => { calls += 1; ${LEGACY_ARG}; }` },
+  "grouping-internal-modern": { rows: ["SR-23.4"], href: INT, cc: `eventGroupingEnabled: true, filterClickDetails: (p) => { calls += 1; ${FILTER_ARG}; }` },
+  "grouping-internal-both": { rows: ["SR-23.4"], href: INT, cc: `eventGroupingEnabled: true, filterClickDetails: (p) => { calls += 1; ${FILTER_ARG}; }`, legacy: `(o) => { calls += 100; ${LEGACY_ARG}; }` },
+};
+export const SCENARIOS_75 = {
+  ...Object.fromEntries(Object.entries(HOOKS_75).map(([k, v]) => [k, hookScenario(v.rows, v.src)])),
+  ...Object.fromEntries(Object.entries(CLICKS_75).map(([k, v]) => [k, clickScenario(v.rows, v)])),
+};
+
+/**
+ * 071-83 (ADR-0074 hook in the chamber file). Same wire stub as 071-75. The hooks are literals; the Airlock replay
+ * (test/adobe-071-83-chamber-hook.test.js) serves the same source text from the chamber config file.
+ */
+export const HOOKS_83 = {
+  "hook-writes-adobe-uncreated": { rows: ["E-15"], src: '(c) => { calls += 1; c.data.__adobe.analytics.pageName = "from-hook"; }' },
+  "hook-creates-adobe-first": { rows: ["SR-21.3"], src: '(c) => { calls += 1; c.data.__adobe = c.data.__adobe || {}; c.data.__adobe.analytics = { pageName: "from-hook" }; }' },
+  "hook-deletes-implementation-details": { rows: ["SR-21.1"], src: "(c) => { calls += 1; delete c.xdm.implementationDetails; c.xdm.custom = 1; }" },
+};
+export const SCENARIOS_83 = Object.fromEntries(Object.entries(HOOKS_83).map(([k, v]) => [k, hookScenario(v.rows, v.src)]));
+
 export const SLICES = {
   "071-63": { scenarios: SCENARIOS, fixture: FIXTURE },
   "071-65": { scenarios: SCENARIOS_65, fixture: FIXTURE_65 },
+  "071-75": { scenarios: SCENARIOS_75, fixture: FIXTURE_75 },
+  "071-83": { scenarios: SCENARIOS_83, fixture: FIXTURE_83 },
 };
 
 const sha256 = (v) => createHash("sha256").update(v).digest("hex");
@@ -242,6 +309,13 @@ const sha256 = (v) => createHash("sha256").update(v).digest("hex");
 async function runScenario(browser, bundle, scenario) {
   const context = await browser.newContext({ serviceWorkers: "block" });
   const outbound = [];
+  if (scenario.wire) {
+    await context.addInitScript(() => {
+      window.__wire = [];
+      window.fetch = (input, init) => { window.__wire.push({ url: String(input && input.url ? input.url : input), body: init && typeof init.body === "string" ? init.body : null }); return new Promise(() => {}); };
+      navigator.sendBeacon = (url, body) => { window.__wire.push({ url: String(url), body: typeof body === "string" ? body : null }); return true; };
+    });
+  }
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== ORIGIN) { outbound.push(`${route.request().method()} ${route.request().url()}`); return route.abort("blockedbyclient"); }
@@ -277,7 +351,7 @@ async function runScenario(browser, bundle, scenario) {
     ]);
     const mark = (s) => console.log(`[mark] ${s}`);
     return new Function("a", "settle", "mark", "cfg", `return (${src})(a, settle, mark, cfg)`)(window.alloy, settle, mark, cfg);
-  }, { src: scenario.run.toString(), cfg: BASE });
+  }, { src: String(scenario.run), cfg: BASE });
   await context.close();
   return { rows: scenario.rows, result, console: console_.filter((l) => !/Failed to load resource/.test(l)), outbound };
 }
