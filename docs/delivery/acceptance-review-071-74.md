@@ -19,4 +19,4 @@ No row is a new Tier A product-change candidate; the count stays three rows (SR-
 
 **Review record.** Fresh independent Opus review (`opus-fresh-reviewer`): v1 PASS, sha256 `a5aef1352d6951c0c88e18e8861936f69ecf4da4fcf025f535c4f9321ff647ae`, no blocking findings.
 
-The `Jig-Review: pass tree:2f38ae461c1ad2f9da5c04994e2f8817ab5037ee opus-fresh-reviewer covers:071-74` trailer is on commit `7d24bb33299b5855a115d45080e73b4f51f655f4`, the review commit (R), which is also the Review commit of the accepted row in the map.
+The `Jig-Review: pass tree:a31903e8155b379d251e07c1cfe858e0cce15e19 opus-fresh-reviewer covers:071-74` trailer is on commit `8eced8911daefafca0a9bfb88f6279494d458155`, the review commit (R), which is also the Review commit of the accepted row in the map.
