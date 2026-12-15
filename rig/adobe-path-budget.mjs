@@ -134,9 +134,22 @@ async function runArm(browser, arm, serve, delayMs) {
     run: async (page) => {
       if (arm === "chamber") await page.evaluate(([src]) => {
         const attach = (0, eval)(`(${src})`);
-        // 071-82 (ADR-0074 mode 4): the public wrapper rejects the stock library's configure({ onBeforeEventSend }), so this arm reports that
-        // rejection as its error: 071-83 moved a SITE hook to the chamber config file, but stock aem-martech's own function still cannot cross the wrapper, so this arm stays unmeasurable until it is redefined on the Airlock martech library (owner decision).
-        window.__attachAlloyBridge = () => attach(globalThis.AirlockEds.createAlloyCommandBridge(window.__handle, { onDiagnostic: () => {} }), window, "alloy");
+        // 071-96 (ADR-0074 mode 4): the public wrapper rejects any function in a configure call, so the stock library's own
+        // configure({ onBeforeEventSend }) is installed the way the library installs its hook: on the module-internal library bridge
+        // (exported to this rig bundle only, rig/adapter-entry.js). Every other command and option is that bridge's own; the public wrapper and the checks are untouched.
+        const { createLibraryAlloyBridge } = globalThis.AirlockEds;
+        const hooked = (handle) => {
+          let inner = createLibraryAlloyBridge(handle, { onDiagnostic: () => {} });
+          return (command, options) => {
+            if (command === "configure" && options && typeof options.onBeforeEventSend === "function") {
+              const { onBeforeEventSend, ...rest } = options;
+              inner = createLibraryAlloyBridge(handle, { onDiagnostic: () => {}, onBeforeEventSend });
+              return inner("configure", rest);
+            }
+            return inner(command, options);
+          };
+        };
+        window.__attachAlloyBridge = () => attach(hooked(window.__handle), window, "alloy");
       }, [attachQueueShim.toString()]);
       let j = { journey_ms: null, render_ms: null, rendered: null };
       let error = null;
