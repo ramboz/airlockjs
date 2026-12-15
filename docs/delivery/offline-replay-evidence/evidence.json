@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "4c66117b75840f933e9a8669ccb7b97a3b2da58f",
-  "tree": "7e17d150c81af39b755e5df14c1849e6dde36f51",
+  "head": "090771b230d2e0b54497f9ac74e7a819b697802b",
+  "tree": "737a4257b238e90ae553a2c81959317ef51e9f2d",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "72441dba3d337dfd5a063371a15ef08f78d29f7a88bb738ddc2b22094d81a920",
+  "reportSha256": "8421e1a67731f93f3633c8a945c044ba9c511dad9fa5a31e33da877cfd45cdb5",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "8c36d606092e7727ec7cdb2c2827cf2b5938749c44a25033cddfd54c413710d4",
-    "adobe-069-01-handle-results-chromium.test.js.json": "28dd0191293b9ef049583957a73bc4933e45f1467fbcb6da79da9b80f01e945f",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "9b67b166354514c12499a79eabf1b88de2cf823dd67bd78f7c9fcd433e92d1f0",
+    "adobe-069-01-handle-results-chromium.test.js.json": "c8f691fa71d52cd5b40ef89ec5d8902bcda9a33d8406a0856b225988e7c2b981",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
@@ -30,14 +30,14 @@
     "adobe-071-86-default-consent.test.js.json": "2066e7be7b64b9dd35b2a032c76e9d598903425d51c4cca5c9b5580075bcc9e1",
     "adobe-071-90-owner-decision-rows.test.js.json": "1327305d835264b790d68157c3904e73044e3436bd0a424f26b5e2d85e9c5a4a",
     "adobe-071-93-or2-replay.test.js.json": "3c78ecb515fbac5422b823c36e97dc087a7b4259c5448a808bc2ea7d7cefaaa3",
-    "adobe-b1-replay.test.js.json": "288b30e2eba409763273494f572c2ba0ef10ad9f7ae0b285209a962da910e51f",
-    "adobe-b2-egress.test.js.json": "53359b541294aaba2cc2c0349a00d7a99989ad3b9fad3f409d3752ce4a79569f",
-    "adobe-b3-commands.test.js.json": "2a94048428a68573411fca1e20cf728cbe2fc46111378148b03a5aa2bebfff4a",
-    "adobe-b4-personalization.test.js.json": "f84f26ec75e55fee71fd23d0e0a062609b56b1507019bc66c9f16114bb9fd758",
+    "adobe-b1-replay.test.js.json": "52dacf53e447e8bd244aeeca21d4956fab417a81cea6cf21a72be9d2a745fd79",
+    "adobe-b2-egress.test.js.json": "fefc51b704b8aa84ba4b28e33b7b237653c406d94ff3495c4fcf80155f7e3368",
+    "adobe-b3-commands.test.js.json": "c363f3ac8c0c15136b6cb1be701bcafe6ea48e07f16b404982668cd6877a28f4",
+    "adobe-b4-personalization.test.js.json": "114185f1b7599ea692a690d175384fa73ac58a1ac62e8f314deed7684d253892",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "25f0714ed926e558fb6b0bcd491ccceddefd0c9f675f872850d0ab382da38f3e",
-    "adobe-h1-host-command.test.js.json": "f39bbb1955b512f8a92d0510c781932d5d0edeb72dbb188e876d0fdc10ec5b82",
-    "adobe-storage-grant.test.js.json": "d456779833b60d12397ce38f8efc30e72ccf70115105f3bf20b564db159115a1"
+    "adobe-b6-surface.test.js.json": "c0d1a97e93218603faab322d70d9cee49d322a159b0b283216724a5905350b70",
+    "adobe-h1-host-command.test.js.json": "904fbe5d73b70ecbc72d8705e733f2354011af9cb758600ccdab35e071a8e7fa",
+    "adobe-storage-grant.test.js.json": "4e85447b61752abb60770f12acdce244a091ae921041c6a6c3b7014fd176dc43"
   },
   "bindings": {
     "testFiles": {
@@ -64,7 +64,7 @@
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "42536d1a8d873ca83b53d788a644761c70af383e6e5905d466f87b58571ae55c",
       "test/adobe-b4-personalization.test.js": "b94140200ec9631621888e5aa96e7fc213eedf105ac080063c2fbd2fb9b3059d",
-      "test/adobe-b5-martech.test.js": "f8c2ce1ad9aa8a9265a7bab059046715bdd3060aae07dbcc67c6c1078b0c30c7",
+      "test/adobe-b5-martech.test.js": "d849cb599dbd7b7cd77e6b0a3501f40f65af90eaeb184ea8903cc17d8b4d914b",
       "test/adobe-b6-surface.test.js": "308d030fa7e55732954f85b88d15cbe124cac671560a6b720ef16da4ff8f90f3",
       "test/adobe-h1-host-command.test.js": "9c7d7417398c4fe00812a0d1c7ace536f23c54d4059e248953b684cff6480103",
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
@@ -76,7 +76,7 @@
   "totals": {
     "passed": 273,
     "failed": 103,
-    "skipped": 41
+    "skipped": 43
   },
   "tests": [
     {
@@ -2779,6 +2779,22 @@
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC4g (071-83): a hook that deletes implementationDetails gives the same requests as stock when stock takes it on the page and the library takes it in the chamber config file",
       "title": "AC4g (071-83): a hook that deletes implementationDetails gives the same requests as stock when stock takes it on the page and the library takes it in the chamber config file",
+      "status": "skipped",
+      "nonFixtureRequests": null,
+      "syntheticFulfils": null
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) 071-83 Q6 through initMartech: a chamber-file hook writing data.__adobe.analytics without creating it rejects the library's sendEvent with stock's error and sends no interact",
+      "title": "071-83 Q6 through initMartech: a chamber-file hook writing data.__adobe.analytics without creating it rejects the library's sendEvent with stock's error and sends no interact",
+      "status": "skipped",
+      "nonFixtureRequests": null,
+      "syntheticFulfils": null
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) 071-83 Q6 through initMartech: a chamber-file hook that creates data.__adobe first puts it on the library's wire event, as stock does",
+      "title": "071-83 Q6 through initMartech: a chamber-file hook that creates data.__adobe first puts it on the library's wire event, as stock does",
       "status": "skipped",
       "nonFixtureRequests": null,
       "syntheticFulfils": null
