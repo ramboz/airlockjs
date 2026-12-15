@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "be98f91050a51b8853bf92f7776e9eeb4f3d71c2",
-  "tree": "0286fd53d08f9bf7a708f8977e00a45b2b3c6fe5",
+  "head": "4c66117b75840f933e9a8669ccb7b97a3b2da58f",
+  "tree": "7e17d150c81af39b755e5df14c1849e6dde36f51",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "a820d2f858a01d11b1e5b91a61e96aa519c037d9ac216873b6a1296c70ca9c0f",
+  "reportSha256": "72441dba3d337dfd5a063371a15ef08f78d29f7a88bb738ddc2b22094d81a920",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "3d2215d347c18c63acbf5eecfc7df33d627ab183382994803d7a99a2d485ce1a",
-    "adobe-069-01-handle-results-chromium.test.js.json": "c5a87c1fde4228b4bbdd2fd324bbba339773c0d5b43ef4e73c1701f9afaee06c",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "8c36d606092e7727ec7cdb2c2827cf2b5938749c44a25033cddfd54c413710d4",
+    "adobe-069-01-handle-results-chromium.test.js.json": "28dd0191293b9ef049583957a73bc4933e45f1467fbcb6da79da9b80f01e945f",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
@@ -30,14 +30,14 @@
     "adobe-071-86-default-consent.test.js.json": "2066e7be7b64b9dd35b2a032c76e9d598903425d51c4cca5c9b5580075bcc9e1",
     "adobe-071-90-owner-decision-rows.test.js.json": "1327305d835264b790d68157c3904e73044e3436bd0a424f26b5e2d85e9c5a4a",
     "adobe-071-93-or2-replay.test.js.json": "3c78ecb515fbac5422b823c36e97dc087a7b4259c5448a808bc2ea7d7cefaaa3",
-    "adobe-b1-replay.test.js.json": "b7b61b293ff7ea6426943d2d38e9a46e6ab68d6373366de285145aa10e51b5dd",
-    "adobe-b2-egress.test.js.json": "b3ce2b33a7b4d26e51939f37ee647c944798782bc6cbe6102d249017f0ff6bdb",
-    "adobe-b3-commands.test.js.json": "138b27f32b325ac514dcffe4a3b8aec31ed221a85713660048c7a6c21e385e77",
-    "adobe-b4-personalization.test.js.json": "607b70e2246e6e01ca0dbabbf723c1bf3d7c7cdee2a6b775b68bc5e1b05d6f5f",
+    "adobe-b1-replay.test.js.json": "288b30e2eba409763273494f572c2ba0ef10ad9f7ae0b285209a962da910e51f",
+    "adobe-b2-egress.test.js.json": "53359b541294aaba2cc2c0349a00d7a99989ad3b9fad3f409d3752ce4a79569f",
+    "adobe-b3-commands.test.js.json": "2a94048428a68573411fca1e20cf728cbe2fc46111378148b03a5aa2bebfff4a",
+    "adobe-b4-personalization.test.js.json": "f84f26ec75e55fee71fd23d0e0a062609b56b1507019bc66c9f16114bb9fd758",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "8bd13e5196cda4096886eedb9f4eed137bba32c7254feabbfe7ce8a62a80c833",
-    "adobe-h1-host-command.test.js.json": "580f112f249a56ed15a2b1234fb24f9ef258f706557b520c31c74e95074e8758",
-    "adobe-storage-grant.test.js.json": "d13a9ed12136fbb35fb33b9389e512e209abb6f0c8e55bc074ac53de67927da2"
+    "adobe-b6-surface.test.js.json": "25f0714ed926e558fb6b0bcd491ccceddefd0c9f675f872850d0ab382da38f3e",
+    "adobe-h1-host-command.test.js.json": "f39bbb1955b512f8a92d0510c781932d5d0edeb72dbb188e876d0fdc10ec5b82",
+    "adobe-storage-grant.test.js.json": "d456779833b60d12397ce38f8efc30e72ccf70115105f3bf20b564db159115a1"
   },
   "bindings": {
     "testFiles": {
