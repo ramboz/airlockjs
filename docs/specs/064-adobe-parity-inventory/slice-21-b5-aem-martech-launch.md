@@ -8,6 +8,8 @@ last_verified: 2026-11-20
 
 **Goal:** `aem-martech`, ACDL 3.0.1 and the Launch bridge work through the airlock; the ADR-0038 adoption decision is recorded.
 
+**Amended by ADR-0074 (slice 071-82).** Stock `aem-martech` no longer runs over this wrapper, and `configure` no longer takes `onBeforeEventSend`: the library always configures with that function, and the public wrapper now rejects any function (a rejected promise naming `airlock/chambers/alloy.config.js`). The text below is the 064-21 record as built; where it says the stock library runs over the wrapper or that `configure` takes the hook, that no longer holds. The stock-versus-airlock comparisons on this setup (AC2) move to the chamber config file, deferred to slice 071-83; the real-Chromium suite now pins the rejection instead. The Airlock martech library (069-03) is unaffected: it installs its own hook on the module-internal `createLibraryAlloyBridge`.
+
 **DoR:**
 - ✅ B3 and B4 done.
 - ✅ 064-26 done: rows 4 to 7 and 9 are site-callable through `handle.command`.

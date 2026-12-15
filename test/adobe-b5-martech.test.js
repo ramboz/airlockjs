@@ -58,23 +58,25 @@ const SHIM = "window.__attachAlloyBridge();";
 const ATTACH = (page) => page.evaluate(([src]) => {
   const attach = (0, eval)(`(${src})`);
   window.__bridgeDiag = [];
-  // 071-82 (ADR-0074): the public bridge no longer takes aem-martech's configure({ onBeforeEventSend }); the stock library's hook is installed
-  // on the module-internal library bridge, as test/helpers/hooked-bridge.js does in node.
-  window.__attachAlloyBridge = () => {
-    const make = (hook) => globalThis.AirlockEds.createLibraryAlloyBridge(window.__handle, { onDiagnostic: (d) => window.__bridgeDiag.push(d), ...(hook ? { onBeforeEventSend: hook } : {}) });
-    let inner = make();
-    const bridge = (command, options) => {
-      if (command === "configure" && options && typeof options.onBeforeEventSend === "function") {
-        const { onBeforeEventSend, ...rest } = options;
-        inner = make(onBeforeEventSend);
-        return inner("configure", rest);
-      }
-      return inner(command, options);
-    };
-    return attach(bridge, window, "alloy");
-  };
+  window.__attachAlloyBridge = () => attach(globalThis.AirlockEds.createAlloyCommandBridge(window.__handle, { onDiagnostic: (d) => window.__bridgeDiag.push(d) }), window, "alloy");
 }, [attachQueueShim.toString()]);
 
+/**
+ * 071-82 (ADR-0074 mode 4): stock aem-martech always passes `onBeforeEventSend` (a function) in its `configure` call, and the public
+ * bridge rejects a function. The stock library therefore no longer runs over the public wrapper; this probe boots it on that wrapper
+ * and returns the rejections it sees. The stock-versus-airlock comparisons that used this setup move to the chamber config file (071-83).
+ */
+const configureProbe = (page) => page.evaluate(async ({ orgId, datastreamId }) => {
+  const errors = [];
+  window.addEventListener("unhandledrejection", (e) => { errors.push(String((e.reason && e.reason.message) || e.reason)); e.preventDefault(); });
+  const m = await (0, eval)('import("/martech/index.js")');
+  try {
+    await m.initMartech({ orgId, datastreamId, edgeDomain: "edge.adobedc.net", defaultConsent: "pending", debugEnabled: false, thirdPartyCookiesEnabled: false, clickCollectionEnabled: false },
+      { analytics: true, personalization: true, performanceOptimized: true, trackPageView: false, dataLayer: false, launchUrls: [], alloyInstanceName: "alloy", dataLayerInstanceName: "adobeDataLayer" });
+  } catch (e) { errors.push(String(e.message)); }
+  await new Promise((r) => setTimeout(r, 500));
+  return { errors };
+}, { orgId: ORG, datastreamId: DATASTREAM });
 
 const AIRLOCK_BOOT = { consent: {}, context: ["web", "device", "environment"], edgeDomain: "edge.adobedc.net", thirdPartyCookiesEnabled: false };
 
@@ -177,69 +179,26 @@ const syntheticAnswer = (req, payload, delay = 0) => {
 
 describe.runIf(real)("spec 064-21: aem-martech through the airlock wrapper (real Chromium)", () => {
   let browser;
-  let serveStock;
   let serveAirlock;
-  let stock;
   let ours;
-  let fixtureCache;
-  const run = (serve, bootOptions, boot = true) => replayFixture(browser, "s10-base", { event: null, skipSteps: true, serve, bootOptions, boot, run: async (page) => { await ATTACH(page); return journey(page); } });
   beforeAll(async () => {
     browser = await chromium.launch();
-    const [index, acdl, alloy] = await Promise.all([ensureMartechAsset("index.js"), ensureMartechAsset("acdl.min.js"), ensureAlloyBundle()]);
-    serveStock = { "/martech/index.js": index, "/martech/acdl.min.js": acdl, "/martech/alloy.min.js": alloy.toString("utf8") };
+    const [index, acdl] = await Promise.all([ensureMartechAsset("index.js"), ensureMartechAsset("acdl.min.js")]);
     serveAirlock = { "/martech/index.js": index, "/martech/acdl.min.js": acdl, "/martech/alloy.min.js": SHIM };
-    fixtureCache = await loadFixture("s10-base");
-    stock = await run(serveStock, {}, false);
-    ours = await run(serveAirlock, AIRLOCK_BOOT);
+    ours = await replayFixture(browser, "s10-base", { event: null, skipSteps: true, serve: serveAirlock, bootOptions: AIRLOCK_BOOT, boot: true, run: async (page) => { await ATTACH(page); return configureProbe(page); } });
   }, T * 2);
   afterAll(async () => { await browser?.close(); });
 
-  it("AC2 (recorded S10): the airlock run sends set-consent, one interact, two collects, in the recorded order", async () => {
-    const rec = (await loadFixture("s10-base")).requests.filter((r) => r.method === "POST");
-    const got = posts(ours.network);
-    expect(got.map(pathOf)).toEqual(rec.map((r) => new URL(r.url).pathname));
-    expect(got.map((n) => n.method)).toEqual(rec.map((r) => r.method));
-    expect(splitRequestUrl(got[1].url).stable).toBe(splitRequestUrl(rec[1].url).stable);
-    expect(splitRequestUrl(got[0].url).stable).toBe(splitRequestUrl(rec[0].url).stable);
+  it("071-82 (ADR-0074 mode 4): stock aem-martech over the public wrapper is refused, naming the path and the chamber config file, and nothing is sent", () => {
+    expect(ours.results.run.errors.length).toBeGreaterThan(0);
+    expect(ours.results.run.errors.join("\n")).toContain("onBeforeEventSend is a function; callbacks belong in the chamber config file airlock/chambers/alloy.config.js");
+    expect(posts(ours.network)).toEqual([]);
   }, T);
 
-  it("AC2 (recorded S10): the interact body is the recorded one with the explicit decision scope", () => {
-    const rec = JSON.parse(recordedBody("interact"));
-    expect(rec.events[0].query.personalization.decisionScopes).toEqual([SCOPE]);
-    const got = JSON.parse(posts(ours.network)[1].body);
-    expect(got.events[0].xdm.eventType).toBe("decisioning.propositionFetch");
-    expect(got.events[0].query.personalization.decisionScopes).toEqual([SCOPE]);
-    expect(diffBodies(normalised(posts(ours.network)[1].body), normalised(recordedBody("interact")))).toEqual([]);
+  it("AC3 (D10, Launch): the refused boot loads no Launch property; no request leaves for a Launch host", () => {
+    expect(ours.allHosts.length).toBeGreaterThan(0);
+    for (const h of ours.allHosts) expect(h).not.toMatch(/adobedtm\.com|launch/);
   });
-
-  it("AC2 (recorded S10): the set-consent body equals the recording: the page's consent object is stock's (064-30)", () => {
-    expect(diffBodies(posts(ours.network)[0].body, recordedBody("set-consent")).sort()).toEqual([]);
-  });
-
-  it("AC2 (SYNTHETIC, no collect capture): every request of the airlock run equals the stock run's (host and body)", () => {
-    const a = posts(ours.network);
-    const b = posts(stock.network);
-    expect(a.map(pathOf)).toEqual(b.map(pathOf));
-    expect(a.map((n) => new URL(n.url).hostname)).toEqual(b.map((n) => new URL(n.url).hostname));
-    expect(new URL(b[0].url).hostname).toBe("edge.adobedc.net");
-    expect(diffBodies(normalised(a[0].body), normalised(b[0].body))).toEqual([]);
-    for (const k of [1, 2, 3]) expect(diffBodies(normalised(a[k].body), normalised(b[k].body))).toEqual([]);
-    // the page's data layer link event reached the airlock collect with the ACDL-built xdm and data
-    const link = JSON.parse(a[3].body).events[0];
-    expect(link.xdm.eventType).toBe(LINK);
-    expect(link.data.__adobe.analytics.linkName).toBe("airlock-stock-link");
-  });
-
-  it("AC3 (D10, Launch): the POC journey loads no Launch property; no request leaves for a Launch host", () => {
-    const hosts = new Set([...ours.allHosts, ...stock.allHosts]);
-    expect(hosts.size).toBeGreaterThan(1);
-    for (const h of hosts) expect(h).not.toMatch(/adobedtm\.com|launch/);
-    expect(posts(ours.network).every((n) => /edge\.adobedc\.net|demdex\.net$/.test(new URL(n.url).hostname))).toBe(true);
-  });
-
-  function recordedBody(which) {
-    return fixtureCache.requests.filter((r) => r.method === "POST")[which === "set-consent" ? 0 : 1].request_body;
-  }
 });
 
 describe.runIf(real)("spec 069-03: the Airlock martech library in the S10 differential (real Chromium)", () => {
@@ -325,12 +284,12 @@ describe.runIf(real)("spec 069-03: the Airlock martech library in the S10 differ
     }
   }, T);
 
-  it("AC4g: a page hook that deletes implementationDetails gets it refilled by the chamber; the bodies are compared with stock", async () => {
+  it("AC4g (071-82): the page hook that deletes implementationDetails runs only on the stock arm; the library takes no page hook, so the chamber always sends it (the file-hook form is deferred to 071-83)", async () => {
     // 071-82 (ADR-0074 mode 4): the library takes no page hook, so only the stock arm deletes the field; the chamber sends it either way.
     const extra = { deleteImplementationDetails: true };
     const [s, l] = await Promise.all([flow(extra, false), flow(extra, true)]);
     const refilled = (r) => posts(r.network).map((p) => (JSON.parse(p.body).events || []).map((e) => Boolean(e.xdm && e.xdm.implementationDetails)));
-    // Observed deviation: stock lets the page hook delete the field; the chamber refills it (069-03 Findings).
+    // Stock lets the page hook delete the field. The chamber has no page hook (mode 4), so this pins the difference, not a refill; the same hook in the chamber file is 071-83.
     expect(refilled(s).flat().length).toBeGreaterThanOrEqual(1);
     expect(refilled(l).flat().length).toBeGreaterThanOrEqual(1);
     expect(refilled(s).flat().every((v) => v === false)).toBe(true);

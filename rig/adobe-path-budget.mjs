@@ -134,19 +134,9 @@ async function runArm(browser, arm, serve, delayMs) {
     run: async (page) => {
       if (arm === "chamber") await page.evaluate(([src]) => {
         const attach = (0, eval)(`(${src})`);
-        // 071-82 (ADR-0074): the stock library's configure({ onBeforeEventSend }) is installed on the module-internal library bridge.
-        window.__attachAlloyBridge = () => {
-          const make = (hook) => globalThis.AirlockEds.createLibraryAlloyBridge(window.__handle, { onDiagnostic: () => {}, ...(hook ? { onBeforeEventSend: hook } : {}) });
-          let inner = make();
-          return attach((command, options) => {
-            if (command === "configure" && options && typeof options.onBeforeEventSend === "function") {
-              const { onBeforeEventSend, ...rest } = options;
-              inner = make(onBeforeEventSend);
-              return inner("configure", rest);
-            }
-            return inner(command, options);
-          }, window, "alloy");
-        };
+        // 071-82 (ADR-0074 mode 4): the public wrapper rejects the stock library's configure({ onBeforeEventSend }), so this arm reports that
+        // rejection as its error until the hook moves to the chamber config file (071-83); the chamber path cannot be measured before then.
+        window.__attachAlloyBridge = () => attach(globalThis.AirlockEds.createAlloyCommandBridge(window.__handle, { onDiagnostic: () => {} }), window, "alloy");
       }, [attachQueueShim.toString()]);
       let j = { journey_ms: null, render_ms: null, rendered: null };
       let error = null;

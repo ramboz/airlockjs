@@ -2,7 +2,9 @@
 // such as the `aem-martech` library, run on a `bootAlloy` handle. It is site code in the adapter: it maps each stock
 // command onto the handle's own entry points. It adds no capability, reads and writes no page global, and allows no
 // command beyond the ADR-0063 allowlist. A site that needs a global `alloy` (the stock `aem-martech` library) installs
-// it in its own code, as the test-only rig/alloy-queue-shim.mjs does. It is meant for a `bootAlloy` handle (every stock
+// it in its own code, as the test-only rig/alloy-queue-shim.mjs does. ADR-0074 (slice 071-82): the stock `aem-martech` library
+// no longer runs over this wrapper, because it always configures with an `onBeforeEventSend` function and `configure` rejects any
+// function (the hook belongs in the chamber config file `airlock/chambers/alloy.config.js`). It is meant for a `bootAlloy` handle (every stock
 // `sendEvent` is pushed as
 // `page_view`, which that handle ignores; a handle that routes by event name would not be a fit). `configure` options
 // other than function callbacks are fixed at boot and left inert here (064-31 AC6 and AC7).
@@ -11,7 +13,8 @@
 //                        thread by adapters/eds/before-event-send.js
 //   setConsent        -> handle.setAdobeConsent (the page's Adobe 2.0 object; the handle derives the seal's vector from it,
 //                        ADR-0064), else handle.setConsent(vector) on a handle that has no such method
-//   configure         -> boot options are fixed at `bootAlloy`; only `onBeforeEventSend` is taken from it
+//   configure         -> boot options are fixed at `bootAlloy`; a function option (`onBeforeEventSend` included) is a rejected promise,
+//                        ADR-0074 mode 4; `onBeforeEventSend` is no longer taken from it
 //   applyPropositions -> handle.applyPropositions when `propositions` is a non-empty array (with or without `viewName`);
 //                        otherwise nothing is rendered or sent and it resolves `{ propositions: [] }`, as stock 2.31.1 does for
 //                        the bare `{ viewName }` (the handle and the library render that cached view; the wrapper matches stock)

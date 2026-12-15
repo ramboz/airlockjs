@@ -220,6 +220,14 @@ describe("071-82 AC9 and AC11: the library hook still runs and keeps only the da
     await m.sendEvent({ xdm: { eventType: "z" }, data: { other: 1 } });
     expect(handle.sendEvent.mock.calls[2][0].data).toEqual({ other: 1 });
   });
+
+  it("passes empty data shapes through unchanged: data {} and data.__adobe {analytics:{}, target:{}} are neither cleared nor deleted", async () => {
+    const { m, handle } = await boot();
+    await m.sendEvent({ xdm: { eventType: "a" }, data: {} });
+    await m.sendEvent({ xdm: { eventType: "b" }, data: { __adobe: { analytics: {}, target: {} } } });
+    expect(handle.sendEvent.mock.calls[0][0].data).toEqual({});
+    expect(handle.sendEvent.mock.calls[1][0].data).toEqual({ __adobe: { analytics: {}, target: {} } });
+  });
 });
 
 describe("071-82 AC10: shouldProcessEvent removed (mode 7)", () => {
@@ -233,15 +241,18 @@ describe("071-82 AC10: shouldProcessEvent removed (mode 7)", () => {
     expect(RecordingWorker.instances).toHaveLength(0);
   });
 
-  it("the data layer no longer takes the option: every pushed event reaches the handle", async () => {
+  it("a skip predicate is refused, not honoured: no event is gated by it and every pushed event reaches the handle once the option is dropped", async () => {
     const handle = mockHandle();
+    const skip = vi.fn((e) => e.event === "skip");
     const m = createMartech(undefined, { boot: async () => handle, onDiagnostic() {} });
     vi.stubGlobal("document", { prerendering: false, body: { style: {} }, querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {} });
+    await expect(m.initMartech(CFG, { airlock: AIRLOCK, shouldProcessEvent: skip })).rejects.toThrow(SHOULD_PROCESS);
     await m.initMartech(CFG, { airlock: AIRLOCK });
     await m.martechLazy();
     m.pushToDataLayer({ event: "skip", xdm: { k: 1 } });
     m.pushToDataLayer({ event: "keep", xdm: { k: 2 } });
     await vi.waitFor(() => expect(handle.sendEvent.mock.calls.map((c) => c[0].xdm.k)).toEqual([1, 2]));
+    expect(skip).not.toHaveBeenCalled();
   });
 });
 

@@ -663,6 +663,10 @@ describe("069-03 AC4: every export", () => {
       const sent = handle.sendEvent.mock.calls[0][0];
       expect(sent.data).toBeUndefined();
       expect(JSON.stringify(sent)).not.toContain("__adobe");
+      await m.sendEvent({ xdm: { eventType: "y" }, data: {} });
+      await m.sendEvent({ xdm: { eventType: "z" }, data: { __adobe: { analytics: {}, target: {} } } });
+      expect(handle.sendEvent.mock.calls[1][0].data).toEqual({});
+      expect(handle.sendEvent.mock.calls[2][0].data).toEqual({ __adobe: { analytics: {}, target: {} } });
     });
 
     it("(e) a partly rendered proposition is marked renderAttempted as a whole: it is applied once with all its items, reported once, and not applied again", async () => {
