@@ -17,7 +17,6 @@ const stock = (scenario) => recording().scenarios[scenario].result;
 const ORG = "908936ED5D35CC220A495CD4@AdobeOrg";
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
 const BASE = { datastreamId: DS, orgId: ORG, consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
-const URL_IN = "https://example.com/landing";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 describe.runIf(real)("071-65 local-recording replays (real Chromium)", () => {

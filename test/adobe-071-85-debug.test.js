@@ -7,6 +7,8 @@
 // (`AIRLOCK_REAL_CHROMIUM=1`) and counted only from the guarded offline run. Each anchored assertion carries its row ID within two lines (R56-6).
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { mkdirSync, readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { replayFixture } from "../rig/adobe-b1-replay.mjs";
 import { bootAlloy } from "../adapters/eds/index.js";
@@ -119,10 +121,11 @@ describe.runIf(real)("071-85 debug (real Chromium, sink-served)", () => {
     const sink = await createSink({ fixture });
     sinks.push({ row, sink });
     const stock = await replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: (page) => stockRun(page, stockConfig, calls) });
-    const chamber = await replayFixture(browser, fixture, { event: null, chamberFile: file, bootOptions: { consentHold: null, ...bootOptions }, respond: respondFrom(sink, "chamber"), run: (page) => chamberRun(page, calls) });
+    const chamber = await replayFixture(browser, fixture, { event: null, chamberConfigFile: file, bootOptions: { consentHold: null, ...bootOptions }, respond: respondFrom(sink, "chamber"), run: (page) => chamberRun(page, calls) });
     return { stock: stock.results.run, chamber: chamber.results.run, stockLogs: stock.logs.filter((l) => l.startsWith("[stockAlloy]")).map((l) => l.replace("[stockAlloy]", "[alloy]")), chamberLogs: chamber.logs.filter((l) => l.startsWith("[alloy]")), ledger: sink.ledger().records };
   };
-  const FILE_ON = "self.defineChamberConfig({ debugEnabled: true });";
+  const ROOT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const FILE_ON = join(ROOT_DIR, "rig/alloy-debug-on-config.js");
 
   it("071-85 SR-02.2 debugEnabled in the chamber file starts debug logging at configure: getLibraryInfo reports it and the log reaches the page console, as on stock", async () => {
     const r = await pair("SR-02.2", { stockConfig: { debugEnabled: true }, file: FILE_ON, calls: [["getLibraryInfo", {}]] });
@@ -130,19 +133,20 @@ describe.runIf(real)("071-85 debug (real Chromium, sink-served)", () => {
     expect(r.stock[0].ok.libraryInfo.configs.debugEnabled).toBe(rec63("debug-config").result.lib.debugEnabled);
     expect(r.chamber[0].ok.libraryInfo.configs.debugEnabled).toBe(true);
     expect(r.chamberLogs.some((l) => /Executing getLibraryInfo command/.test(l))).toBe(true);
-    expect(r.chamberLogs.some((l) => /Instance configured\. Computed configuration/.test(l))).toBe(r.stockLogs.some((l) => /Instance configured\. Computed configuration/.test(l)));
+    expect(r.stockLogs.some((l) => /Instance configured\. Computed configuration/.test(l))).toBe(true);
+    expect(r.chamberLogs.some((l) => /Instance configured\. Computed configuration/.test(l))).toBe(true);
     expect(r.ledger).toEqual([]);
   }, T);
 
   it("071-85 SR-02.2 without the file setting, no log line reaches the page console", async () => {
-    const r = await pair("SR-02.2", { stockConfig: { debugEnabled: false }, file: "self.defineChamberConfig({});", calls: [["getLibraryInfo", {}]] });
+    const r = await pair("SR-02.2", { stockConfig: { debugEnabled: false }, file: null, calls: [["getLibraryInfo", {}]] });
     // SR-02.2: debug off by default; the chamber posts nothing and the page console stays free of alloy lines.
     expect(r.stockLogs).toEqual([]);
     expect(r.chamberLogs).toEqual([]);
   }, T);
 
   it("071-85 SR-02.1 setDebug switches the log on and off, resolving {} like stock", async () => {
-    const r = await pair("SR-02.1", { stockConfig: {}, file: "self.defineChamberConfig({});", calls: [["setDebug", { enabled: true }], ["getLibraryInfo", {}], ["setDebug", { enabled: false }], ["getLibraryInfo", {}]] });
+    const r = await pair("SR-02.1", { stockConfig: {}, file: null, calls: [["setDebug", { enabled: true }], ["getLibraryInfo", {}], ["setDebug", { enabled: false }], ["getLibraryInfo", {}]] });
     // SR-02.1: stock resolves setDebug with {} (the 071-63 recording) and so does the chamber; the toggle is read by getLibraryInfo the same on both arms.
     expect(r.stock[0]).toEqual(rec63("debug-on-off").result.on);
     expect(r.chamber[0]).toEqual(r.stock[0]);
@@ -151,6 +155,7 @@ describe.runIf(real)("071-85 debug (real Chromium, sink-served)", () => {
     // SR-02.1: after setDebug true the log shows the getLibraryInfo lines on both arms; after setDebug false only the closing setDebug line was logged.
     expect(r.chamberLogs.some((l) => /setDebug command resolved/.test(l))).toBe(r.stockLogs.some((l) => /setDebug command resolved/.test(l)));
     expect(r.chamberLogs.some((l) => /Executing getLibraryInfo command/.test(l))).toBe(true);
+    expect(r.chamberLogs.filter((l) => /Executing getLibraryInfo command/.test(l)).length).toBe(1);
     expect(r.chamberLogs.filter((l) => /Executing getLibraryInfo command/.test(l)).length).toBe(r.stockLogs.filter((l) => /Executing getLibraryInfo command/.test(l)).length);
     expect(r.ledger).toEqual([]);
   }, T);
