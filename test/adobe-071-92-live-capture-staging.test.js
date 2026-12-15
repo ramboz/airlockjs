@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { analyzeRequests, settle, stepMismatches, gitleaksProblems, PAGE_PORT, missingEnvNames, secondOrgMode, NO_SECOND_ORG_EVIDENCE, makeRedactor, leakFindings, REQUIRED_ENV, SCENARIOS } from "../probes/alloy-live-capture-92.mjs";
+import { analyzeRequests, settle, stepMismatches, gitleaksProblems, PAGE_PORT, missingEnvNames, secondOrgMode, NO_SECOND_ORG_EVIDENCE, makeRedactor, leakFindings, SCENARIOS } from "../probes/alloy-live-capture-92.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../probes/alloy-live-capture-92.mjs", import.meta.url));
 const ORG_A = "ABCDEF0123456789ABCDEF01@AdobeOrg";
