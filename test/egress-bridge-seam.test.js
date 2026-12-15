@@ -32,7 +32,8 @@ async function run({ url, init, beacon, response, diag = [], hostOpts = {} }) {
   });
   const p = chamber.next();
   chamber.emit({ type: "intercepted-fetch", id: "t1", url, method: "POST", headers: {}, body: "{}", init, beacon });
-  const msg = await p;
+  // 071-90 S-12.4: an allowed beacon gets no response relayed to the chamber, so bound the wait.
+  const msg = beacon ? await Promise.race([p, new Promise((r) => setTimeout(r, 100))]) : await p;
   return { msg, seen, diag };
 }
 
