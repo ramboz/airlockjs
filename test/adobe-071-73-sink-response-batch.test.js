@@ -125,8 +125,8 @@ describe.runIf(real)("071-73 sink response batch (real Chromium, sink-served)", 
     }, T);
   });
 
-  describe("rows where the chamber differs from stock (product-change candidates, flagged, not fixed)", () => {
-    it("071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, awaiting the owner's classification; stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override", async () => {
+  describe("071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90)", () => {
+    it("071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, classified by the owner (071-90, decision sha 808a6e5f): stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override", async () => {
       const dsOther = "11111111-2222-4333-8444-555555555555";
       const r = await pair("SR-25.7", "s6-in", { stockConfig: { defaultConsent: "pending" }, boot: { consentHold: null, allowEdgeConfigOverrides: true }, calls: [["setConsent", { consent: IN }], ["sendEvent", { xdm: { eventType: PV }, edgeConfigOverrides: { datastreamId: dsOther } }]] });
       expect(r.stock[1].ok).toBeTruthy();
@@ -137,17 +137,17 @@ describe.runIf(real)("071-73 sink response batch (real Chromium, sink-served)", 
       expect(r.ledger.filter((x) => x.arm === "chamber" && x.matchKey.includes("interact")).length).toBe(0);
     }, T);
 
-    it("071-73 E-17.1 (NOT accepted: PRODUCT CHANGE ROW, the queued event settles with {} on stock and with three empty arrays on the chamber; the register's reject clause is what neither arm does) an event queued during pending consent settles once consent is out", async () => {
+    it("071-73 E-17.1 (NOT accepted here; matched and accepted by 071-90: the queued event settles with {} on both arms) an event queued during pending consent settles once consent is out", async () => {
       const r = await pair("E-17.1", "s6-out", { stockConfig: { defaultConsent: "pending" }, boot: { consentHold: null }, calls: [["sendEvent", { xdm: { eventType: PV } }, true], ["setConsent", { consent: OUT }]] });
       expect(r.stock[0]).toEqual({ ok: {} });
-      expect(r.chamber[0]).toEqual({ ok: { propositions: [], decisions: [], destinations: [] } });
+      expect(r.chamber[0]).toEqual({ ok: {} });
       expect(r.ledger.filter((x) => x.matchKey.includes("interact"))).toEqual([]);
     }, T);
 
-    it("071-73 E-17.2 (NOT accepted: PRODUCT CHANGE ROW, same result-shape difference after consent is out) a new event after consent out does not reject on stock and sends nothing on either arm", async () => {
+    it("071-73 E-17.2 (NOT accepted here; matched and accepted by 071-90) a new event after consent out does not reject on stock and sends nothing on either arm", async () => {
       const r = await pair("E-17.2", "s6-out", { stockConfig: { defaultConsent: "pending" }, boot: { consentHold: null }, calls: [["setConsent", { consent: OUT }], ["sendEvent", { xdm: { eventType: PV } }], ["sendEvent", { xdm: { eventType: PV } }]] });
       expect(r.stock[2]).toEqual({ ok: {} });
-      expect(r.chamber[2]).toEqual({ ok: { propositions: [], decisions: [], destinations: [] } });
+      expect(r.chamber[2]).toEqual({ ok: {} });
     }, T);
   });
 

@@ -169,6 +169,8 @@ The sink, its matching and its ledger live in `rig/` and `test/helpers/` only. T
 
 Stop and return to the owner if: the first request batch accepts fewer than 3 of 10 rows; a Tier A row needs a product change in more than 3 of its first 10; a run shows outbound above 0 that cannot be traced to a harness bug; or a reviewer finds a served body that is not byte-equal to a recorded body.
 
+**Tier A product-change tally.** 3 (SR-04.4, SR-30.6, S-04.3) -> 4 with E-17.1 and E-17.2 in [071-90](../specs/071-alloy-full-parity-completion/slice-90-owner-decision-rows.md): the chamber's send result after consent out becomes `{}` as on stock. The owner approved this 4th change, over the limit of 3, for this row only (decision sha256 808a6e5ffef5754be458c445ac44a589e72a055ba155454bab590985aefde662, item 2). The kill criterion above is unchanged; any further Tier A product change stops and returns to the owner.
+
 ## Open questions
 
 None blocks the design. The exact shape-class key may need one more field per endpoint when a batch finds two recorded requests that collide; the batch slice records it.

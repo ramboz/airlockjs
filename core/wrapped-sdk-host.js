@@ -738,6 +738,8 @@ export function createWrappedSdkHost({
       .then((res) => {
         clearTimeout(timer);
         if (settled) return;
+        // 071-90 S-12.4: stock processes no response for a beacon send, so none is relayed to the chamber.
+        if (m.beacon) { settled = true; return; }
         checkHandleTypes(m, res);
         respond({
           status: (res && res.status) || 0,
@@ -748,6 +750,7 @@ export function createWrappedSdkHost({
       })
       .catch((err) => {
         clearTimeout(timer);
+        if (m.beacon && !settled) { settled = true; return; }
         // `networkError`: a real dispatch failure (not a seal hold or timeout), so the chamber
         // rejects like a failed fetch and the SDK's own fallback can run.
         respond({ status: 0, statusText: String((err && err.message) || err), body: "", networkError: true });

@@ -2619,6 +2619,8 @@ export async function bootAlloy(opts = {}) {
       if (entry.markIssued) entry.markIssued();
     }
   };
+  // 071-90 E-17: Edge requests that really left the seal (a held or parked one is not counted); the consent call's own request is not an event's.
+  const edgeSends = () => host.getState().mainDispatch.requests.filter((r) => !/\/privacy\/set-consent/.test(r.url)).length;
   const runEntryBody = async ({ event, resolve, reject, gate, onSettled, calledWarm, appliedAfterCall, origin, clickToken, pageRec, pageCall, noApplyAtCall }) => {
     if (gate) await drainDisplaysUntil(gate);
     const outerSlot = destSlot;
@@ -2640,6 +2642,7 @@ export async function bootAlloy(opts = {}) {
     }
     const ctx = currentEvent;
     const self = runningCall;
+    const sendsBefore = edgeSends();
     let attached = [];
     let failure;
     let driven;
@@ -2677,7 +2680,7 @@ export async function bootAlloy(opts = {}) {
       } finally {
         currentEvent = null;
         destSlot = outerSlot;
-        if (onSettled) onSettled(failure, driven, ctx, slot);
+        if (onSettled) onSettled(failure, driven, ctx, slot, edgeSends() > sendsBefore);
       }
     }
   };
@@ -2914,11 +2917,13 @@ export async function bootAlloy(opts = {}) {
       origin: "direct",
       pageCall: page,
       onDrop: () => finish(() => resolve({})),
-      onSettled: (failure, driven, ctx, slot) => finish(() => {
+      onSettled: (failure, driven, ctx, slot, sent) => finish(() => {
         try {
           const dropped = driven && driven.summary && Array.isArray(driven.summary.dropped) ? driven.summary.dropped : [];
           if (failure) reject(new Error(String((failure && failure.message) || failure)));
           else if (dropped.length) reject(new Error(String(dropped[0].reason || "sendEvent was dropped")));
+          // 071-90 E-17: stock resolves `{}` for a send that never left because consent is out.
+          else if (!sent && !consentOpen()) resolve({});
           else resolve(sendResult(ctx, slot));
         } catch (e) { reject(new Error(String((e && e.message) || e))); }
       }),
