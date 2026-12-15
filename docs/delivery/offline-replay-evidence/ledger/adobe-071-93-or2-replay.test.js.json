@@ -21,7 +21,7 @@
       "violations": [],
       "total": 0
     },
-    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-93 SR-27.2 (NOT accepted: the chamber's seam holds the event until the host grants consent and does not read the stored consent cookie, so the cookie-in direction diverges; ADR-0007 hold, owner decision needed) a stored consent cookie of in beats defaultConsent out on stock, the chamber stays held": {
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-93 SR-27.2 (NOT accepted: the chamber's seam holds the event until the host grants consent and does not read the stored consent cookie even with defaultConsent out booted on both arms, so the cookie-in direction diverges; ADR-0007 hold, owner decision needed) a stored consent cookie of in beats defaultConsent out on stock, the chamber stays held": {
       "fulfils": {
         "fixture": 2,
         "static": 10,
