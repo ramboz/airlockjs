@@ -120,7 +120,7 @@ describe.runIf(real)("071-85 debug (real Chromium, sink-served)", () => {
     sinks.push({ row, sink });
     const stock = await replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: (page) => stockRun(page, stockConfig, calls) });
     const chamber = await replayFixture(browser, fixture, { event: null, chamberFile: file, bootOptions: { consentHold: null, ...bootOptions }, respond: respondFrom(sink, "chamber"), run: (page) => chamberRun(page, calls) });
-    return { stock: stock.results.run, chamber: chamber.results.run, stockLogs: stock.logs.filter((l) => l.startsWith("[alloy]")), chamberLogs: chamber.logs.filter((l) => l.startsWith("[alloy]")), ledger: sink.ledger().records };
+    return { stock: stock.results.run, chamber: chamber.results.run, stockLogs: stock.logs.filter((l) => l.startsWith("[stockAlloy]")).map((l) => l.replace("[stockAlloy]", "[alloy]")), chamberLogs: chamber.logs.filter((l) => l.startsWith("[alloy]")), ledger: sink.ledger().records };
   };
   const FILE_ON = "self.defineChamberConfig({ debugEnabled: true });";
 

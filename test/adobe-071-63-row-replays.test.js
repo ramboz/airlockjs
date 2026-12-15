@@ -178,25 +178,12 @@ describe.runIf(real)("071-63 local-recording replays (real Chromium)", () => {
       // E-03 (open): stock lists the available commands; the airlock refusal names its host-command allowlist instead.
       expect(stock("unknown-command").unknown.err).toContain("List of available commands: configure, setDebug");
       expect(r.bogus.err).toContain("is not a host command");
-      expect(r.bogus.err).not.toContain("setDebug");
+      expect(r.bogus.err).not.toContain("List of available commands");
       // E-02 (open): stock rejects a command before configure; the airlock boots configured, so that state does not exist.
       expect(stock("command-before-configure").getLibraryInfo.err).toContain("must be configured first");
     }, T);
 
-    it("071-63 SR-02.1 (NOT accepted) setDebug is not a host command", async () => {
-      const r = await viaBridge(`return await settle(a("setDebug", { enabled: true }));`);
-      // SR-02.1 (open): stock logs debug lines after setDebug{enabled:true}; the airlock refuses the command.
-      expect(stock("debug-on-off").on).toEqual({ ok: {} });
-      expect(recording().scenarios["debug-on-off"].console.some((l) => l.includes("setDebug command resolved"))).toBe(true);
-      expect(r.err).toContain("is not a host command");
-    }, T);
-
-    it("071-63 SR-02.2 (NOT accepted) debugEnabled in the boot options is not forwarded to the chamber", async () => {
-      const r = await bootWith({ debugEnabled: true }, 'return (await h.command("getLibraryInfo")).libraryInfo.configs.debugEnabled;');
-      // SR-02.2 (open): stock reports debugEnabled:true after a configure with it; the chamber's configuration stays false.
-      expect(stock("debug-config").lib.debugEnabled).toBe(true);
-      expect(r.out).toBe(false);
-    }, T);
+    // SR-02.1 and SR-02.2 moved to test/adobe-071-85-debug.test.js (071-85): setDebug is a host command and debugEnabled is a chamber-file setting.
 
     it("071-63 E-05 (NOT accepted) an edgeConfigId alias maps, but a conflicting datastreamId is not rejected", async () => {
       const alias = await bootWith({ datastreamId: undefined, edgeConfigId: DS }, 'return (await h.command("getLibraryInfo")).libraryInfo.configs.datastreamId;');

@@ -40,6 +40,10 @@ const OVERRIDE_KEYS = [...DATASTREAM_KEYS, ...PLAIN_KEYS, "clickCollection", "en
 const conflict = (key, top, over) => Object.assign(new Error(`airlock bootAlloy: ${key} differs between the bootAlloy option (${show(top)}) and chamberConfig.${key} (${show(over)}); the page is the single source, so set it once or make both equal`), { code: "chamber-config-conflict" });
 
 /** Failure mode 7: `aem-martech`'s `shouldProcessEvent` is gone. One text for `initMartech` and `bootAlloy`. */
+export function debugEnabledError() {
+  return new Error("airlock bootAlloy: debugEnabled is set in the chamber config file airlock/chambers/alloy.config.js, not on the page; switch it at run time with handle.command(\"setDebug\", { enabled })");
+}
+
 export function shouldProcessEventError() {
   return new Error(`airlock initMartech: shouldProcessEvent was removed; it is aem-martech's option, not an Alloy setting. Gate events before calling the library, or return false from onBeforeEventSend in ${FILE_PATH}`);
 }
@@ -83,6 +87,7 @@ export function resolvePageOptions(opts) {
   if (!isObject(cc) || (Object.getPrototypeOf(cc) !== Object.prototype && Object.getPrototypeOf(cc) !== null)) {
     throw new Error(`airlock bootAlloy: chamberConfig must be a plain object; allowed keys: ${OVERRIDE_KEYS.join(", ")}`);
   }
+  if (cc.debugEnabled !== undefined) throw debugEnabledError();
   for (const key of Object.keys(cc)) {
     if (!OVERRIDE_KEYS.includes(key)) throw new Error(`airlock bootAlloy: chamberConfig.${key} is not an allowed key; allowed keys: ${OVERRIDE_KEYS.join(", ")}`);
   }

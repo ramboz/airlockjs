@@ -536,8 +536,18 @@ function applyStockContext() {
 // message below. `null` until a boot supplies one (no CMP wired -> stays null).
 let consentVector = null;
 
+// 071-85 (ADR-0074 D1): Alloy logs through `console` only while its own debug switch is on. Route those lines to the main thread,
+// which scrubs them before the page console; the worker console itself stays silent.
+function routeDebugLog() {
+  const text = (a) => { if (typeof a === "string") return a; try { return JSON.stringify(a); } catch (e) { return String(a); } };
+  for (const level of ["log", "info", "warn", "error", "debug"]) {
+    try { self.console[level] = (...args) => post("debug-log", { level, args: args.map(text) }); } catch (e) {}
+  }
+}
+
 async function boot({ cookie, config, pageRaw, environment, bundleUrl, consent, storage, apex }) {
   try {
+    routeDebugLog();
     install(cookie, storage, apex);
     contextGroups = Array.isArray(config && config.context) ? config.context : ALLOY_DEFAULT_CONTEXT;
     applyStockContext();

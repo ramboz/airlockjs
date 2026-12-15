@@ -80,24 +80,7 @@ describe.runIf(real)("071-65 local-recording replays (real Chromium)", () => {
   });
 
   describe("open rows: pinned divergences (NOT accepted)", () => {
-    it("071-65 E-19.2 (NOT accepted: partial) with consent pending the result matches stock but the stock warning cannot be observed through the airlock", async () => {
-      const rec = recording().scenarios["append-identity-pending"];
-      const want = rec.result.appendIdentityToUrl.ok;
-      expect(want).toEqual({ url: URL_IN });
-      // Stock (debugEnabled:true) logs the row's warning; the recording captured it.
-      const stockWarning = rec.console.find((l) => l.startsWith("warning:"));
-      expect(stockWarning).toContain("Unable to append identity to url. Consent is pending.");
-      const logs = [];
-      const full = await bootWith({ consentHold: undefined, debugEnabled: true }, `const lib = await settle(h.command("getLibraryInfo")); const ap = await settle(h.command("appendIdentityToUrl", { url: ${JSON.stringify(URL_IN)} })); return { cfg: lib.ok.libraryInfo.configs, ap };`, undefined, undefined, logs);
-      const o = full.results.run.out;
-      // E-19.2 (open): the pending posture, the unchanged result and zero requests all match stock ...
-      expect(o.cfg.defaultConsent).toBe("pending");
-      expect(o.ap.ok).toEqual(want);
-      expect(full.network).toEqual([]);
-      // ... but debugEnabled is not forwarded (the chamber reports false and setDebug is not a host command), so the warning never appears.
-      expect(o.cfg.debugEnabled).toBe(false);
-      expect(logs.filter((l) => /Consent is pending/.test(l))).toEqual([]);
-    }, T);
+    // E-19.2 moved to test/adobe-071-85-debug.test.js (071-85): the warning now reaches the scrubbed page console.
 
     it("071-65 E-06.3 (NOT accepted: partial) of the seven wrong types only the string type reaches the chamber's validator", async () => {
       // E-06.3 (open): stock rejects every wrong type with "Expected <type>, but got <value>"; the recording covers boolean, callback, regexp, array and number too (integer: stock resolves 12.5, so it is not rejected).

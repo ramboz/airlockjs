@@ -2,8 +2,8 @@
 // main-thread entry (adapters/eds/host-command.js) and the chamber worker so both enforce one list.
 // Pure: no `self`, no DOM.
 
-/** The only Alloy commands a site can reach through `handle.command`. */
-export const ALLOY_HOST_COMMANDS = Object.freeze(["getIdentity", "appendIdentityToUrl", "applyResponse", "getLibraryInfo", "createEventMergeId"]);
+/** The only Alloy commands a site can reach through `handle.command`. `setDebug` (071-85, ADR-0074 D1) is a separate ADR-0063 entry with its own stock comparison; `debugEnabled` itself is set in the chamber file. */
+export const ALLOY_HOST_COMMANDS = Object.freeze(["getIdentity", "appendIdentityToUrl", "applyResponse", "getLibraryInfo", "createEventMergeId", "setDebug"]);
 
 export const COMMAND_MESSAGE = "command";
 export const COMMAND_RESULT_MESSAGE = "command-result";

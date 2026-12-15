@@ -30,8 +30,8 @@ const configured = (w, settled = "resolved") => w.emit("message", { type: "phase
 const rendererStub = () => ({ calls: [], async render(p) { this.calls.push(p); return { propositions: p.map((x) => ({ ...x, renderAttempted: true })) }; } });
 
 describe("064-26 the allowlist and the error envelope (hermetic)", () => {
-  it("allows exactly the five commands", () => {
-    expect([...ALLOY_HOST_COMMANDS].sort()).toEqual(["appendIdentityToUrl", "applyResponse", "createEventMergeId", "getIdentity", "getLibraryInfo"]);
+  it("allows exactly the five commands and setDebug (071-85, its own ADR-0063 entry)", () => {
+    expect([...ALLOY_HOST_COMMANDS].sort()).toEqual(["appendIdentityToUrl", "applyResponse", "createEventMergeId", "getIdentity", "getLibraryInfo", "setDebug"]);
   });
 
   it("rebuilds an error as a plain Error and never a TypeError", () => {

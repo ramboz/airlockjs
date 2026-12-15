@@ -51,6 +51,7 @@ import { htmlOfDecision } from "../../connectors/alloy/decisions.js";
 import { createPropositionExposureReporter, PROPOSITION_EXPOSURE_EVENT } from "./decisions-exposure.js";
 import { VIEW_SCOPE, firstDuplicateScope } from "./placements.js";
 import { createHostCommandEntry } from "./host-command.js";
+import { relayDebugLog } from "./debug-log.js";
 import { REDIRECT_DISPLAY_WAIT_MS, createPropositionRenderer, createViewCache, createDeliveryTracker, isViewProposition, selectsRedirect, redirectOnly, displayNotificationXdm, applyPrehidingStyle } from "./personalization-render.js";
 import { installLinkClickCollection } from "./link-click.js";
 import { withConfigFunctionText } from "./before-event-send.js";
@@ -113,7 +114,7 @@ const DEFAULT_ENDPOINTS = ["https://www.google-analytics.com/mp/collect"];
  */
 export { META_EGRESS_PURPOSES, LINKEDIN_EGRESS_PURPOSES, BING_EGRESS_PURPOSES };
 export { createAlloyCommandBridge, consentToVector, classifyAdobeConsent } from "./alloy-bridge.js";
-import { chamberConfigBootError, pageClickData, shouldProcessEventError, assertNoPageFunctions, resolvePageOptions } from "./chamber-config.js";
+import { chamberConfigBootError, pageClickData, shouldProcessEventError, debugEnabledError, assertNoPageFunctions, resolvePageOptions } from "./chamber-config.js";
 import { classifyAdobeConsent, isEdgeConsent, identityMapRejected, wireIdentityMap } from "./alloy-bridge.js";
 
 /**
@@ -1889,6 +1890,8 @@ export async function bootAlloy(pageOpts = {}) {
   // ADR-0074: refuse the removed and callback options first, then fold the page `chamberConfig` into the options (mode 6 conflicts throw here).
   if (pageOpts.shouldProcessEvent !== undefined) throw shouldProcessEventError();
   assertNoPageFunctions(pageOpts);
+  // 071-85 (ADR-0074 D1): debugging is a chamber-file setting; a page value is refused rather than ignored.
+  if (pageOpts.debugEnabled !== undefined) throw debugEnabledError();
   const { options: opts, environment: chamberEnvironment, inert: inertPageKeys } = resolvePageOptions(pageOpts);
   const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent } = opts;
 
@@ -1954,6 +1957,7 @@ export async function bootAlloy(pageOpts = {}) {
 
   // The chamber transport the host drives. `addEventListener` (not the single-slot
   // `onmessage`) so a future decisions listener (033-03) can coexist independently.
+  relayDebugLog(worker);
   const chamber = {
     postMessage: (msg) => worker.postMessage(msg),
     onMessage: (cb) => worker.addEventListener("message", (e) => cb(e.data)),
