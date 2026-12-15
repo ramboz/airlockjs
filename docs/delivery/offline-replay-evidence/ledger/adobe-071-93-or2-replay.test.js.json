@@ -31,6 +31,16 @@
       "violations": [],
       "total": 0
     },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 positive control: the same held setup with a stored general=in sends one interact and raises no no-consent-input warning": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
     "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a stored consent cookie of out keeps the chamber send held": {
       "fulfils": {
         "fixture": 0,
@@ -41,7 +51,7 @@
       "violations": [],
       "total": 0
     },
-    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a missing consent cookie keeps the chamber send held": {
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a missing consent cookie keeps the chamber send held, with the no-consent-input warning": {
       "fulfils": {
         "fixture": 0,
         "static": 10,
