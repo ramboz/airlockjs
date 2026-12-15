@@ -19,4 +19,4 @@ last_verified: 2026-12-15
 4. **Map pointers.** The five map rows gain a pointer to the page; their disposition, category and counts are untouched.
 5. **E-06.9 premise.** Since 071-81 chamber-file keys that are neither mirrored nor blocked reach stock `configure`, so stock's multi-problem message can appear for file config. The row stays `open | partial` with no status change; its premise needs re-checking in a later slice (also noted in the map row).
 6. **Entry points.** The page is linked from `docs/adoption-readiness.md` and `README.md`. No `bootAlloy` JSDoc pointer: `adapters/eds/index.js` is hashed into the offline-replay evidence (`productSha256`), so even a comment edit stales it and the checker fails.
-7. **Not done here.** No Jig-Review trailer and no done flip: the slice stays in progress until an independent review.
+7. **Not done here.** No Jig-Review trailer and no done flip: the slice is `ready` for independent review, and the stamp flips it to done.
