@@ -111,11 +111,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=091b69f2-6ee5-458b-a8d0-4ce2dc6d261e"
+          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b1a2c374-e37b-488f-9497-eaab020398aa"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=091b69f2-6ee5-458b-a8d0-4ce2dc6d261e"
+          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b1a2c374-e37b-488f-9497-eaab020398aa"
         }
       ],
       "total": 2
@@ -140,24 +140,24 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fd4f4cb0-3e4b-4964-8f42-4f442c33911f"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f0e2ff6b-be1e-46d7-85ef-3d8660a756dc"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fd4f4cb0-3e4b-4964-8f42-4f442c33911f"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f0e2ff6b-be1e-46d7-85ef-3d8660a756dc"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fd4f4cb0-3e4b-4964-8f42-4f442c33911f"
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f0e2ff6b-be1e-46d7-85ef-3d8660a756dc"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fd4f4cb0-3e4b-4964-8f42-4f442c33911f"
+          "detail": "https://edge.adobedc.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f0e2ff6b-be1e-46d7-85ef-3d8660a756dc"
         }
       ],
       "total": 4
     },
-    "064-18 egress bridge (real Chromium) > a seal hold does not trigger Alloy's other-host fallback > a consent-held request (stale 'in' cookie, page consent pending) is held once, with no second try": {
+    "064-18 egress bridge (real Chromium) > a seal hold does not trigger Alloy's other-host fallback > a consent-held request (stale 'in' cookie, an explicit pending page consent vector) is held once, with no second try": {
       "fulfils": {
         "fixture": 0,
         "static": 8,
@@ -264,19 +264,19 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
-        },
-        {
-          "kind": "synthetic-fulfil",
           "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
         },
         {
           "kind": "synthetic-fulfil",
           "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
         }
       ],
       "total": 6
@@ -291,19 +291,19 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
-        },
-        {
-          "kind": "synthetic-fulfil",
           "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
         },
         {
           "kind": "synthetic-fulfil",
           "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=A"
         },
         {
           "kind": "synthetic-fulfil",
@@ -450,19 +450,19 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c297a33b-01b2-4ecd-9025-1be3e1f0e534"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=93c144cc-52e0-4d23-a7c9-fee6437e4e36"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=c297a33b-01b2-4ecd-9025-1be3e1f0e534"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=93c144cc-52e0-4d23-a7c9-fee6437e4e36"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a5a2dbe8-bd71-4a5b-b07b-178a33af2b58"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fd3c19eb-9d1b-4aaf-86ab-c388646efad6"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a5a2dbe8-bd71-4a5b-b07b-178a33af2b58"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fd3c19eb-9d1b-4aaf-86ab-c388646efad6"
         }
       ],
       "total": 4
@@ -477,11 +477,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2880e222-f1e9-4952-b502-daca10e93509"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b20ca1c3-48ad-423b-8197-720445063610"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2880e222-f1e9-4952-b502-daca10e93509"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b20ca1c3-48ad-423b-8197-720445063610"
         }
       ],
       "total": 2
