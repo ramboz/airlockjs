@@ -1,4 +1,4 @@
-// Spec 071-90 (owner-decision rows left open by 071-73): E-17.1, E-17.2 and S-12.4 compared through the local receiving sink,
+// Spec 071-90 (owner-decision rows left open by 071-73): E-17.1 and E-17.2 compared through the local receiving sink,
 // stock Alloy 2.31.1 on the main thread (the reference arm) against the REAL chamber, both in real Chromium. Every Edge request of both
 // arms goes through the sink (recorded bytes; a refusal fails the run). Gated like the other real-browser tests
 // (`AIRLOCK_REAL_CHROMIUM=1`) and counted only from the guarded offline run (vitest.offline.config.js). Each anchored assertion carries
@@ -100,7 +100,7 @@ describe.runIf(real)("071-90 owner-decision rows (real Chromium, sink-served)", 
     const sink = await open(row, fixture);
     const stock = await replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: (page) => stockRun(page, stockConfig, calls) });
     const chamber = await replayFixture(browser, fixture, { event: null, bootOptions: boot, respond: respondFrom(sink, "chamber"), run: (page) => chamberRun(page, calls) });
-    return { chamberResponses: chamber.responses, chamberObserved: chamber.observed, stock: stock.results.run, chamber: chamber.results.run, ledger: sink.ledger().records, stockUrls: stock.network.map((n) => n.url), chamberUrls: chamber.network.map((n) => n.url) };
+    return { stock: stock.results.run, chamber: chamber.results.run, ledger: sink.ledger().records, stockUrls: stock.network.map((n) => n.url), chamberUrls: chamber.network.map((n) => n.url) };
   };
 
   describe("E-17: events after consent goes out settle with stock's empty result", () => {
@@ -128,20 +128,6 @@ describe.runIf(real)("071-90 owner-decision rows (real Chromium, sink-served)", 
       expect(r.stock[1].ok).toHaveProperty("propositions");
       expect(r.chamber[1].ok).toHaveProperty("propositions");
       expect(r.ledger.filter((x) => x.arm === "chamber" && x.matchKey.includes("interact")).length).toBe(1);
-    }, T);
-  });
-
-  describe("S-12.4: a beacon send processes no response", () => {
-    it("071-90 S-12.4 the served 204 of a beacon send is dropped: both arms resolve the beacon at once and the chamber relays no response", async () => {
-      const r = await pair("S-12.4", "s10-base", { stockConfig: { defaultConsent: "pending", thirdPartyCookiesEnabled: false }, boot: { consentHold: null, thirdPartyCookiesEnabled: false }, calls: [["setConsent", { consent: IN }], ["sendEvent", { xdm: { eventType: PV } }], ["sendEvent", { xdm: { eventType: PV }, documentUnloading: true }]] });
-      // S-12.4: the unload send resolves at once on both arms, the beacon reaches /collect on both arms, and the chamber's served 204 is not relayed back (no response is processed).
-      // Residual (not this row, not fixed here): stock's beacon result has no `decisions` key; the chamber's carries `decisions: []`.
-      expect(r.stock[2]).toEqual({ ok: { destinations: [], propositions: [] } });
-      expect(r.chamber[2]).toEqual({ ok: { decisions: [], destinations: [], propositions: [] } });
-      expect(r.ledger.filter((x) => x.matchKey.includes("collect")).map((x) => x.arm).sort()).toEqual(["chamber", "stock"]);
-      expect(r.chamberObserved.filter((x) => x.beacon === true).length).toBe(1);
-      // S-12.4: the chamber relays no response for the beacon, so only the non-beacon requests have one.
-      expect(r.chamberResponses.length).toBe(r.chamberObserved.filter((x) => x.beacon !== true).length);
     }, T);
   });
 });

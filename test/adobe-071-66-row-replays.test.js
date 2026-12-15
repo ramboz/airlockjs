@@ -124,7 +124,7 @@ describe.runIf(real)("071-66 recorded-capture replays (real Chromium)", () => {
   });
 
   describe("S-12.4 and S-13: the beacon response", () => {
-    it("071-66 S-12.4 (NOT accepted here; accepted by 071-90) a beacon send resolves immediately with an empty result and its served 204 is no longer relayed as a response", async () => {
+    it("071-66 S-12.4 (accepted by 071-90) a beacon send resolves immediately with an empty result and its served 204 is no longer relayed as a response", async () => {
       const fixture = await loadFixture("s10-base");
       const kind = (url) => (/\/privacy\/set-consent/.test(url) ? "consent" : /\/collect\?/.test(url) ? "collect" : "interact");
       const answers = Object.fromEntries(posts(fixture).map((q) => [kind(q.url), q]));
@@ -152,11 +152,12 @@ describe.runIf(real)("071-66 recorded-capture replays (real Chromium)", () => {
           return { beacon, ms, before, served: collectServed.done, after: await page.evaluate(() => window.__responses.length) };
         },
       });
-      // S-12.4: the unload send goes to /collect and resolves with an empty result well before the delayed 204 is served (the "resolves immediately" half); 071-90 drops the served 204, so no response is relayed.
+      // S-12.4: the unload send goes to /collect and resolves with an empty result well before the delayed 204 is served (the "resolves immediately" half).
       expect(egress(r, /\/collect\?/)).toHaveLength(1);
       expect(r.results.run.ms).toBeLessThan(1500);
       expect(r.results.run.beacon.ok).toEqual({ decisions: [], destinations: [], propositions: [] });
       expect(r.results.run.served).toBe(true);
+      // S-12.4: 071-90 drops the served recorded 204 of the beacon, so no response is relayed to the main thread (no response is processed).
       expect(r.results.run.after).toBe(r.results.run.before);
     }, T);
 

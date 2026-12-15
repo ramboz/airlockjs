@@ -31,7 +31,7 @@
       "violations": [],
       "total": 0
     },
-    "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, awaiting the owner's classification; stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override": {
+    "071-73 sink response batch (real Chromium, sink-served) > 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) > 071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, classified by the owner (071-90, decision sha 808a6e5f): stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override": {
       "fulfils": {
         "fixture": 6,
         "static": 10,
@@ -41,7 +41,7 @@
       "violations": [],
       "total": 0
     },
-    "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 E-17.1 (NOT accepted: PRODUCT CHANGE ROW, the queued event settles with {} on stock and with three empty arrays on the chamber; the register's reject clause is what neither arm does) an event queued during pending consent settles once consent is out": {
+    "071-73 sink response batch (real Chromium, sink-served) > 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) > 071-73 E-17.1 (NOT accepted here; matched and accepted by 071-90: the queued event settles with {} on both arms) an event queued during pending consent settles once consent is out": {
       "fulfils": {
         "fixture": 4,
         "static": 10,
@@ -51,7 +51,7 @@
       "violations": [],
       "total": 0
     },
-    "071-73 sink response batch (real Chromium, sink-served) > rows where the chamber differs from stock (product-change candidates, flagged, not fixed) > 071-73 E-17.2 (NOT accepted: PRODUCT CHANGE ROW, same result-shape difference after consent is out) a new event after consent out does not reject on stock and sends nothing on either arm": {
+    "071-73 sink response batch (real Chromium, sink-served) > 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) > 071-73 E-17.2 (NOT accepted here; matched and accepted by 071-90) a new event after consent out does not reject on stock and sends nothing on either arm": {
       "fulfils": {
         "fixture": 4,
         "static": 10,
