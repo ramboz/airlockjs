@@ -1,5 +1,5 @@
 ---
-status: in progress
+status: done
 frame_review: false
 dependencies: [071-80]
 last_verified: 2026-12-14
@@ -32,6 +32,7 @@ last_verified: 2026-12-14
 15. **Trusted Types in real Chromium.** The cached `airlock-alloy` policy serves both loads: `rig/alloy-csp.mjs` runs the built worker under `require-trusted-types-for 'script'` and `trusted-types default airlock-alloy` (no `allow-duplicates`), reaches `install, config, loaded, configured`, and sees no Trusted Types violation. An uncached policy fails this check (verified once by mutation).
 16. **No parity claim.** No acceptance-map, gap-register or row status change; no 071-82 behaviour.
 17. **Verification.** `bash oracle.sh` composite 1.0000; the new tests and the existing alloy chamber, `bootAlloy` and martech tests pass; `eslint` clean on changed JS; `node build.mjs` builds; `Jig-Spec: 071-81` trailer; independent review before `done`.
+18. **Fresh review.** Independent fresh review, recorded on the guarded-run commit `69f0aa8628a835702eea08a81977e34a0c5c2ac3` (tree `27b28db1bdc0f08e6a27b264def216336f2cca17`) as the Jig-Review trailer: v1 FAIL (`a6ce9f8b4aa4596bf2dd7581fed47779a8f2c111407bce1483c759f0b73a12b8`), v2 FAIL (`c30fd73a5d68aa44b38f09788adda286fb135319bcc269380d864b63a39dc291`), v3 PASS (`a215c5e4657cf318036b432a892298d6a44c7260c7fcb26d7a71a71521ca3344`), v3 delta PASS (`78675da28a3bd8955fdc5b22d155097fc936ff789f8d914b7e11e84fa71162e5`), delta2 FAIL (`de183a966c77964a92696cb1992190ee7722e4ee19cd253a61af080cd80a86a9`), delta3 PASS (`906aa634b3210d2566d56d87322e9de2d1a42e6d5c8c8f2de212aee5fffba6be`). 0 rows are accepted, so there is no acceptance-review document.
 
 ### Residuals
 
