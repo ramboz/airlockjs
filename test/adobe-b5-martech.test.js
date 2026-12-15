@@ -232,6 +232,21 @@ describe.runIf(real)("spec 069-03: the Airlock martech library in the S10 differ
     for (const k of [0, 1, 2, 3]) expect(diffBodies(normalised(a[k].body), normalised(b[k].body))).toEqual([]);
   }, T);
 
+  // 071-82 (ADR-0074 mode 4): stock aem-martech no longer runs over the public wrapper, so the recorded-body pins (R-11, R-23) now run on the library arm.
+  it("AC2 (recorded S10): the interact body is the recorded one with the explicit decision scope", async () => {
+    const rec = JSON.parse((await loadFixture("s10-base")).requests.filter((r) => r.method === "POST")[1].request_body);
+    expect(rec.events[0].query.personalization.decisionScopes).toEqual([SCOPE]);
+    const got = JSON.parse(posts(lib.network)[1].body);
+    expect(got.events[0].xdm.eventType).toBe("decisioning.propositionFetch");
+    expect(got.events[0].query.personalization.decisionScopes).toEqual([SCOPE]);
+    expect(diffBodies(normalised(posts(lib.network)[1].body), normalised(JSON.stringify(rec)))).toEqual([]);
+  }, T);
+
+  it("AC2 (recorded S10): the set-consent body equals the recording: the page's consent object is stock's (064-30)", async () => {
+    const rec = (await loadFixture("s10-base")).requests.filter((r) => r.method === "POST")[0].request_body;
+    expect(diffBodies(posts(lib.network)[0].body, rec).sort()).toEqual([]);
+  }, T);
+
   it("AC1/AC2b: no window.alloy, no ACDL file, no alloy.min.js on the main thread, no data layer proxy", () => {
     expect(lib.results.run.globals).toEqual({ alloy: "undefined", alloyNS: "undefined", adobeDataLayer: "undefined" });
     const res = lib.results.run.resources;
