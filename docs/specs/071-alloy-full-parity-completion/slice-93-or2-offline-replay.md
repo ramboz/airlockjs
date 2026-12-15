@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-56, 071-72, 071-73, 071-92]
 last_verified: 2026-12-16
@@ -22,6 +22,6 @@ last_verified: 2026-12-16
 5. **SR-12.6 stays `open | no-replay-assertion`.** The capture has no pending-consent default that a later cookie change would release: stock latches an `out` default at configure and drops a later send, so the queue-empty cookie re-read is not observable on stock either, and the chamber holds every event at the seal until `setConsent`. A pinning test (title `(NOT accepted: …)`) records both observed behaviours; it is not acceptance evidence.
 6. **SR-27.2 stays `open | partial`.** Cookie in, default out: stock sends one interact; the chamber (`consentHold: null`) sends none and the send never settles, because the seam hold does not read the stored Alloy consent cookie even when the chamber is booted with `defaultConsent: "out"` so both arms are configured alike (071-86 made "out" configurable). This is a real divergence in the chamber's consent model (ADR-0007 hold); any change is Tier A and needs an owner decision. Pinned by a test that is not acceptance evidence.
 7. **Pin updated.** The 071-73 E-19.4 pin now expects the 071-93 fixture to be the only one holding an `identity/acquire` failure.
-8. **Restamp.** E-19.4 is `accepted` with slice `071-93` and a draft review (`docs/delivery/acceptance-review-071-93.md`); `071-93` is an evidence slice in `test/helpers/acceptance-map-check.js`. The count goes from 57 to 58 of 304 (58 of 199 in scope, 141 open, 105 de-scoped), consistent across the map, status board, gap register, CHANGELOG, specs README and spec.md.
+8. **Restamp.** E-19.4 is `accepted` with slice `071-93` and an independent review (v4, PASS) (`docs/delivery/acceptance-review-071-93.md`); `071-93` is an evidence slice in `test/helpers/acceptance-map-check.js`. The count goes from 57 to 58 of 304 (58 of 199 in scope, 141 open, 105 de-scoped), consistent across the map, status board, gap register, CHANGELOG, specs README and spec.md.
 9. **Guarded run.** `rig/offline-replay-run.mjs` with `AIRLOCK_REAL_CHROMIUM=1`, `AIRLOCK_OFFLINE=1`, the pinned bundle copy, on a committed clean tree, in the last commit; run record `run-record-071-93.md`.
 10. **Not done here.** No product change, no Jig-Review trailer and no done flip: the slice stays `in progress` until an independent review.
