@@ -41,6 +41,16 @@
       "violations": [],
       "total": 0
     },
+    "071-86 bootAlloy validates the page defaultConsent > 071-86 \"out\" with the consent hold off and no consent is refused: nothing could ever lift it": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
     "071-86 defaultConsent out (real Chromium, sink-served) > 071-86 E-18 with defaultConsent out a send resolves {} and sends nothing, as on stock; it is lifted only by the grant, and the earlier send is not flushed": {
       "fulfils": {
         "fixture": 8,
