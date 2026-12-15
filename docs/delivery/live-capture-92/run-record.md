@@ -9,7 +9,7 @@ Source `/Users/ramboz/Projects/misc/airlock/.env`, destination `<worktree>/.env`
 | Copy | Key presence (count of lines) | Outcome |
 |---|---|---|
 | 1 (2026-12-14, before the single-org change) | `ALLOY_ORG_ID` 1, `ALLOY_DATASTREAM_ID` 1, `ALLOY_ORG_ID_2` 0, `ALLOY_DATASTREAM_ID_2` 0 | No preflight, no run: the probe then required the `_2` pair. `.env` deleted. |
-| 2 (2026-12-15T04:58:04Z, after b7b4fcdd single-org mode) | same: 1, 1, 0, 0 | Preflight ok (`second_org: absent`, single-org notice), then the one run below. `.env` deleted. |
+| 2 (2026-12-15T04:58:04Z, after c542d768 single-org mode) | same: 1, 1, 0, 0 | Preflight ok (`second_org: absent`, single-org notice), then the one run below. `.env` deleted. |
 
 ## Command and timing
 

@@ -1,13 +1,13 @@
 ---
-status: in-progress
+status: ready
 frame_review: false
 dependencies: [071-58, 071-63, 071-65, 071-72, 071-73]
 last_verified: 2026-12-15
 ---
 
-## Slice 071-92 — Live capture staging (the one batched run, staged but not run)
+## Slice 071-92 — Live capture staging (the one batched run, staged and then run once)
 
-**Plain summary.** The owner granted one batched live capture run, with no retries. This slice builds and proves the runner and does not run it. A dry run against local synthetic responses shows every scenario is wired and that zero requests leave the machine. The live run happens later, once, after the owner places a git-ignored `.env`.
+**Plain summary.** The owner granted one batched live capture run, with no retries. This slice builds and proves the runner; the one run then happened (2026-12-15 04:58Z, see `docs/delivery/live-capture-92/run-record.md`) and changed no row status. A dry run against local synthetic responses shows every scenario is wired and that zero requests leave the machine. The live run was made once with a git-ignored `.env` the owner placed.
 
 **Main tradeoff.** One attempt means a setup or infrastructure hiccup can waste the grant. The runner therefore checks everything it can before the first request, keeps the raw capture even when redaction fails, and refuses a second run.
 
