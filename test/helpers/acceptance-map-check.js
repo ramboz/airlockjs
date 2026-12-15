@@ -366,7 +366,7 @@ export function diskCtx(root) {
     register: read("docs/delivery/gap-register.md"),
     map: read(MAP),
     status: read("docs/delivery/status.md"),
-    reviewFiles: [REVIEW, REVIEW_56, REVIEW_60, REVIEW_61, REVIEW_62, REVIEW_63, REVIEW_64, REVIEW_65, REVIEW_66, REVIEW_71, REVIEW_72, REVIEW_90].filter((f) => f === REVIEW || fs.existsSync(path.join(root, f))).map((f) => ({ name: f, text: read(f) })),
+    reviewFiles: [REVIEW, REVIEW_56, REVIEW_60, REVIEW_61, REVIEW_62, REVIEW_63, REVIEW_64, REVIEW_65, REVIEW_66, REVIEW_71, REVIEW_72, REVIEW_74, REVIEW_90].filter((f) => f === REVIEW || fs.existsSync(path.join(root, f))).map((f) => ({ name: f, text: read(f) })),
     decisionSha: fs.existsSync(path.join(root, DECISION)) ? sha256(fs.readFileSync(path.join(root, DECISION))) : null,
     evidence: fs.existsSync(path.join(root, EVIDENCE)) ? JSON.parse(read(EVIDENCE)) : null,
     evidenceErrors: evidenceErrors(root),
