@@ -26,6 +26,8 @@ const LIVE_DIR = "rig/out/live-capture-92";
 const DRY_DIR = "rig/out/live-capture-92-dry";
 const MARKER = "started.marker";
 const MAX_REQUESTS = 80;
+export const PAGE_PORT = 4392; // fixed so a pre-configured AJO code-based campaign surface (web://127.0.0.1:4392/) can match
+const TOMBSTONE_DIR = "docs/delivery/live-capture-92"; // committed run record: its presence means the run is spent
 export const REQUIRED_ENV = ["ALLOY_ORG_ID", "ALLOY_DATASTREAM_ID", "ALLOY_ORG_ID_2", "ALLOY_DATASTREAM_ID_2"];
 export const OPTIONAL_ENV = ["AIRLOCK_WITHHELD_ANALYTICS_SUITE", "AIRLOCK_WITHHELD_TARGET_PROPERTY", "AIRLOCK_WITHHELD_TARGET_ENVIRONMENT"];
 const EDGE_HOST = "edge.adobedc.net";
@@ -88,7 +90,40 @@ function preflightLive() {
   if (process.env.AIRLOCK_RETRY) problems.push("AIRLOCK_RETRY is set: this run allows no retries");
   if (process.env.ALLOY_ORG_ID && process.env.ALLOY_ORG_ID === process.env.ALLOY_ORG_ID_2) problems.push("ALLOY_ORG_ID_2 must differ from ALLOY_ORG_ID");
   if (existsSync(join(ROOT, LIVE_DIR, MARKER))) problems.push("a live run already started (marker present): the one granted run is spent");
+  const tomb = join(ROOT, TOMBSTONE_DIR);
+  if (existsSync(tomb) && readdirSync(tomb).some((f) => /^run-record\./.test(f))) problems.push(`a committed run record exists under ${TOMBSTONE_DIR}: the one granted run is spent`);
   return problems;
+}
+
+// Tooling the live run needs; checked before the one-run marker is written so a missing browser never burns the run.
+async function toolingProblems() {
+  try {
+    const { chromium } = await import("playwright");
+    if (!existsSync(chromium.executablePath())) return ["Playwright Chromium executable is missing (run: npx playwright install chromium)"];
+  } catch { return ["playwright cannot be imported (node_modules symlink to AIRLOCK_NM missing?)"]; }
+  return [];
+}
+
+// Per-scenario request accounting: Alloy retries (429/502/503/504 + Retry-After) and the demdex-to-edge fallback must show up.
+export function analyzeRequests(requests, hash = (t) => createHash("sha256").update(t ?? "").digest("hex").slice(0, 12)) {
+  const counts = new Map();
+  const hosts = {};
+  const retryStatuses = [];
+  let demdexFailed = false;
+  let edgeAfterDemdexFailure = false;
+  for (const r of requests) {
+    let u; try { u = new URL(r.url); } catch { continue; }
+    hosts[u.hostname] = (hosts[u.hostname] ?? 0) + 1;
+    if (isLoopback(u.hostname)) continue; // page loads are not egress
+    const key = `${r.method} ${u.hostname}${u.pathname} ${hash(r.request_body)}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    if ([429, 502, 503, 504].includes(r.status)) retryStatuses.push({ path: u.pathname, status: r.status, retry_after: r.response_headers?.["retry-after"] ?? null });
+    if (u.hostname === DEMDEX_HOST && (r.failure || r.status === null || r.status >= 400)) demdexFailed = true;
+    else if (u.hostname === EDGE_HOST && demdexFailed) edgeAfterDemdexFailure = true;
+  }
+  const repeated = [...counts].filter(([, n]) => n > 1).map(([key, n]) => ({ request: key.replace(/ [0-9a-f]{12}$/, ""), count: n }));
+  return { total: requests.length, by_host: hosts, repeated_requests: repeated, retry_statuses: retryStatuses,
+    demdex_to_edge_fallback: edgeAfterDemdexFailure, owner_must_acknowledge: repeated.length > 0 || retryStatuses.length > 0 || edgeAfterDemdexFailure };
 }
 
 function preflightRepo() {
@@ -181,10 +216,12 @@ export const SCENARIOS = [
         await step("sendEvent:warm", call(page, "sendEvent", PV));
       } },
       { name: "consent-in-flight", reload: true, fn: async (page, step, e) => {
-        await step("configure:pending", call(page, "configure", cfg(e, { defaultConsent: "pending" })));
-        await step("queue:sendEvent", queue(page, "sendEvent", PV));
-        await step("setConsent:in", call(page, "setConsent", CONSENT("y")));
-        await step("queued", drain(page));
+        // Warm profile, defaultConsent "in": sendEvent is issued while set-consent is in flight (no queue flush involved).
+        await step("configure:default-in", call(page, "configure", cfg(e)));
+        const consent = call(page, "setConsent", CONSENT("y"));
+        const inFlight = call(page, "sendEvent", PV);
+        await step("setConsent:in", consent);
+        await step("sendEvent:in-flight", inFlight);
       } },
       { name: "stored-in-beats-default-out", reload: true, fn: async (page, step, e) => {
         await step("configure:default-out", call(page, "configure", cfg(e, { defaultConsent: "out" })));
@@ -233,8 +270,13 @@ export const SCENARIOS = [
     phases: [
       { name: "acquire-fails", fn: async (page, step, e) => {
         await step("configure", call(page, "configure", cfg(e)));
-        await step("getIdentity", call(page, "getIdentity"));
+        // appendIdentityToUrl first: after a failed getIdentity the pinned bundle never settles it (StepTimeout).
         await step("appendIdentityToUrl", call(page, "appendIdentityToUrl", { url: "https://destination.example/landing" }));
+      } },
+      // Fresh page load: a getIdentity issued after the failed acquire is observed on its own, not behind appendIdentityToUrl.
+      { name: "acquire-fails-getIdentity", reload: true, fn: async (page, step, e) => {
+        await step("configure", call(page, "configure", cfg(e)));
+        await step("getIdentity", call(page, "getIdentity"));
       } },
     ],
   },
@@ -275,7 +317,7 @@ async function main() {
     process.exit(problems.length ? 2 : 0);
   }
   if (MODE === "run") {
-    const problems = [...preflightLive(), ...preflightRepo()];
+    const problems = [...preflightLive(), ...preflightRepo(), ...await toolingProblems()];
     if (problems.length) { console.error(`071-92 preflight BLOCKED (0 requests made):\n- ${problems.join("\n- ")}`); process.exit(2); }
   }
   const bundlePath = process.env.AIRLOCK_ALLOY_BUNDLE;
@@ -295,8 +337,6 @@ async function main() {
   const outDir = join(ROOT, DRY ? DRY_DIR : LIVE_DIR);
   mkdirSync(join(outDir, "staged"), { recursive: true });
   mkdirSync(join(outDir, "raw"), { recursive: true });
-  if (!DRY) closeSync(openSync(join(outDir, MARKER), "wx")); // the one-run marker, written before any request
-
   const { chromium } = await import("playwright");
   const { attachCaptureRecorder } = await import(pathToFileURL(join(ROOT, "probes/adobe-compatibility/capture-recorder.mjs")).href);
   const { buildManifest, finishFixture } = await import(pathToFileURL(join(ROOT, "probes/adobe-compatibility/capture-fixture.mjs")).href);
@@ -305,13 +345,14 @@ async function main() {
     if (req.url === "/alloy.js") { res.writeHead(200, { "content-type": "text/javascript" }); res.end(bundle); return; }
     res.writeHead(200, { "content-type": "text/html" }); res.end(PAGE_HTML);
   });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  await new Promise((r) => server.listen(PAGE_PORT, "127.0.0.1", r));
   const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({
     args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1" + (DRY ? "" : `, EXCLUDE ${EDGE_HOST}, EXCLUDE ${DEMDEX_HOST}`)],
   });
   const report = { mode: MODE, decision_sha256: DECISION_SHA, scenarios: [] };
   let issued = 0;
+  if (!DRY) closeSync(openSync(join(outDir, MARKER), "wx")); // the one-run marker, written immediately before the first navigation
   try {
     for (const scenario of SCENARIOS) {
       const e = env[scenario.org];
@@ -389,7 +430,8 @@ async function main() {
           try { for (const h of JSON.parse(r.response_body ?? "{}").handle ?? []) handles.add(h.type); } catch { /* not JSON */ }
         }
         const edges = [...new Set(red.requests.map((r) => r.response_headers?.["x-adobe-edge"]).filter(Boolean))];
-        Object.assign(entry, { ok: true, requests: requests.length, hosts: [...new Set(requests.map((r) => safeHost(r.url)))],
+        const timedOut = steps.filter((s) => s.error?.name === "StepTimeout").map((s) => s.step);
+        Object.assign(entry, { ok: timedOut.length === 0, step_timeouts: timedOut, request_analysis: analyzeRequests(requests), requests: requests.length, hosts: [...new Set(requests.map((r) => safeHost(r.url)))],
           handles: [...handles].sort(), edge_values: edges, failed_requests: requests.filter((r) => r.failure).length,
           steps: steps.map((s) => `${s.step}:${s.ok ?? "-"}`) });
       } catch (err) {
@@ -403,6 +445,7 @@ async function main() {
     await browser.close().catch(() => {});
     server.close();
   }
+  report.owner_must_acknowledge = report.scenarios.filter((x) => x.request_analysis?.owner_must_acknowledge).map((x) => x.id);
   report.outbound_requests = outbound;
   report.simulated_responses = simulated;
   report.guard_violations = violations.length;

@@ -19,17 +19,24 @@ Source: `docs/delivery/acceptance-map.md` rows and the 071-72 and 071-73 finding
 
 | Row | Why it is open | Scenario | Expected recorded artifact |
 |---|---|---|---|
-| SR-12.5 | The consent hold cannot be told from the identity-cookie hold on a fresh profile; isolating it needs an identity cookie, which moves traffic to the or2 path. | `92-or2-consent`, phase `consent-in-flight` | A warm-identity profile (cluster cookie `or2`, identity cookie present), a queued `sendEvent`, and `setConsent` in flight: `/ee/or2/v1/privacy/set-consent` then `/ee/or2/v1/interact`, with step times. |
+| SR-12.5 | The consent hold cannot be told from the identity-cookie hold on a fresh profile; isolating it needs an identity cookie, which moves traffic to the or2 path. | `92-or2-consent`, phase `consent-in-flight` | A warm-identity profile (cluster cookie `or2`, identity cookie present) configured with `defaultConsent: "in"`; `setConsent` is started without awaiting and a `sendEvent` is issued while set-consent is in flight, then both are awaited: `/ee/or2/v1/privacy/set-consent` and `/ee/or2/v1/interact` with step times. No `pending` default and no pending-queue flush (that confound sank 071-66). |
 | SR-12.6 | The queue-empty cookie re-read has no servable replay: no or2 consent exchange is recorded. | `92-or2-consent`, phases `consent-in-flight` and `stored-in-beats-default-out` | The same or2 consent exchange, plus the reload that reads the stored consent cookie. |
 | SR-27.2 | The direction "stored in beats default out" needs an or2 consent exchange. | `92-or2-consent`, phase `stored-in-beats-default-out` | After a stored `in`, a reload with `defaultConsent: "out"` and a `sendEvent`: the interact request is sent (or not) on the or2 path. |
 | SR-25.4 | Cookie names derive from `orgId` (`@` becomes `_`); only one org is recorded. | `92-second-org` | A fresh and a returning profile under the second org: `state:store` keys and `storage_after` cookies named `kndctr_<org B>_…`. |
-| SR-03.3 | No recorded response carries several component handles in one response. | `92-response-handles` | One interact response with several handle types (identity, location hint, state, personalization), so merge order is observable. |
+| SR-03.3 | No recorded response carries several component handles in one response. | `92-response-handles` | Several component contributions in one response, `activation:pull` together with `personalization:decisions` (plus the always-present identity, location hint and state handles), so merge order is observable. |
 | SR-03.4 | No recording carries an `activation:pull` handle. | `92-response-handles` | An interact response with `activation:pull`, and the page-visible `destinations` result. |
 | S-13 | Every recorded `x-adobe-edge` is `OR2;9`; a merge cannot be told from an overwrite. | `92-edge-varying` | A beacon (`documentUnloading`) and an interact on a profile seeded with cluster `va6`, with differing `x-adobe-edge` values. |
-| SR-41.5 | No response carries a context-keyed ruleset. | `92-response-handles` | A `personalization:decisions` handle with a `ruleset-item`, after a call with `personalization.decisionContext`. |
-| E-19.4 | No `identity/acquire` failure is recorded. | `92-identity-failure` | A recorded failed `identity/acquire` (the runner aborts that one request locally, so the failure is recorded without an Adobe response), then `getIdentity` and `appendIdentityToUrl` results. |
+| SR-41.5 | No response carries a context-keyed ruleset. | `92-response-handles` | A `personalization:decisions` handle with a `ruleset-item`, after a call with `personalization.decisionContext`, on the fixed page surface `web://127.0.0.1:4392/` (see prerequisites). |
+| E-19.4 | No `identity/acquire` failure is recorded. | `92-identity-failure` | A recorded failed `identity/acquire` (the runner aborts that one request locally, so the failure is recorded without an Adobe response), then `appendIdentityToUrl` (called first; it resolves with `{url}` unchanged) and, after a fresh page load, `getIdentity` (rejects). The pinned 2.31.1 bundle never settles `appendIdentityToUrl` when it follows a failed `getIdentity`, so the order is deliberate; any `StepTimeout` fails the scenario in the dry run and in the run record. |
 
 Some rows depend on what the datastream returns (`activation:pull`, a `ruleset-item`, differing edge values). The run record lists the handle types and `x-adobe-edge` values actually observed per scenario, so the coordinator can see which rows the run covered. A row the datastream could not produce stays open; nothing here changes a row status.
+
+### Prerequisites the owner must confirm before the run
+
+- **SR-41.5 surface.** The capture page is served on the fixed port `4392`, so its surface is `web://127.0.0.1:4392/`. A code-based AJO campaign for exactly that surface, with a context-keyed rule on `decisionContext.airlock092 = "ruleset-probe"`, must exist and be live on the datastream's org.
+- **SR-03.4 / SR-03.3 destination.** The datastream must have an AAM or RTCDP destination enabled that can emit `activation:pull`; without it the run cannot record that handle and the rows stay open.
+- **Local tooling.** `node_modules` is a symlink to the shared install (`ln -s $AIRLOCK_NM node_modules`), and Playwright Chromium is installed (`npx playwright install chromium`). Preflight checks both before the marker is written.
+- **Port 4392 free** on loopback.
 
 ### The command (owner, after placing the `.env`)
 
@@ -49,15 +56,25 @@ Env var **names** required in `.env` (the runner checks presence only and prints
 
 ### What the run writes (all under git-ignored `rig/out/live-capture-92/`)
 
-- `started.marker`: created before the first request; its presence makes any later `--run` refuse.
+- `started.marker`: created immediately before the first navigation (after env, bundle, tooling and tree checks); its presence makes any later `--run` refuse.
 - `raw/<scenario>.json`: the unredacted capture, kept so a failed redaction does not lose the single run. Never commit it.
 - `staged/<scenario>.json`: redacted recordings in the existing `airlock.adobe-capture` fixture format, five files. The coordinator reviews them, then copies them into `test/fixtures/adobe-capture/` in a later slice.
-- `run-record.json`: per scenario the rows, request count, hosts, handle types, `x-adobe-edge` values, failed requests, step outcomes; plus the outbound count, guard violations and the gitleaks result. No values.
+- `run-record.json`: per scenario the rows, request count, hosts, handle types, `x-adobe-edge` values, failed requests, step outcomes and timeouts, a `request_analysis` (below); plus the outbound count, guard violations and the gitleaks result. No values.
+
+### Retries Alloy makes on its own (owner acknowledgement)
+
+The runner adds no retries, but stock Alloy has its own: it retries 429/502/503/504 honouring `Retry-After`, and it can fall back from `adobedc.demdex.net` to `edge.adobedc.net`. Each of these counts as a real outbound request. The run record's `request_analysis` per scenario counts every Adobe request by host, flags any repeated request (same method, path and body), lists retry-class statuses with their `Retry-After`, and flags a demdex-to-edge fallback; `owner_must_acknowledge` lists scenarios where any of these happened. The owner must acknowledge them against the one-run grant. The `92-identity-failure` scenario repeats `identity/acquire` by design (it reloads the page and the runner aborts each attempt locally).
+
+### After the run (coordinator)
+
+1. Commit a redacted run record (071-58 precedent: `evidence-58/item-N-run-record.md`) with the rows and what was observed; once it is committed under `docs/delivery/live-capture-92/run-record.*`, the runner's tombstone check refuses any further `--run` even if the git-ignored marker is gone.
+2. Promote `staged/*.json` into `test/fixtures/adobe-capture/` in a later slice.
+3. Delete `rig/out/live-capture-92/raw/` (unredacted).
 
 ### Guards
 
-- **One run.** `wx` marker plus the preflight refusal; there is no retry loop, `AIRLOCK_RETRY` blocks the run, a step times out and is recorded, never repeated, and a scenario that errors is not rerun.
-- **Preflight, no network.** Blocks on missing env names, a missing or non-pinned bundle (sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`), a dirty tree, a non-ignored output dir, an equal second org, or an existing marker.
+- **One run.** `wx` marker plus the preflight refusal, and a tombstone: a committed `docs/delivery/live-capture-92/run-record.*` also blocks; there is no retry loop, `AIRLOCK_RETRY` blocks the run, a step times out and is recorded, never repeated, and a scenario that errors is not rerun.
+- **Preflight, no network.** Blocks on missing env names, a missing or non-pinned bundle (sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`), a dirty tree, a non-ignored output dir, a missing `playwright` import or Chromium executable, an equal second org, or an existing marker.
 - **Egress.** Loopback plus `edge.adobedc.net/ee/*` and `adobedc.demdex.net/ee/v1/*` only, over https. Node `fetch`, `http` and `https` are wrapped before anything loads; the page uses a catch-all route and a `--host-resolver-rules` block on every other host; a 80-request cap applies.
 
 ### Redaction checks

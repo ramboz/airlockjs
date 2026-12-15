@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { missingEnvNames, makeRedactor, leakFindings, REQUIRED_ENV, SCENARIOS } from "../probes/alloy-live-capture-92.mjs";
+import { analyzeRequests, PAGE_PORT, missingEnvNames, makeRedactor, leakFindings, REQUIRED_ENV, SCENARIOS } from "../probes/alloy-live-capture-92.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../probes/alloy-live-capture-92.mjs", import.meta.url));
 const ORG_A = "ABCDEF0123456789ABCDEF01@AdobeOrg";
@@ -44,5 +44,27 @@ describe("071-92 live capture staging", () => {
     expect(text).toContain("REDACTEDORGA@AdobeOrg");
     expect(text).toContain("REDACTEDORGB_AdobeOrg_identity");
     expect(leakFindings(JSON.stringify(doc), secrets).length).toBeGreaterThan(0);
+  });
+
+  it("flags repeated Adobe requests, retry statuses and the demdex-to-edge fallback", () => {
+    const req = (url, extra = {}) => ({ method: "POST", url, request_body: "b", status: 200, response_headers: {}, ...extra });
+    const a = analyzeRequests([
+      req("http://127.0.0.1:4392/alloy.js", { method: "GET" }),
+      req("https://adobedc.demdex.net/ee/v1/privacy/set-consent", { status: null, failure: "net" }),
+      req("https://edge.adobedc.net/ee/v1/privacy/set-consent"),
+      req("https://edge.adobedc.net/ee/or2/v1/interact", { status: 503, response_headers: { "retry-after": "2" } }),
+      req("https://edge.adobedc.net/ee/or2/v1/interact"),
+    ]);
+    expect(a.demdex_to_edge_fallback).toBe(true);
+    expect(a.retry_statuses).toEqual([{ path: "/ee/or2/v1/interact", status: 503, retry_after: "2" }]);
+    expect(a.repeated_requests).toHaveLength(1);
+    expect(a.owner_must_acknowledge).toBe(true);
+    expect(analyzeRequests([req("https://edge.adobedc.net/ee/or2/v1/interact")]).owner_must_acknowledge).toBe(false);
+  });
+
+  it("serves the page on a fixed port and keeps SR-12.5 free of the pending default", () => {
+    expect(PAGE_PORT).toBe(4392);
+    const sr125 = SCENARIOS.find((s) => s.id === "92-or2-consent").phases[1].fn.toString();
+    expect(sr125).not.toContain("pending");
   });
 });
