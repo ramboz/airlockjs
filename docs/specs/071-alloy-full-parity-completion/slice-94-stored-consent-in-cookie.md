@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 frame_review: false
 dependencies: [071-86, 071-93]
 last_verified: 2026-12-16
@@ -22,9 +22,9 @@ last_verified: 2026-12-16
 5. **Page consent still overrides.** The cookie only sets the seam's initial live consent. It is applied after `host.init`, so the chamber boots with the unchanged vector and Alloy sends no extra `set-consent`; a page `consent` vector at boot, and any later `setConsent` (which mutates the same live consent, `applyVector`), still win. The existing `setConsent` suites cover the later calls; no behaviour of theirs changes.
 6. **Narrow.** Only the stored general `in` is read (`storedAlloyConsentIn`, `connectors/alloy/consent.js`). No other consent behaviour changes: `consentHold: false`, an explicit boot `consent` vector, opt-out forwarding and the Edge-verdict path are untouched.
 7. **Trust trade-off recorded.** [ADR-0007](../../decisions/adr-0007-consent-purpose-model.md) carries an amendment: a cookie a page script can write can now open the seam for a stored `in`, an owner-accepted trade-off; and [ADR-0073](../../decisions/adr-0073-local-receiving-sink-evidence-layer.md) records this as the 5th Tier A product change, approved over the limit of 3 for this row only (like E-17). Further Tier A rows still need an owner decision.
-8. **Acceptance.** SR-27.2 is accepted by the AC1 replay with an independent review (`docs/delivery/acceptance-review-071-94.md`, draft until the coordinator's review); `071-94` is an evidence slice in `test/helpers/acceptance-map-check.js`. The count goes from 58 to 59 of 304 (59 of 199 in scope, 140 open, 105 de-scoped), consistent across the map, status board, gap register, CHANGELOG, specs README and spec.md.
+8. **Acceptance.** SR-27.2 is accepted by the AC1 replay with an independent review (`docs/delivery/acceptance-review-071-94.md`, non-draft, reviewed); `071-94` is an evidence slice in `test/helpers/acceptance-map-check.js`. The count goes from 58 to 59 of 304 (59 of 199 in scope, 140 open, 105 de-scoped), consistent across the map, status board, gap register, CHANGELOG, specs README and spec.md.
 9. **Guarded run.** `rig/offline-replay-run.mjs` with `AIRLOCK_REAL_CHROMIUM=1`, `AIRLOCK_OFFLINE=1`, the pinned bundle copy, on a committed clean tree, as the last non-docs commit; run record `run-record-071-94.md`. The failure set stays identical by id to the base's 103.
-10. **Not done here.** No Jig-Review trailer and no done flip: the slice stays `in-progress` until the coordinator's review and stamp.
+10. **Review and done flip.** The Jig-Review trailer is on R 4ee414ba4a170427e83fef8fb2d0cd1904bca312 and the done flip is in the stamp commit.
 
 ### Test-first evidence
 
