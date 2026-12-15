@@ -135,7 +135,7 @@ async function runArm(browser, arm, serve, delayMs) {
       if (arm === "chamber") await page.evaluate(([src]) => {
         const attach = (0, eval)(`(${src})`);
         // 071-82 (ADR-0074 mode 4): the public wrapper rejects the stock library's configure({ onBeforeEventSend }), so this arm reports that
-        // rejection as its error until the hook moves to the chamber config file (071-83); the chamber path cannot be measured before then.
+        // rejection as its error: 071-83 moved a SITE hook to the chamber config file, but stock aem-martech's own function still cannot cross the wrapper, so this arm stays unmeasurable until it is redefined on the Airlock martech library (owner decision).
         window.__attachAlloyBridge = () => attach(globalThis.AirlockEds.createAlloyCommandBridge(window.__handle, { onDiagnostic: () => {} }), window, "alloy");
       }, [attachQueueShim.toString()]);
       let j = { journey_ms: null, render_ms: null, rendered: null };

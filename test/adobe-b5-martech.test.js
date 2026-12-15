@@ -11,6 +11,9 @@ import { consentToVector, createAlloyCommandBridge } from "../adapters/eds/alloy
 import { hookedBridge } from "./helpers/hooked-bridge.js";
 import { attachQueueShim } from "../rig/alloy-queue-shim.mjs";
 import { chromium } from "playwright";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { diffBodies, ensureAlloyBundle, loadFixture, replayFixture, splitRequestUrl } from "../rig/adobe-b1-replay.mjs";
 import { ensureMartechAsset, buildMartechLibrary } from "../rig/adobe-b5-martech.mjs";
 
@@ -64,7 +67,7 @@ const ATTACH = (page) => page.evaluate(([src]) => {
 /**
  * 071-82 (ADR-0074 mode 4): stock aem-martech always passes `onBeforeEventSend` (a function) in its `configure` call, and the public
  * bridge rejects a function. The stock library therefore no longer runs over the public wrapper; this probe boots it on that wrapper
- * and returns the rejections it sees. The stock-versus-airlock comparisons that used this setup move to the chamber config file (071-83).
+ * and returns the rejections it sees. A site hook now lives in the chamber config file (071-83, AC4g below); stock aem-martech's own function still cannot cross the wrapper, so the stock-versus-airlock arms of this suite stay on the library path (069-03).
  */
 const configureProbe = (page) => page.evaluate(async ({ orgId, datastreamId }) => {
   const errors = [];
@@ -271,7 +274,7 @@ describe.runIf(real)("spec 069-03: the Airlock martech library in the S10 differ
     }, T);
   }
 
-  const flow = (extra, library) => replayFixture(browser, "s10-base", { event: null, skipSteps: true, serve: library ? serveLib : serveStock, bootOptions: library ? AIRLOCK_BOOT : {}, boot: library, run: (page) => flowJourney(page, library ? { useHandle: true, ...extra } : extra) });
+  const flow = (extra, library, chamberConfigFile = null) => replayFixture(browser, "s10-base", { event: null, skipSteps: true, serve: library ? serveLib : serveStock, bootOptions: library ? AIRLOCK_BOOT : {}, boot: library, ...(chamberConfigFile ? { chamberConfigFile } : {}), run: (page) => flowJourney(page, library ? { useHandle: true, ...extra } : extra) });
   const comparePosts = (l, s) => {
     const a = posts(l.network);
     const b = posts(s.network);
@@ -299,22 +302,20 @@ describe.runIf(real)("spec 069-03: the Airlock martech library in the S10 differ
     }
   }, T);
 
-  it("AC4g (071-82): the page hook that deletes implementationDetails runs only on the stock arm; the library takes no page hook, so the chamber always sends it (the file-hook form is deferred to 071-83)", async () => {
-    // 071-82 (ADR-0074 mode 4): the library takes no page hook, so only the stock arm deletes the field; the chamber sends it either way.
+  it("AC4g (071-83): a hook that deletes implementationDetails gives the same requests as stock when stock takes it on the page and the library takes it in the chamber config file", async () => {
+    // 071-83 (ADR-0074): the stock arm's page hook is the library arm's chamber-file hook, so the field is absent from both wires (no refill).
     const extra = { deleteImplementationDetails: true };
-    const [s, l] = await Promise.all([flow(extra, false), flow(extra, true)]);
-    const refilled = (r) => posts(r.network).map((p) => (JSON.parse(p.body).events || []).map((e) => Boolean(e.xdm && e.xdm.implementationDetails)));
-    // Stock lets the page hook delete the field. The chamber has no page hook (mode 4), so this pins the difference, not a refill; the same hook in the chamber file is 071-83.
-    expect(refilled(s).flat().length).toBeGreaterThanOrEqual(1);
-    expect(refilled(l).flat().length).toBeGreaterThanOrEqual(1);
-    expect(refilled(s).flat().every((v) => v === false)).toBe(true);
-    expect(refilled(l).flat().every((v) => v === true)).toBe(true);
-    const a = posts(l.network);
-    const b = posts(s.network);
-    expect(a.map(pathOf)).toEqual(b.map(pathOf));
-    for (let k = 0; k < b.length; k += 1) {
-      expect(diffBodies(normalised(a[k].body), normalised(b[k].body)).filter((d) => !/implementationDetails/.test(d))).toEqual([]);
-    }
+    const root = fileURLToPath(new URL("..", import.meta.url));
+    mkdirSync(join(root, "rig/out"), { recursive: true });
+    const file = join(root, "rig/out/b5-hook-83.js");
+    writeFileSync(file, "self.defineChamberConfig({ onBeforeEventSend: (p) => { delete p.xdm.implementationDetails; } });");
+    const [s, l] = await Promise.all([flow(extra, false), flow(extra, true, file)]);
+    const present = (r) => posts(r.network).map((p) => (JSON.parse(p.body).events || []).map((e) => Boolean(e.xdm && e.xdm.implementationDetails)));
+    expect(present(s).flat().length).toBeGreaterThanOrEqual(1);
+    expect(present(l).flat().length).toBeGreaterThanOrEqual(1);
+    expect(present(s).flat().every((v) => v === false)).toBe(true);
+    expect(present(l).flat().every((v) => v === false)).toBe(true);
+    comparePosts(l, s);
   }, T);
 
   it("AC1 (boot path): martechConfig.airlock (no pre-booted handle) boots the chamber and sends the stock run's requests", async () => {

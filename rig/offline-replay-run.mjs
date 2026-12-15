@@ -33,6 +33,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-72-sink-request-batch-2.test.js",
   "test/adobe-071-73-sink-response-batch.test.js",
   "test/adobe-071-74-sink-remainder.test.js",
+  "test/adobe-071-83-chamber-hook.test.js",
   "test/adobe-071-86-default-consent.test.js",
   "test/adobe-071-90-owner-decision-rows.test.js",
   "test/adobe-071-93-or2-replay.test.js",

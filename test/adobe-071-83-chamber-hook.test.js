@@ -3,6 +3,7 @@
 // and compared with the stock bundle's recorded behaviour (local-recording-071-65.json for E-15/E-16, -071-75.json and -071-83.json for the rest).
 // The Airlock arm aborts every request and reads the wire event from the aborted request's body; the hook's calls are counted from the
 // chamber worker's console, because the hook cannot touch a page global. Gated like the other real-browser tests: `AIRLOCK_REAL_CHROMIUM=1`.
+// Fixtures: test/fixtures/adobe-capture/local-recording-071-65.json, local-recording-071-75.json and local-recording-071-83.json.
 // Each accepted row's anchored assertion carries its ID within two lines (R56-6).
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { chromium } from "playwright";
@@ -76,9 +77,9 @@ describe.runIf(real)("071-83 chamber-file onBeforeEventSend (real Chromium)", ()
     it("071-83 E-16 a chamber-file onBeforeEventSend returning false resolves sendEvent empty and sends nothing", async () => {
       const rec = S65["hook-returns-false"].result;
       const r = await play("(c) => { calls += 1; return false; }");
-      // E-16: the hook ran once, sendEvent resolved (as the recorded stock did) and no event was sent. Stock's resolved value is {};
-      // the public handle returns its usual { propositions, decisions, destinations } result shape, empty here.
+      // Stock's resolved value is {}; the public handle returns its usual { propositions, decisions, destinations } shape, empty here.
       expect(rec.sendEvent.ok).toEqual({});
+      // E-16: the hook ran once, sendEvent resolved (as the recorded stock did) and no event was sent.
       expect(r.run.sendEvent.ok).toEqual({ propositions: [], decisions: [], destinations: [] });
       expect(r.calls).toBe(rec.hookCalls);
       expect(r.bodies).toHaveLength(0);
