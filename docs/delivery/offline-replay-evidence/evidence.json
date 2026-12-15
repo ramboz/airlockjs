@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "090771b230d2e0b54497f9ac74e7a819b697802b",
-  "tree": "737a4257b238e90ae553a2c81959317ef51e9f2d",
+  "head": "7772df25d5264dfc7c9ca69a4d308bcf892ff75c",
+  "tree": "f215beafef7cae1111733e6c71fe6363114e4b60",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "8421e1a67731f93f3633c8a945c044ba9c511dad9fa5a31e33da877cfd45cdb5",
+  "reportSha256": "d71faaa68c4c9d2f84993494db6d91c5527ee24242cc07bfecaefbb0e1c4462b",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "9b67b166354514c12499a79eabf1b88de2cf823dd67bd78f7c9fcd433e92d1f0",
-    "adobe-069-01-handle-results-chromium.test.js.json": "c8f691fa71d52cd5b40ef89ec5d8902bcda9a33d8406a0856b225988e7c2b981",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "dc08d8e6e54abd9dd9ab88aaddec118e51b38299e6292b44cd389b18655dc468",
+    "adobe-069-01-handle-results-chromium.test.js.json": "3f8944ec04ac6347a140c50a926621b40b44bc6ca734c22dffef4aa3940790cf",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
@@ -29,15 +29,15 @@
     "adobe-071-83-chamber-hook.test.js.json": "7ef84e5f09c0e8788f24e4a8457ca5270701d30dd67f0f306a25a929e4b18772",
     "adobe-071-86-default-consent.test.js.json": "2066e7be7b64b9dd35b2a032c76e9d598903425d51c4cca5c9b5580075bcc9e1",
     "adobe-071-90-owner-decision-rows.test.js.json": "1327305d835264b790d68157c3904e73044e3436bd0a424f26b5e2d85e9c5a4a",
-    "adobe-071-93-or2-replay.test.js.json": "3c78ecb515fbac5422b823c36e97dc087a7b4259c5448a808bc2ea7d7cefaaa3",
-    "adobe-b1-replay.test.js.json": "52dacf53e447e8bd244aeeca21d4956fab417a81cea6cf21a72be9d2a745fd79",
-    "adobe-b2-egress.test.js.json": "fefc51b704b8aa84ba4b28e33b7b237653c406d94ff3495c4fcf80155f7e3368",
-    "adobe-b3-commands.test.js.json": "c363f3ac8c0c15136b6cb1be701bcafe6ea48e07f16b404982668cd6877a28f4",
-    "adobe-b4-personalization.test.js.json": "114185f1b7599ea692a690d175384fa73ac58a1ac62e8f314deed7684d253892",
+    "adobe-071-93-or2-replay.test.js.json": "2bb2cb245b1b73101f6e3c9e6e3aa4e640e16efccee71826612a2b68dd7cbb50",
+    "adobe-b1-replay.test.js.json": "0b4967914dc2bdd3e3398b3994f0fb175290fa028743c1188f192e9d5e2a1d00",
+    "adobe-b2-egress.test.js.json": "44a246219f17a98712c88960bc69b28d5d5f7c19cb5d184fe7934841175772b9",
+    "adobe-b3-commands.test.js.json": "aaf357157fd5fbea620b9929c2e8395083620566b24452c7917af33bf11aecbc",
+    "adobe-b4-personalization.test.js.json": "6e1245d58a27e4803588f4c70058de769728ff6c24013aa6fc1ad5935659f1d1",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "c0d1a97e93218603faab322d70d9cee49d322a159b0b283216724a5905350b70",
-    "adobe-h1-host-command.test.js.json": "904fbe5d73b70ecbc72d8705e733f2354011af9cb758600ccdab35e071a8e7fa",
-    "adobe-storage-grant.test.js.json": "4e85447b61752abb60770f12acdce244a091ae921041c6a6c3b7014fd176dc43"
+    "adobe-b6-surface.test.js.json": "eea35beae37cec85764d971c3bb3c1ee5750f77d0de553cfc505f749ecebea9c",
+    "adobe-h1-host-command.test.js.json": "4a7ffea440aa34f1c5ba7d92ffe11066047ad96043d5f42cbb3f612b9daa9fc3",
+    "adobe-storage-grant.test.js.json": "08f11a43213caaf87497e7b218a9c5941674e7b571d8081913ef1a1c5d817a96"
   },
   "bindings": {
     "testFiles": {
@@ -59,9 +59,9 @@
       "test/adobe-071-83-chamber-hook.test.js": "a95727e354a3b94a5cfc900f62cfae51991c50071d2ac40d1463d450f55cac8a",
       "test/adobe-071-86-default-consent.test.js": "0a6061a54daa8d5b78bc859867230af8f1af9237fe1707671f953b6486909029",
       "test/adobe-071-90-owner-decision-rows.test.js": "1115b60a264ee78b641adc60b33521fea685ad1cea1f6ffd13b4389a7c8f10cf",
-      "test/adobe-071-93-or2-replay.test.js": "b8a9191ac93b904f098d131d42e482ba1c3ba359d8be041c19384c2a4fff3bc5",
+      "test/adobe-071-93-or2-replay.test.js": "51f9e3bf1a29a1e81aac24eec8fe7d867a2c793eadef35cd36e3d8d649443de7",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
-      "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
+      "test/adobe-b2-egress.test.js": "dea83239dbaf9314bbe5a879b65424b61db81c789c1e1c58ed82a4e3a07d2740",
       "test/adobe-b3-commands.test.js": "42536d1a8d873ca83b53d788a644761c70af383e6e5905d466f87b58571ae55c",
       "test/adobe-b4-personalization.test.js": "b94140200ec9631621888e5aa96e7fc213eedf105ac080063c2fbd2fb9b3059d",
       "test/adobe-b5-martech.test.js": "d849cb599dbd7b7cd77e6b0a3501f40f65af90eaeb184ea8903cc17d8b4d914b",
@@ -71,10 +71,10 @@
     },
     "fixturesSha256": "4aac340660c6c1db9326693f7a7847fb64ecc0e1a3a2f244f7c329a8f48df0f6",
     "guardSha256": "d52f060cb15712040087d213b655667602e59d08c05fdb9fdf25d61efa9fb439",
-    "productSha256": "46e3d84323c00bdd5e4228c164e307bf2a141d0802990b07f615f072d30e43ba"
+    "productSha256": "22cb0bc4e40d54115b682b03e918aba0d9b399a1ba42991eea8f76ba2d7ce4ef"
   },
   "totals": {
-    "passed": 273,
+    "passed": 277,
     "failed": 103,
     "skipped": 43
   },
@@ -1369,8 +1369,40 @@
     },
     {
       "file": "test/adobe-071-93-or2-replay.test.js",
-      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-93 SR-27.2 (NOT accepted: the chamber's seam holds the event until the host grants consent and does not read the stored consent cookie even with defaultConsent out booted on both arms, so the cookie-in direction diverges; ADR-0007 hold, owner decision needed) a stored consent cookie of in beats defaultConsent out on stock, the chamber stays held",
-      "title": "071-93 SR-27.2 (NOT accepted: the chamber's seam holds the event until the host grants consent and does not read the stored consent cookie even with defaultConsent out booted on both arms, so the cookie-in direction diverges; ADR-0007 hold, owner decision needed) a stored consent cookie of in beats defaultConsent out on stock, the chamber stays held",
+      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-94 SR-27.2 a stored consent cookie of in beats defaultConsent out on stock, and the chamber sends the interact too",
+      "title": "071-94 SR-27.2 a stored consent cookie of in beats defaultConsent out on stock, and the chamber sends the interact too",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-93-or2-replay.test.js",
+      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-94 SR-27.2 positive control: the same held setup with a stored general=in sends one interact and raises no no-consent-input warning",
+      "title": "071-94 SR-27.2 positive control: the same held setup with a stored general=in sends one interact and raises no no-consent-input warning",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-93-or2-replay.test.js",
+      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-94 SR-27.2 a stored consent cookie of out keeps the chamber send held",
+      "title": "071-94 SR-27.2 a stored consent cookie of out keeps the chamber send held",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-93-or2-replay.test.js",
+      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-94 SR-27.2 a missing consent cookie keeps the chamber send held, with the no-consent-input warning",
+      "title": "071-94 SR-27.2 a missing consent cookie keeps the chamber send held, with the no-consent-input warning",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-93-or2-replay.test.js",
+      "fullName": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) SR-27 consent precedence, on the recorded or2 exchange 071-94 SR-27.2 a malformed or other-org consent cookie keeps the chamber send held",
+      "title": "071-94 SR-27.2 a malformed or other-org consent cookie keeps the chamber send held",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
@@ -1681,8 +1713,8 @@
     },
     {
       "file": "test/adobe-b2-egress.test.js",
-      "fullName": "064-18 egress bridge (real Chromium) a seal hold does not trigger Alloy's other-host fallback a consent-held request (stale 'in' cookie, page consent pending) is held once, with no second try",
-      "title": "a consent-held request (stale 'in' cookie, page consent pending) is held once, with no second try",
+      "fullName": "064-18 egress bridge (real Chromium) a seal hold does not trigger Alloy's other-host fallback a consent-held request (stale 'in' cookie, an explicit pending page consent vector) is held once, with no second try",
+      "title": "a consent-held request (stale 'in' cookie, an explicit pending page consent vector) is held once, with no second try",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
