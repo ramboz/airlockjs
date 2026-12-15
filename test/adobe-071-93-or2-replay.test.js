@@ -157,6 +157,7 @@ describe.runIf(real)("071-93 or2 consent and identity-failure replay (real Chrom
       // SR-27.2: same request count and order on both arms, and the send settles.
       expect(interactOf(stock)).toHaveLength(1);
       expect(stock.results.run[0].ok).not.toBe("__UNSETTLED__");
+      // SR-27.2: the chamber sends the interact once, as stock does.
       expect(interactOf(chamber)).toHaveLength(1);
       expect(chamber.results.run[0].ok).not.toBe("__UNSETTLED__");
       expect(chamber.network.map((n) => new URL(n.url).pathname)).toEqual(stock.network.map((n) => new URL(n.url).pathname));
