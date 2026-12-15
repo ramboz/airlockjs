@@ -97,10 +97,10 @@ describe.runIf(real)("064-18 egress bridge (real Chromium)", () => {
   });
 
   describe("a seal hold does not trigger Alloy's other-host fallback", () => {
-    it("a consent-held request (stale 'in' cookie, page consent pending) is held once, with no second try", async () => {
-      // A returning profile with a stale consent cookie: Alloy sends, the seam parks it (068-01: pending until a consent decision, so no rejection reaches Alloy and no fallback fires).
+    it("a consent-held request (stale 'in' cookie, an explicit pending page consent vector) is held once, with no second try", async () => {
+      // A returning profile with a stale consent cookie: Alloy sends, the seam parks it (068-01: pending until a consent decision, so no rejection reaches Alloy and no fallback fires). 071-94: an explicit page consent vector wins over the stored cookie, so the hold stays; with no page vector a stored general=in now opens the seam.
       const r = await replayFixture(browser, "s2-base", {
-        bootOptions: { consentHold: null },
+        bootOptions: { consentHold: null, consent: {} },
         extraCookies: [{ name: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent", value: "general=in", domain: new URL(r0Origin).hostname }],
       });
       expect(r.observed).toHaveLength(1);
