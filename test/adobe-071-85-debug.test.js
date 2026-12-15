@@ -5,7 +5,7 @@
 // owner grant /Users/ramboz/.copilot/session-state/96fe1bfb-d0f9-42f5-9699-126e459c263d/files/owner-decision-c41-batch2.md
 // (sha256 a2210763b0e2a547915579373da80c8b725db06652d4e3296388212c90f231cf). Gated like the other real-browser tests
 // (`AIRLOCK_REAL_CHROMIUM=1`) and counted only from the guarded offline run. Each anchored assertion carries its row ID within two lines (R56-6).
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,7 @@ import { replayFixture } from "../rig/adobe-b1-replay.mjs";
 import { bootAlloy } from "../adapters/eds/index.js";
 import { ALLOY_HOST_COMMANDS, isAllowedCommand, refusalMessage } from "../connectors/alloy/host-commands.js";
 import { scrubDebugLog } from "../adapters/eds/debug-log.js";
+import { routeDebugLog } from "../connectors/alloy/debug-route.js";
 import { EVIDENCE_DIR } from "./helpers/offline-evidence.js";
 import { createSink, writeSinkLedger } from "./helpers/airlock-sink.js";
 import { recordViolation, launchArgsUsed } from "./helpers/offline-guard.js";
@@ -66,6 +67,46 @@ describe("071-85 the debug log is scrubbed on the main thread", () => {
     expect(out).not.toContain("abc.def");
     expect(out).not.toContain("secret123");
   });
+
+  it("071-85 snake_case and camelCase token keys are redacted too", () => {
+    const out = scrubDebugLog({ level: "info", args: ['{"access_token":"aaa111","id_token":"bbb222","refresh_token":"ccc333","idToken":"ddd444"} refresh_token=eee555'] }).args[0];
+    for (const v of ["aaa111", "bbb222", "ccc333", "ddd444", "eee555"]) expect(out).not.toContain(v);
+  });
+});
+
+describe("071-85 the chamber routes only Alloy's own logger lines through the scrubbed relay", () => {
+  const route = () => {
+    const native = { warn: vi.fn(), log: vi.fn() };
+    const posted = [];
+    const scope = { console: { ...native } };
+    routeDebugLog(scope, (type, data) => posted.push({ type, ...data }));
+    return { scope, native, posted };
+  };
+
+  it("071-85 E-19.2 a component logger line (\"[alloy] [Identity]\" prefix) is posted as debug-log and never written to the worker console", () => {
+    const { scope, native, posted } = route();
+    scope.console.warn("[alloy] [Identity]", "Unable to append identity to url. Consent is pending.");
+    scope.console.warn("[alloy] [Identity] Unable to append identity to url. Consent is pending.");
+    expect(posted).toHaveLength(2);
+    expect(posted[0]).toMatchObject({ type: "debug-log", level: "warn" });
+    expect(native.warn).not.toHaveBeenCalled();
+  });
+
+  it("071-85 SR-02.1 the bare instance prefix is posted as debug-log", () => {
+    const { scope, native, posted } = route();
+    scope.console.log("[alloy]", "Executing getLibraryInfo command.");
+    expect(posted).toHaveLength(1);
+    expect(native.log).not.toHaveBeenCalled();
+  });
+
+  it("071-85 a chamber-file hook's own console line stays on the worker console and is not posted", () => {
+    const { scope, native, posted } = route();
+    scope.console.log("HOOKCALL");
+    scope.console.log("[hook] value", 1);
+    scope.console.log("[something else]", "x");
+    expect(posted).toEqual([]);
+    expect(native.log).toHaveBeenCalledTimes(3);
+  });
 });
 
 describe.runIf(real)("071-85 debug (real Chromium, sink-served)", () => {
@@ -116,12 +157,12 @@ describe.runIf(real)("071-85 debug (real Chromium, sink-served)", () => {
     return out;
   }, calls);
   // Stock gets the config option the chamber file carries; both arms run the same calls and each arm's page console is kept.
-  const pair = async (row, { stockConfig, file, bootOptions = {}, calls }) => {
+  const pair = async (row, { stockConfig, file, bootOptions = {}, calls, chamberMessages }) => {
     const fixture = "s6-in";
     const sink = await createSink({ fixture });
     sinks.push({ row, sink });
     const stock = await replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: (page) => stockRun(page, stockConfig, calls) });
-    const chamber = await replayFixture(browser, fixture, { event: null, chamberConfigFile: file, bootOptions: { consentHold: null, ...bootOptions }, respond: respondFrom(sink, "chamber"), run: (page) => chamberRun(page, calls) });
+    const chamber = await replayFixture(browser, fixture, { event: null, chamberConfigFile: file, bootOptions: { consentHold: null, ...bootOptions }, respond: respondFrom(sink, "chamber"), run: (page) => { if (chamberMessages) page.on("console", (m) => chamberMessages.push({ text: m.text(), worker: m.worker() })); return chamberRun(page, calls); } });
     return { stock: stock.results.run, chamber: chamber.results.run, stockLogs: stock.logs.filter((l) => l.startsWith("[stockAlloy]")).map((l) => l.replace("[stockAlloy]", "[alloy]")), chamberLogs: chamber.logs.filter((l) => l.startsWith("[alloy]")), ledger: sink.ledger().records };
   };
   const ROOT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -161,11 +202,16 @@ describe.runIf(real)("071-85 debug (real Chromium, sink-served)", () => {
   }, T);
 
   it("071-85 E-19.2 with consent pending appendIdentityToUrl warns on the page console and returns its options unchanged, as on stock", async () => {
-    const r = await pair("E-19.2", { stockConfig: { defaultConsent: "pending", debugEnabled: true }, file: FILE_ON, bootOptions: { defaultConsent: "pending" }, calls: [["appendIdentityToUrl", { url: LANDING }]] });
+    const chamberMessages = [];
+    const r = await pair("E-19.2", { chamberMessages, stockConfig: { defaultConsent: "pending", debugEnabled: true }, file: FILE_ON, bootOptions: { defaultConsent: "pending" }, calls: [["appendIdentityToUrl", { url: LANDING }]] });
     const warning = rec65("append-identity-pending").console.find((l) => /Consent is pending/.test(l)).replace(/^warning: /, "");
     // E-19.2: the recorded stock warning, then the same warning from the chamber arm through the scrubbed relay, and the same unchanged result.
     expect(r.stockLogs).toContain(warning);
     expect(r.chamberLogs).toContain(warning);
+    // E-19.2: the chamber's line reached the page console through the relay, not from the worker's own console.
+    const seen = chamberMessages.filter((m) => m.text === warning);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((m) => m.worker === null)).toBe(true);
     expect(r.stock[0]).toEqual(rec65("append-identity-pending").result.appendIdentityToUrl);
     expect(r.chamber[0]).toEqual(r.stock[0]);
     expect(r.ledger).toEqual([]);
