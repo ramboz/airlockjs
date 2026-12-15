@@ -28,4 +28,4 @@ last_verified: 2026-12-16
 
 ### Test-first evidence
 
-Test and implementation share commit cf0dafd1. The test-first proof is the base pin in `test/adobe-071-93-or2-replay.test.js`, which asserted that the chamber sent 0 interacts for the stored `in` cookie (stock sent 1), so it failed by assertion on base before the fix. Review v1 follow-ups (positive control, no-consent-input warning cleared by a stored `in`, plain `storedAlloyConsentIn` unit tests) landed in a later commit.
+Test and implementation share commit 299e68f5. The test-first proof is the base pin in `test/adobe-071-93-or2-replay.test.js`, which asserted that the chamber sent 0 interacts for the stored `in` cookie (stock sent 1), so it failed by assertion on base before the fix. Review v1 follow-ups (positive control, no-consent-input warning cleared by a stored `in`, plain `storedAlloyConsentIn` unit tests) landed in a later commit.
