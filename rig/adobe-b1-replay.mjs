@@ -114,13 +114,13 @@ const interactResponses = (fixture) => fixture.requests.filter((r) => r.method =
  *   064-20: `bodyHtml` / `headHtml` seed the replay page (a placement box, a link to click, a prehiding target).
  *   064-21: `serve` maps a page-origin path to the JavaScript text served there (the pinned `aem-martech` files and the bridge shim).
  *   Bug 006: `boot: false` makes the page a pure stock page (no adapter, no chamber); use it for every stock arm. It cannot take `commands` or `event`.
- *   071-83: `chamberConfigSource` is the JavaScript text served as airlock/chambers/alloy.config.js (default: the committed empty stub).
+ *   071-83: `chamberConfigFile` is the path of the JavaScript file served as airlock/chambers/alloy.config.js (default: the committed empty stub); keep it inside the repo so the offline guard counts it as static.
  *   `bootOptions` is merged into the bootAlloy options (a site opt-in such as a reduced `context`).
  *   064-26: `skipSteps` leaves the recorded getIdentity / appendIdentityToUrl steps to `run(page)`, which drives them through `handle.command`.
  *   064-18: `extraHosts` are further vendor hosts answered from the fixture (a first-party edge domain);
  *   `respond(request, index)` (may be async, 069-05) may return `{ status, headers, body }` to override the recorded answer.
  */
-export async function replayFixture(browser, name, { bootOptions = {}, title = "airlock064-page", seed = true, event = PAGE_VIEW, commands = [], extraHosts = [], respond = null, extraCookies = [], run = null, bodyHtml = "", headHtml = "", skipSteps = false, serve = {}, boot = true, bootExpr = null, chamberConfigSource = null } = {}) {
+export async function replayFixture(browser, name, { bootOptions = {}, title = "airlock064-page", seed = true, event = PAGE_VIEW, commands = [], extraHosts = [], respond = null, extraCookies = [], run = null, bodyHtml = "", headHtml = "", skipSteps = false, serve = {}, boot = true, bootExpr = null, chamberConfigFile = null } = {}) {
   // 064-22: a caller may pass a synthetic fixture object instead of a recorded file stem.
   const fixture = typeof name === "object" ? name : await loadFixture(name);
   if (!boot && (commands.length || event)) throw new Error("replayFixture: boot:false has no chamber, so it cannot take `commands` or a non-null `event`");
@@ -171,7 +171,7 @@ export async function replayFixture(browser, name, { bootOptions = {}, title = "
       if (url.origin === pageUrl.origin) {
         if (url.pathname === "/rig/airlock-eds.js") return route.fulfill({ contentType: "text/javascript", body: adapter });
         if (url.pathname === "/rig/chamber.js") return route.fulfill({ contentType: "text/javascript", body: worker });
-        if (url.pathname === "/airlock/chambers/alloy.config.js") return chamberConfigSource === null ? route.fulfill({ contentType: "text/javascript", path: CHAMBER_CONFIG_STUB }) : route.fulfill({ contentType: "text/javascript", body: chamberConfigSource });
+        if (url.pathname === "/airlock/chambers/alloy.config.js") return route.fulfill({ contentType: "text/javascript", path: chamberConfigFile || CHAMBER_CONFIG_STUB });
         if (url.pathname === "/rig/alloy.min.js") return route.fulfill({ contentType: "text/javascript", body: bundle });
         if (Object.hasOwn(serve, url.pathname)) return route.fulfill({ contentType: "text/javascript", body: serve[url.pathname] });
         const opts = { datastreamId, orgId, consentHold: false, bundleUrl: `${pageUrl.origin}/rig/alloy.min.js`, workerUrl: "/rig/chamber.js", ...bootOptions };
