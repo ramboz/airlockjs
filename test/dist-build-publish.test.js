@@ -16,7 +16,8 @@ import { mkdtempSync, rmSync, existsSync, readFileSync, appendFileSync, writeFil
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildAirlock, WORKER_ENTRIES, CLASSIC_WORKER_ENTRIES, ENTRY_OUT, RESERVE_ENTRY_OUT, SUPPRESSOR_ENTRY_OUT } from "../build.mjs";
+import vm from "node:vm";
+import { buildAirlock, WORKER_ENTRIES, CLASSIC_WORKER_ENTRIES, ENTRY_OUT, RESERVE_ENTRY_OUT, SUPPRESSOR_ENTRY_OUT, STRICT_BANNER } from "../build.mjs";
 import { publishDist, DIST_ARTIFACTS, resolveTarget, computeVersion, releaseTag } from "../publish-dist.mjs";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
@@ -102,6 +103,20 @@ describe("033-02 AC4 — the classic alloy chamber worker is a 5th dist entry (A
 
   it("CLASSIC_WORKER_ENTRIES declares the alloy worker (the second-build source list)", () => {
     expect(CLASSIC_WORKER_ENTRIES).toContain("connectors/alloy/alloy-chamber.worker.js");
+  });
+
+  // 071-91: strictness is a build guarantee for every iife chamber worker.
+  it("every iife chamber worker output starts in strict mode (directive is the first statement; a sloppy-only construct no longer compiles)", () => {
+    for (const entry of CLASSIC_WORKER_ENTRIES) {
+      const out = `${entry.split("/").pop().replace(/\.js$/, "")}.js`;
+      const text = readFileSync(join(distDir, out), "utf8");
+      expect(text.startsWith(`${STRICT_BANNER}\n`), out).toBe(true);
+      const rest = text.slice(STRICT_BANNER.length);
+      // `with` is a SyntaxError only in strict code: it compiles without the banner, throws with it.
+      expect(() => new vm.Script(`with ({}) {}\n${rest}`), `${out} sloppy control`).not.toThrow();
+      expect(() => new vm.Script(`${STRICT_BANNER}\nwith ({}) {}\n${rest}`), out).toThrow(SyntaxError);
+      expect(() => new vm.Script(text), `${out} itself compiles`).not.toThrow();
+    }
   });
 });
 

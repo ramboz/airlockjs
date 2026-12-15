@@ -93,6 +93,12 @@ export const CLASSIC_WORKER_ENTRIES = [
   "connectors/alloy/alloy-chamber.worker.js",
 ];
 
+// 071-91: every classic (iife) chamber worker starts with a "use strict" directive emitted by the BUILD
+// (not left to per-file source directives), so a site chamber-config file cannot walk the caller chain
+// (fn.caller / arguments.callee, function-form or Proxy) to the private importScripts reference. esbuild
+// emits no directive for an iife, so the banner is the first statement of the output.
+export const STRICT_BANNER = '"use strict";';
+
 // The `out` name = the source basename minus `.js` (so `core/pixel-chamber.worker.js`
 // → `pixel-chamber.worker` → the sibling `./pixel-chamber.worker.js`, and
 // `connectors/alloy/alloy-chamber.worker.js` → `alloy-chamber.worker`). Generalized
@@ -171,6 +177,7 @@ export async function buildAirlock({
         format: "iife",
         platform: "browser",
         target: "es2022",
+        banner: { js: STRICT_BANNER },
         metafile: true,
       })
     : { metafile: { outputs: {} } };
