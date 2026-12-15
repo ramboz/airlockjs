@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-58, 071-63, 071-65, 071-72, 071-73]
 last_verified: 2026-12-15
@@ -108,4 +108,8 @@ Runs the same scenarios and redaction against synthetic local Edge responses (la
 
 ### Not in this slice
 
-No product code, no row status change, no live request, no fixture committed.
+No product code, no row status change, no fixture committed. The one live request run is recorded in `docs/delivery/live-capture-92/run-record.md`.
+
+### Review record
+
+Review commit `b67e3e923863e1507371de007268d3ef419c3607` (`Jig-Review: pass tree:e32ce5e56b55d8a4b2eef606f2bc29142d7f50cc`). Fresh Opus review sha256 values: single-org change `2876f25de81bb8a6994a7d15f61b64b9beab5632411a8340f7f30310989566bc`; run record v1 `2c27a1a1e5cd0eb4dcb9723fcd5c8154d320047d8c547478009e11f010ea2f86`, v2 `f0f0186c7fa557ce80484a49cff3d39b171d6b7ff9d0eec32bdf2d8fbb35d8ee`, v3 `e28eba5c8537bb7566d3b1049458b9a183d1ce1a6a4aeb54e2b331c0895b89e3`, v4 `bf7bfb54bfcefa757d874ab9d2fd15ac16efe181a6187d97a3318945405d7334`, v5 (PASS) `be2e722d4c4a9670385e4d6cb86b648bcc9fec995c12e923aa4aad430c765f9e`. Totals unchanged: 55 accepted, 144 open, 105 de-scoped.
