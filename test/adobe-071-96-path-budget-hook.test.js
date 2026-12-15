@@ -15,7 +15,7 @@ const ready = process.env.AIRLOCK_REAL_CHROMIUM === "1" && !!dir && existsSync(j
 
 describe.runIf(ready)("071-96 path-budget chamber arm with the stock aem-martech hook (real Chromium)", () => {
   it("measures all three arms, with no error, a rendered offer and the edge calls in the chamber arm", () => {
-    let out = "";
+    let out;
     let status = 0;
     try {
       out = execFileSync("node", ["rig/adobe-path-budget.mjs"], { cwd: ROOT, encoding: "utf8", env: { ...process.env, ADOBE_PATH_N: "1", ADOBE_PATH_DELAY_MS: "20", AIRLOCK_OFFLINE: "1" }, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26, timeout: 100000 });
