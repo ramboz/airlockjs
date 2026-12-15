@@ -14,4 +14,6 @@ Stock Alloy validates `configure()` options inside Alloy and reports its own mes
 
 **What to do.** Fix the page options at the first error `bootAlloy` throws; the message names the option. Move function-valued options (`onBeforeEventSend`) into the chamber config file; see ADR-0074.
 
+Step-by-step migration (callbacks, `shouldProcessEvent`, `data.__adobe.analytics`, stock `aem-martech` over the public wrapper): [migrate-to-chamber-config.md](migrate-to-chamber-config.md).
+
 **Function options (ADR-0074 failure mode 4, slice 071-82).** Function-valued options move into the chamber config file, where stock Alloy runs them in the worker. The library keeps only its own data-layer hook on the main thread, through an internal bridge. A page can still give data-only overrides in `chamberConfig`; a mirrored key set differently in both places fails boot with `chamber-config-conflict`.

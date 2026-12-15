@@ -13,7 +13,7 @@ page stays small and links out to the docs the scaffold just generated.
 
 > **Two different "adoptions".** This page is about adopting **jig** (the dev workflow). For adopting **airlock** (the
 > product) into a website — rewiring a tag-manager container's TBT-dominant vendor tags onto airlock, page-side, with no
-> container-owner change — see [docs/adoption/rewire-a-container.md](adoption/rewire-a-container.md) (the scripted adoption path). Where `bootAlloy` option errors differ from stock Alloy: [adoption/alloy-configure-non-parity.md](adoption/alloy-configure-non-parity.md).
+> container-owner change — see [docs/adoption/rewire-a-container.md](adoption/rewire-a-container.md) (the scripted adoption path). Where `bootAlloy` option errors differ from stock Alloy: [adoption/alloy-configure-non-parity.md](adoption/alloy-configure-non-parity.md). Moving from stock `aem-martech` / Alloy callbacks: [adoption/migrate-to-chamber-config.md](adoption/migrate-to-chamber-config.md).
 
 ## A quick readiness check
 
