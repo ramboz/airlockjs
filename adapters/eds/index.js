@@ -2525,6 +2525,7 @@ export async function bootAlloy(pageOpts = {}) {
   if (consentRef && !consent && typeof document !== "undefined" && storedAlloyConsentIn(document.cookie, orgId)) {
     consentRef.analytics_storage = "granted";
     consentRef.personalization = "granted";
+    consentInputWired = true;
   }
 
   // Serialize push/pushCritical through the single-slot driveEvent: events run one at a time

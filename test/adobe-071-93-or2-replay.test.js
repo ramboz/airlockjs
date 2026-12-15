@@ -165,13 +165,20 @@ describe.runIf(real)("071-93 or2 consent and identity-failure replay (real Chrom
 
     // 071-94: the narrow cases around the stored-in read. Only the chamber side is asserted; the cookie value is the only input.
     const heldWith = (cookies, extra = {}) => pair("SR-27.2", "071-93-or2-stored-in", { seed: false, extraCookies: [...WARM, ...cookies], calls: [["sendEvent", { xdm: { eventType: PV } }]], stockConfig: { defaultConsent: "out" }, boot: { consentHold: null, defaultConsent: "out", ...extra }, relaxed: true });
+    const noInputWarned = (r) => r.diagnostics.filter((d) => d.kind === "consent" && /no consent input wired/.test(d.reason ?? ""));
+    it("071-94 SR-27.2 positive control: the same held setup with a stored general=in sends one interact and raises no no-consent-input warning", async () => {
+      const { chamber } = await heldWith([{ name: COOKIE_KEY("consent"), value: "general=in" }]);
+      expect(interactOf(chamber)).toHaveLength(1);
+      expect(noInputWarned(chamber)).toHaveLength(0);
+    }, T);
     it("071-94 SR-27.2 a stored consent cookie of out keeps the chamber send held", async () => {
       const { chamber } = await heldWith([{ name: COOKIE_KEY("consent"), value: "general=out" }]);
       expect(interactOf(chamber)).toHaveLength(0);
     }, T);
-    it("071-94 SR-27.2 a missing consent cookie keeps the chamber send held", async () => {
+    it("071-94 SR-27.2 a missing consent cookie keeps the chamber send held, with the no-consent-input warning", async () => {
       const { chamber } = await heldWith([]);
       expect(interactOf(chamber)).toHaveLength(0);
+      expect(noInputWarned(chamber)).toHaveLength(1);
     }, T);
     it("071-94 SR-27.2 a malformed or other-org consent cookie keeps the chamber send held", async () => {
       for (const cookies of [
