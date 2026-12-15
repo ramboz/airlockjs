@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-80]
 last_verified: 2026-12-16
@@ -21,7 +21,7 @@ last_verified: 2026-12-16
 4. **E-18, sink-served.** The stock recording of the declined path (`default-out-send` in `local-recording-071-65.json`, made locally with no network) is compared with the real chamber in real Chromium, both served only by the sink: a send resolves `{}` and sends nothing; only the grant lifts it, and the earlier send is not flushed.
 5. **E-19.3, sink-served.** `appendIdentityToUrl` returns its options unchanged and sends nothing, on stock and on the chamber (`append-identity-default-out`).
 6. **E-06.6 stays open.** Only the single-option enum message is matched; the multi-problem clause is not met, so the row stays open and `test/adobe-071-65-row-replays.test.js` pins that.
-7. **Evidence.** The guarded offline run (`AIRLOCK_OFFLINE=1`) is regenerated as the last commit, failure set equal to the base by test id, 0 outbound. Acceptance map, status, gap register, spec, README and CHANGELOG count 57 of 304 accepted (142 open in scope). The rows carry `PENDING-REVIEW-COMMIT` until the coordinator's independent review commit.
+7. **Evidence.** The guarded offline run (`AIRLOCK_OFFLINE=1`) is regenerated as the last commit, failure set equal to the base by test id, 0 outbound. Acceptance map, status, gap register, spec, README and CHANGELOG count 57 of 304 accepted (142 open in scope). The rows carry the review record commit `bb237e8b4c92ff56f0265e2225ea2780d8fce7be`.
 8. **Fresh review.** The head carries `Jig-Spec: 071-86`; the coordinator records `Jig-Review` and flips the slice to `done`.
 
 ### Development note

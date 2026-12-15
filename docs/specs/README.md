@@ -315,7 +315,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-92 — live capture staging: runner, dry run and note for the one granted live run, which ran once at 2026-12-15 04:58Z; no row change | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-63 — REC: local recording batch: the pinned stock bundle recorded locally with no network; 20 rows tried, 9 accepted after the independent review (38 of 303 accepted on head evidence) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-88 — D4 intentional non-parity documented (docs only): E-05, E-06.1, E-06.3, E-06.4, E-06.9 stay open, partial; no count change | done |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-86 — default consent out (ADR-0074 D2): a page `defaultConsent:"out"` holds until the consent manager grants, never reset to "pending"; bad values rejected like stock, "in" refused; E-18 and E-19.3 through the sink (57 of 304 accepted, 142 open in scope); E-06.6 stays open | ready |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-86 — default consent out (ADR-0074 D2): a page `defaultConsent:"out"` holds until the consent manager grants, never reset to "pending"; bad values rejected like stock, "in" refused; E-18 and E-19.3 through the sink (57 of 304 accepted, 142 open in scope); E-06.6 stays open | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-91 — strict-mode banner: every iife chamber worker bundle starts with "use strict" (build guarantee); no row change | done |  |
 
 ## Deferred slices
