@@ -13,6 +13,17 @@ last_verified: 2026-12-15
 
 **Authority.** Owner decision record (kept outside the repo), sha256 `808a6e5ffef5754be458c445ac44a589e72a055ba155454bab590985aefde662`, item 4: exactly one batched live capture run, no retries. No network call to Adobe is made by this slice.
 
+### Acceptance criteria
+
+1. **Runner and guards.** `probes/alloy-live-capture-92.mjs` drives the five scenarios against loopback port 4392 with the guards in "Guards" (demdex only under `/ee/v1/`, edge only under `/ee/`, request cap, no `AIRLOCK_RETRY`, a one-run marker); `test/adobe-071-92-live-capture-staging.test.js` covers them (13 of 13 pass).
+2. **Zero-outbound dry run.** `--dry-run` against local synthetic responses wires every scenario and sends no request off the machine.
+3. **Single-org mode, test first.** With both `_2` keys absent, preflight passes with a notice, `92-second-org` is skipped and SR-25.4 is recorded as `no-evidence: second-org credentials not provided`; with only one `_2` key set, preflight fails. Pinned by tests in the same test file.
+4. **Exactly one run.** The runner was run once with `--run` (2026-12-15 04:58:08Z to 04:58:28Z, no retries or reruns). The owner's `.env` was copied once for it and deleted right after, with deletion confirmed; no `.env` value is printed or committed.
+5. **Redacted record, no raw and no `.env`.** `docs/delivery/live-capture-92/run-record.md` records the per-scenario outcomes and key presence only; `raw/` was deleted from the working tree and neither `raw/`, `staged/` nor a `.env` is committed. gitleaks on the commits is clean.
+6. **Tombstone.** The committed `run-record.*` under `docs/delivery/live-capture-92/` makes the runner refuse any further `--run`.
+7. **No row status change.** This run recorded stock Alloy only, so no row is accepted. SR-12.5, SR-12.6, SR-27.2 and E-19.4 are `open: recorded (live stock capture 071-92), replay comparison pending`; SR-25.4, SR-03.3, SR-03.4, SR-41.5 and S-13 are `open: no-evidence`. The acceptance map is unchanged.
+8. **Review.** The head carries `Jig-Spec: 071-92`; the coordinator's independent review records `Jig-Review`; the slice flips to `done` at stamp time.
+
 ### What each row needs, and the scenario that records it
 
 Source: `docs/delivery/acceptance-map.md` rows and the 071-72 and 071-73 findings. Scenario ids are the staged file names.
