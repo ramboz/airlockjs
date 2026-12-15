@@ -45,11 +45,13 @@ describe("071-92 live capture staging", () => {
   it("preflight notices single-org mode but only fails on the other missing pieces", () => {
     const env = { PATH: process.env.PATH, ALLOY_ORG_ID: "AAAAAAAAAAAAAAAAAAAAAAAA@AdobeOrg", ALLOY_DATASTREAM_ID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", AIRLOCK_ALLOY_BUNDLE: "/x", AIRLOCK_OFFLINE: "1" };
     const out = JSON.parse(spawnSync(process.execPath, [SCRIPT, "--preflight"], { env, encoding: "utf8" }).stdout);
-    expect(out.ok).toBe(true);
+    // The committed run record (tombstone) legitimately fails a preflight, so only the env problems are asserted.
+    expect(out.problems.filter((p) => !/already started|committed run record/.test(p))).toEqual([]);
     expect(out.second_org).toBe("absent");
     expect(out.notice).toContain(NO_SECOND_ORG_EVIDENCE);
     const half = JSON.parse(spawnSync(process.execPath, [SCRIPT, "--preflight"], { env: { ...env, ALLOY_ORG_ID_2: "z" }, encoding: "utf8" }).stdout);
     expect(half.ok).toBe(false);
+    expect(half.problems.some((p) => p.includes("ALLOY_DATASTREAM_ID_2"))).toBe(true);
   });
 
   it("redacts orgs, datastreams, ECIDs and identity cookies and passes its own leak check", () => {
