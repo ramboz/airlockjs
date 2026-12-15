@@ -188,9 +188,9 @@ describe.runIf(real)("071-73 sink response batch (real Chromium, sink-served)", 
       expect(rulesetInRequest).toBeGreaterThan(0);
       expect(rulesetInResponse).toBe(0);
     });
-    it("071-73 E-19.4 (NOT accepted: no identity/acquire failure is recorded) appendIdentityToUrl with a failed fetch cannot be compared", () => {
-      const fails = readdirSync("test/fixtures/adobe-capture").filter((f) => f.endsWith(".json")).flatMap((f) => (loadFixtureFile(f.slice(0, -5)).data.requests || []).filter((q) => /identity\/acquire/.test(q.url || "") && q.status !== 200));
-      expect(fails).toEqual([]);
+    it("071-73 E-19.4 (accepted by 071-93, which replays its recorded identity/acquire failure) the only recorded identity/acquire failures are the 071-93 fixture's", () => {
+      const fails = readdirSync("test/fixtures/adobe-capture").filter((f) => f.endsWith(".json")).flatMap((f) => (loadFixtureFile(f.slice(0, -5)).data.requests || []).filter((q) => /identity\/acquire/.test(q.url || "") && q.status !== 200).map(() => f));
+      expect([...new Set(fails)]).toEqual(["071-93-identity-failure.json"]);
     });
   });
 });

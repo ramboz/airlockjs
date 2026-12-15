@@ -35,6 +35,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-74-sink-remainder.test.js",
   "test/adobe-071-86-default-consent.test.js",
   "test/adobe-071-90-owner-decision-rows.test.js",
+  "test/adobe-071-93-or2-replay.test.js",
 ];
 
 if (!process.env.AIRLOCK_ALLOY_BUNDLE) throw new Error("set AIRLOCK_ALLOY_BUNDLE to the pinned bundle on disk; the run never downloads");

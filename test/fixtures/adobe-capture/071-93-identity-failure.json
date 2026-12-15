@@ -1,0 +1,290 @@
+{
+  "schema": "airlock.adobe-capture",
+  "manifest": {
+    "schema_version": 1,
+    "vendor": "adobe",
+    "captured_at": "2026-12-15T04:58:28.808Z",
+    "input_state": {
+      "url": "http://127.0.0.1:4392/?airlock092=92-identity-failure&phase=acquire-fails-getIdentity",
+      "referrer": null,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "egress": {
+        "region": "non-eea",
+        "exit_id": "default"
+      },
+      "browser": {
+        "name": "chromium",
+        "version": "151.0.7922.34"
+      },
+      "mode": "headless",
+      "profile_kind": "fresh",
+      "loaded_digests": {
+        "script_sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      },
+      "storage_before": {
+        "cookies": [],
+        "local_storage": {},
+        "session_storage": {}
+      },
+      "storage_after": {
+        "cookies": [],
+        "local_storage": {},
+        "session_storage": {}
+      }
+    }
+  },
+  "capture": {
+    "recording_id": "92-identity-failure",
+    "state": "071-92",
+    "scenario": "92-identity-failure",
+    "variant": null,
+    "rerecord": null,
+    "note": "slice 071-92 live batch; rows E-19.4",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+    "alloy_loads": [
+      {
+        "url": "http://127.0.0.1:4392/alloy.js",
+        "bytes": 152336,
+        "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      }
+    ],
+    "dropped": 0,
+    "steps": [
+      {
+        "step": "phase:acquire-fails",
+        "at_ms": 0
+      },
+      {
+        "step": "configure",
+        "expect": "resolve",
+        "at_ms": 36,
+        "ok": true,
+        "result": {}
+      },
+      {
+        "step": "appendIdentityToUrl",
+        "expect": "resolve",
+        "expect_url": "https://destination.example/landing",
+        "at_ms": 42,
+        "ok": true,
+        "result": {
+          "url": "https://destination.example/landing"
+        }
+      },
+      {
+        "step": "phase:acquire-fails-getIdentity",
+        "at_ms": 2543
+      },
+      {
+        "step": "configure",
+        "expect": "resolve",
+        "at_ms": 2568,
+        "ok": true,
+        "result": {}
+      },
+      {
+        "step": "getIdentity",
+        "expect": "reject",
+        "at_ms": 2572,
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "[alloy] [Identity] An error occurred while executing the getIdentity command.\nCaused by: Network request failed.\nCaused by: Failed to fetch"
+        }
+      }
+    ],
+    "derivation": {
+      "slice": "071-93",
+      "source": "92-identity-failure.json (071-92 live stock capture, staged, never committed)",
+      "requestSeqs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "sourceSha256": "ebff5c285d91a98cf16b8d133b7478e8263ec4d38fc01e8eb0dabb6f81ea995a",
+      "tokenPolicy": "0 distinct eventToken values replaced by redacted-event-token-NN (order of first appearance), consistently everywhere",
+      "orgLabel": "REDACTEDORGA mapped to the replay harness org id 908936ED5D35CC220A495CD4",
+      "script": "probes/derive-071-93-fixtures.mjs"
+    }
+  },
+  "requests": [
+    {
+      "seq": 1,
+      "url": "http://127.0.0.1:4392/alloy.js",
+      "method": "GET",
+      "resource_type": "script",
+      "started_at": "2026-12-15T04:58:23.739Z",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-language": "en-US",
+        "referer": "http://127.0.0.1:4392/?airlock092=92-identity-failure&phase=acquire-fails",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+        "sec-ch-ua": "\"Not=A?Brand\";v=\"99\", \"HeadlessChrome\";v=\"151\", \"Chromium\";v=\"151\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"macOS\""
+      },
+      "request_body": null,
+      "request_body_bytes": 0,
+      "request_body_truncated": false,
+      "status": 200,
+      "response_headers": {
+        "connection": "keep-alive",
+        "date": "Tue, 15 Dec 2026 04:58:23 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "content-type": "text/javascript"
+      },
+      "response_body": null,
+      "response_body_bytes": 152336,
+      "response_body_truncated": false,
+      "failure": null
+    },
+    {
+      "seq": 2,
+      "url": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=00000000-0000-4000-8000-0000000000a1&requestId=206ea7bb-7fa7-42d8-ae38-0924eddfba87",
+      "method": "POST",
+      "resource_type": "fetch",
+      "started_at": "2026-12-15T04:58:23.771Z",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-language": "en-US",
+        "content-type": "text/plain; charset=UTF-8",
+        "origin": "http://127.0.0.1:4392",
+        "referer": "http://127.0.0.1:4392/?airlock092=92-identity-failure&phase=acquire-fails",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+        "sec-ch-ua": "\"Not=A?Brand\";v=\"99\", \"HeadlessChrome\";v=\"151\", \"Chromium\";v=\"151\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"macOS\""
+      },
+      "request_body": "{\"query\":{\"identity\":{\"fetch\":[\"ECID\",\"CORE\"]}},\"meta\":{\"state\":{\"domain\":\"127.0.0.1\",\"cookiesEnabled\":true}}}",
+      "request_body_bytes": 110,
+      "request_body_truncated": false,
+      "status": null,
+      "response_headers": null,
+      "response_body": null,
+      "response_body_bytes": 0,
+      "response_body_truncated": false,
+      "failure": "net::ERR_FAILED"
+    },
+    {
+      "seq": 3,
+      "url": "https://edge.adobedc.net/ee/v1/identity/acquire?configId=00000000-0000-4000-8000-0000000000a1&requestId=206ea7bb-7fa7-42d8-ae38-0924eddfba87",
+      "method": "POST",
+      "resource_type": "fetch",
+      "started_at": "2026-12-15T04:58:23.772Z",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-language": "en-US",
+        "content-type": "text/plain; charset=UTF-8",
+        "origin": "http://127.0.0.1:4392",
+        "referer": "http://127.0.0.1:4392/?airlock092=92-identity-failure&phase=acquire-fails",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+        "sec-ch-ua": "\"Not=A?Brand\";v=\"99\", \"HeadlessChrome\";v=\"151\", \"Chromium\";v=\"151\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"macOS\""
+      },
+      "request_body": "{\"query\":{\"identity\":{\"fetch\":[\"ECID\",\"CORE\"]}},\"meta\":{\"state\":{\"domain\":\"127.0.0.1\",\"cookiesEnabled\":true}}}",
+      "request_body_bytes": 110,
+      "request_body_truncated": false,
+      "status": null,
+      "response_headers": null,
+      "response_body": null,
+      "response_body_bytes": 0,
+      "response_body_truncated": false,
+      "failure": "net::ERR_FAILED"
+    },
+    {
+      "seq": 4,
+      "url": "http://127.0.0.1:4392/alloy.js",
+      "method": "GET",
+      "resource_type": "script",
+      "started_at": "2026-12-15T04:58:26.282Z",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-language": "en-US",
+        "referer": "http://127.0.0.1:4392/?airlock092=92-identity-failure&phase=acquire-fails-getIdentity",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+        "sec-ch-ua": "\"Not=A?Brand\";v=\"99\", \"HeadlessChrome\";v=\"151\", \"Chromium\";v=\"151\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"macOS\""
+      },
+      "request_body": null,
+      "request_body_bytes": 0,
+      "request_body_truncated": false,
+      "status": 200,
+      "response_headers": {
+        "connection": "keep-alive",
+        "date": "Tue, 15 Dec 2026 04:58:26 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "content-type": "text/javascript"
+      },
+      "response_body": null,
+      "response_body_bytes": 152336,
+      "response_body_truncated": false,
+      "failure": null
+    },
+    {
+      "seq": 5,
+      "url": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=00000000-0000-4000-8000-0000000000a1&requestId=1b440b26-577e-4eda-8048-9d29b75c3474",
+      "method": "POST",
+      "resource_type": "fetch",
+      "started_at": "2026-12-15T04:58:26.301Z",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-language": "en-US",
+        "content-type": "text/plain; charset=UTF-8",
+        "origin": "http://127.0.0.1:4392",
+        "referer": "http://127.0.0.1:4392/?airlock092=92-identity-failure&phase=acquire-fails-getIdentity",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+        "sec-ch-ua": "\"Not=A?Brand\";v=\"99\", \"HeadlessChrome\";v=\"151\", \"Chromium\";v=\"151\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"macOS\""
+      },
+      "request_body": "{\"query\":{\"identity\":{\"fetch\":[\"ECID\",\"CORE\"]}},\"meta\":{\"state\":{\"domain\":\"127.0.0.1\",\"cookiesEnabled\":true}}}",
+      "request_body_bytes": 110,
+      "request_body_truncated": false,
+      "status": null,
+      "response_headers": null,
+      "response_body": null,
+      "response_body_bytes": 0,
+      "response_body_truncated": false,
+      "failure": "net::ERR_FAILED"
+    },
+    {
+      "seq": 6,
+      "url": "https://edge.adobedc.net/ee/v1/identity/acquire?configId=00000000-0000-4000-8000-0000000000a1&requestId=1b440b26-577e-4eda-8048-9d29b75c3474",
+      "method": "POST",
+      "resource_type": "fetch",
+      "started_at": "2026-12-15T04:58:26.303Z",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-language": "en-US",
+        "content-type": "text/plain; charset=UTF-8",
+        "origin": "http://127.0.0.1:4392",
+        "referer": "http://127.0.0.1:4392/?airlock092=92-identity-failure&phase=acquire-fails-getIdentity",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+        "sec-ch-ua": "\"Not=A?Brand\";v=\"99\", \"HeadlessChrome\";v=\"151\", \"Chromium\";v=\"151\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"macOS\""
+      },
+      "request_body": "{\"query\":{\"identity\":{\"fetch\":[\"ECID\",\"CORE\"]}},\"meta\":{\"state\":{\"domain\":\"127.0.0.1\",\"cookiesEnabled\":true}}}",
+      "request_body_bytes": 110,
+      "request_body_truncated": false,
+      "status": null,
+      "response_headers": null,
+      "response_body": null,
+      "response_body_bytes": 0,
+      "response_body_truncated": false,
+      "failure": "net::ERR_FAILED"
+    }
+  ]
+}

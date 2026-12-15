@@ -101,7 +101,7 @@
       "violations": [],
       "total": 0
     },
-    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 E-19.4 (NOT accepted: no identity/acquire failure is recorded) appendIdentityToUrl with a failed fetch cannot be compared": {
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 E-19.4 (accepted by 071-93, which replays its recorded identity/acquire failure) the only recorded identity/acquire failures are the 071-93 fixture's": {
       "fulfils": {
         "fixture": 0,
         "static": 0,
