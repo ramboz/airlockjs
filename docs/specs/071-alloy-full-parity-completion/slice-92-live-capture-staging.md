@@ -1,0 +1,83 @@
+---
+status: in-progress
+frame_review: false
+dependencies: [071-58, 071-63, 071-65, 071-72, 071-73]
+last_verified: 2026-12-15
+---
+
+## Slice 071-92 — Live capture staging (the one batched run, staged but not run)
+
+**Plain summary.** The owner granted one batched live capture run, with no retries. This slice builds and proves the runner and does not run it. A dry run against local synthetic responses shows every scenario is wired and that zero requests leave the machine. The live run happens later, once, after the owner places a git-ignored `.env`.
+
+**Main tradeoff.** One attempt means a setup or infrastructure hiccup can waste the grant. The runner therefore checks everything it can before the first request, keeps the raw capture even when redaction fails, and refuses a second run.
+
+**Authority.** Owner decision record (kept outside the repo), sha256 `808a6e5ffef5754be458c445ac44a589e72a055ba155454bab590985aefde662`, item 4: exactly one batched live capture run, no retries. No network call to Adobe is made by this slice.
+
+### What each row needs, and the scenario that records it
+
+Source: `docs/delivery/acceptance-map.md` rows and the 071-72 and 071-73 findings. Scenario ids are the staged file names.
+
+| Row | Why it is open | Scenario | Expected recorded artifact |
+|---|---|---|---|
+| SR-12.5 | The consent hold cannot be told from the identity-cookie hold on a fresh profile; isolating it needs an identity cookie, which moves traffic to the or2 path. | `92-or2-consent`, phase `consent-in-flight` | A warm-identity profile (cluster cookie `or2`, identity cookie present), a queued `sendEvent`, and `setConsent` in flight: `/ee/or2/v1/privacy/set-consent` then `/ee/or2/v1/interact`, with step times. |
+| SR-12.6 | The queue-empty cookie re-read has no servable replay: no or2 consent exchange is recorded. | `92-or2-consent`, phases `consent-in-flight` and `stored-in-beats-default-out` | The same or2 consent exchange, plus the reload that reads the stored consent cookie. |
+| SR-27.2 | The direction "stored in beats default out" needs an or2 consent exchange. | `92-or2-consent`, phase `stored-in-beats-default-out` | After a stored `in`, a reload with `defaultConsent: "out"` and a `sendEvent`: the interact request is sent (or not) on the or2 path. |
+| SR-25.4 | Cookie names derive from `orgId` (`@` becomes `_`); only one org is recorded. | `92-second-org` | A fresh and a returning profile under the second org: `state:store` keys and `storage_after` cookies named `kndctr_<org B>_…`. |
+| SR-03.3 | No recorded response carries several component handles in one response. | `92-response-handles` | One interact response with several handle types (identity, location hint, state, personalization), so merge order is observable. |
+| SR-03.4 | No recording carries an `activation:pull` handle. | `92-response-handles` | An interact response with `activation:pull`, and the page-visible `destinations` result. |
+| S-13 | Every recorded `x-adobe-edge` is `OR2;9`; a merge cannot be told from an overwrite. | `92-edge-varying` | A beacon (`documentUnloading`) and an interact on a profile seeded with cluster `va6`, with differing `x-adobe-edge` values. |
+| SR-41.5 | No response carries a context-keyed ruleset. | `92-response-handles` | A `personalization:decisions` handle with a `ruleset-item`, after a call with `personalization.decisionContext`. |
+| E-19.4 | No `identity/acquire` failure is recorded. | `92-identity-failure` | A recorded failed `identity/acquire` (the runner aborts that one request locally, so the failure is recorded without an Adobe response), then `getIdentity` and `appendIdentityToUrl` results. |
+
+Some rows depend on what the datastream returns (`activation:pull`, a `ruleset-item`, differing edge values). The run record lists the handle types and `x-adobe-edge` values actually observed per scenario, so the coordinator can see which rows the run covered. A row the datastream could not produce stays open; nothing here changes a row status.
+
+### The command (owner, after placing the `.env`)
+
+The `.env` is the git-ignored file at the worktree root (`<worktree>/.env`), loaded only by Node's `--env-file=.env` flag. The runner never opens or prints it. From a clean, committed worktree:
+
+```
+AIRLOCK_ALLOY_BUNDLE=/Users/ramboz/Projects/misc/airlock/.worktrees/curly-telegram/rig/out/b1/alloy-2.31.1.min.js AIRLOCK_OFFLINE=1 node --env-file=.env probes/alloy-live-capture-92.mjs --run
+```
+
+Env var **names** required in `.env` (the runner checks presence only and prints names, never values):
+
+- `ALLOY_ORG_ID`, `ALLOY_DATASTREAM_ID`: the primary org and datastream.
+- `ALLOY_ORG_ID_2`, `ALLOY_DATASTREAM_ID_2`: a second org and a datastream under it (SR-25.4).
+- Optional, scrubbed from output when set: `AIRLOCK_WITHHELD_ANALYTICS_SUITE`, `AIRLOCK_WITHHELD_TARGET_PROPERTY`, `AIRLOCK_WITHHELD_TARGET_ENVIRONMENT`.
+
+`node probes/alloy-live-capture-92.mjs --preflight` checks only the names, with no network.
+
+### What the run writes (all under git-ignored `rig/out/live-capture-92/`)
+
+- `started.marker`: created before the first request; its presence makes any later `--run` refuse.
+- `raw/<scenario>.json`: the unredacted capture, kept so a failed redaction does not lose the single run. Never commit it.
+- `staged/<scenario>.json`: redacted recordings in the existing `airlock.adobe-capture` fixture format, five files. The coordinator reviews them, then copies them into `test/fixtures/adobe-capture/` in a later slice.
+- `run-record.json`: per scenario the rows, request count, hosts, handle types, `x-adobe-edge` values, failed requests, step outcomes; plus the outbound count, guard violations and the gitleaks result. No values.
+
+### Guards
+
+- **One run.** `wx` marker plus the preflight refusal; there is no retry loop, `AIRLOCK_RETRY` blocks the run, a step times out and is recorded, never repeated, and a scenario that errors is not rerun.
+- **Preflight, no network.** Blocks on missing env names, a missing or non-pinned bundle (sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`), a dirty tree, a non-ignored output dir, an equal second org, or an existing marker.
+- **Egress.** Loopback plus `edge.adobedc.net/ee/*` and `adobedc.demdex.net/ee/v1/*` only, over https. Node `fetch`, `http` and `https` are wrapped before anything loads; the page uses a catch-all route and a `--host-resolver-rules` block on every other host; a 80-request cap applies.
+
+### Redaction checks
+
+Run inside the runner before each staged file is written; they print only pass or fail:
+
+1. Org ids (`@` and `_` forms), datastream ids and optional withheld ids replaced by labels (`REDACTEDORGA`, `REDACTEDORGB`, `00000000-0000-4000-8000-0000000000a1`/`a2`).
+2. 38-digit ECIDs mapped to stable fake digits; identity cookie values replaced (including `state:store`, `storage_*` and `cookie` headers); JWTs and non-loopback IPs replaced.
+3. `finishFixture` runs the manifest check and the fixture credential scan (064-04).
+4. A leak check over the serialized text: no secret value, no org shape, no ECID shape, no JWT, no identity cookie value.
+5. `gitleaks dir` over `staged/`, reported as clean or findings.
+
+### Dry run (zero outbound)
+
+```
+AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node probes/alloy-live-capture-92.mjs --dry-run
+```
+
+Runs the same scenarios and redaction against synthetic local Edge responses (labelled, never evidence), writes to `rig/out/live-capture-92-dry/`, and fails unless the outbound count is 0, there are no guard violations and responses were simulated. It uses placeholder org and datastream ids and needs no `.env`. Test: `test/adobe-071-92-live-capture-staging.test.js` (row coverage, names-only preflight, redaction).
+
+### Not in this slice
+
+No product code, no row status change, no live request, no fixture committed.
