@@ -5,3 +5,4 @@
 - Totals: 253 passed, 103 failed, 42 skipped (base 249 passed). The failure set is identical to the base's by test id; the passed set differs only by the new and renamed 071-90 tests (E-17.1, E-17.2, the control, the sink-binding test, S-12.4 in the 071-66 recorded-204 replay, and the 071-73 rows renamed to point at 071-90).
 - Why rerun: 071-90 changed the hashed product files (E-17 `{}` resolve in the EDS adapter, S-12.4 beacon response drop in the wrapped SDK host).
 - Outbound 0; no network, no downloads, no new recording. The runner wipes the evidence directory; the earlier `run-record-*.md` and `sink-ledger-*.json` files were restored from git afterwards.
+- Tested at commit `d864bd7c`; the review record and the done stamp are later commits that change only docs (not the hashed product or guard files).
