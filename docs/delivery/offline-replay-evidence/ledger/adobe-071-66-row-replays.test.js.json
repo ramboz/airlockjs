@@ -61,7 +61,7 @@
       "violations": [],
       "total": 0
     },
-    "071-66 recorded-capture replays (real Chromium) > S-12.4 and S-13: the beacon response > 071-66 S-12.4 (NOT accepted here; accepted by 071-90) a beacon send resolves immediately with an empty result and its served 204 is no longer relayed as a response": {
+    "071-66 recorded-capture replays (real Chromium) > S-12.4 and S-13: the beacon response > 071-66 S-12.4 (accepted by 071-90) a beacon send resolves immediately with an empty result and its served 204 is no longer relayed as a response": {
       "fulfils": {
         "fixture": 6,
         "static": 8,

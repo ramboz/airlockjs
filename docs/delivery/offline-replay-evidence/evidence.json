@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "26bfeb953662872c157899ebd6d484dfceca756d",
-  "tree": "c79ae88425d37969d964061ccae44a3b9b35f49b",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "93fde2139ea6089ee6385b65dccb563bcf9dee4d",
+  "tree": "e296923eb0586b8ffac720ba93b619440a8d1ddb",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-90-owner-decision-rows.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "0b7544bc9ebc2876da37d96d29d6224e958af71f40a5ab3745c69ef7690d6be0",
+  "reportSha256": "a40fb92ab71b78b089f7fe1487c4f328b8b83e16b5ff9d79f0ca784fd5ee1a38",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "193068bc7d089f6279261518321e2aabf44a7ac6fbbaad0dd8ee76605cdf1b33",
-    "adobe-069-01-handle-results-chromium.test.js.json": "8c4a1091f6e1a649b5db5822d2863a2303381b5400053b48ca7f959397ea5340",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "305b5407a32b92a5a38371106d4d1626b98aa30b6b01a72a0646bc40f491f745",
+    "adobe-069-01-handle-results-chromium.test.js.json": "5df09e5f28a9e0420784fd4322fd7f1f2baa22df4628d12aee887df485e5b189",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
@@ -21,19 +21,20 @@
     "adobe-071-63-row-replays.test.js.json": "451a4add325897546200b0dfbc5297854b5c8b00c59dbea87ed51baae31ba3c4",
     "adobe-071-64-row-replays.test.js.json": "2f50b7c1e593c9007565f403e9894d16225c89502184d372c954eda5f767e133",
     "adobe-071-65-row-replays.test.js.json": "2a201b970e5850fa69770ac63cdab8b7db6075a4cc79e5cf9c936f074fd5e953",
-    "adobe-071-66-row-replays.test.js.json": "4bac8ce8c07a516fd42711f4a038e06856d837119d2f50d1e3bb41b567f6d478",
+    "adobe-071-66-row-replays.test.js.json": "9b8aad3d869d004a66db05a640a28a889dadd5c7188df4ac0d2ff50cb52b3695",
     "adobe-071-71-sink-request-batch-1.test.js.json": "6d0869dfa31a4b7b5470efe3a456af39713f001a6fadaff899004bc9c443640d",
     "adobe-071-72-sink-request-batch-2.test.js.json": "6691761b616c36fc2439bb65bfca3b55857da6bc75f9a141a148e7a01571be3a",
-    "adobe-071-73-sink-response-batch.test.js.json": "09e499072f9e74960434558366b11068042723a5c4fc46501ee6cc86f0bccb5a",
+    "adobe-071-73-sink-response-batch.test.js.json": "eafe4bd64fe1cf95c591d9b810896eab3987038e0caae7f3680ef7d13b48767b",
     "adobe-071-74-sink-remainder.test.js.json": "823ebd8ea0d4cd42189fce354167cb0b5d6e0a51778b4e235687595cd11884e8",
-    "adobe-b1-replay.test.js.json": "968c00aa43b006e80cd75fc0f84b10247d5c4cc28baaf1a25dd091574286810b",
-    "adobe-b2-egress.test.js.json": "3bf9c40c18996dccfcc7bc6b45956bfe873ff801b61d8aea7d648b8c35271147",
-    "adobe-b3-commands.test.js.json": "5560d58a4a9c1588ffe2e0e1fbb386a81a1aa47c4c2e0c2eb1ff5f0d268496c5",
-    "adobe-b4-personalization.test.js.json": "eaf0ea9b5ca4aacb051475fa196eae06ee5a892695b02af707783fc9e68e4fce",
+    "adobe-071-90-owner-decision-rows.test.js.json": "1327305d835264b790d68157c3904e73044e3436bd0a424f26b5e2d85e9c5a4a",
+    "adobe-b1-replay.test.js.json": "cdb020e8780bb875cca7473c0d8de7f4025e6f00b769a03f57b1e2974e249546",
+    "adobe-b2-egress.test.js.json": "2bc0b6f077f310bcbf687691c993c5fbed311eb5b13958593fcbd9ea87424219",
+    "adobe-b3-commands.test.js.json": "5f9aec9549dc50177b2c18e9b9276d63ab27df135d53f1164db85c29717399cf",
+    "adobe-b4-personalization.test.js.json": "62bae135913c4f8774f19b3b836f6f716e08568b309337e9f8c9e999832c1c21",
     "adobe-b5-martech.test.js.json": "8c76354a6a10819f4d5f6caed583814bae15111df166f7886726cb49a4711b3f",
-    "adobe-b6-surface.test.js.json": "04ed34603459d7f855a2e5dd133d0a425a868368b7fa51ce65a9544601a36a99",
-    "adobe-h1-host-command.test.js.json": "aa0d431ba45ceb7e07715425b065f5235b7c2b400c36429df8fa17261fc2deb1",
-    "adobe-storage-grant.test.js.json": "e5b53457d79ca8d829a12ce866e5e431489cf4b4c1e84c6affa0ede50916a20d"
+    "adobe-b6-surface.test.js.json": "8e5874af6325ff282cca0c707824cd8778fd6d0d8a7f1ce473820e0f75f4f4a9",
+    "adobe-h1-host-command.test.js.json": "17b9fbdcb808311532b84d15f5ca5eed4ad87253125d6d4c0aeedeb73bed06b1",
+    "adobe-storage-grant.test.js.json": "8904a7a43593789b44eaeab3d450dbcda79a140bf2c1ab38e8a6c088c8366ee3"
   },
   "bindings": {
     "testFiles": {
@@ -47,11 +48,12 @@
       "test/adobe-071-63-row-replays.test.js": "2b8bc3e1fed6cbc176e53750fc736cc81656f0c16d61e732d4fc1561a3e1fa45",
       "test/adobe-071-64-row-replays.test.js": "c9ee2a83633e7e41e97c8de635776acce516a4be3dd3bf349efc74d982d79570",
       "test/adobe-071-65-row-replays.test.js": "805e5ba16b7c1560398d725f0cb20fc2e2d176ce7801c9f7c1859bc12731e7ac",
-      "test/adobe-071-66-row-replays.test.js": "5c4c39a63a0bd3f3360733f621b269f4b38d7e5bf942e5b994e5746cf0dd903f",
+      "test/adobe-071-66-row-replays.test.js": "ea87d8c6cbd52638e0282734bfac00e40bb012ede1ec94d8287a8cdb78b4b5c1",
       "test/adobe-071-71-sink-request-batch-1.test.js": "7c730770c733a6eb1e11141cf41437b7710006856c164965c10605f2bac9df2f",
       "test/adobe-071-72-sink-request-batch-2.test.js": "97f7c33288ab5f8474da45430345a316621db57f5d926afd8370d94fdc727c71",
-      "test/adobe-071-73-sink-response-batch.test.js": "d0170ae45fb13c9ae6b5a6aebbae9bb3312f4859b43ec9152f298264c07e5638",
+      "test/adobe-071-73-sink-response-batch.test.js": "61abfb426001a13bf090523fe24b02b2150ac940122aff5bb55fb36bf9d3a6be",
       "test/adobe-071-74-sink-remainder.test.js": "b91f20a6da4e4ace6b1ede5b0dc2e771bd937a6a7ec5758473b1009d481c9137",
+      "test/adobe-071-90-owner-decision-rows.test.js": "1115b60a264ee78b641adc60b33521fea685ad1cea1f6ffd13b4389a7c8f10cf",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "6373b2fb2f26a2fd6f9afd5067772242158b20be3f383e889c565bbc7b955a70",
@@ -63,10 +65,10 @@
     },
     "fixturesSha256": "a8cb4ea40074e1bf0f85b0b1cbe4345be2c5cde59d9260befbd3e2787f913fa7",
     "guardSha256": "09a32aa7f34e3df13f720e71546705b8df5c130a7edd24c4683c5086044d3fbf",
-    "productSha256": "b34147c3f9739129855f9743d12e2ee50b011efabdd9f3f092f42b7cc42a0c00"
+    "productSha256": "6402d13185674cc7f6025f2381496c56b03256166e3b9a30b892c1cb2cf9ada1"
   },
   "totals": {
-    "passed": 249,
+    "passed": 253,
     "failed": 103,
     "skipped": 42
   },
@@ -897,8 +899,8 @@
     },
     {
       "file": "test/adobe-071-66-row-replays.test.js",
-      "fullName": "071-66 recorded-capture replays (real Chromium) S-12.4 and S-13: the beacon response 071-66 S-12.4 (NOT accepted: partial) a beacon send resolves immediately with an empty result, but its 204 still reaches the main thread as a response",
-      "title": "071-66 S-12.4 (NOT accepted: partial) a beacon send resolves immediately with an empty result, but its 204 still reaches the main thread as a response",
+      "fullName": "071-66 recorded-capture replays (real Chromium) S-12.4 and S-13: the beacon response 071-66 S-12.4 (accepted by 071-90) a beacon send resolves immediately with an empty result and its served 204 is no longer relayed as a response",
+      "title": "071-66 S-12.4 (accepted by 071-90) a beacon send resolves immediately with an empty result and its served 204 is no longer relayed as a response",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
@@ -1097,24 +1099,24 @@
     },
     {
       "file": "test/adobe-071-73-sink-response-batch.test.js",
-      "fullName": "071-73 sink response batch (real Chromium, sink-served) rows where the chamber differs from stock (product-change candidates, flagged, not fixed) 071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, awaiting the owner's classification; stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override",
-      "title": "071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, awaiting the owner's classification; stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override",
+      "fullName": "071-73 sink response batch (real Chromium, sink-served) 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) 071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, classified by the owner (071-90, decision sha 808a6e5f): stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override",
+      "title": "071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, classified by the owner (071-90, decision sha 808a6e5f): stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-73-sink-response-batch.test.js",
-      "fullName": "071-73 sink response batch (real Chromium, sink-served) rows where the chamber differs from stock (product-change candidates, flagged, not fixed) 071-73 E-17.1 (NOT accepted: PRODUCT CHANGE ROW, the queued event settles with {} on stock and with three empty arrays on the chamber; the register's reject clause is what neither arm does) an event queued during pending consent settles once consent is out",
-      "title": "071-73 E-17.1 (NOT accepted: PRODUCT CHANGE ROW, the queued event settles with {} on stock and with three empty arrays on the chamber; the register's reject clause is what neither arm does) an event queued during pending consent settles once consent is out",
+      "fullName": "071-73 sink response batch (real Chromium, sink-served) 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) 071-73 E-17.1 (NOT accepted here; matched and accepted by 071-90: the queued event settles with {} on both arms) an event queued during pending consent settles once consent is out",
+      "title": "071-73 E-17.1 (NOT accepted here; matched and accepted by 071-90: the queued event settles with {} on both arms) an event queued during pending consent settles once consent is out",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-73-sink-response-batch.test.js",
-      "fullName": "071-73 sink response batch (real Chromium, sink-served) rows where the chamber differs from stock (product-change candidates, flagged, not fixed) 071-73 E-17.2 (NOT accepted: PRODUCT CHANGE ROW, same result-shape difference after consent is out) a new event after consent out does not reject on stock and sends nothing on either arm",
-      "title": "071-73 E-17.2 (NOT accepted: PRODUCT CHANGE ROW, same result-shape difference after consent is out) a new event after consent out does not reject on stock and sends nothing on either arm",
+      "fullName": "071-73 sink response batch (real Chromium, sink-served) 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) 071-73 E-17.2 (NOT accepted here; matched and accepted by 071-90) a new event after consent out does not reject on stock and sends nothing on either arm",
+      "title": "071-73 E-17.2 (NOT accepted here; matched and accepted by 071-90) a new event after consent out does not reject on stock and sends nothing on either arm",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
@@ -1179,6 +1181,38 @@
       "file": "test/adobe-071-74-sink-remainder.test.js",
       "fullName": "071-74 sink remainder (real Chromium, sink-served) S-14 retry delay timer 071-74 S-14 (NOT accepted: no recorded response is retryable and none carries Retry-After, so the sink cannot serve one and the timer is not observable) the corpus holds no 429, 502, 503 or 504",
       "title": "071-74 S-14 (NOT accepted: no recorded response is retryable and none carries Retry-After, so the sink cannot serve one and the timer is not observable) the corpus holds no 429, 502, 503 or 504",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-90-owner-decision-rows.test.js",
+      "fullName": "071-90 the sink stays bound into the guard evidence hash 071-90 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence",
+      "title": "071-90 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-90-owner-decision-rows.test.js",
+      "fullName": "071-90 owner-decision rows (real Chromium, sink-served) E-17: events after consent goes out settle with stock's empty result 071-90 E-17.1 an event queued during pending consent settles with {} once consent is out, as on stock, and sends nothing",
+      "title": "071-90 E-17.1 an event queued during pending consent settles with {} once consent is out, as on stock, and sends nothing",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-90-owner-decision-rows.test.js",
+      "fullName": "071-90 owner-decision rows (real Chromium, sink-served) E-17: events after consent goes out settle with stock's empty result 071-90 E-17.2 a new event after consent out settles with {} on both arms and sends nothing",
+      "title": "071-90 E-17.2 a new event after consent out settles with {} on both arms and sends nothing",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-90-owner-decision-rows.test.js",
+      "fullName": "071-90 owner-decision rows (real Chromium, sink-served) E-17: events after consent goes out settle with stock's empty result 071-90 E-17 control: an event sent while consent is in still carries its interact result (the {} is for declined consent only)",
+      "title": "071-90 E-17 control: an event sent while consent is in still carries its interact result (the {} is for declined consent only)",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0

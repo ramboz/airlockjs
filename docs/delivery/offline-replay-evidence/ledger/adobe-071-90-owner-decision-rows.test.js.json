@@ -1,0 +1,45 @@
+{
+  "file": "adobe-071-90-owner-decision-rows.test.js",
+  "tests": {
+    "071-90 the sink stays bound into the guard evidence hash > 071-90 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-90 owner-decision rows (real Chromium, sink-served) > E-17: events after consent goes out settle with stock's empty result > 071-90 E-17.1 an event queued during pending consent settles with {} once consent is out, as on stock, and sends nothing": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-90 owner-decision rows (real Chromium, sink-served) > E-17: events after consent goes out settle with stock's empty result > 071-90 E-17.2 a new event after consent out settles with {} on both arms and sends nothing": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-90 owner-decision rows (real Chromium, sink-served) > E-17: events after consent goes out settle with stock's empty result > 071-90 E-17 control: an event sent while consent is in still carries its interact result (the {} is for declined consent only)": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
