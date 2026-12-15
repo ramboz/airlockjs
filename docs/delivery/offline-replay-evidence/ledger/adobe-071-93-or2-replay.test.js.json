@@ -21,11 +21,41 @@
       "violations": [],
       "total": 0
     },
-    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-93 SR-27.2 (NOT accepted: the chamber's seam holds the event until the host grants consent and does not read the stored consent cookie even with defaultConsent out booted on both arms, so the cookie-in direction diverges; ADR-0007 hold, owner decision needed) a stored consent cookie of in beats defaultConsent out on stock, the chamber stays held": {
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a stored consent cookie of in beats defaultConsent out on stock, and the chamber sends the interact too": {
       "fulfils": {
-        "fixture": 2,
+        "fixture": 4,
         "static": 10,
         "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a stored consent cookie of out keeps the chamber send held": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a missing consent cookie keeps the chamber send held": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a malformed or other-org consent cookie keeps the chamber send held": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 30,
+        "page": 12,
         "synthetic": 0
       },
       "violations": [],
