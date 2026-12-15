@@ -111,10 +111,9 @@ describe("033-02 AC4 — the classic alloy chamber worker is a 5th dist entry (A
       const out = `${entry.split("/").pop().replace(/\.js$/, "")}.js`;
       const text = readFileSync(join(distDir, out), "utf8");
       expect(text.startsWith(`${STRICT_BANNER}\n`), out).toBe(true);
-      const rest = text.slice(STRICT_BANNER.length);
-      // `with` is a SyntaxError only in strict code: it compiles without the banner, throws with it.
-      expect(() => new vm.Script(`with ({}) {}\n${rest}`), `${out} sloppy control`).not.toThrow();
-      expect(() => new vm.Script(`${STRICT_BANNER}\nwith ({}) {}\n${rest}`), out).toThrow(SyntaxError);
+      // A `with` appended to the real dist content is a SyntaxError only because the directive governs the whole script.
+      expect(() => new vm.Script(`${text}\n;with ({}) {}`), out).toThrow(SyntaxError);
+      expect(() => new vm.Script(`${text.slice(STRICT_BANNER.length)}\n;with ({}) {}`), `${out} sloppy control`).not.toThrow();
       expect(() => new vm.Script(text), `${out} itself compiles`).not.toThrow();
     }
   });

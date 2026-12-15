@@ -1,5 +1,5 @@
 ---
-status: ready
+status: IN_PROGRESS
 frame_review: false
 dependencies: [071-80]
 last_verified: 2026-12-14

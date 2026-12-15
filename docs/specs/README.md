@@ -313,7 +313,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-81 — chamber config file loader: `defineChamberConfig` and the fixed load order, cached Trusted Types policy, `config` boot phase, failure modes 1, 2, 3, 5 and 6 reject `bootAlloy` and `initMartech`; no parity row moves | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-90 — owner-decision rows: SR-25.7 documented as intentional non-parity under ADR-0011 (no code change); E-17.1 and E-17.2 match stock (`{}` after consent out), S-12.4 drops the served 204 for beacon sends; 3 rows accepted (55 of 304, 55 of 199 in scope, 144 open, 105 de-scoped) | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-63 — REC: local recording batch: the pinned stock bundle recorded locally with no network; 20 rows tried, 9 accepted after the independent review (38 of 303 accepted on head evidence) | done |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-91 — strict-mode banner: every iife chamber worker bundle starts with "use strict" (build guarantee); no row change | in progress |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-91 — strict-mode banner: every iife chamber worker bundle starts with "use strict" (build guarantee); no row change | in progress |  |
 
 ## Deferred slices
 
