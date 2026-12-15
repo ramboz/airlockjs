@@ -151,9 +151,9 @@ describe.runIf(real)("071-93 or2 consent and identity-failure replay (real Chrom
   const r2 = (r) => r.results.run[2];
 
   describe("SR-27 consent precedence, on the recorded or2 exchange", () => {
-    it("071-93 SR-27.2 (NOT accepted: the chamber's seam holds the event until the host grants consent and does not read the stored consent cookie, so the cookie-in direction diverges; ADR-0007 hold, owner decision needed) a stored consent cookie of in beats defaultConsent out on stock, the chamber stays held", async () => {
+    it("071-93 SR-27.2 (NOT accepted: the chamber's seam holds the event until the host grants consent and does not read the stored consent cookie even with defaultConsent out booted on both arms, so the cookie-in direction diverges; ADR-0007 hold, owner decision needed) a stored consent cookie of in beats defaultConsent out on stock, the chamber stays held", async () => {
       const calls = [["sendEvent", { xdm: { eventType: PV } }]];
-      const { stock, chamber } = await pair("SR-27.2", "071-93-or2-stored-in", { calls, stockConfig: { defaultConsent: "out" }, boot: { consentHold: null }, relaxed: true });
+      const { stock, chamber } = await pair("SR-27.2", "071-93-or2-stored-in", { calls, stockConfig: { defaultConsent: "out" }, boot: { consentHold: null, defaultConsent: "out" }, relaxed: true });
       expect(interactOf(stock)).toHaveLength(1);
       expect(stock.results.run[0].ok).not.toBe("__UNSETTLED__");
       expect(interactOf(chamber)).toHaveLength(0);
