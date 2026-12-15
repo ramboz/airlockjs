@@ -96,7 +96,14 @@ function preflightLive() {
 }
 
 // Tooling the live run needs; checked before the one-run marker is written so a missing browser never burns the run.
+export function gitleaksProblems(exec = () => run("gitleaks", ["version"])) {
+  try { exec(); } catch (err) { return [err.code === "ENOENT" ? "gitleaks is not installed (the staged-file secret scan needs it)" : "gitleaks failed to run"]; }
+  return [];
+}
+
 async function toolingProblems() {
+  const gl = gitleaksProblems();
+  if (gl.length) return gl;
   try {
     const { chromium } = await import("playwright");
     if (!existsSync(chromium.executablePath())) return ["Playwright Chromium executable is missing (run: npx playwright install chromium)"];
@@ -189,12 +196,25 @@ export function leakFindings(serialized, { orgs = [], datastreams = [], extra = 
 const PV = { xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock092-page" } } } };
 const CONSENT = (v) => ({ consent: [{ standard: "Adobe", version: "2.0", value: { collect: { val: v } } }] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const call = (page, command, options) => page.evaluate(async ([c, o]) => {
+// A step promise never rejects: a page crash or close is recorded as a StepRejected outcome, so no rejection goes unhandled
+// (which would kill Node before run-record.json is written).
+export const settle = (promise) => Promise.resolve(promise).then((v) => v,
+  (e) => ({ ok: false, error: { name: "StepRejected", message: String(e?.message ?? e).slice(0, 120) } }));
+// A step passes when its outcome matches its expectation: resolve (default), reject (an Alloy rejection is the artifact), or settle (either).
+export function stepMismatches(steps) {
+  return steps.filter((s) => "ok" in s).filter((s) => {
+    const name = s.error?.name;
+    if (name === "StepTimeout" || name === "StepRejected") return true;
+    const want = s.expect ?? "resolve";
+    return want === "settle" ? false : want === "reject" ? s.ok !== false : s.ok !== true;
+  }).map((s) => s.step);
+}
+const call = (page, command, options) => settle(page.evaluate(async ([c, o]) => {
   try {
     const r = await window.alloy(c, o);
     return { ok: true, result: JSON.parse(JSON.stringify(r ?? null)) };
   } catch (e) { return { ok: false, error: { name: e.name, message: e.message, code: e.code } }; }
-}, [command, options]);
+}, [command, options]));
 const queue = (page, command, options) => page.evaluate(([c, o]) => {
   window.__queued = window.__queued ?? [];
   window.__queued.push(window.alloy(c, o).then((r) => ({ ok: true, result: JSON.parse(JSON.stringify(r ?? null)) }),
@@ -271,12 +291,12 @@ export const SCENARIOS = [
       { name: "acquire-fails", fn: async (page, step, e) => {
         await step("configure", call(page, "configure", cfg(e)));
         // appendIdentityToUrl first: after a failed getIdentity the pinned bundle never settles it (StepTimeout).
-        await step("appendIdentityToUrl", call(page, "appendIdentityToUrl", { url: "https://destination.example/landing" }));
+        await step("appendIdentityToUrl", call(page, "appendIdentityToUrl", { url: "https://destination.example/landing" }), "settle");
       } },
       // Fresh page load: a getIdentity issued after the failed acquire is observed on its own, not behind appendIdentityToUrl.
       { name: "acquire-fails-getIdentity", reload: true, fn: async (page, step, e) => {
         await step("configure", call(page, "configure", cfg(e)));
-        await step("getIdentity", call(page, "getIdentity"));
+        await step("getIdentity", call(page, "getIdentity"), "reject");
       } },
     ],
   },
@@ -383,10 +403,10 @@ async function main() {
         const page = await context.newPage();
         const before = { cookies: await context.cookies(), localStorage: {}, sessionStorage: {} };
         const started = Date.now();
-        const step = async (name, promise) => {
+        const step = async (name, promise, expect = "resolve") => {
           const timeout = new Promise((r) => setTimeout(() => r({ ok: false, error: { name: "StepTimeout" } }), DRY ? 8000 : 30000));
           const result = await Promise.race([promise, timeout]);
-          steps.push({ step: name, at_ms: Date.now() - started, ...(result && typeof result === "object" && "ok" in result ? result : {}) });
+          steps.push({ step: name, expect, at_ms: Date.now() - started, ...(result && typeof result === "object" && "ok" in result ? result : {}) });
           return result;
         };
         for (const phase of scenario.phases) {
@@ -431,7 +451,8 @@ async function main() {
         }
         const edges = [...new Set(red.requests.map((r) => r.response_headers?.["x-adobe-edge"]).filter(Boolean))];
         const timedOut = steps.filter((s) => s.error?.name === "StepTimeout").map((s) => s.step);
-        Object.assign(entry, { ok: timedOut.length === 0, step_timeouts: timedOut, request_analysis: analyzeRequests(requests), requests: requests.length, hosts: [...new Set(requests.map((r) => safeHost(r.url)))],
+        const mismatched = stepMismatches(steps);
+        Object.assign(entry, { ok: mismatched.length === 0, step_timeouts: timedOut, step_mismatches: mismatched, request_analysis: analyzeRequests(requests), requests: requests.length, hosts: [...new Set(requests.map((r) => safeHost(r.url)))],
           handles: [...handles].sort(), edge_values: edges, failed_requests: requests.filter((r) => r.failure).length,
           steps: steps.map((s) => `${s.step}:${s.ok ?? "-"}`) });
       } catch (err) {

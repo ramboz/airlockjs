@@ -35,7 +35,7 @@ Some rows depend on what the datastream returns (`activation:pull`, a `ruleset-i
 
 - **SR-41.5 surface.** The capture page is served on the fixed port `4392`, so its surface is `web://127.0.0.1:4392/`. A code-based AJO campaign for exactly that surface, with a context-keyed rule on `decisionContext.airlock092 = "ruleset-probe"`, must exist and be live on the datastream's org.
 - **SR-03.4 / SR-03.3 destination.** The datastream must have an AAM or RTCDP destination enabled that can emit `activation:pull`; without it the run cannot record that handle and the rows stay open.
-- **Local tooling.** `node_modules` is a symlink to the shared install (`ln -s $AIRLOCK_NM node_modules`), and Playwright Chromium is installed (`npx playwright install chromium`). Preflight checks both before the marker is written.
+- **Local tooling.** `node_modules` is a symlink to the shared install (`ln -s $AIRLOCK_NM node_modules`), Playwright Chromium is installed (`npx playwright install chromium`), and `gitleaks` is on the PATH. Preflight checks all three before the marker is written.
 - **Port 4392 free** on loopback.
 
 ### The command (owner, after placing the `.env`)
@@ -74,7 +74,7 @@ The runner adds no retries, but stock Alloy has its own: it retries 429/502/503/
 ### Guards
 
 - **One run.** `wx` marker plus the preflight refusal, and a tombstone: a committed `docs/delivery/live-capture-92/run-record.*` also blocks; there is no retry loop, `AIRLOCK_RETRY` blocks the run, a step times out and is recorded, never repeated, and a scenario that errors is not rerun.
-- **Preflight, no network.** Blocks on missing env names, a missing or non-pinned bundle (sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`), a dirty tree, a non-ignored output dir, a missing `playwright` import or Chromium executable, an equal second org, or an existing marker.
+- **Preflight, no network.** Blocks on missing env names, a missing or non-pinned bundle (sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`), a dirty tree, a non-ignored output dir, a missing `playwright` import, Chromium executable or `gitleaks` binary, an equal second org, or an existing marker.
 - **Egress.** Loopback plus `edge.adobedc.net/ee/*` and `adobedc.demdex.net/ee/v1/*` only, over https. Node `fetch`, `http` and `https` are wrapped before anything loads; the page uses a catch-all route and a `--host-resolver-rules` block on every other host; a 80-request cap applies.
 
 ### Redaction checks

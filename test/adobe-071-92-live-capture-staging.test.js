@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { analyzeRequests, PAGE_PORT, missingEnvNames, makeRedactor, leakFindings, REQUIRED_ENV, SCENARIOS } from "../probes/alloy-live-capture-92.mjs";
+import { analyzeRequests, settle, stepMismatches, gitleaksProblems, PAGE_PORT, missingEnvNames, makeRedactor, leakFindings, REQUIRED_ENV, SCENARIOS } from "../probes/alloy-live-capture-92.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../probes/alloy-live-capture-92.mjs", import.meta.url));
 const ORG_A = "ABCDEF0123456789ABCDEF01@AdobeOrg";
@@ -66,5 +66,37 @@ describe("071-92 live capture staging", () => {
     expect(PAGE_PORT).toBe(4392);
     const sr125 = SCENARIOS.find((s) => s.id === "92-or2-consent").phases[1].fn.toString();
     expect(sr125).not.toContain("pending");
+  });
+
+  it("turns a rejecting step promise into a recorded outcome instead of an unhandled rejection", async () => {
+    const unhandled = [];
+    const onUnhandled = (e) => unhandled.push(e);
+    process.on("unhandledRejection", onUnhandled);
+    const inFlight = settle(Promise.reject(new Error("page crashed")));
+    await new Promise((r) => setTimeout(r, 20));
+    process.off("unhandledRejection", onUnhandled);
+    expect(unhandled).toEqual([]);
+    expect(await inFlight).toEqual({ ok: false, error: { name: "StepRejected", message: "page crashed" } });
+  });
+
+  it("marks a scenario not ok when a step outcome differs from its expectation", () => {
+    const resolved = { step: "a", ok: true };
+    const rejected = { step: "b", ok: false, error: { name: "Error" }, expect: "reject" };
+    expect(stepMismatches([{ ...resolved, expect: "resolve" }, rejected])).toEqual([]);
+    expect(stepMismatches([{ step: "c", ok: false, error: { name: "Error" }, expect: "resolve" }])).toEqual(["c"]);
+    expect(stepMismatches([{ step: "d", ok: true, expect: "reject" }])).toEqual(["d"]);
+    expect(stepMismatches([{ step: "e", ok: false, error: { name: "StepRejected" }, expect: "reject" }])).toEqual(["e"]);
+    expect(stepMismatches([{ step: "f", ok: false, error: { name: "StepTimeout" }, expect: "settle" }])).toEqual(["f"]);
+    expect(stepMismatches([{ step: "g", ok: false, error: { name: "Error" }, expect: "settle" }])).toEqual([]);
+  });
+
+  it("declares the E-19.4 acquire failure as an expected rejection", () => {
+    const src = SCENARIOS.find((s) => s.id === "92-identity-failure").phases[1].fn.toString();
+    expect(src).toContain('"reject"');
+  });
+
+  it("refuses before the marker when gitleaks is not installed", () => {
+    expect(gitleaksProblems(() => { const e = new Error("x"); e.code = "ENOENT"; throw e; })).toHaveLength(1);
+    expect(gitleaksProblems(() => "8.0")).toEqual([]);
   });
 });
