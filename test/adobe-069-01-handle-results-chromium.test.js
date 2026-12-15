@@ -102,9 +102,9 @@ describe.runIf(real)("069-01 the handle vs pinned stock Alloy 2.31.1 (real Chrom
     const o = await ours(browser, answer(PAYLOAD), async (page) => {
       await page.evaluate(() => {
         window.__arg = null;
-        const alloy = globalThis.AirlockEds.createAlloyCommandBridge(window.__handle, { onDiagnostic: () => {} });
+        const alloy = globalThis.AirlockEds.createLibraryAlloyBridge(window.__handle, { onDiagnostic: () => {}, onBeforeEventSend: (c) => { window.__arg = JSON.parse(JSON.stringify(c)); c.xdm.web.webPageDetails.URL = "https://edited.example/p"; } });
         window.__bridge = alloy;
-        return alloy("configure", { onBeforeEventSend: (c) => { window.__arg = JSON.parse(JSON.stringify(c)); c.xdm.web.webPageDetails.URL = "https://edited.example/p"; } });
+        return alloy("configure", {});
       });
       await page.evaluate(() => window.__bridge("sendEvent", { xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "p" } } } }));
       return page.evaluate(() => window.__arg);
@@ -120,8 +120,8 @@ describe.runIf(real)("069-01 the handle vs pinned stock Alloy 2.31.1 (real Chrom
   it("AC3: a throwing hook drops the event and rejects like stock; a false verdict drops it and resolves like stock", async () => {
     const wrapper = (page, hook) => page.evaluate(async (src) => {
       window.__d = [];
-      const alloy = globalThis.AirlockEds.createAlloyCommandBridge(window.__handle, { onDiagnostic: (d) => window.__d.push(d.kind) });
-      await alloy("configure", { onBeforeEventSend: new Function(`return ${src}`)() });
+      const alloy = globalThis.AirlockEds.createLibraryAlloyBridge(window.__handle, { onDiagnostic: (d) => window.__d.push(d.kind), onBeforeEventSend: new Function(`return ${src}`)() });
+      await alloy("configure", {});
       try { return { ok: JSON.parse(JSON.stringify((await alloy("sendEvent", { xdm: { eventType: "x" } })) ?? null)), d: window.__d }; } catch (e) { return { err: String(e && e.message), plain: Object.getPrototypeOf(e) === Error.prototype, d: window.__d }; }
     }, hook);
     for (const [mode, src] of [["throw", "() => { throw new Error('hook failed'); }"], ["false", "() => false"]]) {

@@ -47,7 +47,7 @@ describe.runIf(real)("071-65 local-recording replays (real Chromium)", () => {
     });
     return r;
   };
-  // Boots with a function-valued option (written as page source, since a function cannot be JSON-encoded) and reports the diagnostics.
+  // Boots with a function-valued option (written as page source, since a function cannot be JSON-encoded) and reports the outcome.
   const withCallback = async (extra) => (await replayFixture(browser, "s4-base", {
     boot: false, event: null, respond: () => "abort",
     headHtml: '<script src="/rig/airlock-eds.js"></script>',
@@ -139,17 +139,16 @@ describe.runIf(real)("071-65 local-recording replays (real Chromium)", () => {
       expect(stock("hook-throws").hookCalls).toBe(1);
       expect(stock("hook-returns-false").hookCalls).toBe(1);
       const r = await withCallback("onBeforeEventSend:()=>{window.__calls+=1;return false;}");
-      expect(r.boot).toBe("ok");
-      expect(r.diag).toContain("unsupported-callback");
+      // 071-82 (ADR-0074 mode 4): the page function is a hard boot error naming the chamber config file; the hook never runs.
+      expect(r.boot).toBe("rej:airlock bootAlloy: onBeforeEventSend is a function; callbacks belong in the chamber config file airlock/chambers/alloy.config.js under onBeforeEventSend");
       expect(r.calls).toBe(0);
     }, T);
 
     it("071-65 SR-22.3 (NOT accepted) filterClickProperties is refused as a function and never reaches the config validator", async () => {
-      // SR-22.3 (open): stock accepts the option (recorded); the airlock emits unsupported-callback and does not forward it.
+      // SR-22.3 (open): stock accepts the option (recorded); 071-82 makes the airlock reject it at boot (mode 4) and point at the chamber config file.
       expect(stock("click-filter-config").configure).toEqual({ ok: {} });
       const r = await withCallback("clickCollection:{filterClickProperties:(p)=>p}");
-      expect(r.boot).toBe("ok");
-      expect(r.diag).toContain("unsupported-callback");
+      expect(r.boot).toBe("rej:airlock bootAlloy: clickCollection.filterClickProperties is a function; callbacks belong in the chamber config file airlock/chambers/alloy.config.js under clickCollection.filterClickProperties");
     }, T);
 
     it("071-65 SR-35.3 (NOT accepted) a configuration-level edgeConfigOverrides is not forwarded to the chamber", async () => {

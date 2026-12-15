@@ -4,13 +4,13 @@
 // Claim boundary: the bridge and the options it hands to its handle. No real-SDK claim.
 // R41-* tests are RED at base 24744511 (by assertion); G41-* tests are green before and after.
 import { describe, it, expect, vi } from "vitest";
-import { createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 
 const quiet = { onDiagnostic: () => {} };
 const bridge = () => {
   const sent = [];
   const handle = { sendEvent: vi.fn(async (e) => { sent.push(e); return {}; }), push: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn(), subscribeRulesetItems: vi.fn() };
-  return { handle, sent, alloy: createAlloyCommandBridge(handle, quiet) };
+  return { handle, sent, alloy: hookedBridge(handle, quiet) };
 };
 const rejection = async (p) => { try { await p; } catch (e) { return e; } return undefined; };
 

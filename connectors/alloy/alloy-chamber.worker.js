@@ -151,14 +151,14 @@ function loadStockBundle(bundleUrl) {
 function chamberConfigUrl() {
   try { return new URL(CONFIG_FILE_PATH, self.location.href).href; } catch (e) { return CONFIG_FILE_PATH; }
 }
-function loadChamberConfigFile(privateImportScripts, pageConfig, pageRaw) {
+function loadChamberConfigFile(privateImportScripts, pageConfig, pageRaw, environment) {
   "use strict"; // keeps the private reference out of any sloppy frame the file could reach through `.caller`
   const registered = [];
   self.defineChamberConfig = (value) => { registered.push(value); };
   let defined;
   try {
     privateImportScripts.call(self, trustedScriptUrl(chamberConfigUrl()));
-    defined = resolveDefined(registered, { environment: undefined });
+    defined = resolveDefined(registered, { environment });
   } finally {
     try { delete self.defineChamberConfig; } catch (e) {}
   }
@@ -536,7 +536,7 @@ function applyStockContext() {
 // message below. `null` until a boot supplies one (no CMP wired -> stays null).
 let consentVector = null;
 
-async function boot({ cookie, config, pageRaw, bundleUrl, consent, storage, apex }) {
+async function boot({ cookie, config, pageRaw, environment, bundleUrl, consent, storage, apex }) {
   try {
     install(cookie, storage, apex);
     contextGroups = Array.isArray(config && config.context) ? config.context : ALLOY_DEFAULT_CONTEXT;
@@ -571,7 +571,7 @@ async function boot({ cookie, config, pageRaw, bundleUrl, consent, storage, apex
     post("phase", { name: "config" });
     let chamberConfig;
     try {
-      chamberConfig = loadChamberConfigFile(privateImportScripts, config, pageRaw);
+      chamberConfig = loadChamberConfigFile(privateImportScripts, config, pageRaw, environment);
     } catch (err) {
       let detail;
       try {

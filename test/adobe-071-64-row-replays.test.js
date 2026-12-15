@@ -13,7 +13,6 @@ const interacts = (r) => r.network.filter((n) => n.method === "POST" && /\/v1\/i
 const stepResult = async (name, step) => (await loadFixture(name)).capture.steps.find((s) => s.step === step).result;
 const OVERRIDES = { com_adobe_target: { enabled: false }, com_adobe_analytics: { enabled: false } };
 const HOOK = "function (c) { return c.xdm; }";
-const LINK_HOOK = "(o) => o";
 
 describe.runIf(real)("071-64 recorded-capture re-acceptance replays (real Chromium)", () => {
   let browser;
@@ -21,12 +20,12 @@ describe.runIf(real)("071-64 recorded-capture re-acceptance replays (real Chromi
   afterAll(async () => { await browser?.close(); });
 
   describe("SR-14.2: libraryInfo.configs with page function options", () => {
-    it("071-64 SR-14.2 configs equals the recorded effective config and serializes the page's function options as source text", async () => {
+    it("071-64 SR-14.2 configs equals the recorded effective config and serializes the library hook as source text", async () => {
       const r = await replayFixture(browser, "s1-base", {
-        bootExpr: `{ clickCollectionEnabled: false, onBeforeLinkClickSend: ${LINK_HOOK} }`,
+        bootExpr: `{ clickCollectionEnabled: false }`,
         run: (page) => page.evaluate(async (hook) => {
-          const alloy = window.AirlockEds.createAlloyCommandBridge(window.__handle);
-          await alloy("configure", { onBeforeEventSend: new Function(`return (${hook})`)() });
+          // 071-82: only the library's own bridge carries a hook; page functions are refused.
+          const alloy = window.AirlockEds.createLibraryAlloyBridge(window.__handle, { onBeforeEventSend: new Function(`return (${hook})`)() });
           return alloy("getLibraryInfo");
         }, HOOK),
       });
@@ -34,7 +33,6 @@ describe.runIf(real)("071-64 recorded-capture re-acceptance replays (real Chromi
       const recorded = (await stepResult("s1-base", "getLibraryInfo")).libraryInfo.configs;
       // SR-14.2: function-valued entries are the page's own functions as source text (not Alloy's defaults) ...
       expect(configs.onBeforeEventSend).toBe(HOOK);
-      expect(configs.onBeforeLinkClickSend).toBe(LINK_HOOK);
       expect(recorded.onBeforeEventSend).not.toBe(HOOK);
       // SR-14.2: ... and every other entry equals the recorded effective config.
       const rest = (c) => Object.fromEntries(Object.entries(c).filter(([k]) => k !== "onBeforeEventSend" && k !== "onBeforeLinkClickSend"));

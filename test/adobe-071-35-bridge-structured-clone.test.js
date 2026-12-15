@@ -6,7 +6,8 @@
 // R-* tests are RED at 2fed2648 (by assertion); G-* tests are green before and after.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createAlloyConnector } from "../connectors/alloy/connector.js";
-import { bootAlloy, createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { bootAlloy } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 
 const quiet = { onDiagnostic: () => {} };
 const fakeHandle = () => {
@@ -14,7 +15,7 @@ const fakeHandle = () => {
   const handle = { sendEvent: vi.fn(async (e) => { sent.push(e); return {}; }), push: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn(), subscribeRulesetItems: vi.fn() };
   return { handle, sent };
 };
-const bridge = () => { const h = fakeHandle(); return { ...h, alloy: createAlloyCommandBridge(h.handle, quiet) }; };
+const bridge = () => { const h = fakeHandle(); return { ...h, alloy: hookedBridge(h.handle, quiet) }; };
 const rejection = async (p) => { try { await p; } catch (e) { return e; } return undefined; };
 
 describe("071-35 bridge: personalization values reach the handle as passed", () => {
@@ -136,7 +137,7 @@ describe("071-35 bridge guards (green before and after)", () => {
   it("G35-d: edgeConfigOverrides, datasetId, renderDecisions and documentUnloading handling is unchanged", async () => {
     const diag = [];
     const h = fakeHandle();
-    const alloy = createAlloyCommandBridge(h.handle, { onDiagnostic: (r) => diag.push(r) });
+    const alloy = hookedBridge(h.handle, { onDiagnostic: (r) => diag.push(r) });
     await alloy("sendEvent", { xdm: {}, edgeConfigOverrides: { a: 1 }, datasetId: "d", documentUnloading: true });
     expect(diag.some((r) => r.option === "edgeConfigOverrides")).toBe(false); // the handle diagnoses a drop (bug 011)
     expect(h.sent[0].edgeConfigOverrides).toEqual({ a: 1 });
@@ -343,7 +344,7 @@ describe("071-35 through bootAlloy", () => {
 
   it("R35-1 end to end: a Date decisionContext and a non-object personalization reach the chamber event message as passed", async () => {
     const handle = await boot();
-    const alloy = createAlloyCommandBridge(handle, quiet);
+    const alloy = hookedBridge(handle, quiet);
     await alloy("sendEvent", { xdm: { eventType: "decisioning.propositionDisplay" }, personalization: { decisionContext: { at: new Date(0) } } });
     await alloy("sendEvent", { xdm: { eventType: "decisioning.propositionFetch" }, personalization: "abc" });
     const [a, b] = eventMessages();
@@ -353,7 +354,7 @@ describe("071-35 through bootAlloy", () => {
 
   it("R35-6 end to end: a page viewCacheWarm option rides unknownOptions and never sets the host's cache hint", async () => {
     const handle = await boot();
-    const alloy = createAlloyCommandBridge(handle, quiet);
+    const alloy = hookedBridge(handle, quiet);
     await alloy("sendEvent", { xdm: { eventType: "decisioning.propositionFetch" }, viewCacheWarm: true, foo: 1 });
     const [m] = eventMessages();
     expect(m.event.params.viewCacheWarm).toBeUndefined();

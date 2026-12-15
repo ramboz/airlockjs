@@ -3,7 +3,8 @@
 // bootAlloy handle do with the saved click and what reaches the chamber worker; no real SDK, no stock message text.
 // R48-* are RED at base f50a9a68 by assertion; G48-* are green before and after.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { bootAlloy, createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { bootAlloy } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 
 const tick = (n = 20) => new Promise((r) => setTimeout(r, n));
 const KEY = "com.adobe.alloy.ORG@AdobeOrgclickData";
@@ -40,7 +41,7 @@ async function start(clickCollection = GROUP, hookRet) {
   const handle = await bootAlloy({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "ORG@AdobeOrg", consentHold: false, clickCollection });
   const w = RecordingWorker.instances.filter((x) => x.url.includes("alloy-chamber.worker.js")).pop();
   w.emit({ type: "phase", name: "configured" });
-  const alloy = createAlloyCommandBridge(handle, { onDiagnostic: () => {} });
+  const alloy = hookedBridge(handle, { onDiagnostic: () => {} });
   let verdict = hookRet;
   const hook = vi.fn(() => { if (verdict === "throw") throw new Error("hook failed"); return verdict; });
   await alloy("configure", { onBeforeEventSend: hook });
@@ -254,7 +255,7 @@ describe("G48: guards (green before and after)", () => {
 
   it("G48-6: a handle without consumeClick still resolves empty on a drop", async () => {
     const handle = { sendEvent: vi.fn(), push: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn(), subscribeRulesetItems: vi.fn() };
-    const alloy = createAlloyCommandBridge(handle, { onDiagnostic: () => {} });
+    const alloy = hookedBridge(handle, { onDiagnostic: () => {} });
     await alloy("configure", { onBeforeEventSend: () => false });
     expect(await alloy("sendEvent", { xdm: named("N1") })).toEqual({});
     expect(handle.sendEvent).not.toHaveBeenCalled();

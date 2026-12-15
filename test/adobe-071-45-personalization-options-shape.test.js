@@ -3,13 +3,13 @@
 // Claim boundary: bridge verdicts and what it hands to its handle (no real SDK; real-SDK rejection text is held to H2). No assertion pins message text.
 // R45-* are RED at base 8566591; G45-* are green before and after except G45-f4 (RED at base).
 import { describe, it, expect, vi } from "vitest";
-import { createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 
 const quiet = { onDiagnostic: () => {} };
 const bridge = () => {
   const sent = [];
   const handle = { sendEvent: vi.fn(async (e) => { sent.push(e); return {}; }), push: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn(), subscribeRulesetItems: vi.fn() };
-  const alloy = createAlloyCommandBridge(handle, quiet);
+  const alloy = hookedBridge(handle, quiet);
   const hook = vi.fn();
   return { handle, sent, alloy, hook, withHook: () => alloy("configure", { onBeforeEventSend: hook }) };
 };

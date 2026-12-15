@@ -34,17 +34,17 @@ function expectRecorded(r, expectedPosts, { ignore = {} } = {}) {
 }
 
 describe("064-19 AC2: function-valued options are never dropped silently (hermetic)", () => {
-  it("a function-valued option is reported with its name before boot continues", async () => {
+  it("071-82: a function-valued option is a hard error naming its path, before any boot work", async () => {
     const seen = [];
     const onDiagnostic = (d) => seen.push(d);
-    await expect(bootAlloy({ onDiagnostic, onBeforeEventSend() {}, clickCollection: { filterClickProperties() {} }, onBeforeLinkClickSend() {} })).rejects.toThrow(/bundleUrl/);
-    expect(seen.filter((d) => d.kind === "unsupported-callback").map((d) => d.option)).toEqual(["onBeforeEventSend", "filterClickProperties"]);
+    await expect(bootAlloy({ onDiagnostic, onBeforeEventSend() {} })).rejects.toThrow(/onBeforeEventSend is a function; callbacks belong in the chamber config file airlock\/chambers\/alloy\.config\.js under onBeforeEventSend/);
+    await expect(bootAlloy({ onDiagnostic, clickCollection: { filterClickProperties() {} } })).rejects.toThrow(/clickCollection\.filterClickProperties is a function/);
+    expect(seen.filter((d) => d.kind === "unsupported-callback")).toEqual([]);
   });
 
-  it("071-08: grouped mode no longer reports the link filters as unsupported", async () => {
-    const seen = [];
-    await expect(bootAlloy({ onDiagnostic: (d) => seen.push(d), clickCollection: { eventGroupingEnabled: true, filterClickDetails() {} }, onBeforeLinkClickSend() {} })).rejects.toThrow(/bundleUrl/);
-    expect(seen.map((d) => d.option)).toEqual([]);
+  it("071-82: grouped mode with a link filter function is the same hard error (filters move to the chamber config file)", async () => {
+    await expect(bootAlloy({ clickCollection: { eventGroupingEnabled: true, filterClickDetails() {} } })).rejects.toThrow(/clickCollection\.filterClickDetails is a function/);
+    await expect(bootAlloy({ onBeforeLinkClickSend() {} })).rejects.toThrow(/onBeforeLinkClickSend is a function/);
   });
 });
 

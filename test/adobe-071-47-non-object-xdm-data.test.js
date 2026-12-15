@@ -3,14 +3,14 @@
 // connector backed by a fake Alloy (no real SDK; rejection text is held to H2, so no assertion pins message text).
 // R47-* are RED at base 464c9d22 by assertion; G47-* and AC1b are green before and after.
 import { describe, it, expect, vi } from "vitest";
-import { createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 import { createAlloyConnector } from "../connectors/alloy/connector.js";
 
 const quiet = { onDiagnostic: () => {} };
 const bridge = () => {
   const sent = [];
   const handle = { sendEvent: vi.fn(async (e) => { sent.push(e); return {}; }), push: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn(), subscribeRulesetItems: vi.fn() };
-  const alloy = createAlloyCommandBridge(handle, quiet);
+  const alloy = hookedBridge(handle, quiet);
   const hook = vi.fn();
   return { handle, sent, alloy, hook, withHook: () => alloy("configure", { onBeforeEventSend: hook }) };
 };

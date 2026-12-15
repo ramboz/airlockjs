@@ -23,6 +23,7 @@
 
 import { plainDataProblem } from "../../connectors/alloy/host-commands.js";
 import { collectStockContext, runBeforeEventSend, withConfigFunctionText } from "./before-event-send.js";
+import { findConfigFunction, functionInConfigMessage } from "./chamber-config.js";
 
 /**
  * `consent` (Adobe 2.0) -> the host consent vector. `collect` and `personalize.content` are the two purposes the seam
@@ -281,19 +282,33 @@ function cloneUnknownOptions(options) {
  * @returns {(command: string, options?: object) => Promise<unknown>} a stock-shaped `alloy(command, options)`
  */
 export function createAlloyCommandBridge(handle, opts = {}) {
-  let onBeforeEventSend = null;
+  // ADR-0074: a page cannot install a hook; the option is ignored here and only the library's own bridge takes one.
+  const { onBeforeEventSend: _ignored, ...rest } = opts || {};
+  return buildAlloyBridge(handle, rest, null);
+}
+
+/**
+ * Module-internal (not re-exported by `index.js`): the bridge `aem-martech` drives, with the library's own `onBeforeEventSend` hook.
+ * @param {object} handle a `bootAlloy` handle
+ * @param {{ onBeforeEventSend?: Function, onDiagnostic?: Function, getContext?: Function }} [opts]
+ */
+export function createLibraryAlloyBridge(handle, opts = {}) {
+  const { onBeforeEventSend, ...rest } = opts || {};
+  return buildAlloyBridge(handle, rest, typeof onBeforeEventSend === "function" ? onBeforeEventSend : null);
+}
+
+function buildAlloyBridge(handle, opts, libraryHook) {
+  let onBeforeEventSend = libraryHook;
   const getContext = typeof opts.getContext === "function" ? opts.getContext : () => collectStockContext();
   const diagnose = typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : (r) => console.warn(r);
 
   // Alloy's `context` option (which groups its default context adds); undefined means all four.
   let contextGroups;
+  // ADR-0074 failure mode 4: a site callback is a rejected promise (never a synchronous throw), and nothing is sent.
   const configure = (options = {}) => {
+    const fn = findConfigFunction(options);
+    if (fn) return Promise.reject(new Error(functionInConfigMessage(fn)));
     if (Array.isArray(options.context)) contextGroups = options.context.filter((g) => typeof g === "string");
-    for (const [name, value] of Object.entries(options)) {
-      if (typeof value !== "function") continue;
-      if (name === "onBeforeEventSend") onBeforeEventSend = value;
-      else diagnose({ level: "warn", kind: "unsupported-callback", option: name, reason: `alloy("configure") option ${name} is a function and cannot cross the airlock` });
-    }
     return Promise.resolve({});
   };
 

@@ -52,7 +52,7 @@ export function buildArtifacts() {
   built ||= (async () => {
     const common = { bundle: true, format: "iife", platform: "browser", target: "es2022", write: false, logLevel: "silent" };
     const [adapter, worker] = await Promise.all([
-      build({ ...common, entryPoints: [join(ROOT, "adapters/eds/index.js")], globalName: "AirlockEds" }),
+      build({ ...common, entryPoints: [join(ROOT, "rig/adapter-entry.js")], globalName: "AirlockEds" }),
       build({ ...common, entryPoints: [join(ROOT, "rig/b1-chamber-entry.js")] }),
     ]);
     return { adapter: adapter.outputFiles[0].text, worker: worker.outputFiles[0].text };

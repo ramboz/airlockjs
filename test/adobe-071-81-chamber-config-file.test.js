@@ -95,7 +95,7 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
       thirdPartyCookiesEnabled: false,
       clickCollectionEnabled: true,
       downloadLinkQualifier: "\\.(pdf|zip)$",
-      clickCollection: { internalLinkEnabled: true, externalLinkEnabled: false, downloadLinkEnabled: true, eventGroupingEnabled: true, sessionStorageEnabled: false, filterClickProperties: () => ({}) },
+      clickCollection: { internalLinkEnabled: true, externalLinkEnabled: false, downloadLinkEnabled: true, eventGroupingEnabled: true, sessionStorageEnabled: false },
     };
     const EQUAL = {
       datastreamId: DS, orgId: "ORG@AdobeOrg", edgeDomain: "Edge.Example.com", thirdPartyCookiesEnabled: false, clickCollectionEnabled: true,
@@ -103,7 +103,7 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
       clickCollection: { internalLinkEnabled: true, externalLinkEnabled: false, downloadLinkEnabled: true, eventGroupingEnabled: true, sessionStorageEnabled: false },
     };
 
-    it("the boot message carries the page's data values (never the filter function) and the raw edgeDomain", async () => {
+    it("the boot message carries the page's data values and the raw edgeDomain", async () => {
       const init = await captureInit(PAGE_OPTS);
       expect(init.config.clickCollection).toEqual(EQUAL.clickCollection);
       expect(init.config.downloadLinkQualifier).toBe(EQUAL.downloadLinkQualifier);

@@ -2,14 +2,14 @@
 // 071-54 (cross-slice review finding 4): the top-level `decisionScopes` cloner (071-42) and the `personalization.decisionScopes` / `surfaces` cloner (071-43)
 // are one helper with a mode flag. Pure refactor: every row is a guard (G54-*) that passes at base 348a69d6 and after. Claim boundary: the bridge and the options it hands to its handle.
 import { describe, it, expect, vi } from "vitest";
-import { createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 
 class Tagged { toJSON() { return "s"; } }
 const quiet = { onDiagnostic: () => {} };
 const bridge = () => {
   const sent = [];
   const handle = { sendEvent: vi.fn(async (e) => { sent.push(e); return {}; }), push: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn(), subscribeRulesetItems: vi.fn() };
-  return { sent, alloy: createAlloyCommandBridge(handle, quiet) };
+  return { sent, alloy: hookedBridge(handle, quiet) };
 };
 // Runs the same scope array through the top-level key and both personalization keys; returns [top, decisionScopes, surfaces].
 const viaAll = async (make) => {

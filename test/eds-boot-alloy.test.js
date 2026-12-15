@@ -21,6 +21,11 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { boot, bootAlloy } from "../adapters/eds/index.js";
+
+// 071-82 (ADR-0074): a page can no longer hand `bootAlloy` a link filter (the error contract is pinned in adobe-071-82-page-override.test.js).
+// The main-thread link-click listener below is still in place until 071-84 moves the filters into the chamber, so this file lets the
+// listener tests keep proving it by switching off only the page function check.
+vi.mock("../adapters/eds/chamber-config.js", async (importOriginal) => ({ ...(await importOriginal()), assertNoPageFunctions: () => {} }));
 import { reservePersonalization } from "../adapters/eds/reserve-personalization.js";
 import { shapeAlloyConsent } from "../connectors/alloy/consent.js";
 import { createAlloyConnector } from "../connectors/alloy/connector.js";

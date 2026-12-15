@@ -33,8 +33,8 @@
 //   - `applyPersonalization(viewName)` renders the cached view; stock 2.31.1 is a no-op for the bare form.
 //   - A call queued before the chamber exists shares the data layer's 200-entry pre-attach cap (also without a data
 //     layer); an evicted call's promise rejects. If the boot fails, every queued call rejects and later calls reject at once.
-//   - A throwing page `onBeforeEventSend` is caught (diagnostic `hook-threw`) and the event is dropped, so `sendEvent`
-//     resolves: the pinned aem-martech catches it and logs to the console. The lower-level bridge wrapper still rejects.
+//   - A function in `webSDKConfig` (`onBeforeEventSend`, the link filters) makes `initMartech` throw: callbacks live in the
+//     chamber config file (ADR-0074). `shouldProcessEvent` was removed and throws too. The library's own hook only merges the data-layer state.
 //   - Under `defaultConsent: "out"` a send made right after an unawaited `updateUserConsent` waits for it; a send with no
 //     grant is dropped (`consent-out-event-dropped`). Data-layer events are checked against the consent call pending when
 //     they drain (not when they were pushed). With overlapping consent calls the last call made decides the grant.
@@ -48,7 +48,8 @@
 // Diagnostics go to `createMartech(handle, { onDiagnostic })` (default: `console.warn`).
 
 import { bootAlloy } from "./index.js";
-import { createAlloyCommandBridge } from "./alloy-bridge.js";
+import { createLibraryAlloyBridge } from "./alloy-bridge.js";
+import { shouldProcessEventError, findConfigFunction, functionInConfigMessage } from "./chamber-config.js";
 import { collectStockContext } from "./before-event-send.js";
 import { createDataLayer, MAX_HELD_EVENTS } from "./martech-datalayer.js";
 
@@ -63,13 +64,12 @@ export const DEFAULT_CONFIG = {
   personalization: true,
   performanceOptimized: true,
   personalizationTimeout: 1000,
-  shouldProcessEvent: () => true,
   decisionScopes: [],
 };
 
 const AIRLOCK_KEYS = new Set(["bundleUrl", "workerUrl"]);
 // Passed on to `bootAlloy`, or consumed by the library itself.
-const CARRIED_WEBSDK = new Set(["orgId", "datastreamId", "edgeConfigId", "edgeDomain", "context", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "defaultConsent", "onBeforeEventSend"]);
+const CARRIED_WEBSDK = new Set(["orgId", "datastreamId", "edgeConfigId", "edgeDomain", "context", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "defaultConsent"]);
 const INERT_WEBSDK = new Set(["debugEnabled", "targetMigrationEnabled", "autoCollectPropositionInteractions"]);
 const FORBIDDEN_NAMES = ["alloy", "__alloyNS"];
 const DOM_ACTION = "https://ns.adobe.com/personalization/dom-action";
@@ -223,26 +223,9 @@ export function createMartech(handle, opts = {}) {
     return alloy("sendEvent", payload);
   };
 
+  // The library's own hook (ADR-0074): data-layer state only; a site hook lives in the chamber config file.
   const hook = (payload) => {
     if (config.dataLayer && config.includeDataLayerState && dl) payload.xdm = { ...payload.xdm, ...dl.getStateSnapshot() };
-    payload.data ||= {};
-    payload.data.__adobe ||= {};
-    payload.data.__adobe.analytics ||= {};
-    payload.data.__adobe.target ||= {};
-    // As the pinned aem-martech does, a throwing page hook is caught, reported (diagnostic, where stock logs to the
-    // console) and the event is dropped: sendEvent resolves. The lower-level bridge wrapper still rejects.
-    if (config.pageHook) {
-      let result;
-      try { result = config.pageHook(payload); } catch (e) {
-        say("hook-threw", "onBeforeEventSend", `the page onBeforeEventSend threw (${String((e && e.message) || e)}); the event was dropped`);
-        return false;
-      }
-      if (result === false) return false;
-    }
-    if (!Object.keys(payload.data.__adobe.target).length) delete payload.data.__adobe.target;
-    if (!Object.keys(payload.data.__adobe.analytics).length) delete payload.data.__adobe.analytics;
-    if (!Object.keys(payload.data.__adobe).length) delete payload.data.__adobe;
-    if (!Object.keys(payload.data).length) delete payload.data;
     return true;
   };
 
@@ -348,17 +331,14 @@ export function createMartech(handle, opts = {}) {
 
   function bootOptions(webSDKConfig, martechConfig, prebooted) {
     const cc = webSDKConfig.clickCollection && typeof webSDKConfig.clickCollection === "object" ? webSDKConfig.clickCollection : null;
-    const modernFilter = typeof cc?.filterClickDetails === "function" ? cc.filterClickDetails : null;
-    const legacyFilter = typeof webSDKConfig.onBeforeLinkClickSend === "function" ? webSDKConfig.onBeforeLinkClickSend : null;
-    // Only a callable filter and the explicit grouping flag (071-08 transient grouping) are carried; everything else stays diagnosed.
+    // Only the explicit grouping flag (071-08 transient grouping) is carried; everything else stays diagnosed. Callbacks are refused in initMartech.
     const guard = cc?.eventGroupingEnabled === true;
-    const ignoredNested = cc ? Object.keys(cc).filter((k) => !(k === "filterClickDetails" && modernFilter) && !(k === "eventGroupingEnabled" && guard) && !(k === "sessionStorageEnabled" && guard && cc.sessionStorageEnabled === true)) : [];
+    const ignoredNested = cc ? Object.keys(cc).filter((k) => !(k === "eventGroupingEnabled" && guard) && !(k === "sessionStorageEnabled" && guard && cc.sessionStorageEnabled === true)) : [];
     for (const key of Object.keys(webSDKConfig)) {
       if (CARRIED_WEBSDK.has(key) || INERT_WEBSDK.has(key)) continue;
-      if (key === "onBeforeLinkClickSend" && legacyFilter) continue;
       if (key === "clickCollection" && cc) {
-        if (!ignoredNested.length && (modernFilter || guard)) continue;
-        if (modernFilter || guard) {
+        if (!ignoredNested.length && guard) continue;
+        if (guard) {
           say("unsupported-option", key, `webSDKConfig.clickCollection.${ignoredNested.join(", ")} cannot be carried by the airlock library and ${ignoredNested.length > 1 ? "are" : "is"} ignored`);
           continue;
         }
@@ -380,8 +360,7 @@ export function createMartech(handle, opts = {}) {
     if (webSDKConfig.edgeConfigId !== undefined) out.edgeConfigId = webSDKConfig.edgeConfigId;
     // A prebooted handle never receives them (diagnosed in initMartech).
     if (!prebooted) {
-      if (modernFilter || guard) out.clickCollection = { ...(modernFilter ? { filterClickDetails: modernFilter } : {}), ...(guard ? { eventGroupingEnabled: true, ...(cc.sessionStorageEnabled === true ? { sessionStorageEnabled: true } : {}) } : {}) };
-      if (legacyFilter) out.onBeforeLinkClickSend = legacyFilter;
+      if (guard) out.clickCollection = { eventGroupingEnabled: true, ...(cc.sessionStorageEnabled === true ? { sessionStorageEnabled: true } : {}) };
     }
     out.context = Array.isArray(webSDKConfig.context) ? webSDKConfig.context : ["web", "device", "environment"];
     out.onDiagnostic = safeDiagnose;
@@ -396,8 +375,8 @@ export function createMartech(handle, opts = {}) {
       try {
         if (!theHandle) theHandle = await boot(config.bootOptions);
         assertHandle(theHandle);
-        alloy = createAlloyCommandBridge(theHandle, { onDiagnostic: safeDiagnose, getContext: () => collectStockContext() });
-        await alloy("configure", { context: config.bootOptions.context, onBeforeEventSend: hook });
+        alloy = createLibraryAlloyBridge(theHandle, { onBeforeEventSend: hook, onDiagnostic: safeDiagnose, getContext: () => collectStockContext() });
+        await alloy("configure", { context: config.bootOptions.context });
         booted = true;
         // The queued calls run now; the data layer's events stay held until martechLazy attaches it.
         if (dl) dl.flushCalls();
@@ -413,6 +392,10 @@ export function createMartech(handle, opts = {}) {
 
   async function initMartech(webSDKConfig, martechConfig = {}) {
     if (config) throw new Error("Martech is already initialized.");
+    // ADR-0074 failure modes 7 and 4: refused before anything is set, so a failed call can be retried.
+    if (martechConfig.shouldProcessEvent !== undefined || (webSDKConfig && webSDKConfig.shouldProcessEvent !== undefined)) throw shouldProcessEventError();
+    const callback = findConfigFunction(webSDKConfig);
+    if (callback) throw new Error(functionInConfigMessage(callback));
     if (!webSDKConfig || (!webSDKConfig.datastreamId && !webSDKConfig.edgeConfigId)) throw new Error('Please set your "datastreamId" for the WebSDK config.');
     if (!webSDKConfig.orgId) throw new Error('Please set your "orgId" for the WebSDK config.');
     checkAirlockKeys(martechConfig.airlock);
@@ -423,16 +406,10 @@ export function createMartech(handle, opts = {}) {
     const next = { ...DEFAULT_CONFIG, ...martechConfig };
     const { airlock, handle: ignored, ...rest } = next;
     config = rest;
-    config.pageHook = typeof webSDKConfig.onBeforeEventSend === "function" ? webSDKConfig.onBeforeEventSend : null;
-    if (webSDKConfig.onBeforeEventSend !== undefined && !config.pageHook) {
-      say("unsupported-option", "onBeforeEventSend", "webSDKConfig.onBeforeEventSend must be a function: it is ignored");
-    }
     if (given) {
       for (const key of ["edgeDomain", "thirdPartyCookiesEnabled", "clickCollectionEnabled"]) {
         if (webSDKConfig[key] !== undefined) say("unsupported-option", key, `webSDKConfig.${key} is a boot option and the given handle is already booted: it is ignored`);
       }
-      if (typeof webSDKConfig.clickCollection?.filterClickDetails === "function") say("unsupported-option", "filterClickDetails", "webSDKConfig.clickCollection.filterClickDetails is a boot option and the given handle is already booted: it is ignored; supply it when initMartech creates the handle");
-      if (typeof webSDKConfig.onBeforeLinkClickSend === "function") say("unsupported-option", "onBeforeLinkClickSend", "webSDKConfig.onBeforeLinkClickSend is a boot option and the given handle is already booted: it is ignored; supply it when initMartech creates the handle");
       if (martechConfig.airlock !== undefined) say("unsupported-option", "airlock", "martechConfig.airlock is ignored when a handle is given");
     }
     config.bootOptions = bootOptions(webSDKConfig, { ...martechConfig, airlock }, !!given);
@@ -441,7 +418,6 @@ export function createMartech(handle, opts = {}) {
     if (config.dataLayer) {
       dl = createDataLayer({
         onEvent: (...args) => sendDataLayerEvent(...args),
-        shouldProcessEvent: (payload) => config.shouldProcessEvent(payload),
         diagnose: safeDiagnose,
       });
     }

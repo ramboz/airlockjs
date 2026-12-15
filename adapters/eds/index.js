@@ -113,7 +113,7 @@ const DEFAULT_ENDPOINTS = ["https://www.google-analytics.com/mp/collect"];
  */
 export { META_EGRESS_PURPOSES, LINKEDIN_EGRESS_PURPOSES, BING_EGRESS_PURPOSES };
 export { createAlloyCommandBridge, consentToVector, classifyAdobeConsent } from "./alloy-bridge.js";
-import { chamberConfigBootError, pageClickData } from "./chamber-config.js";
+import { chamberConfigBootError, pageClickData, shouldProcessEventError, assertNoPageFunctions, resolvePageOptions } from "./chamber-config.js";
 import { classifyAdobeConsent, isEdgeConsent, identityMapRejected, wireIdentityMap } from "./alloy-bridge.js";
 
 /**
@@ -1885,21 +1885,20 @@ function validateSubscribeRulesetOptions(options) {
  *                                         any rendering (a direct call without explicit `renderDecisions:true` also skips reserved fill and exposure, 071-28). Data only; a throw is diagnosed (`sink-threw`).
  * @returns {Promise<{ push: Function, pushCritical: Function, setConsent: Function, getState: Function, stats: Function, dispose: Function, applyPropositions: Function, subscribeRulesetItems: Function, command: Function }>}
  */
-export async function bootAlloy(opts = {}) {
+export async function bootAlloy(pageOpts = {}) {
+  // ADR-0074: refuse the removed and callback options first, then fold the page `chamberConfig` into the options (mode 6 conflicts throw here).
+  if (pageOpts.shouldProcessEvent !== undefined) throw shouldProcessEventError();
+  assertNoPageFunctions(pageOpts);
+  const { options: opts, environment: chamberEnvironment, inert: inertPageKeys } = resolvePageOptions(pageOpts);
   const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent } = opts;
 
   const context = Array.isArray(opts.context) ? opts.context : ALLOY_DEFAULT_CONTEXT;
 
-  // 064-19 AC2: function-valued Alloy options cannot cross the airlock; say so instead of dropping silently.
-  const callbacks = [["onBeforeEventSend", opts.onBeforeEventSend], ["filterClickProperties", opts.clickCollection && opts.clickCollection.filterClickProperties]];
-  // The link filters run on the main thread (071-07, 071-08), grouped or not.
-  for (const [name, fn] of callbacks) {
-    if (typeof fn === "function") {
-      (typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic)({
-        level: "warn", kind: "unsupported-callback", option: name,
-        reason: `${name} is a function and cannot cross the airlock; it is not forwarded (shape the event on the main thread before push; use payloadDenylist to strip fields declaratively)`,
-      });
-    }
+  for (const key of inertPageKeys) {
+    (typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic)({
+      level: "warn", kind: "unsupported-option", option: key,
+      reason: `${key} is accepted on the page but the chamber does not enforce it yet`,
+    });
   }
 
   // ADR-0016 prerequisite — fail LOUD here too (validateConnectorEntry also checks it
@@ -1940,7 +1939,7 @@ export async function bootAlloy(opts = {}) {
   }
   const edgeDomainHost = edgeDomain == null ? null : (allowlistForEdgeDomain(edgeDomain), String(edgeDomain).trim().toLowerCase());
   if (typeof resolvedDatastreamId !== "string" || resolvedDatastreamId.length === 0) {
-    throw new Error("airlock bootAlloy: a datastream id is required (`datastreamId`, or its `datastream`/`edgeConfigId` alias) — alloy configure() + the config-integrity tenant pin both need it");
+    throw new Error("airlock bootAlloy: a datastream id is required: set chamberConfig.datastreamId or datastreamId on the page");
   }
 
   // bootAlloy OWNS the Worker. Classic worker (NO { type: "module" }): the chamber
@@ -2520,7 +2519,7 @@ export async function bootAlloy(opts = {}) {
   const restoreOnTimeout = new WeakMap(); // request object -> its one-shot restore, for the host's timeout hook
   addOptOutGeneration();
   const apex = probeApexDomain(resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).narrowed ? resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).names : null);
-  host.init({ cookie: seedCookie, config, ...(pageRaw ? { pageRaw } : {}), bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
+  host.init({ cookie: seedCookie, config, ...(pageRaw ? { pageRaw } : {}), ...(chamberEnvironment !== undefined ? { environment: chamberEnvironment } : {}), bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
 
   // Serialize push/pushCritical through the single-slot driveEvent: events run one at a time
   // (the re-entry guard at wrapped-sdk-host.js is respected — one page event per host round-trip).

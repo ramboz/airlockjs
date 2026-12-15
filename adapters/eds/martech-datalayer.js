@@ -15,7 +15,7 @@
 //                   send-time merge, so a hook cannot edit the state.
 //   the drain       one macrotask (`setTimeout(0)`, never a microtask) after a push: folds the state, then, once `attach()`
 //                   was called, maps each event push to `onEvent({ eventType: event, ...xdm }, data, configOverrides)` the way
-//                   `aem-martech`'s listener builds `sendAnalyticsEvent`'s arguments, in order, after `shouldProcessEvent`.
+//                   `aem-martech`'s listener builds `sendAnalyticsEvent`'s arguments, in order.
 //   enqueue(fn)     puts a direct call (the library's `sendEvent`) in the same queue, so it keeps order with the events.
 //
 // KNOWN LIMIT (069-02 AC2): no JavaScript primitive tests for a Proxy without running a trap. The validation walk reads
@@ -140,11 +140,10 @@ function readPath(state, path) {
 
 /**
  * @param {{ onEvent?: (xdm: object, data?: object, configOverrides?: object) => void,
- *           shouldProcessEvent?: (payload: object) => boolean,
  *           diagnose?: (record: object) => void,
  *           airlock?: { push: (evt: object) => void } }} [deps]
  */
-export function createDataLayer({ onEvent = () => {}, shouldProcessEvent = () => true, diagnose = () => {}, airlock } = {}) {
+export function createDataLayer({ onEvent = () => {}, diagnose = () => {}, airlock } = {}) {
   const state = {};
   const pushCounter = { visits: 0 };
   const foldCounter = { visits: 0 };
@@ -190,13 +189,6 @@ export function createDataLayer({ onEvent = () => {}, shouldProcessEvent = () =>
   function mapEvent(item) {
     const { payload } = item;
     foldThrough(item);
-    let process;
-    // Hooks get copies: the stored payload (and what is forwarded to core) stays what the page pushed.
-    try { process = shouldProcessEvent(plainCopy(payload)); } catch (e) {
-      say({ kind: "hook-threw", option: "shouldProcessEvent", reason: `shouldProcessEvent threw (${String((e && e.message) || e)}); the event is dropped` });
-      return;
-    }
-    if (!process) return;
     const { event, xdm, data, configOverrides } = plainCopy(payload);
     const onEventFailed = (e) => say({ kind: "datalayer-onevent-threw", reason: String((e && e.message) || e) });
     try {

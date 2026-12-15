@@ -3,7 +3,8 @@
 // Claim boundary: bridge + bootAlloy handle + chamber worker messages; no real SDK, no stock message text.
 // R51-* are RED at base f6b864bd by assertion; G51-* are green before and after.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { bootAlloy, createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { bootAlloy } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 
 const tick = (n = 20) => new Promise((r) => setTimeout(r, n));
 const GROUP = { eventGroupingEnabled: true };
@@ -40,7 +41,7 @@ async function start(clickCollection = GROUP, hookRet) {
   const handle = await bootAlloy({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "ORG@AdobeOrg", consentHold: false, clickCollection, onDiagnostic: (d) => diags.push(d) });
   const w = RecordingWorker.instances.filter((x) => x.url.includes("alloy-chamber.worker.js")).pop();
   w.emit({ type: "phase", name: "configured" });
-  const alloy = createAlloyCommandBridge(handle, { onDiagnostic: (d) => diags.push(d) });
+  const alloy = hookedBridge(handle, { onDiagnostic: (d) => diags.push(d) });
   let verdict = hookRet;
   const hook = vi.fn(() => { if (verdict === "throw") throw new Error("hook failed"); return verdict; });
   await alloy("configure", { onBeforeEventSend: hook });

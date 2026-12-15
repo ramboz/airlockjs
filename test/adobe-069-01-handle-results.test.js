@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { bootAlloy, createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { bootAlloy } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 import { runBeforeEventSend, stockContextXdm } from "../adapters/eds/before-event-send.js";
 import { MAX_HELD_BEACONS } from "../core/airlock.js";
 import { governStockContext } from "../core/stock-context.js";
@@ -523,7 +524,7 @@ describe("069-01 AC2/AC3: the shared onBeforeEventSend helper", () => {
 
   it("the wrapper's applyPropositions matches stock: no non-empty propositions renders nothing and never reaches the handle; the combined form forwards", async () => {
     const handle = { push: vi.fn(), sendEvent: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(() => Promise.resolve({ propositions: ["h"] })), command: vi.fn() };
-    const alloy = createAlloyCommandBridge(handle);
+    const alloy = hookedBridge(handle);
     for (const bare of [{ viewName: "home" }, { propositions: [], viewName: "home" }, {}, undefined]) {
       expect(await alloy("applyPropositions", bare)).toEqual({ propositions: [] });
     }
@@ -536,7 +537,7 @@ describe("069-01 AC2/AC3: the shared onBeforeEventSend helper", () => {
   it("the wrapper sends the event with the hook's edits and drops a throwing hook's event", async () => {
     const handle = { push: vi.fn(), sendEvent: vi.fn(() => Promise.resolve({ propositions: [1], decisions: [] })), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn() };
     const diags = [];
-    const alloy = createAlloyCommandBridge(handle, { onDiagnostic: (d) => diags.push(d), getContext: () => CONTEXT });
+    const alloy = hookedBridge(handle, { onDiagnostic: (d) => diags.push(d), getContext: () => CONTEXT });
     await alloy("configure", { onBeforeEventSend: (c) => { c.xdm.web.webPageDetails.URL = "https://edited.example/"; } });
     expect(await alloy("sendEvent", { xdm: { eventType: "x" } })).toEqual({ propositions: [1], decisions: [] });
     expect(handle.sendEvent.mock.calls[0][0].xdm.web.webPageDetails.URL).toBe("https://edited.example/");
@@ -551,7 +552,7 @@ describe("069-01 AC2/AC3: the shared onBeforeEventSend helper", () => {
   it("a hook that throws a non-Error value rejects with that value's text, not 'undefined'", async () => {
     const handle = { push: vi.fn(), sendEvent: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn() };
     const diags = [];
-    const alloy = createAlloyCommandBridge(handle, { onDiagnostic: (d) => diags.push(d), getContext: () => CONTEXT });
+    const alloy = hookedBridge(handle, { onDiagnostic: (d) => diags.push(d), getContext: () => CONTEXT });
     await alloy("configure", { onBeforeEventSend: () => { throw "plain string"; } });
     await expect(alloy("sendEvent", { xdm: {} })).rejects.toThrow(/Caused by: plain string$/);
     expect(diags.find((d) => d.kind === "hook-threw").reason).toContain("plain string");
@@ -563,7 +564,7 @@ describe("069-01 AC2/AC3: the shared onBeforeEventSend helper", () => {
     expect(stockContextXdm(CONTEXT).placeContext).toBeDefined();
     const handle = { push: vi.fn(), sendEvent: vi.fn(() => Promise.resolve({})), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn() };
     let seen;
-    const alloy = createAlloyCommandBridge(handle, { onDiagnostic: () => {}, getContext: () => CONTEXT });
+    const alloy = hookedBridge(handle, { onDiagnostic: () => {}, getContext: () => CONTEXT });
     await alloy("configure", { context: ["web", "device", "environment"], onBeforeEventSend: (c) => { seen = JSON.parse(JSON.stringify(c)); } });
     await alloy("sendEvent", { xdm: {} });
     expect(seen.xdm.placeContext).toBeUndefined();
@@ -574,7 +575,7 @@ describe("069-01 AC2/AC3: the shared onBeforeEventSend helper", () => {
 describe("069-01 AC6: the wrapper resolves handle results", () => {
   it("resolves {} and pushes when the handle has no sendEvent", async () => {
     const handle = { push: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn() };
-    const alloy = createAlloyCommandBridge(handle, { onDiagnostic: () => {} });
+    const alloy = hookedBridge(handle, { onDiagnostic: () => {} });
     expect(await alloy("sendEvent", { xdm: {} })).toEqual({});
     expect(handle.push).toHaveBeenCalledTimes(1);
   });
@@ -582,7 +583,7 @@ describe("069-01 AC6: the wrapper resolves handle results", () => {
   it("its sendEvent carries datasetId through untouched (any present value, no diagnostic) and hands edgeConfigOverrides to the handle, which applies the host opt-in (bug 011)", async () => {
     const handle = { push: vi.fn(), sendEvent: vi.fn(() => Promise.resolve({})), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn() };
     const diags = [];
-    const alloy = createAlloyCommandBridge(handle, { onDiagnostic: (d) => diags.push(d) });
+    const alloy = hookedBridge(handle, { onDiagnostic: (d) => diags.push(d) });
     for (const datasetId of ["ds-1", "", 7]) await alloy("sendEvent", { xdm: {}, datasetId, edgeConfigOverrides: { a: 1 } });
     await alloy("sendEvent", { xdm: {} });
     const sent = handle.sendEvent.mock.calls.map((c) => c[0]);
@@ -595,7 +596,7 @@ describe("069-01 AC6: the wrapper resolves handle results", () => {
 
   it("its setConsent settles with the handle's setAdobeConsent outcome", async () => {
     const handle = { push: vi.fn(), setConsent: vi.fn(), setAdobeConsent: vi.fn(() => Promise.reject(new Error("nope"))), applyPropositions: vi.fn(), command: vi.fn() };
-    const alloy = createAlloyCommandBridge(handle, { onDiagnostic: () => {} });
+    const alloy = hookedBridge(handle, { onDiagnostic: () => {} });
     await expect(alloy("setConsent", { consent: [GRANT] })).rejects.toThrow("nope");
   });
 });

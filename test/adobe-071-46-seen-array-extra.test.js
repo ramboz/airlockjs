@@ -3,13 +3,13 @@
 // copy handed to its handle (no real SDK; no assertion pins message text). R46-* are RED at base 922379a4 (by assertion); G46-* are green before and after.
 // G46-h (headroom) runs first of all: it needs a cold stack, and every later row warms the JIT.
 import { describe, it, expect, vi } from "vitest";
-import { createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 
 const quiet = { onDiagnostic: () => {} };
 const bridge = () => {
   const sent = [];
   const handle = { sendEvent: vi.fn(async (e) => { sent.push(e); return {}; }), push: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn(), subscribeRulesetItems: vi.fn() };
-  const alloy = createAlloyCommandBridge(handle, quiet);
+  const alloy = hookedBridge(handle, quiet);
   const hook = vi.fn();
   return { handle, sent, alloy, hook, withHook: () => alloy("configure", { onBeforeEventSend: hook }) };
 };

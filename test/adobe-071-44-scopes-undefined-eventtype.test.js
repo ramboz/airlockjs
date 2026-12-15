@@ -4,14 +4,14 @@
 // with a fake Alloy that applies the carried stock rules (isUnique on String(item), string() on xdm.eventType). Real-SDK behavior stays held.
 // R44-* tests are RED at base fd6621a3 (by assertion); G44-a..d and G44-f are green before and after; G44-e, G44-g and G44-h are RED at base too (stock-faithful eventType carry). No assertion stringifies a value that may hold a Symbol.
 import { describe, it, expect, vi } from "vitest";
-import { createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 import { createAlloyConnector } from "../connectors/alloy/connector.js";
 
 const quiet = { onDiagnostic: () => {} };
 const bridge = () => {
   const sent = [];
   const handle = { sendEvent: vi.fn(async (e) => { sent.push(e); return {}; }), push: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn(), subscribeRulesetItems: vi.fn() };
-  return { handle, sent, alloy: createAlloyCommandBridge(handle, quiet) };
+  return { handle, sent, alloy: hookedBridge(handle, quiet) };
 };
 
 // Fake Alloy: stock's isUnique (String(item) keys) and string() on xdm.eventType; null/undefined pass (null-safe validators).

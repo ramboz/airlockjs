@@ -5,7 +5,8 @@
 // R39-* tests are RED at 6eca34ba (by assertion); G39-* tests are green before and after.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createAlloyConnector } from "../connectors/alloy/connector.js";
-import { bootAlloy, createAlloyCommandBridge } from "../adapters/eds/index.js";
+import { bootAlloy } from "../adapters/eds/index.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 
 const quiet = { onDiagnostic: () => {} };
 const fakeHandle = () => {
@@ -13,7 +14,7 @@ const fakeHandle = () => {
   const handle = { sendEvent: vi.fn(async (e) => { sent.push(e); return {}; }), push: vi.fn(), setConsent: vi.fn(), applyPropositions: vi.fn(), command: vi.fn(), subscribeRulesetItems: vi.fn() };
   return { handle, sent };
 };
-const bridge = () => { const h = fakeHandle(); return { ...h, alloy: createAlloyCommandBridge(h.handle, quiet) }; };
+const bridge = () => { const h = fakeHandle(); return { ...h, alloy: hookedBridge(h.handle, quiet) }; };
 const rejection = async (p) => { try { await p; } catch (e) { return e; } return undefined; };
 
 const BAD = {
@@ -237,7 +238,7 @@ describe("071-39 through bootAlloy: generic push never reaches the new carry pat
 
   it("R39 end to end: a non-conforming type, renderDecisions, documentUnloading and decisionScopes reach the chamber event message as passed", async () => {
     const handle = await boot();
-    const alloy = createAlloyCommandBridge(handle, quiet);
+    const alloy = hookedBridge(handle, quiet);
     await alloy("sendEvent", { xdm: { eventType: "decisioning.propositionFetch" }, type: 2, renderDecisions: "x", documentUnloading: 1, decisionScopes: "s" });
     const [m] = eventMessages();
     expect(m.event.params.invalidOptions).toStrictEqual({ type: 2, renderDecisions: "x", documentUnloading: 1 });
