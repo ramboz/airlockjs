@@ -75,7 +75,7 @@ import { createStockContextStore } from "../../core/stock-context.js";
 import { applyStockContextToShims } from "./stock-shim.js";
 import { createSyncCookieCache } from "./sync-cookie-cache.js";
 import { applyEgressConfinement } from "../../core/egress-confinement.js";
-import { shapeAlloyBoot } from "./consent.js";
+import { shapeAlloyBoot, mergeDefaultConsent } from "./consent.js";
 import { createSyncStorage } from "./sync-storage.js";
 import { CONFIG_FILE_PATH, CALLBACK_THREW_KIND, ChamberConfigError, resolveDefined, validateChamberConfig, mergeChamberConfig, wrapCallbacks } from "./chamber-config.js";
 import { createElementLoads, LOAD_REASONS } from "./chamber-element-loads.js";
@@ -601,10 +601,12 @@ async function boot({ cookie, config, pageRaw, bundleUrl, consent, storage, apex
     // `defaultConsent` (when defined) threads through the connector's configureExtras
     // into alloy `configure` — only present under PENDING, so granted/denied/no-consent
     // boots carry NO defaultConsent key (byte-unchanged).
+    const bootDefaultConsent = mergeDefaultConsent(config?.defaultConsent, bootConsent.defaultConsent);
     host = createConnectorHost(createAlloyConnector, {
       ...(config || {}),
       ...chamberConfig,
-      ...(bootConsent.defaultConsent !== undefined ? { defaultConsent: bootConsent.defaultConsent } : {}),
+      // 071-86 (ADR-0074 D2): a page "out" is never reset to the derived "pending"; only the grant lifts it.
+      ...(bootDefaultConsent !== undefined ? { defaultConsent: bootDefaultConsent } : {}),
       alloy: self.alloy,
     });
     summary.syncSurfacePresent = summary.syncSurfacePresent

@@ -1886,7 +1886,7 @@ function validateSubscribeRulesetOptions(options) {
  * @returns {Promise<{ push: Function, pushCritical: Function, setConsent: Function, getState: Function, stats: Function, dispose: Function, applyPropositions: Function, subscribeRulesetItems: Function, command: Function }>}
  */
 export async function bootAlloy(opts = {}) {
-  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled, allowEdgeConfigOverrides } = opts;
+  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent } = opts;
 
   const context = Array.isArray(opts.context) ? opts.context : ALLOY_DEFAULT_CONTEXT;
 
@@ -1918,6 +1918,14 @@ export async function bootAlloy(opts = {}) {
   // 064-30 (ADR-0064 point 7): Alloy's own `thirdPartyCookiesEnabled`, mirrored as a host option.
   if (thirdPartyCookiesEnabled !== undefined && typeof thirdPartyCookiesEnabled !== "boolean") {
     throw new Error("airlock bootAlloy: `thirdPartyCookiesEnabled` must be a boolean");
+  }
+  // 071-86 (ADR-0074 D2): the page's `defaultConsent`. "out" holds until the consent manager grants (the worker never resets it to
+  // "pending"); "in" is refused, because a grant belongs to the consent manager; anything else is stock's own enum error.
+  if (defaultConsent === "in") {
+    throw new Error('airlock bootAlloy: defaultConsent "in" is refused: a grant is given only by the consent manager, so boot with "out" or "pending" and grant through setConsent');
+  }
+  if (defaultConsent !== undefined && defaultConsent !== "out" && defaultConsent !== "pending") {
+    throw new Error(`[alloy] Resolve these configuration problems:\n\t - 'defaultConsent': Expected one of these values: ["in","out","pending"], but got ${JSON.stringify(defaultConsent)}.\nFor configuration documentation see: https://adobe.ly/3sHh553`);
   }
   // Bug 008: Alloy's own `clickCollectionEnabled`, passed to `configure` as given (the main-thread listener below reads it too).
   if (clickCollectionEnabled !== undefined && typeof clickCollectionEnabled !== "boolean") {
@@ -2387,7 +2395,7 @@ export async function bootAlloy(opts = {}) {
   // crosses into the untrusted chamber — so createSyncCookieCache is seeded with
   // nothing the connector didn't declare, and a chamber read can never surface a
   // foreign cookie (closes the live whole-jar READ leak).
-  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(typeof opts.downloadLinkQualifier === "string" ? { downloadLinkQualifier: opts.downloadLinkQualifier } : {}), ...pageClickData(opts.clickCollection), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
+  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(defaultConsent !== undefined ? { defaultConsent } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(typeof opts.downloadLinkQualifier === "string" ? { downloadLinkQualifier: opts.downloadLinkQualifier } : {}), ...pageClickData(opts.clickCollection), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
   // ADR-0074: the page values exactly as set, for the file-vs-page equality check (the config above carries the normalised edgeDomain).
   const pageRaw = edgeDomain == null ? undefined : { edgeDomain: String(edgeDomain) };
   const rawSeedCookie = (typeof document !== "undefined" && document.cookie) || "";

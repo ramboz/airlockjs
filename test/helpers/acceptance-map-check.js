@@ -20,7 +20,8 @@ export const REVIEW_66 = "docs/delivery/acceptance-review-071-66.md";
 export const REVIEW_71 = "docs/delivery/acceptance-review-071-71.md";
 export const REVIEW_72 = "docs/delivery/acceptance-review-071-72.md";
 export const REVIEW_74 = "docs/delivery/acceptance-review-071-74.md";
-export const EVIDENCE_SLICES = new Set(["071-56", "071-57", "071-60", "071-61", "071-62", "071-63", "071-64", "071-65", "071-66", "071-71", "071-72", "071-74", "071-90"]);
+export const EVIDENCE_SLICES = new Set(["071-56", "071-57", "071-60", "071-61", "071-62", "071-63", "071-64", "071-65", "071-66", "071-71", "071-72", "071-74", "071-86", "071-90"]);
+export const REVIEW_86 = "docs/delivery/acceptance-review-071-86.md";
 export const REVIEW_90 = "docs/delivery/acceptance-review-071-90.md";
 // The 84 rows 071-55 left `unanchored`; 071-56 must settle each one.
 export const FORMER_UNANCHORED = ["SR-03.1", "SR-03.2", "SR-03.3", "SR-03.4", "SR-05.1", "SR-05.2", "SR-05.3", "SR-05.4", "SR-05.5", "SR-05.6", "SR-05.7", "SR-05.8", "SR-05.9", "SR-05.10", "SR-05.11", "SR-05.12", "SR-05.13", "SR-05.14", "SR-05.15", "SR-05.16", "SR-05.17", "SR-05.18", "SR-05.19", "SR-05.20", "SR-05.21", "SR-05.22", "SR-05.23", "SR-05.24", "SR-05.25", "SR-05.26", "SR-05.27", "SR-06", "SR-07", "SR-08.1", "SR-08.2", "SR-08.3", "SR-09.1", "SR-09.2", "SR-09.3", "SR-09.4", "SR-09.5", "SR-09.6", "SR-13", "SR-25.3", "SR-25.7", "SR-26.1", "SR-26.2", "SR-26.3", "SR-26.4", "SR-26.5", "SR-26.6", "SR-26.7", "SR-26.8", "SR-29.1", "SR-29.2", "SR-29.3", "SR-29.4", "SR-29.5", "SR-29.6", "SR-29.7", "SR-30.2", "SR-30.3", "SR-41.5", "SR-41.7", "E-05", "E-06.1", "E-06.2", "E-07", "E-35", "E-37", "S-08.1", "S-08.2", "S-09", "S-12.1", "S-12.2", "S-12.3", "S-12.4", "S-13", "S-15.1", "S-15.2", "S-15.3", "S-16.1", "S-16.2", "S-17"];
@@ -366,7 +367,7 @@ export function diskCtx(root) {
     register: read("docs/delivery/gap-register.md"),
     map: read(MAP),
     status: read("docs/delivery/status.md"),
-    reviewFiles: [REVIEW, REVIEW_56, REVIEW_60, REVIEW_61, REVIEW_62, REVIEW_63, REVIEW_64, REVIEW_65, REVIEW_66, REVIEW_71, REVIEW_72, REVIEW_74, REVIEW_90].filter((f) => f === REVIEW || fs.existsSync(path.join(root, f))).map((f) => ({ name: f, text: read(f) })),
+    reviewFiles: [REVIEW, REVIEW_56, REVIEW_60, REVIEW_61, REVIEW_62, REVIEW_63, REVIEW_64, REVIEW_65, REVIEW_66, REVIEW_71, REVIEW_72, REVIEW_74, REVIEW_86, REVIEW_90].filter((f) => f === REVIEW || fs.existsSync(path.join(root, f))).map((f) => ({ name: f, text: read(f) })),
     decisionSha: fs.existsSync(path.join(root, DECISION)) ? sha256(fs.readFileSync(path.join(root, DECISION))) : null,
     evidence: fs.existsSync(path.join(root, EVIDENCE)) ? JSON.parse(read(EVIDENCE)) : null,
     evidenceErrors: evidenceErrors(root),

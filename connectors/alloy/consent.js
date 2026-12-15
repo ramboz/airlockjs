@@ -157,3 +157,17 @@ export function shapeAlloyBoot(vector) {
   // here (vector is non-null).
   return { defaultConsent: undefined, setConsentOptions: shapeAlloyConsent(vector) };
 }
+
+/**
+ * 071-86 (ADR-0074 D2): the boot `defaultConsent`. A page `"out"` wins over the posture derived from the consent vector (a
+ * derived `"pending"` must never reset it) and is lifted only by the consent manager's grant (`setConsent`). Otherwise the
+ * derived posture, then the page's own value.
+ *
+ * @param {("out"|"pending"|undefined)} pageValue the page's `defaultConsent`
+ * @param {("pending"|undefined)} derived `shapeAlloyBoot(vector).defaultConsent`
+ * @returns {("out"|"pending"|undefined)}
+ */
+export function mergeDefaultConsent(pageValue, derived) {
+  if (pageValue === "out") return "out";
+  return derived !== undefined ? derived : pageValue;
+}

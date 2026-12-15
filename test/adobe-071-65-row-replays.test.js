@@ -126,12 +126,11 @@ describe.runIf(real)("071-65 local-recording replays (real Chromium)", () => {
       expect(r.out.err).toContain(want.split("\nFor configuration documentation")[0]);
     }, T);
 
-    it("071-65 E-06.6 (NOT accepted: not forwardable) defaultConsent is derived by the chamber, so an out-of-enum value cannot be configured", async () => {
-      // E-06.6 (open): stock rejects defaultConsent:"maybe" with an anyOf message; bootAlloy never forwards the option.
-      expect(stock("default-consent-enum").configure.err).toContain("'defaultConsent': Expected one of these values");
-      const r = await run({ defaultConsent: "maybe" }, 'return (await h.command("getLibraryInfo")).libraryInfo.configs.defaultConsent;');
-      expect(r.boot).toBe("ok");
-      expect(r.out).not.toBe("maybe");
+    it("071-65 E-06.6 (NOT accepted: one problem only) a bad defaultConsent is rejected at boot with stock's message (071-86), but not as one of several problems", async () => {
+      // E-06.6 (open): stock rejects defaultConsent:"maybe" with an anyOf message; since 071-86 bootAlloy rejects it with the same text, yet only that one option is validated, not the whole set.
+      const want = stock("default-consent-enum").configure.err;
+      const r = await run({ defaultConsent: "maybe" });
+      expect(r.boot).toBe("rej:" + want);
     }, T);
 
     it("071-65 E-15 E-16 (NOT accepted) onBeforeEventSend is a function and does not cross the airlock", async () => {
@@ -143,16 +142,6 @@ describe.runIf(real)("071-65 local-recording replays (real Chromium)", () => {
       expect(r.boot).toBe("ok");
       expect(r.diag).toContain("unsupported-callback");
       expect(r.calls).toBe(0);
-    }, T);
-
-    it("071-65 E-18 E-19.3 (NOT accepted) defaultConsent out cannot be configured through the airlock", async () => {
-      // E-18 (open): stock with defaultConsent:"out" resolves sendEvent with {} here, and E-19.3 (open): appendIdentityToUrl returns its options unchanged.
-      expect(stock("default-out-send").sendEvent).toEqual({ ok: {} });
-      expect(stock("append-identity-default-out").appendIdentityToUrl.ok).toEqual({ url: URL_IN });
-      // bootAlloy forwards defaultConsent only as "pending"; a declined state needs a set-consent request and an Edge answer, which this batch cannot serve.
-      const r = await run({ defaultConsent: "out" }, 'return (await h.command("getLibraryInfo")).libraryInfo.configs.defaultConsent;');
-      expect(r.boot).toBe("ok");
-      expect(r.out).not.toBe("out");
     }, T);
 
     it("071-65 SR-22.3 (NOT accepted) filterClickProperties is refused as a function and never reaches the config validator", async () => {
