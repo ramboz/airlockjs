@@ -27,11 +27,11 @@ last_verified: 2026-12-14
 10. **`shouldProcessEvent` removed (mode 7).** Passing it to `initMartech` (in `martechConfig` or `webSDKConfig`) or to `bootAlloy` throws exactly `airlock initMartech: shouldProcessEvent was removed; it is aem-martech's option, not an Alloy setting. Gate events before calling the library, or return false from onBeforeEventSend in airlock/chambers/alloy.config.js`, before any worker starts. The data layer no longer takes the option.
 11. **No scaffold.** The library hook keeps only its data-layer merge: it no longer creates or clears `data.__adobe.analytics`, `.target` or `data`, and it no longer runs a site hook.
 12. **Migration.** The existing tests that passed page hooks or filters are rewritten to the error contract or to an equivalent chamber-side proof; none is deleted without a replacement.
-13. **No parity claim.** No acceptance-map, gap-register or row status change (55/304 accepted, 144 open, 105 de-scoped).
+13. **No parity claim.** No acceptance-map, gap-register or row status change (the accepted count stays what it is at the base; 105 de-scoped).
 14. **Verification.** The new and migrated tests, the existing martech, bridge, `bootAlloy` and chamber tests pass; `eslint` clean on changed JS; `node build.mjs` builds; guarded offline evidence regenerated as the last commit with the failure set equal to the base's; `Jig-Spec: 071-82` trailer; independent review before `done`.
 
 ### Residuals
 
-- `edgeBasePath`, `defaultConsent` and configuration-level `edgeConfigOverrides` are accepted in `chamberConfig` (the ADR's key list) but not yet enforced or forwarded: 071-86 and 071-87 own them. They are diagnosed `unsupported-option` until then.
+- `edgeBasePath` and configuration-level `edgeConfigOverrides` are accepted in `chamberConfig` (the ADR's key list) but not yet enforced or forwarded: 071-87 owns them. They are diagnosed `unsupported-option` until then. `defaultConsent` is enforced since 071-86 and folds through `chamberConfig` like the other keys.
 - The main-thread link-filter code paths in `link-click.js` and `bootAlloy` stay in place but are unreachable from a site, since a filter function is now an error; 071-84 replaces them with the chamber-side filter.
 - The ADR gives no text for the page-versus-page conflict or an unknown `chamberConfig` key; the texts in criteria 1 and 2 are this slice's.

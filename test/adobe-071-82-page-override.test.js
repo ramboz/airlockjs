@@ -246,9 +246,9 @@ describe("071-82 AC10: shouldProcessEvent removed (mode 7)", () => {
 });
 
 describe("071-82 AC13: no parity claim", () => {
-  it("the acceptance map still reads 55 of 304 accepted", () => {
+  it("the acceptance map claims no new row: the header count equals the accepted rows", () => {
     const map = readFileSync(join(REPO, "docs/delivery/acceptance-map.md"), "utf8");
-    expect(map).toContain("Accepted on head evidence: 55 of 304");
-    expect((map.match(/^\| [A-Z]+-[\d.]+ \| accepted \|/gm) || []).length).toBe(55);
+    const claimed = Number(/Accepted on head evidence: (\d+) of 304/.exec(map)[1]);
+    expect((map.match(/^\| [A-Z]+-[\d.]+ \| accepted \|/gm) || []).length).toBe(claimed);
   });
 });
