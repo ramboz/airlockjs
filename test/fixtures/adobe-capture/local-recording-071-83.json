@@ -1,0 +1,199 @@
+{
+  "schema": "airlock.local-recording",
+  "capture": {
+    "alloy_loads": [
+      {
+        "name": "alloy-2.31.1.min.js",
+        "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      }
+    ]
+  },
+  "provenance": {
+    "slice": "071-83",
+    "bundle": {
+      "name": "alloy-2.31.1.min.js",
+      "version": "2.31.1",
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+    },
+    "harness": {
+      "file": "rig/adobe-local-recording.mjs",
+      "commit": "38201588dfd619279efff898dd6fd95cd2c83be5"
+    },
+    "recorded": "2026-12-15",
+    "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
+    "outbound_requests": 0,
+    "zero_outbound_asserted": true
+  },
+  "scenarios": {
+    "hook-writes-adobe-uncreated": {
+      "rows": [
+        "E-15"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "err": "[alloy] [DataCollector] An error occurred while executing the sendEvent command.\nCaused by: Cannot read properties of undefined (reading 'analytics')",
+          "name": "TypeError"
+        },
+        "hookCalls": 1,
+        "requests": 0,
+        "event": null
+      },
+      "console": [],
+      "outbound": []
+    },
+    "hook-creates-adobe-first": {
+      "rows": [
+        "SR-21.3"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "pending": true
+        },
+        "hookCalls": 1,
+        "requests": 1,
+        "event": {
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          },
+          "xdm": {
+            "web": {
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-15T09:26:36.734-08:00"
+            },
+            "timestamp": "2026-12-15T17:26:36.734Z",
+            "implementationDetails": {
+              "name": "https://ns.adobe.com/experience/alloy",
+              "version": "2.31.1",
+              "environment": "browser"
+            },
+            "eventType": "web.webpagedetails.pageViews"
+          },
+          "data": {
+            "orig": 1,
+            "__adobe": {
+              "analytics": {
+                "pageName": "from-hook"
+              }
+            }
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "hook-deletes-implementation-details": {
+      "rows": [
+        "SR-21.1"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "sendEvent": {
+          "pending": true
+        },
+        "hookCalls": 1,
+        "requests": 1,
+        "event": {
+          "query": {
+            "personalization": {
+              "schemas": [
+                "https://ns.adobe.com/personalization/default-content-item",
+                "https://ns.adobe.com/personalization/html-content-item",
+                "https://ns.adobe.com/personalization/json-content-item",
+                "https://ns.adobe.com/personalization/redirect-item",
+                "https://ns.adobe.com/personalization/ruleset-item",
+                "https://ns.adobe.com/personalization/message/in-app",
+                "https://ns.adobe.com/personalization/message/content-card",
+                "https://ns.adobe.com/personalization/dom-action"
+              ],
+              "decisionScopes": [
+                "__view__"
+              ],
+              "surfaces": [
+                "web://local-recording.test/"
+              ]
+            }
+          },
+          "xdm": {
+            "web": {
+              "webPageDetails": {
+                "URL": "https://local-recording.test/"
+              },
+              "webReferrer": {
+                "URL": ""
+              }
+            },
+            "device": {
+              "screenHeight": 720,
+              "screenWidth": 1280,
+              "screenOrientation": "landscape"
+            },
+            "environment": {
+              "type": "browser",
+              "browserDetails": {
+                "viewportWidth": 1280,
+                "viewportHeight": 720
+              }
+            },
+            "placeContext": {
+              "localTimezoneOffset": 480,
+              "localTime": "2026-12-15T09:26:37.311-08:00"
+            },
+            "timestamp": "2026-12-15T17:26:37.311Z",
+            "eventType": "web.webpagedetails.pageViews",
+            "custom": 1
+          },
+          "data": {
+            "orig": 1
+          }
+        }
+      },
+      "console": [],
+      "outbound": []
+    }
+  }
+}
