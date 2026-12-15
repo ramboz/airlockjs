@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "283dcc8578bb48c8fb8c65703281dc0fd7224345",
-  "tree": "78e58a7c06c9160281c0038f97c45737697bace3",
+  "head": "53b9629988a97e7cc96eac836eb62b1d89bac4bb",
+  "tree": "fc8d7bce8b9ba5d0a3552e9fb399b2d2a1251c92",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "020bf2b16799310ab455f2797629e83ea61a57698c9f6309e24661f2d93ab703",
+  "reportSha256": "0f8f2a4d6a89be392315ce2f51a529b3add7f414993a9948c0b600072e0aac62",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "b113ad2dd30b0f6b402b896f65b5f4b54f8a3385971d86ffa0a4abcd5063e26e",
-    "adobe-069-01-handle-results-chromium.test.js.json": "495688889034fc2ff0fe5c93dcf347e1ed114daffeb8ccd819d75de0008086ae",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "db3d359b9ac9a0225bc4b54cc3be31364c90ec0adcb3b79deb2e7aec6c622e6f",
+    "adobe-069-01-handle-results-chromium.test.js.json": "99338fe09f016669e8e22fd5617682585e32e6730db9eda32279d7af02310b0a",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
@@ -29,14 +29,14 @@
     "adobe-071-86-default-consent.test.js.json": "2066e7be7b64b9dd35b2a032c76e9d598903425d51c4cca5c9b5580075bcc9e1",
     "adobe-071-90-owner-decision-rows.test.js.json": "1327305d835264b790d68157c3904e73044e3436bd0a424f26b5e2d85e9c5a4a",
     "adobe-071-93-or2-replay.test.js.json": "3c78ecb515fbac5422b823c36e97dc087a7b4259c5448a808bc2ea7d7cefaaa3",
-    "adobe-b1-replay.test.js.json": "58586a990f66633a22d7d5e653591f98055d71dbd5eecd596be21e5b36fd13c3",
-    "adobe-b2-egress.test.js.json": "141587576dea8ae33d9beb226a835e6f4945b700c1a9d147e7b686ca58227a7e",
-    "adobe-b3-commands.test.js.json": "c6725ee8440c311cba41a7b643738885e108c8438c350c1c6031add9ab4dfce3",
-    "adobe-b4-personalization.test.js.json": "2caab8279ec7fe1010953eb1a5d28e1f9de11519b1d45725f95c40872953bb0e",
+    "adobe-b1-replay.test.js.json": "8ad0242f0541295e3cb0b56d967541a6f7be62c97bcd9bff631d79a1c5dc0407",
+    "adobe-b2-egress.test.js.json": "8d39e0533caca6fed4d0a0dde3e2325dc2e6dc0f9a0e868d23d5d9d5163ca60c",
+    "adobe-b3-commands.test.js.json": "3a422180f15ef31895c1f348139f190771fa1e9ef0ca7926bff4034be285cdc6",
+    "adobe-b4-personalization.test.js.json": "647bd14b4bd5bb585ec879b00a64383863efdfdb795fb4bf0339902b1e09c2d3",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "e2a419b3c91e7d98617230e3479c763968f0f6ed8f6746e4a4096267b136aeee",
-    "adobe-h1-host-command.test.js.json": "0a520de55b6a2003a7a7c24e6a76332f47d3b930c0adb50026f096e3fe6f0c26",
-    "adobe-storage-grant.test.js.json": "d89ca3bf0d79d6c266095bad2807d1ad8400e563a24398d97eed180ae29067b7"
+    "adobe-b6-surface.test.js.json": "23fc61ef2069b6afb247bc52c34c5dcafa0db909b899bbaa8f30e4c109610702",
+    "adobe-h1-host-command.test.js.json": "b9f3e0db2abc0251e9e7b60cd03aa0b9cfb5de43775bc49a9ba0f7bec1595df9",
+    "adobe-storage-grant.test.js.json": "f6bd06395eec6eaa7ab1ae7c91117ab3ef995feb36b85f254863df361ff7c961"
   },
   "bindings": {
     "testFiles": {
@@ -62,7 +62,7 @@
       "test/adobe-b2-egress.test.js": "ddbb544b70f5496f5f9f9c82e74645352de82e875dc8198e1d62c85f6b050885",
       "test/adobe-b3-commands.test.js": "42536d1a8d873ca83b53d788a644761c70af383e6e5905d466f87b58571ae55c",
       "test/adobe-b4-personalization.test.js": "b94140200ec9631621888e5aa96e7fc213eedf105ac080063c2fbd2fb9b3059d",
-      "test/adobe-b5-martech.test.js": "a9c9090947b7c08d5d72a476cedcc8bc4ffe0f2b48541f368f304c0d25836473",
+      "test/adobe-b5-martech.test.js": "e6806ad79ea4a35353bf6edf84349102f33cdb62767d79afaaeef0469f9e9b44",
       "test/adobe-b6-surface.test.js": "308d030fa7e55732954f85b88d15cbe124cac671560a6b720ef16da4ff8f90f3",
       "test/adobe-h1-host-command.test.js": "9c7d7417398c4fe00812a0d1c7ace536f23c54d4059e248953b684cff6480103",
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
@@ -74,7 +74,7 @@
   "totals": {
     "passed": 263,
     "failed": 103,
-    "skipped": 39
+    "skipped": 41
   },
   "tests": [
     {
@@ -2601,6 +2601,22 @@
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC1/AC2b (recorded S10): the library run sends the recorded requests and equals the stock run (SYNTHETIC collect bodies)",
       "title": "AC1/AC2b (recorded S10): the library run sends the recorded requests and equals the stock run (SYNTHETIC collect bodies)",
+      "status": "skipped",
+      "nonFixtureRequests": null,
+      "syntheticFulfils": null
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC2 (recorded S10): the interact body is the recorded one with the explicit decision scope",
+      "title": "AC2 (recorded S10): the interact body is the recorded one with the explicit decision scope",
+      "status": "skipped",
+      "nonFixtureRequests": null,
+      "syntheticFulfils": null
+    },
+    {
+      "file": "test/adobe-b5-martech.test.js",
+      "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC2 (recorded S10): the set-consent body equals the recording: the page's consent object is stock's (064-30)",
+      "title": "AC2 (recorded S10): the set-consent body equals the recording: the page's consent object is stock's (064-30)",
       "status": "skipped",
       "nonFixtureRequests": null,
       "syntheticFulfils": null
