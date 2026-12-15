@@ -1,0 +1,65 @@
+{
+  "file": "adobe-071-86-default-consent.test.js",
+  "tests": {
+    "071-86 the merge: a page out is never replaced by the derived pending > 071-86 merge: page out wins over a derived pending; otherwise the derived posture, then the page value": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-86 bootAlloy validates the page defaultConsent > 071-86 a bad value is rejected with stock's own message (E-06.6 stays open: the multi-problem and wrong-type clauses are not met)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-86 bootAlloy validates the page defaultConsent > 071-86 a non-string value is rejected like stock, quoting the value as given": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-86 bootAlloy validates the page defaultConsent > 071-86 \"in\" is refused with a pointer to the consent manager": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-86 defaultConsent out (real Chromium, sink-served) > 071-86 E-18 with defaultConsent out a send resolves {} and sends nothing, as on stock; it is lifted only by the grant, and the earlier send is not flushed": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-86 defaultConsent out (real Chromium, sink-served) > 071-86 E-19.3 with defaultConsent out appendIdentityToUrl returns its options unchanged and sends nothing, on stock and on the chamber": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
