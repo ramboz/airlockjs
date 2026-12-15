@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 frame_review: false
 dependencies: [071-81, 071-82]
 last_verified: 2026-12-17
@@ -23,7 +23,7 @@ last_verified: 2026-12-17
 6. **SR-21.4.** A return of `true`, `undefined` or `0` does not cancel the event; only the literal `false` does.
 7. **Q6.** A hook that writes `data.__adobe.analytics` without creating `data.__adobe` rejects `sendEvent` as stock does; one that creates it sends it. Both run through the real chamber with `bootAlloy` and again through `initMartech` and the library's public `sendEvent` (the b5 harness, in `test/adobe-b5-martech.test.js`, which skips without `rig/out/b5`).
 8. **Residuals taken.** The b5 AC4g refill case runs a chamber-file hook against stock's page hook and compares the wires. The deleted 069-03 cases "a field the hook deletes is absent from the sent body" and "a hook returning false drops the event" are covered by criteria 2 to 4 in the real chamber.
-9. **Rows.** E-15, E-16 and SR-21.1 to SR-21.4 are `accepted` with review commit `PENDING-REVIEW-COMMIT` until the independent review (65 of 304).
+9. **Rows.** E-15, E-16 and SR-21.1 to SR-21.4 were `accepted` with review commit `108d7584ac16341f8ca669a55f5932fa3433bf17` after the independent review passed (65 of 304).
 10. **Verification.** The new test passes in the guarded offline run (0 non-fixture requests, 0 synthetic fulfils); offline evidence regenerated as the last non-docs commit with the failure set equal by id to 2eb81b7d's; `bash oracle.sh` prints `composite=1.0000`.
 
 ### Residuals
