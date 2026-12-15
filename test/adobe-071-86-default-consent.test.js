@@ -48,6 +48,10 @@ describe("071-86 bootAlloy validates the page defaultConsent", () => {
   it("071-86 \"in\" is refused with a pointer to the consent manager", async () => {
     await expect(bootAlloy({ ...base, defaultConsent: "in" })).rejects.toThrow(/defaultConsent "in" is refused.*consent manager/);
   });
+
+  it("071-86 \"out\" with the consent hold off and no consent is refused: nothing could ever lift it", async () => {
+    await expect(bootAlloy({ ...base, defaultConsent: "out", consentHold: false })).rejects.toThrow(/defaultConsent "out" cannot be lifted.*consent manager/);
+  });
 });
 
 describe.runIf(real)("071-86 defaultConsent out (real Chromium, sink-served)", () => {

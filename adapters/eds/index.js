@@ -1924,6 +1924,9 @@ export async function bootAlloy(opts = {}) {
   if (defaultConsent === "in") {
     throw new Error('airlock bootAlloy: defaultConsent "in" is refused: a grant is given only by the consent manager, so boot with "out" or "pending" and grant through setConsent');
   }
+  if (defaultConsent === "out" && consentHold === false && !consent) {
+    throw new Error('airlock bootAlloy: defaultConsent "out" cannot be lifted with `consentHold: false` and no `consent`: no grant could reach the chamber, so wire the consent manager (pass `consent` or drop `consentHold: false`)');
+  }
   if (defaultConsent !== undefined && defaultConsent !== "out" && defaultConsent !== "pending") {
     throw new Error(`[alloy] Resolve these configuration problems:\n\t - 'defaultConsent': Expected one of these values: ["in","out","pending"], but got ${JSON.stringify(defaultConsent)}.\nFor configuration documentation see: https://adobe.ly/3sHh553`);
   }
