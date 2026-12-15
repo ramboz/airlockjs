@@ -236,9 +236,9 @@ Run: npm run cwv:budget, desktop Chromium, one machine. Commit `dcc1382598f3`, t
 
 ## Adobe-path measurement
 
-Spec 057 and `docs/releases/adobe-compatibility.md` section 4 ask for three arms on equivalent content: no martech, pinned stock `aem-martech` with Alloy 2.31.1, and the same journey through the airlock chamber. `rig/adobe-path-budget.mjs` runs them offline in desktop Chromium on the recorded `s10-base` page, with the recorded edge answers plus a SYNTHETIC delay. Reproduce with `node rig/adobe-path-budget.mjs`.
+Spec 057 and `docs/releases/adobe-compatibility.md` section 4 ask for three arms on equivalent content: no martech, pinned stock `aem-martech` with Alloy 2.31.1, and the same journey through the airlock chamber. The chamber arm is a lab measurement, not a supported deployment: stock `aem-martech`'s own `onBeforeEventSend` is installed on the module-internal library bridge, which a production page cannot reach (the public wrapper still refuses stock `aem-martech`, ADR-0074 failure mode 4). `rig/adobe-path-budget.mjs` runs them offline in desktop Chromium on the recorded `s10-base` page, with the recorded edge answers plus a SYNTHETIC delay. Reproduce with `node rig/adobe-path-budget.mjs`.
 
-Measured source commit `087e8cfeeb77`, tree `5fdd07928413`, 2026-12-15, N=5 per arm after one discarded warm-up, arms interleaved. Later documentation commits do not change the measured files: the record carries the git object id of every measured source path and the check fails if any differs from the tree it runs on. SYNTHETIC edge latency added to the recorded s10-base answers, identical in both martech arms: 100 ms. SYNTHETIC offer: one dom-action setHtml proposition added to the propositionFetch answer, identical in both martech arms (the corpus has no recorded offer).
+Measured source commit `30d7b5d4ad3e`, tree `c187bc1298b2`, 2026-12-15, N=5 per arm after one discarded warm-up, arms interleaved. Later documentation commits do not change the measured files: the record carries the git object id of every measured source path and the check fails if any differs from the tree it runs on. SYNTHETIC edge latency added to the recorded s10-base answers, identical in both martech arms: 100 ms. SYNTHETIC offer: one dom-action setHtml proposition added to the propositionFetch answer, identical in both martech arms (the corpus has no recorded offer).
 
 **Bands.** The TBT, CLS and INP bands are the ones from `rig/cwv-budget.mjs`, read from it by the checker and reused unchanged. They are **not approved for the Adobe path**: spec 057 is a draft and has approved no band. LCP, journey time, first edge request start and render time are reported with no threshold.
 
@@ -247,8 +247,8 @@ Measured source commit `087e8cfeeb77`, tree `5fdd07928413`, 2026-12-15, N=5 per 
 | Arm | TBT (ms) | INP upper bound (ms) | INP observed / censored | LCP (ms) | CLS | Journey (ms) | First edge start (ms) | Render (ms) |
 |---|---|---|---|---|---|---|---|---|
 | none | 0 | <16 | 0 / 5 | 16 | 0 | n/a | n/a | n/a |
-| stock | 0 | <16 | 0 / 5 | 16 | 0 | 235.2 | 28 | 1.4 |
-| chamber | 0 | <16 | 0 / 5 | 28 | 0 | 324.2 | 7 | 0.6 |
+| stock | 0 | <16 | 0 / 5 | 16 | 0 | 233.8 | 27 | 1.4 |
+| chamber | 0 | <16 | 0 / 5 | 28 | 0 | 322.2 | 7 | 0.6 |
 
 Medians. Differences between arms:
 
@@ -256,10 +256,11 @@ Medians. Differences between arms:
 |---|---|---|---|---|---|---|---|---|
 | stock-none | 0 | 0 | 0 | 0 | n/a | n/a | n/a | yes |
 | chamber-none | 0 | 0 | 12 | 0 | n/a | n/a | n/a | yes |
-| chamber-stock | 0 | 0 | 12 | 0 | 89 | -21 | -0.8 | yes |
+| chamber-stock | 0 | 0 | 12 | 0 | 88.4 | -20 | -0.8 | yes |
 
 **Lab limits.**
 
+- The chamber arm installs stock aem-martech's own onBeforeEventSend on the module-internal library bridge. A production page cannot reach that bridge: the public wrapper still refuses stock aem-martech (ADR-0074 failure mode 4, 071-89). The hook runs on the main thread, as with Airlock's martech library. This arm is a lab measurement, not a supported deployment.
 - One desktop Chromium on one machine, no CPU or network throttling, so values are lab-relative, not field data.
 - The edge answers are recorded s10-base answers plus a fixed SYNTHETIC latency, identical in both martech arms; real edge latency is not measured. The one offer is SYNTHETIC.
 - The journey is the S10 POC page's call sequence (init, consent, propositionFetch with one decision scope, page view, one data layer link event) and the render of the SYNTHETIC offer. Render time runs from the propositionFetch result to the offer text being in the page; stock applies the returned propositions with applyPropositions, the chamber renders its declared placement itself, so the two render mechanisms differ as the two paths do. Only one offer shape (setHtml) is rendered.
