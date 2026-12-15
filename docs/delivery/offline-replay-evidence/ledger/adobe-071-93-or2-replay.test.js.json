@@ -1,7 +1,7 @@
 {
   "file": "adobe-071-93-or2-replay.test.js",
   "tests": {
-    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-12 consent gate, on the recorded or2 consent exchange > 071-93 SR-12.5 (NOT accepted: the chamber boots pending because the seam ignores defaultConsent, so both arms are not configured alike and the chamber cannot fail the goes-pending clause) with the identity cookie present, a send issued while setConsent is in flight waits for the consent response on both arms": {
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-12 consent gate, on the recorded or2 consent exchange > 071-93 SR-12.5 (NOT accepted: the chamber boots pending because the seam refuses defaultConsent in, so the chamber boots pending while stock is configured in; both arms are not configured alike and the chamber cannot fail the goes-pending clause) with the identity cookie present, a send issued while setConsent is in flight waits for the consent response on both arms": {
       "fulfils": {
         "fixture": 8,
         "static": 10,
