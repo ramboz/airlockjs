@@ -15,7 +15,7 @@ last_verified: 2026-12-15
 
 ### Acceptance criteria
 
-1. **Runner and guards.** `probes/alloy-live-capture-92.mjs` drives the five scenarios against loopback port 4392 with the guards in "Guards" (demdex only under `/ee/v1/`, edge only under `/ee/`, request cap, no `AIRLOCK_RETRY`, a one-run marker); `test/adobe-071-92-live-capture-staging.test.js` covers them (13 of 13 pass).
+1. **Runner and guards.** `probes/alloy-live-capture-92.mjs` drives the five scenarios against loopback port 4392 with the guards in "Guards" (demdex only under `/ee/v1/`, edge only under `/ee/`, the 80-request cap, `AIRLOCK_RETRY` refused, the one-run marker and tombstone). The guards are verified by code reading at `probes/alloy-live-capture-92.mjs:28-29,55-56,100-104,349,411`, not by tests. `test/adobe-071-92-live-capture-staging.test.js` covers row coverage, names-only preflight, single-org mode, redaction and step outcomes (13 of 13 pass).
 2. **Zero-outbound dry run.** `--dry-run` against local synthetic responses wires every scenario and sends no request off the machine.
 3. **Single-org mode, test first.** With both `_2` keys absent, preflight passes with a notice, `92-second-org` is skipped and SR-25.4 is recorded as `no-evidence: second-org credentials not provided`; with only one `_2` key set, preflight fails. Pinned by tests in the same test file.
 4. **Exactly one run.** The runner was run once with `--run` (2026-12-15 04:58:08Z to 04:58:28Z, no retries or reruns). The owner's `.env` was copied once for it and deleted right after, with deletion confirmed; no `.env` value is printed or committed.
