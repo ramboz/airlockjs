@@ -250,17 +250,17 @@ describe.runIf(real)("spec 069-02: generic data layer vs real ACDL 3.0.1 and rea
     await oursPage.context().close();
   }, T);
 
-  it("AC4: shouldProcessEvent false drops the event and a throwing one drops it too (stock's listener error is page-visible, ours is a hook-threw diagnostic)", async () => {
+  it("AC4 (071-82, ADR-0074 mode 7): stock's shouldProcessEvent drops events; ours has no such option, so an option passed is ignored and every event is sent", async () => {
     const hook = "(p) => { if (p.event === 'boom') throw new Error('x'); return p.event === 'keep'; }";
     const pushes = [{ event: "keep", xdm: { a: 1 } }, { event: "skip" }, { event: "boom" }];
     const stockPage = await newPage();
     const stock = await stockRun(stockPage, { martechConfig: { ...baseConfig }, hook, pushes, expectSent: 1 });
     const oursPage = await newPage();
     const ours = await ourRun(oursPage, { analytics: true, pushes, shouldProcessEvent: hook });
-    expect(strip(ours.sent)).toEqual(strip(stock.sent));
-    expect(ours.sent).toHaveLength(1);
-    expect(stock.pushErrors).toBe(1); // stock: the throw surfaces from the page's own push call; ours never throws into the page
-    expect(ours.diags).toEqual(["hook-threw"]);
+    expect(stock.sent).toHaveLength(1);
+    expect(stock.pushErrors).toBe(1);
+    expect(ours.sent).toHaveLength(3);
+    expect(ours.diags).toEqual([]);
     await stockPage.context().close();
     await oursPage.context().close();
   }, T);

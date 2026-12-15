@@ -8,6 +8,7 @@
 // stock-versus-airlock on the same edge answers; that comparison is SYNTHETIC in the 064-20 sense: no capture was taken.
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { consentToVector, createAlloyCommandBridge } from "../adapters/eds/alloy-bridge.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 import { attachQueueShim } from "../rig/alloy-queue-shim.mjs";
 import { chromium } from "playwright";
 import { diffBodies, ensureAlloyBundle, loadFixture, replayFixture, splitRequestUrl } from "../rig/adobe-b1-replay.mjs";
@@ -29,7 +30,8 @@ const journey = (page, extra = {}) => page.evaluate(async ({ orgId, datastreamId
   }, {
     analytics: true, personalization: true, performanceOptimized: true, personalizationTimeout: 1000, trackPageView: false, dataLayer: true,
     includeDataLayerState: false, launchUrls: [], alloyInstanceName: "alloy", dataLayerInstanceName: "adobeDataLayer", decisionScopes: [scope],
-    shouldProcessEvent: (payload) => payload && payload.event === link, ...more, ...(more.useHandle ? { handle: window.__handle } : {}),
+    // 071-82 (ADR-0074 mode 7): the library refuses shouldProcessEvent; only the pinned stock arm takes it (the journey pushes just the link event).
+    ...(more.useHandle ? {} : { shouldProcessEvent: (payload) => payload && payload.event === link }), ...more, ...(more.useHandle ? { handle: window.__handle } : {}),
   });
   await m.updateUserConsent({ collect: true, personalize: true, marketing: false, share: false });
   await m.sendEvent({
@@ -56,7 +58,21 @@ const SHIM = "window.__attachAlloyBridge();";
 const ATTACH = (page) => page.evaluate(([src]) => {
   const attach = (0, eval)(`(${src})`);
   window.__bridgeDiag = [];
-  window.__attachAlloyBridge = () => attach(globalThis.AirlockEds.createAlloyCommandBridge(window.__handle, { onDiagnostic: (d) => window.__bridgeDiag.push(d) }), window, "alloy");
+  // 071-82 (ADR-0074): the public bridge no longer takes aem-martech's configure({ onBeforeEventSend }); the stock library's hook is installed
+  // on the module-internal library bridge, as test/helpers/hooked-bridge.js does in node.
+  window.__attachAlloyBridge = () => {
+    const make = (hook) => globalThis.AirlockEds.createLibraryAlloyBridge(window.__handle, { onDiagnostic: (d) => window.__bridgeDiag.push(d), ...(hook ? { onBeforeEventSend: hook } : {}) });
+    let inner = make();
+    const bridge = (command, options) => {
+      if (command === "configure" && options && typeof options.onBeforeEventSend === "function") {
+        const { onBeforeEventSend, ...rest } = options;
+        inner = make(onBeforeEventSend);
+        return inner("configure", rest);
+      }
+      return inner(command, options);
+    };
+    return attach(bridge, window, "alloy");
+  };
 }, [attachQueueShim.toString()]);
 
 
@@ -72,7 +88,7 @@ const flowJourney = (page, extra = {}) => page.evaluate(async ({ orgId, datastre
   m.initMartech({
     orgId, datastreamId, edgeDomain: "edge.adobedc.net", defaultConsent: more.defaultConsent || "pending", debugEnabled: false, thirdPartyCookiesEnabled: false,
     idMigrationEnabled: false, targetMigrationEnabled: false, clickCollectionEnabled: false, autoCollectPropositionInteractions: { AJO: "never", TGT: "never" },
-    ...(more.deleteImplementationDetails ? { onBeforeEventSend: (p) => { delete p.xdm.implementationDetails; } } : {}),
+    ...(more.deleteImplementationDetails && !more.useHandle ? { onBeforeEventSend: (p) => { delete p.xdm.implementationDetails; } } : {}),
   }, {
     analytics: true, personalization: true, performanceOptimized: true, personalizationTimeout: 1000, trackPageView: true, dataLayer: true,
     includeDataLayerState: false, launchUrls: [], alloyInstanceName: "alloy", dataLayerInstanceName: "adobeDataLayer", decisionScopes: [scope],
@@ -310,6 +326,7 @@ describe.runIf(real)("spec 069-03: the Airlock martech library in the S10 differ
   }, T);
 
   it("AC4g: a page hook that deletes implementationDetails gets it refilled by the chamber; the bodies are compared with stock", async () => {
+    // 071-82 (ADR-0074 mode 4): the library takes no page hook, so only the stock arm deletes the field; the chamber sends it either way.
     const extra = { deleteImplementationDetails: true };
     const [s, l] = await Promise.all([flow(extra, false), flow(extra, true)]);
     const refilled = (r) => posts(r.network).map((p) => (JSON.parse(p.body).events || []).map((e) => Boolean(e.xdm && e.xdm.implementationDetails)));
@@ -697,7 +714,7 @@ describe("spec 064-21: the alloy command wrapper (hermetic)", () => {
 
   it("sendEvent maps to push, carries the per-call options, and lets onBeforeEventSend edit or drop the event", async () => {
     const h = fakeHandle();
-    const alloy = createAlloyCommandBridge(h, { onDiagnostic: () => {} });
+    const alloy = hookedBridge(h, { onDiagnostic: () => {} });
     await alloy("configure", { onBeforeEventSend: (c) => { c.data = { edited: true }; } });
     await alloy("sendEvent", { type: "decisioning.propositionFetch", xdm: { web: {} }, decisionScopes: ["s"], personalization: { sendDisplayEvent: false }, renderDecisions: false, documentUnloading: true });
     expect(h.push).toHaveBeenCalledWith({ event: "page_view", xdm: { web: {}, eventType: "decisioning.propositionFetch" }, data: { edited: true }, documentUnloading: true, decisionScopes: ["s"], personalization: { sendDisplayEvent: false }, renderDecisions: false });
@@ -706,20 +723,20 @@ describe("spec 064-21: the alloy command wrapper (hermetic)", () => {
     expect(h.push).toHaveBeenCalledTimes(1);
   });
 
-  it("diagnoses a callback it cannot carry and hands per-event config overrides to the handle, whose host policy decides (ADR-0071)", async () => {
+  it("rejects a callback in configure (ADR-0074 mode 4) and hands per-event config overrides to the handle, whose host policy decides (ADR-0071)", async () => {
     const h = fakeHandle();
     const diag = [];
     const alloy = createAlloyCommandBridge(h, { onDiagnostic: (d) => diag.push(d) });
-    await alloy("configure", { onSomething: () => {} });
+    await expect(alloy("configure", { onSomething: () => {} })).rejects.toThrow("onSomething is a function");
     await alloy("sendEvent", { xdm: {}, edgeConfigOverrides: { com_adobe_target: { enabled: false } } });
-    expect(diag.map((d) => d.kind)).toEqual(["unsupported-callback"]);
+    expect(diag).toEqual([]);
     expect(h.push.mock.calls[0][0].edgeConfigOverrides).toEqual({ com_adobe_target: { enabled: false } });
   });
 
   it("reports a throwing hook (event dropped) and a consent value it cannot map", async () => {
     const h = fakeHandle();
     const diag = [];
-    const alloy = createAlloyCommandBridge(h, { onDiagnostic: (d) => diag.push(d) });
+    const alloy = hookedBridge(h, { onDiagnostic: (d) => diag.push(d) });
     await alloy("configure", { onBeforeEventSend: () => { throw new Error("boom"); } });
     await expect(alloy("sendEvent", { xdm: {}, datasetId: "d", edgeConfigOverrides: { a: 1 } })).rejects.toThrow("boom");
     await alloy("setConsent", { consent: [{ standard: "TCF", version: "2.0", value: "x" }] });

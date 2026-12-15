@@ -20,7 +20,7 @@ describe.runIf(real)("071-64 recorded-capture re-acceptance replays (real Chromi
   afterAll(async () => { await browser?.close(); });
 
   describe("SR-14.2: libraryInfo.configs with page function options", () => {
-    it("071-64 SR-14.2 configs equals the recorded effective config and serializes the library hook as source text", async () => {
+    it("071-64 SR-14.2 configs equals the recorded effective config and serializes the page's function options as source text", async () => {
       const r = await replayFixture(browser, "s1-base", {
         bootExpr: `{ clickCollectionEnabled: false }`,
         run: (page) => page.evaluate(async (hook) => {

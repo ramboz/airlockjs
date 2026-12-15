@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import * as lib from "../adapters/eds/martech.js";
 import { createMartech, DEFAULT_CONFIG, buildConsentObject } from "../adapters/eds/martech.js";
 import { MAX_HELD_EVENTS } from "../adapters/eds/martech-datalayer.js";
+import { hookedBridge } from "./helpers/hooked-bridge.js";
 
 // Slice 069-03 (ADR-0065): the Airlock martech library. HERMETIC tests: a mock handle (or a real `bootAlloy` over a fake
 // Worker where the seal matters). The same flows against pinned stock Alloy 2.31.1 and the real `aem-martech` run in real
@@ -334,8 +335,8 @@ describe("069-03 AC3: consent goes through setAdobeConsent only", () => {
 
 describe("069-03 AC4: every export", () => {
   it("DEFAULT_CONFIG has the pinned file's keys and values; there is no dataLayerUrl", () => {
-    expect(Object.keys(DEFAULT_CONFIG).sort()).toEqual(["alloyInstanceName", "analytics", "dataLayer", "dataLayerInstanceName", "decisionScopes", "includeDataLayerState", "launchUrls", "performanceOptimized", "personalization", "personalizationTimeout", "shouldProcessEvent", "trackPageView"]);
-    expect({ ...DEFAULT_CONFIG, shouldProcessEvent: DEFAULT_CONFIG.shouldProcessEvent() }).toMatchObject({ analytics: true, alloyInstanceName: "alloy", trackPageView: true, dataLayer: true, dataLayerInstanceName: "adobeDataLayer", includeDataLayerState: true, launchUrls: [], personalization: true, performanceOptimized: true, personalizationTimeout: 1000, decisionScopes: [], shouldProcessEvent: true });
+    expect(Object.keys(DEFAULT_CONFIG).sort()).toEqual(["alloyInstanceName", "analytics", "dataLayer", "dataLayerInstanceName", "decisionScopes", "includeDataLayerState", "launchUrls", "performanceOptimized", "personalization", "personalizationTimeout", "trackPageView"]);
+    expect(DEFAULT_CONFIG).toMatchObject({ analytics: true, alloyInstanceName: "alloy", trackPageView: true, dataLayer: true, dataLayerInstanceName: "adobeDataLayer", includeDataLayerState: true, launchUrls: [], personalization: true, performanceOptimized: true, personalizationTimeout: 1000, decisionScopes: [] });
     expect("dataLayerUrl" in DEFAULT_CONFIG).toBe(false);
   });
 
@@ -357,15 +358,14 @@ describe("069-03 AC4: every export", () => {
     await expect(m.initMartech(CFG, { airlock: AIRLOCK })).rejects.toThrow("Martech is already initialized.");
   });
 
-  it("initMartech maps the boot options: no consent, consentHold or hook reach bootAlloy; context defaults; unsupported options are diagnosed, inert ones are not", async () => {
+  it("initMartech maps the boot options: no consent or consentHold reach bootAlloy; context defaults; unsupported options are diagnosed, inert ones are not", async () => {
     const boot = vi.fn(async () => mockHandle());
     const diags = [];
     const m = createMartech(undefined, { boot, onDiagnostic: (d) => diags.push(d) });
-    const hook = () => {};
-    await m.initMartech({ ...CFG, edgeDomain: "e.example.com", thirdPartyCookiesEnabled: false, clickCollectionEnabled: false, onBeforeEventSend: hook, debugEnabled: true, targetMigrationEnabled: true, autoCollectPropositionInteractions: { TGT: "always" }, idMigrationEnabled: false, prehidingStyle: "x" }, { airlock: AIRLOCK });
+    await m.initMartech({ ...CFG, edgeDomain: "e.example.com", thirdPartyCookiesEnabled: false, clickCollectionEnabled: false, debugEnabled: true, targetMigrationEnabled: true, autoCollectPropositionInteractions: { TGT: "always" }, idMigrationEnabled: false, prehidingStyle: "x" }, { airlock: AIRLOCK });
     const opts = boot.mock.calls[0][0];
     expect(opts).toMatchObject({ orgId: "ORG@AdobeOrg", datastreamId: DS, edgeDomain: "e.example.com", thirdPartyCookiesEnabled: false, clickCollectionEnabled: false, context: ["web", "device", "environment"], bundleUrl: AIRLOCK.bundleUrl });
-    for (const k of ["consent", "consentHold", "onBeforeEventSend", "defaultConsent", "idMigrationEnabled"]) expect(k in opts, k).toBe(false);
+    for (const k of ["consent", "consentHold", "defaultConsent", "idMigrationEnabled"]) expect(k in opts, k).toBe(false);
     expect(diags.filter((d) => d.kind === "unsupported-option").map((d) => d.option).sort()).toEqual(["idMigrationEnabled", "prehidingStyle"]);
   });
 
@@ -499,9 +499,6 @@ describe("069-03 AC4: every export", () => {
     const resolved = await a.m.sendEvent({ xdm: { eventType: "x" } });
     expect(resolved).toBe(result);
     expect(Object.keys(resolved).sort()).toEqual(["decisions", "destinations", "propositions"]);
-    const dropped = setup();
-    await dropped.init({ onBeforeEventSend: () => false });
-    expect(await dropped.m.sendEvent({ xdm: { eventType: "x" } })).toEqual({});
     const out = setup();
     await out.init({ defaultConsent: "out" });
     expect(await out.m.sendEvent({ xdm: { eventType: "x" } })).toEqual({});
@@ -530,15 +527,15 @@ describe("069-03 AC4: every export", () => {
     expect(() => off.m.pushToDataLayer({ a: 1 })).toThrow("The data layer is disabled in the martech config");
   });
 
-  it("shouldProcessEvent filters data-layer events on the main thread", async () => {
-    const { m, handle, init } = setup();
-    await init({}, { shouldProcessEvent: (p) => p.event !== "skip" });
-    await m.martechLazy();
-    m.pushToDataLayer({ event: "skip", xdm: { k: 1 } });
-    m.pushToDataLayer({ event: "keep", xdm: { k: 2 } });
-    await vi.waitFor(() => expect(handle.sendEvent.mock.calls.map((c) => c[0].xdm.k)).toEqual([2]));
-    await advance();
-    expect(handle.sendEvent.mock.calls.map((c) => c[0].xdm.k)).toEqual([2]);
+  it("071-82 (ADR-0074 mode 7): shouldProcessEvent is refused in martechConfig and webSDKConfig, before boot, and initMartech stays callable", async () => {
+    const message = /^airlock initMartech: shouldProcessEvent was removed; it is aem-martech's option, not an Alloy setting\. Gate events before calling the library, or return false from onBeforeEventSend in airlock\/chambers\/alloy\.config\.js$/;
+    const boot = vi.fn(async () => mockHandle());
+    const m = createMartech(undefined, { boot, onDiagnostic() {} });
+    await expect(m.initMartech(CFG, { airlock: AIRLOCK, shouldProcessEvent: () => true })).rejects.toThrow(message);
+    await expect(m.initMartech({ ...CFG, shouldProcessEvent: () => true }, { airlock: AIRLOCK })).rejects.toThrow(message);
+    expect(boot).not.toHaveBeenCalled();
+    await m.initMartech(CFG, { airlock: AIRLOCK });
+    expect(boot).toHaveBeenCalledTimes(1);
   });
 
   it("includeDataLayerState merges the state into xdm at send (state overriding); off, it does not", async () => {
@@ -650,19 +647,22 @@ describe("069-03 AC4: every export", () => {
       expect(await m.updateUserConsent({ collect: true })).toEqual({});
     });
 
-    it("(d) a throwing page onBeforeEventSend is caught like the pinned aem-martech: diagnostic, event dropped, sendEvent resolves", async () => {
-      const { m, handle, init, diags } = setup();
-      await init({ onBeforeEventSend: () => { throw new Error("boom"); } });
-      expect(await m.sendEvent({ xdm: { eventType: "x" } })).toEqual({});
-      expect(handle.sendEvent).not.toHaveBeenCalled();
-      expect(diags.find((d) => d.kind === "hook-threw").reason).toContain("boom");
+    it("(d) a page onBeforeEventSend is a hard initMartech error naming the chamber config file (ADR-0074 mode 4), before boot, and initMartech stays callable", async () => {
+      const boot = vi.fn(async () => mockHandle());
+      const m = createMartech(undefined, { boot, onDiagnostic() {} });
+      await expect(m.initMartech({ ...CFG, onBeforeEventSend: () => {} }, { airlock: AIRLOCK })).rejects.toThrow("airlock bootAlloy: onBeforeEventSend is a function; callbacks belong in the chamber config file airlock/chambers/alloy.config.js under onBeforeEventSend");
+      expect(boot).not.toHaveBeenCalled();
+      await m.initMartech(CFG, { airlock: AIRLOCK });
+      expect(boot).toHaveBeenCalledTimes(1);
     });
 
-    it("a hook returning false drops the event and resolves {}", async () => {
+    it("the library's own hook merges the data-layer state and creates no __adobe scaffold or data object", async () => {
       const { m, handle, init } = setup();
-      await init({ onBeforeEventSend: () => false });
-      expect(await m.sendEvent({ xdm: { eventType: "x" } })).toEqual({});
-      expect(handle.sendEvent).not.toHaveBeenCalled();
+      await init();
+      await m.sendEvent({ xdm: { eventType: "x" } });
+      const sent = handle.sendEvent.mock.calls[0][0];
+      expect(sent.data).toBeUndefined();
+      expect(JSON.stringify(sent)).not.toContain("__adobe");
     });
 
     it("(e) a partly rendered proposition is marked renderAttempted as a whole: it is applied once with all its items, reported once, and not applied again", async () => {
@@ -687,13 +687,12 @@ describe("069-03 AC4: every export", () => {
       expect(shown).toHaveLength(1);
     });
 
-    it("(f) timestamp and placeContext.localTime are sampled on the main thread: the page hook sees them", async () => {
+    it("(f) timestamp and placeContext.localTime are sampled on the main thread: the library's own hook sees them", async () => {
       let seen;
-      const { m, init } = setup();
-      await init({ context: ["web", "device", "environment", "placeContext"], onBeforeEventSend: (p) => { seen = p; } });
-      await m.sendEvent({ xdm: { eventType: "x" } });
+      const alloy = hookedBridge(mockHandle(), { onDiagnostic() {} });
+      await alloy("configure", { context: ["web", "device", "environment", "placeContext"], onBeforeEventSend: (p) => { seen = p; } });
+      await alloy("sendEvent", { xdm: { eventType: "x" } });
       expect(typeof seen.xdm.timestamp).toBe("string");
-      expect(seen.xdm.placeContext).toBeDefined();
       expect(typeof seen.xdm.placeContext.localTime).toBe("string");
       expect(seen.xdm.implementationDetails.name).toBe("https://ns.adobe.com/experience/alloy");
     });
@@ -724,16 +723,6 @@ describe("069-03 AC4: every export", () => {
       expect(body.style.visibility).toBe("hidden");
       await expect(m2.martechLazy()).rejects.toThrow("boot failed");
       expect(body.style.visibility).toBeNull();
-    });
-
-    it("(g) a field the page hook deletes is absent from what the library sends (the refill is the chamber's context merge, outside this hermetic test)", async () => {
-      const { m, handle, init } = setup();
-      await init({ onBeforeEventSend: (p) => { delete p.xdm.implementationDetails; p.xdm.custom = 1; } });
-      await m.sendEvent({ xdm: { eventType: "x" } });
-      const sent = handle.sendEvent.mock.calls[0][0].xdm;
-      expect(sent.custom).toBe(1);
-      expect(sent.implementationDetails).toBeUndefined();
-      expect(sent.timestamp).toBeUndefined();
     });
 
     it("a page __view__ scope next to named boot scopes is diagnosed", async () => {
@@ -941,22 +930,18 @@ describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy
     return { diags, posted: W.last.messages.filter((x) => x.type === "event").map((x) => JSON.stringify(x)) };
   };
 
-  it("webSDKConfig.clickCollection.filterClickDetails reaches the real adapter and shapes the queued click; no unsupported-option for it", async () => {
-    const seen = [];
-    const { diags, posted } = await boot({ clickCollection: { filterClickDetails: (p) => { seen.push(p.clickedElement.tagName); p.linkName = "Renamed"; } } });
-    expect(seen).toEqual(["A"]);
-    expect(posted.join()).toContain("Renamed");
-    expect(diags.filter((d) => d.kind === "unsupported-option")).toEqual([]);
+  const filterError = (path) => `airlock bootAlloy: ${path} is a function; callbacks belong in the chamber config file airlock/chambers/alloy.config.js under ${path}`;
+
+  it("webSDKConfig.clickCollection.filterClickDetails is a hard error naming the chamber config file (ADR-0074 mode 4); no worker starts", async () => {
+    const m = createMartech(undefined, { onDiagnostic() {} });
+    await expect(m.initMartech({ ...CFG, clickCollection: { filterClickDetails: () => {} } }, { airlock: AIRLOCK })).rejects.toThrow(filterError("clickCollection.filterClickDetails"));
+    expect(W.last).toBeFalsy();
   });
 
-  it("modern wins over the top-level legacy filter; the legacy filter alone also works", async () => {
-    const legacy = vi.fn((o) => { o.xdm.web.webInteraction.name = "Legacy"; });
-    const both = await boot({ clickCollection: { filterClickDetails: (p) => { p.linkName = "Modern"; } }, onBeforeLinkClickSend: legacy });
-    expect(legacy).not.toHaveBeenCalled();
-    expect(both.posted.join()).toContain("Modern");
-    const only = await boot({ onBeforeLinkClickSend: legacy });
-    expect(legacy).toHaveBeenCalledTimes(1);
-    expect(only.posted.join()).toContain("Legacy");
+  it("onBeforeLinkClickSend, alone or next to the modern filter, is a hard error too", async () => {
+    const m = createMartech(undefined, { onDiagnostic() {} });
+    await expect(m.initMartech({ ...CFG, onBeforeLinkClickSend: () => {} }, { airlock: AIRLOCK })).rejects.toThrow(filterError("onBeforeLinkClickSend"));
+    await expect(m.initMartech({ ...CFG, clickCollection: { filterClickDetails: () => {} }, onBeforeLinkClickSend: () => {} }, { airlock: AIRLOCK })).rejects.toThrow(/is a function/);
   });
 
   it("other nested clickCollection options are still diagnosed and not carried; no filter keeps unchanged behavior", async () => {
@@ -965,13 +950,7 @@ describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy
     expect(posted.join()).toContain("Go");
   });
 
-  it("a carried filter next to unrelated nested keys names only those keys; a non-function filterClickDetails keeps the generic diagnostic", async () => {
-    const mixed = await boot({ clickCollection: { filterClickDetails: (p) => { p.linkName = "Renamed"; }, internalLinkEnabled: false } });
-    expect(mixed.posted.join()).toContain("Renamed");
-    const d = mixed.diags.filter((x) => x.kind === "unsupported-option");
-    expect(d.map((x) => x.option)).toEqual(["clickCollection"]);
-    expect(d[0].reason).toContain("clickCollection.internalLinkEnabled");
-    expect(d[0].reason).not.toContain("filterClickDetails");
+  it("a non-function filterClickDetails next to unrelated nested keys keeps the generic diagnostic", async () => {
     const empty = await boot({ clickCollection: {} });
     expect(empty.diags.filter((x) => x.kind === "unsupported-option").map((x) => x.option)).toEqual(["clickCollection"]);
     expect(empty.posted.join()).toContain("Go");
@@ -979,9 +958,8 @@ describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy
     expect(bad.diags.filter((x) => x.kind === "unsupported-option").map((x) => x.option)).toEqual(["clickCollection"]);
   });
 
-  it("explicit event grouping is carried to the owned handle with no filter, and the filters are no longer reported unsupported", async () => {
-    const f = vi.fn();
-    const { diags } = await boot({ clickCollection: { eventGroupingEnabled: true, filterClickDetails: f }, onBeforeLinkClickSend: f });
+  it("explicit event grouping is carried to the owned handle, and no unsupported-callback is reported", async () => {
+    const { diags } = await boot({ clickCollection: { eventGroupingEnabled: true } });
     expect(diags.filter((d) => d.kind === "unsupported-callback")).toEqual([]);
     const cap = vi.fn(async () => mockHandle());
     await createMartech(undefined, { boot: cap, onDiagnostic() {} }).initMartech(CFG, { airlock: AIRLOCK });
@@ -1006,16 +984,12 @@ describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy
 
   });
 
-  it("a supplied handle (argument or martechConfig.handle) ignores both filters with a diagnostic and never configures them", async () => {
+  it("a supplied handle (argument or martechConfig.handle) takes no filter either: both are hard errors and nothing is configured", async () => {
     for (const viaConfig of [false, true]) {
       const handle = mockHandle();
-      const diags = [];
-      const m = createMartech(viaConfig ? undefined : handle, { onDiagnostic: (d) => diags.push(d) });
-      await m.initMartech({ ...CFG, clickCollection: { filterClickDetails: () => {} }, onBeforeLinkClickSend: () => {} }, viaConfig ? { handle } : {});
-      const opts = diags.filter((d) => d.kind === "unsupported-option").map((d) => d.option);
-      expect(opts).toContain("filterClickDetails");
-      expect(opts).toContain("onBeforeLinkClickSend");
-      expect(JSON.stringify(handle.command.mock.calls)).not.toMatch(/filterClick|onBeforeLinkClickSend/);
+      const m = createMartech(viaConfig ? undefined : handle, { onDiagnostic() {} });
+      await expect(m.initMartech({ ...CFG, clickCollection: { filterClickDetails: () => {} }, onBeforeLinkClickSend: () => {} }, viaConfig ? { handle } : {})).rejects.toThrow(/is a function; callbacks belong in the chamber config file/);
+      expect(handle.command).not.toHaveBeenCalled();
     }
   });
 });

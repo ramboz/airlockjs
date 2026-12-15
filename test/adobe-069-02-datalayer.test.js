@@ -143,18 +143,15 @@ describe("069-02 AC2: capture is O(1) and runs no page code", () => {
 
   it("push calls no hook and no consumer before it returns; the drain is a separate task, not a microtask", async () => {
     const onEvent = vi.fn();
-    const shouldProcessEvent = vi.fn(() => true);
-    const dl = make({ onEvent, shouldProcessEvent });
+    const dl = make({ onEvent });
     dl.attach();
     await tick();
     dl.push({ event: "e", xdm: {} });
-    expect(shouldProcessEvent).not.toHaveBeenCalled();
     expect(onEvent).not.toHaveBeenCalled();
     await Promise.resolve();
     await Promise.resolve();
     expect(onEvent).not.toHaveBeenCalled();
     await tick();
-    expect(shouldProcessEvent).toHaveBeenCalledTimes(1);
     expect(onEvent).toHaveBeenCalledTimes(1);
   });
 
@@ -199,7 +196,7 @@ describe("069-02 AC3: state equals ACDL's, folded lazily", () => {
 
   it("an event item's data folds (without `event` and `eventInfo`), and the state read in a hook includes every push so far", async () => {
     const seen = [];
-    const dl = make({ shouldProcessEvent: () => { seen.push(structuredClone(dl.getState())); return true; } });
+    const dl = make({ onEvent: () => { seen.push(structuredClone(dl.getState())); } });
     dl.attach();
     dl.push({ event: "e1", eventInfo: { k: 1 }, data: { n: 1 }, user: { a: 1 } });
     dl.push({ event: "e2", user: { b: 2 } });
@@ -294,19 +291,15 @@ describe("069-02 AC4: event mapping and timing", () => {
     expect(dl.getState("data.d")).toBe(1);
   });
 
-  it("shouldProcessEvent false drops the event, and a throwing one drops it with hook-threw", async () => {
+  it("071-82 (ADR-0074 mode 7): the data layer takes no shouldProcessEvent; one passed is ignored and every event reaches onEvent", async () => {
     const onEvent = vi.fn();
-    let mode = "false";
-    const dl = make({ onEvent, shouldProcessEvent: () => { if (mode === "throw") throw new Error("nope"); return false; } });
+    const dl = make({ onEvent, shouldProcessEvent: () => false });
     dl.attach();
     dl.push({ event: "a" });
-    await tick();
-    mode = "throw";
     dl.push({ event: "b" });
     await tick();
-    expect(onEvent).not.toHaveBeenCalled();
-    expect(diags).toEqual([expect.objectContaining({ kind: "hook-threw", option: "shouldProcessEvent" })]);
-    expect(dl.getState()).toEqual({});
+    expect(onEvent).toHaveBeenCalledTimes(2);
+    expect(diags).toEqual([]);
   });
 
   it("only calls onEvent: it holds no handle (a consent gate is the library's sendEvent and the seal)", async () => {
@@ -621,11 +614,10 @@ describe("069-02 round-1 fixes: validation budget, bounded drain, copies, revoke
     expect(dl.getState("data.i")).toBe(MAX_HELD_EVENTS + 4);
   });
 
-  it("hooks get copies: a mutating shouldProcessEvent/onEvent changes neither the state nor what is forwarded", async () => {
+  it("hooks get copies: a mutating onEvent changes neither the state nor what is forwarded", async () => {
     const airlock = { push: vi.fn() };
     const dl = make({
       airlock,
-      shouldProcessEvent: (p) => { p.xdm.a.b = "hook-edit"; p.data.n = "hook-edit"; return true; },
       onEvent: (x, data, co) => { x.a.b = "edit2"; data.n = "edit2"; co.c = "edit2"; },
     });
     dl.attach();
