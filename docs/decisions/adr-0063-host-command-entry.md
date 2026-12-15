@@ -11,6 +11,8 @@ frame_review: true
 
 Accepted (2026-11-20). The owner answered the allowlist question: "Yes, accept with the five commands, leave evaluateRulesets out (Recommended)". `evaluateRulesets` stays out and rig-reachable only.
 
+Amendment (071-85, ADR-0074 D1): `setDebug` is a sixth, separate allowlist entry with its own stock comparison (`test/adobe-071-85-debug.test.js`); the other five commands are unchanged.
+
 The owner had approved writing this ADR and slice 064-26 before 064-21 starts ("Yes, add a command entry (ADR + slice) before 064-21 (Recommended)", 2026-11-20).
 
 ## Summary

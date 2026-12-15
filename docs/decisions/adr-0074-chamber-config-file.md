@@ -39,6 +39,7 @@ It does three things to earlier decisions:
 - The worker loads the stock bundle through a Trusted Types policy named `airlock-alloy` (`connectors/alloy/alloy-chamber.worker.js:121-133`), then revokes `importScripts` (`alloy-chamber.worker.js:514-518`; the owner's note cites 434-438, which is stale on this head). A boot failure posts `fatal{phase:"load"}` (`alloy-chamber.worker.js:597`).
 - The host builds the config-integrity pin (`pinnedTenant: resolvedDatastreamId`, `adapters/eds/index.js:2342`), the endpoint ceiling including the first-party edge domain (`index.js:2348`) and the per-event `edgeConfigOverrides` vetting (`index.js:2808-2817`, ADR-0071) on the main thread, before and outside the chamber. The chamber is the untrusted side.
 - The host-command allowlist is five commands (`connectors/alloy/host-commands.js:6`).
+  Since 071-85 it is six, with `setDebug` (its own ADR-0063 entry).
 - `defaultConsent` is not forwarded from the host; the chamber only threads its own `"pending"` (`connectors/alloy/consent.js:149-158`).
 - ADR-0063 refuses what is not allowed and says where it goes (`host-commands.js:20-25`, `refusalMessage`). ADR-0071 lets the host opt in to per-event `edgeConfigOverrides`, never the page.
 
