@@ -658,7 +658,7 @@ the provisional tally only.
 | E-27.5 | No VAPID key rejects | same file, `:67` | unexecuted |
 | E-36.1 | Audiences destination failure does not reject `sendEvent` | `components/Audiences/injectProcessDestinations.js:55` | unexecuted |
 | E-36.2 | Identity id-sync failure does not reject `sendEvent` | `components/Identity/injectProcessIdSyncs.js:32` | unexecuted |
-| S-04.1 | Consent cookie is removed | `components/Consent/createStoredConsent.js:25` | executed through the sink by 071-74 (accepted; review pending) |
+| S-04.1 | Consent cookie is removed | `components/Consent/createStoredConsent.js:25` | executed through the sink by 071-74 (accepted; reviewed) |
 | S-04.2 | **Retired, not counted**: replaced by S-04.3 (clear) and S-04.4 (write) | `components/Consent/createConsentHashStore.js:21,48` | unexecuted |
 | S-08.1 | Rules-engine storage is written on decisions | `components/RulesEngine/utils/storage.js:27` | unexecuted |
 | S-08.2 | Rules-engine storage is cleared | `components/RulesEngine/utils/storage.js:45` | unexecuted |
