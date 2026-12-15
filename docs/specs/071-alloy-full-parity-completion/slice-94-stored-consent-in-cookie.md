@@ -11,7 +11,7 @@ last_verified: 2026-12-16
 
 **Plain summary.** Stock Alloy honours a stored `general=in` consent cookie even when `defaultConsent` is `out`. The chamber did not: its seam consent hold (ADR-0007, 068-01 pending park) never read that cookie, so the send never settled and no interact went out. The seam now reads that one cookie once at boot and, only for a stored `in`, treats consent as granted. A stored `out`, a missing cookie, a malformed value or another org's cookie still wait, exactly as before. The trade-off is that a cookie a page script can write can now open the seam.
 
-**Owner decision (verbatim, `owner-decision-c40-batch1.md`, sha256 `633a5df2…`).** `q1_stored_yes_cookie=match`. "Option 'match' = honour a stored YES cookie only (a no or missing cookie still waits), a small test-first product change, the 5th Tier A product change, approved as an exception over the ADR-0073 limit of 3 for this row only, like E-17. Trade-off disclosed: trusting a cookie page script can write." "Q1 scope: narrow slice; the seam honours a stored general=in consent cookie only. Test-first replay against the 071-92 capture. Further Tier A rows still need an owner decision."
+**Owner decision (verbatim, `owner-decision-c40-batch1.md`, sha256 `633a5df28fb410c3c3eabf725aca898b3a9112e789950c6ea87c0c44f707d43e`).** `q1_stored_yes_cookie=match`. "Option 'match' = honour a stored YES cookie only (a no or missing cookie still waits), a small test-first product change, the 5th Tier A product change, approved as an exception over the ADR-0073 limit of 3 for this row only, like E-17. Trade-off disclosed: trusting a cookie page script can write." "Q1 scope: narrow slice; the seam honours a stored general=in consent cookie only. Test-first replay against the 071-92 capture. Further Tier A rows still need an owner decision."
 
 ### Acceptance criteria
 
@@ -25,3 +25,7 @@ last_verified: 2026-12-16
 8. **Acceptance.** SR-27.2 is accepted by the AC1 replay with an independent review (`docs/delivery/acceptance-review-071-94.md`, draft until the coordinator's review); `071-94` is an evidence slice in `test/helpers/acceptance-map-check.js`. The count goes from 58 to 59 of 304 (59 of 199 in scope, 140 open, 105 de-scoped), consistent across the map, status board, gap register, CHANGELOG, specs README and spec.md.
 9. **Guarded run.** `rig/offline-replay-run.mjs` with `AIRLOCK_REAL_CHROMIUM=1`, `AIRLOCK_OFFLINE=1`, the pinned bundle copy, on a committed clean tree, as the last non-docs commit; run record `run-record-071-94.md`. The failure set stays identical by id to the base's 103.
 10. **Not done here.** No Jig-Review trailer and no done flip: the slice stays `in-progress` until the coordinator's review and stamp.
+
+### Test-first evidence
+
+Test and implementation share commit cf0dafd1. The test-first proof is the base pin in `test/adobe-071-93-or2-replay.test.js`, which asserted that the chamber sent 0 interacts for the stored `in` cookie (stock sent 1), so it failed by assertion on base before the fix. Review v1 follow-ups (positive control, no-consent-input warning cleared by a stored `in`, plain `storedAlloyConsentIn` unit tests) landed in a later commit.
