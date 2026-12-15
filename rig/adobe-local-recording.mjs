@@ -4,6 +4,7 @@
 // recording fails unless the outbound count is zero. No Edge, vendor or other host is ever contacted.
 // 071-75 adds a third scenario set (SCENARIOS_75, fixture local-recording-071-75.json) with a page-side wire stub; see the comment there.
 // 071-83 adds a fourth set (SCENARIOS_83, fixture local-recording-071-83.json): hook writes that need no page global.
+// 071-84 adds a fifth set (SCENARIOS_84, fixture local-recording-071-84.json) for SR-22.3 only.
 // 071-65 adds a second scenario set (SCENARIOS_65) with its own fixture; the 071-63 set and fixture are unchanged.
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs                       # write the 071-63 fixture
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs --slice=071-65        # write the 071-65 fixture
@@ -21,6 +22,7 @@ export const FIXTURE = "test/fixtures/adobe-capture/local-recording-071-63.json"
 export const FIXTURE_65 = "test/fixtures/adobe-capture/local-recording-071-65.json";
 export const FIXTURE_75 = "test/fixtures/adobe-capture/local-recording-071-75.json";
 export const FIXTURE_83 = "test/fixtures/adobe-capture/local-recording-071-83.json";
+export const FIXTURE_84 = "test/fixtures/adobe-capture/local-recording-071-84.json";
 const HARNESS = "rig/adobe-local-recording.mjs";
 const ORIGIN = "https://local-recording.test";
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
@@ -297,11 +299,22 @@ export const HOOKS_83 = {
 };
 export const SCENARIOS_83 = Object.fromEntries(Object.entries(HOOKS_83).map(([k, v]) => [k, hookScenario(v.rows, v.src)]));
 
+/**
+ * 071-84 (SR-22.3, owner grant batch 2): `clickCollection.filterClickProperties` is a validator-only key in the pinned bundle (FT-3).
+ * These two scenarios record what stock does with a function there when a link is clicked: whether it is called, and what is sent.
+ */
+export const CLICKS_84 = {
+  "properties-filter-edits": { rows: ["SR-22.3"], href: EXT, cc: `filterClickProperties: (p) => { calls += 1; ${FILTER_ARG}; p.linkName = "props-renamed"; }` },
+  "properties-filter-drops": { rows: ["SR-22.3"], href: EXT, cc: `filterClickProperties: (p) => { calls += 1; ${FILTER_ARG}; return false; }` },
+};
+export const SCENARIOS_84 = Object.fromEntries(Object.entries(CLICKS_84).map(([k, v]) => [k, clickScenario(v.rows, v)]));
+
 export const SLICES = {
   "071-63": { scenarios: SCENARIOS, fixture: FIXTURE },
   "071-65": { scenarios: SCENARIOS_65, fixture: FIXTURE_65 },
   "071-75": { scenarios: SCENARIOS_75, fixture: FIXTURE_75 },
   "071-83": { scenarios: SCENARIOS_83, fixture: FIXTURE_83 },
+  "071-84": { scenarios: SCENARIOS_84, fixture: FIXTURE_84 },
 };
 
 const sha256 = (v) => createHash("sha256").update(v).digest("hex");
