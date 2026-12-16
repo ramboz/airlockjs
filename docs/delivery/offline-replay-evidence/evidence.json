@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "415cda81bf2057ec8db04ef2323a7dda8078d5cb",
-  "tree": "2df6ae987165b853df0126d0aca83f3754a3beb8",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "4ec11b534ddc68f10230cc456b9c6225564b6874",
+  "tree": "5ed9bd05f77bed8074ed98bc2bd4a11cdde69ecc",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-98-id-migration.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "7e8270ebf2c74348323c67f9ddeb0344160fe0c4a0b6679cef02fd9ae334a533",
+  "reportSha256": "e79677fb60ab595a428a9c5fb1980cd0a59d4a16be1062dd27b63764bdbb03b0",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "081524b69268da3e07434ec3a8facb94e4472f0986a2cbb2d94f4f888c316814",
-    "adobe-069-01-handle-results-chromium.test.js.json": "840e68b05ca3df5a7bd31c3548a2d576d6ce8e63e2b920ec11846780ef3e620d",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "856c5ca6ffd11d1348c8d9887b39a2dcbbb9603d66773e66478128eb7b432f08",
+    "adobe-069-01-handle-results-chromium.test.js.json": "f8f3cf352c566fb2c32c48ba6083e5e7d33d0d098d4eb668aa5ebabe1958a2a5",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-100-edge-domain.test.js.json": "3d5120696f1e57e853cfcc8b9a4862a9e9023ab601b85c8bab2dbe000a48341b",
     "adobe-071-109-network-failure.test.js.json": "66340ac425e77516f11db16072a40fde27b34ef9f793cb2d6666b9f151f10d50",
@@ -37,14 +37,15 @@
     "adobe-071-93-or2-replay.test.js.json": "2bb2cb245b1b73101f6e3c9e6e3aa4e640e16efccee71826612a2b68dd7cbb50",
     "adobe-071-95-pending-boot-replay.test.js.json": "e4a7e0f59ef0011d884ebe890214d00e3560b4356d8eefabeccfac743727abed",
     "adobe-071-97-config-overrides-requests.test.js.json": "df49f9c802ff18ef492d92f7ead9575bc57207fd0824adc958f39444bce3a1bf",
-    "adobe-b1-replay.test.js.json": "2dfd36e3f0ad541c425f6963c3cffe1ce7bddba73f0dc7b2f0c4a62547e33d71",
-    "adobe-b2-egress.test.js.json": "1dde8f41f927d72cb4ecc2184bdc3f478a7db1e29914ef712ff65e3465ac5080",
-    "adobe-b3-commands.test.js.json": "d53786bff10c5eb34399d1c079c4036c02b467ac1d6edae1beb68bddc53bdcbc",
-    "adobe-b4-personalization.test.js.json": "de7d99a20a15357106024ea72dd589ad241dd2415b7791ecc9ae7a33c7f6e8dc",
+    "adobe-071-98-id-migration.test.js.json": "fd91cb424d5502fa8b9fdf4111a2057258aa8e128dd370a031caf8cda0eac2e1",
+    "adobe-b1-replay.test.js.json": "53492698601dcbe819751d5baaaf3a5184115be1bf5b219ccdd102832a535a4e",
+    "adobe-b2-egress.test.js.json": "11785108cf5c35825bd41f1c4a06de05dfdd01a2892a99c4c6dead81ae3a1265",
+    "adobe-b3-commands.test.js.json": "658ec69288654b6460bc00f33c776e9536e1f66f6189ddca3f9bae61159e90dd",
+    "adobe-b4-personalization.test.js.json": "c588c2c104031a1ce82d211eda8785c23ff79e3f3f9824a7545c9ffe9bd4d478",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "d5cd7f8b2d56617393d418c7cb7af5884b60237bd94fe5a7fea728dd51977167",
-    "adobe-h1-host-command.test.js.json": "22b3923d54e976de48853e2e44976d68dc32c0abc78ddd3eebd4cb0fb939117a",
-    "adobe-storage-grant.test.js.json": "0766c1c05023c13443c140a2752cb7584d05d23f84a7d17b9a5189d092688beb"
+    "adobe-b6-surface.test.js.json": "ba96280ac30c8ccadf8e16d57334bd525e04b3b291befbb9d5431c0850502477",
+    "adobe-h1-host-command.test.js.json": "7fbc513f869133ce85f9ff7e2038a114516daa54c9298c5f26d5604cd0f45512",
+    "adobe-storage-grant.test.js.json": "30db42b8c5edec8fdad2cc7d0764f0e6a6e114fcf6e78cf645e56511c84c59ed"
   },
   "bindings": {
     "testFiles": {
@@ -74,6 +75,7 @@
       "test/adobe-071-93-or2-replay.test.js": "51f9e3bf1a29a1e81aac24eec8fe7d867a2c793eadef35cd36e3d8d649443de7",
       "test/adobe-071-95-pending-boot-replay.test.js": "b219d6d909131337e6bfba0a4f17500d5fcdc8abe135865f071a92891420c728",
       "test/adobe-071-97-config-overrides-requests.test.js": "ece264a2fe235e04a5549720fe0354f3aac64ae6e11af3858eacbcf3f925a2b6",
+      "test/adobe-071-98-id-migration.test.js": "45dd6583de201e1fb1c29b9d1ffaef416b9e4a14790e9a313261c656cd7fbdc1",
       "test/adobe-b1-replay.test.js": "f714e7773fc00e477e5b442e7675505ffb02c486c32baf5c4d2bd390f83657a1",
       "test/adobe-b2-egress.test.js": "dea83239dbaf9314bbe5a879b65424b61db81c789c1e1c58ed82a4e3a07d2740",
       "test/adobe-b3-commands.test.js": "42536d1a8d873ca83b53d788a644761c70af383e6e5905d466f87b58571ae55c",
@@ -85,10 +87,10 @@
     },
     "fixturesSha256": "d2722b06466b3dc0c2ca651fa067c8d27a557e1fbab0d3b0fbbbce8adf407164",
     "guardSha256": "d52f060cb15712040087d213b655667602e59d08c05fdb9fdf25d61efa9fb439",
-    "productSha256": "4cbf3ee38884ba45ab97b4c446b2d4cd93ed72b266a544f24502c120a56232dd"
+    "productSha256": "b4aa6c164c182026251ccf54fdd8f7e427963cfe7ddbb1ad3c8d18f4c0a33cb7"
   },
   "totals": {
-    "passed": 331,
+    "passed": 336,
     "failed": 103,
     "skipped": 44
   },
@@ -1865,6 +1867,46 @@
       "file": "test/adobe-071-97-config-overrides-requests.test.js",
       "fullName": "071-97 global and local edgeConfigOverrides (real Chromium, sink-served) 071-97 SR-35.2 (NOT accepted: the local override is not forwarded for getIdentity) a local sendEvent override wins per top-level key, but a local getIdentity override is lost",
       "title": "071-97 SR-35.2 (NOT accepted: the local override is not forwarded for getIdentity) a local sendEvent override wins per top-level key, but a local getIdentity override is lost",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-98-id-migration.test.js",
+      "fullName": "071-98 idMigrationEnabled is a plain chamber file key 071-98 the file may carry idMigrationEnabled true or false: it is not blocked, not mirrored, and the merge keeps it",
+      "title": "071-98 the file may carry idMigrationEnabled true or false: it is not blocked, not mirrored, and the merge keeps it",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-98-id-migration.test.js",
+      "fullName": "071-98 idMigrationEnabled against the legacy AMCV cookie (real Chromium) 071-98 SR-28.1 s1-base idMigrationEnabled false in the chamber file: no legacy ECID is read and no AMCV cookie is written, as on stock",
+      "title": "071-98 SR-28.1 s1-base idMigrationEnabled false in the chamber file: no legacy ECID is read and no AMCV cookie is written, as on stock",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-98-id-migration.test.js",
+      "fullName": "071-98 idMigrationEnabled against the legacy AMCV cookie (real Chromium) 071-98 SR-28.2 s1-base idMigrationEnabled true in the chamber file: an existing legacy ECID cookie becomes the identity, as on stock, and the chamber writes the cookie host-only where stock sets a Domain",
+      "title": "071-98 SR-28.2 s1-base idMigrationEnabled true in the chamber file: an existing legacy ECID cookie becomes the identity, as on stock, and the chamber writes the cookie host-only where stock sets a Domain",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-98-id-migration.test.js",
+      "fullName": "071-98 idMigrationEnabled against the legacy AMCV cookie (real Chromium) 071-98 s5-fresh chamber-only idMigrationEnabled false: the acquire carries no legacy ECID and no AMCV cookie is written",
+      "title": "071-98 s5-fresh chamber-only idMigrationEnabled false: the acquire carries no legacy ECID and no AMCV cookie is written",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-98-id-migration.test.js",
+      "fullName": "071-98 idMigrationEnabled against the legacy AMCV cookie (real Chromium) 071-98 s5-fresh chamber-only idMigrationEnabled true: the acquire carries the seeded legacy ECID and writes the cookie when absent",
+      "title": "071-98 s5-fresh chamber-only idMigrationEnabled true: the acquire carries the seeded legacy ECID and writes the cookie when absent",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
