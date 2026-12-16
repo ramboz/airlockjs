@@ -71,6 +71,16 @@
       "violations": [],
       "total": 0
     },
+    "071-84 link filters from the chamber file (real Chromium) > clicks before the chamber announces its filters > 071-84 a click in the same task as the boot call waits for the chamber-file filter, which suppresses it": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
     "071-84 link filters from the chamber file (real Chromium) > the plain-data copy and the failure paths > 071-84 the filter's clickedElement is a plain snapshot and a throwing filter sends nothing and is diagnosed": {
       "fulfils": {
         "fixture": 0,
