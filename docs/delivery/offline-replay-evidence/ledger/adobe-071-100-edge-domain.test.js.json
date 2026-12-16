@@ -1,0 +1,25 @@
+{
+  "file": "adobe-071-100-edge-domain.test.js",
+  "tests": {
+    "071-100 no response is invented for the custom edge host > 071-100 SR-25.1 no capture fixture holds a response for an edge.example.test request, and the recording keeps only the request": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-100 edgeDomain is the request host (real Chromium) > 071-100 SR-25.1 a custom edgeDomain is the host of every Edge request, on stock and on the chamber (with thirdPartyCookiesEnabled: false, as stock otherwise sends its first request to adobedc.demdex.net)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
