@@ -9,7 +9,7 @@ Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/eviden
 
 | ID | Verdict | Evidence entry | Row text checked against the test body |
 |---|---|---|---|
-| SR-30.6 | PENDING | "071-102 SR-30.6 ..." | with only `oneTimeAnalyticsReferrer` listed (no `web`), stock and the chamber both send the recorded referrer and the whole request bodies agree; with `web` also listed both still agree; without the group neither carries it, and the page URL and title do not cross on either arm |
+| SR-30.6 | PASS | "071-102 SR-30.6 ..." | with only `oneTimeAnalyticsReferrer` listed (no `web`), stock and the chamber both send the recorded referrer and the whole request bodies agree; with `web` also listed both still agree; without the group neither carries it, and the page URL and title do not cross on either arm |
 
 Points for the reviewer: the product change is two lines in two files, the main-thread `web` filter in `adapters/eds/index.js` keeps `referrer` and the stock shim in `connectors/alloy/stock-shim.js` copies `document.referrer`, both only when `oneTimeAnalyticsReferrer` is listed. The 071-71 pin that said the chamber omitted the referrer was converted to expect agreement.
 
