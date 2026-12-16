@@ -24,7 +24,7 @@ describe("071-56 offline-replay acceptance checker", () => {
     return { ...b, map: b.map.replace(row, acceptedRow), evidence: { ...b.evidence, tests: [goodEntry] }, ...patch };
   };
   const adjacent = (text) => text.replace(ANCHOR, `// SR-04.2\n    ${ANCHOR}`);
-  const withComment = (patch = {}) => acceptedCtx({ readFile: (f) => (f === FILE ? adjacent(base().readFile(f)) : base().readFile(f)), ...patch });
+  const withComment = (patch = {}) => { const b = base(); return acceptedCtx({ readFile: (f) => (f === FILE ? adjacent(b.readFile(f)) : b.readFile(f)), ...patch }); };
 
   it("the anchor ban rejects the PENDING-RERECORD placeholder but accepts the real pinned s6-pending-in capture", () => {
     const notFixture = (fx) => all(run({ map: acceptedCtx().map.replace("test/fixtures/adobe-capture/s3-base.json", fx) })).filter((e) => e.includes("not a committed capture fixture"));
