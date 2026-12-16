@@ -17,7 +17,7 @@
     },
     "harness": {
       "file": "rig/adobe-local-recording.mjs",
-      "commit": "191fd0d9c6fb5a78b2b7b060ad270bf6a6651026"
+      "commit": "c800f5a0ad17cd3766263955d778438ec2f46a40"
     },
     "recorded": "2026-12-15",
     "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
@@ -72,10 +72,25 @@
       "requested": [
         {
           "method": "POST",
-          "url": "https://adobedc.demdex.net/custom-ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=44847250-36d5-4dd3-98bf-62601faf9871",
-          "request_body": "{\"events\":[{\"query\":{\"personalization\":{\"schemas\":[\"https://ns.adobe.com/personalization/default-content-item\",\"https://ns.adobe.com/personalization/html-content-item\",\"https://ns.adobe.com/personalization/json-content-item\",\"https://ns.adobe.com/personalization/redirect-item\",\"https://ns.adobe.com/personalization/ruleset-item\",\"https://ns.adobe.com/personalization/message/in-app\",\"https://ns.adobe.com/personalization/message/content-card\",\"https://ns.adobe.com/personalization/dom-action\"],\"decisionScopes\":[\"__view__\"],\"surfaces\":[\"web://local-recording.test/\"]}},\"xdm\":{\"web\":{\"webPageDetails\":{\"URL\":\"https://local-recording.test/\"},\"webReferrer\":{\"URL\":\"\"}},\"device\":{\"screenHeight\":720,\"screenWidth\":1280,\"screenOrientation\":\"landscape\"},\"environment\":{\"type\":\"browser\",\"browserDetails\":{\"viewportWidth\":1280,\"viewportHeight\":720}},\"placeContext\":{\"localTimezoneOffset\":480,\"localTime\":\"2026-12-15T20:32:26.600-08:00\"},\"timestamp\":\"2026-12-16T04:32:26.600Z\",\"implementationDetails\":{\"name\":\"https://ns.adobe.com/experience/alloy\",\"version\":\"2.31.1\",\"environment\":\"browser\"},\"eventType\":\"web.webpagedetails.pageViews\"}}],\"query\":{\"identity\":{\"fetch\":[\"ECID\",\"CORE\"]}},\"meta\":{\"queueTimeMillis\":3,\"state\":{\"domain\":\"local-recording.test\",\"cookiesEnabled\":true}}}"
+          "url": "https://adobedc.demdex.net/custom-ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=dc4b67e6-79b8-4e1f-a850-7c33f87ab0d6",
+          "request_body": "{\"events\":[{\"query\":{\"personalization\":{\"schemas\":[\"https://ns.adobe.com/personalization/default-content-item\",\"https://ns.adobe.com/personalization/html-content-item\",\"https://ns.adobe.com/personalization/json-content-item\",\"https://ns.adobe.com/personalization/redirect-item\",\"https://ns.adobe.com/personalization/ruleset-item\",\"https://ns.adobe.com/personalization/message/in-app\",\"https://ns.adobe.com/personalization/message/content-card\",\"https://ns.adobe.com/personalization/dom-action\"],\"decisionScopes\":[\"__view__\"],\"surfaces\":[\"web://local-recording.test/\"]}},\"xdm\":{\"web\":{\"webPageDetails\":{\"URL\":\"https://local-recording.test/\"},\"webReferrer\":{\"URL\":\"\"}},\"device\":{\"screenHeight\":720,\"screenWidth\":1280,\"screenOrientation\":\"landscape\"},\"environment\":{\"type\":\"browser\",\"browserDetails\":{\"viewportWidth\":1280,\"viewportHeight\":720}},\"placeContext\":{\"localTimezoneOffset\":480,\"localTime\":\"2026-12-15T21:07:07.666-08:00\"},\"timestamp\":\"2026-12-16T05:07:07.666Z\",\"implementationDetails\":{\"name\":\"https://ns.adobe.com/experience/alloy\",\"version\":\"2.31.1\",\"environment\":\"browser\"},\"eventType\":\"web.webpagedetails.pageViews\"}}],\"query\":{\"identity\":{\"fetch\":[\"ECID\",\"CORE\"]}},\"meta\":{\"queueTimeMillis\":2,\"state\":{\"domain\":\"local-recording.test\",\"cookiesEnabled\":true}}}"
         }
       ]
+    },
+    "base-path-null": {
+      "rows": [
+        "SR-25.2"
+      ],
+      "result": {
+        "configure": {
+          "ok": {}
+        },
+        "lib": {
+          "edgeBasePath": "ee"
+        }
+      },
+      "console": [],
+      "outbound": []
     },
     "base-path-empty": {
       "rows": [
