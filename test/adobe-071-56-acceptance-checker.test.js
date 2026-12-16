@@ -75,6 +75,32 @@ describe("071-56 offline-replay acceptance checker", () => {
     const map = acceptedCtx().map.replace(`assert: ${ANCHOR}`, "assert: applyResponse runs worker-native");
     expect(checkAcceptance(acceptedCtx({ map })).err["R56-6"].join()).toMatch(/not inside the it\(\) body/);
   });
+  describe("071-112 differential-owned rows (OD-3 = b)", () => {
+    const ID = "SR-26.1"; // owned by LIFE-01, a differential item
+    const diffRow = acceptedRow.replace("| SR-04.2 |", `| ${ID} |`);
+    const diffCtx = (patch = {}) => {
+      const b = base();
+      const row = b.map.split("\n").find((l) => l.startsWith(`| ${ID} |`));
+      const comment = (text) => text.replace(ANCHOR, `// ${ID}\n    ${ANCHOR}`);
+      return { ...b, map: b.map.replace(row, diffRow), evidence: { ...b.evidence, tests: [goodEntry] }, readFile: (f) => (f === FILE ? comment(b.readFile(f)) : b.readFile(f)), ...patch };
+    };
+    const r557 = (patch) => checkAcceptance(diffCtx(patch)).err["R55-7"].filter((e) => e.includes(ID));
+    it("rejects a differential-owned row cited as accepted without replay evidence", () => {
+      expect(r557({ evidence: { ...base().evidence, tests: [] } }).join()).toMatch(/differential item LIFE-01.*no passed executed evidence/);
+      expect(r557({ evidence: { ...base().evidence, tests: [{ ...goodEntry, syntheticFulfils: 1 }] } }).join()).toMatch(/no passed executed/);
+      expect(r557({ evidence: { ...base().evidence, tests: [{ ...goodEntry, nonFixtureRequests: 1 }] } }).join()).toMatch(/no passed executed/);
+      expect(r557({ evidence: { ...base().evidence, alloyBundleSha256: "0".repeat(64), tests: [goodEntry] } }).join()).toMatch(/pinned stock bundle/);
+      expect(r557({ map: diffCtx().map.replace("test/fixtures/adobe-capture/s3-base.json", "test/fixtures/adobe-capture/s4-PENDING-RERECORD.md") }).join()).toMatch(/not a committed capture fixture/);
+      expect(r557({ map: diffCtx().map.replace("| 071-56 |", "| 071-55 |") }).join()).toMatch(/not an offline-replay evidence slice/);
+    });
+    it("accepts a differential-owned row whose evidence meets the 071-56 replay conditions", () => {
+      expect(r557({})).toEqual([]);
+      expect(checkAcceptance(diffCtx()).err["R55-7"].filter((e) => /differential/.test(e))).toEqual([]);
+    });
+    it("still bars a differential-owned row that is not accepted from being counted, and keeps the committed count at 78", () => {
+      expect(base().map.split("\n").filter((l) => /\| accepted \|/.test(l))).toHaveLength(78);
+    });
+  });
   it("testBody returns only the named test", () => {
     const text = 'describe("x", () => {\n  it("a", () => {\n    foo();\n  });\n  it("b", () => {\n    bar();\n  });\n});\n';
     expect(testBody(text, "a")).toContain("foo()");
