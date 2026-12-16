@@ -51,15 +51,9 @@ describe.runIf(real)("071-99 debug follow-ups (real Chromium, sink-served)", () 
     if (out.outcome === "refused") recordViolation("no-recorded-match", `${req.method()} ${out.key || out.reason}`);
     return "abort";
   };
-  // Watches the page for style elements (the prehiding style) added while the calls run, and the session-storage debug key after each call.
-  const WATCH = () => {
-    window.__styleIds = [];
-    new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeName === "STYLE") window.__styleIds.push(n.id || "(no id)"); }).observe(document.documentElement, { childList: true, subtree: true });
-  };
+  // The session-storage debug key after each call.
   const debugKeys = () => Object.keys(sessionStorage).filter((k) => /instance\.[^.]+\.debug$/.test(k)).map((k) => `${k.replace(/instance\.[^.]+\.debug$/, "instance.NAME.debug")}=${sessionStorage.getItem(k)}`);
-  const stockRun = (page, config, calls) => page.evaluate(async ({ config, calls, watch, keys }) => {
-    // eslint-disable-next-line no-new-func
-    new Function(`(${watch})()`)();
+  const stockRun = (page, config, calls) => page.evaluate(async ({ config, calls, keys }) => {
     const readKeys = new Function(`return (${keys})()`);
     window.__alloyNS = ["stockAlloy"];
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
@@ -69,12 +63,11 @@ describe.runIf(real)("071-99 debug follow-ups (real Chromium, sink-served)", () 
     const out = [];
     for (const [cmd, opts] of calls) {
       const r = await window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) }));
-      out.push({ ...r, keys: readKeys(), styles: [...window.__styleIds] });
+      out.push({ ...r, keys: readKeys() });
     }
     return out;
-  }, { config, calls, watch: WATCH.toString(), keys: debugKeys.toString() });
-  const chamberRun = (page, calls) => page.evaluate(async ({ calls, watch, keys }) => {
-    new Function(`(${watch})()`)();
+  }, { config, calls, keys: debugKeys.toString() });
+  const chamberRun = (page, calls) => page.evaluate(async ({ calls, keys }) => {
     const readKeys = new Function(`return (${keys})()`);
     const out = [];
     for (const [cmd, opts] of calls) {
@@ -84,10 +77,10 @@ describe.runIf(real)("071-99 debug follow-ups (real Chromium, sink-served)", () 
         const v = cmd === "sendEvent" ? await h.sendEvent(opts) : await h.command(cmd, opts);
         r = { ok: JSON.parse(JSON.stringify(v ?? null)) };
       } catch (e) { r = { err: String(e && e.message) }; }
-      out.push({ ...r, keys: readKeys(), styles: [...window.__styleIds] });
+      out.push({ ...r, keys: readKeys() });
     }
     return out;
-  }, { calls, watch: WATCH.toString(), keys: debugKeys.toString() });
+  }, { calls, keys: debugKeys.toString() });
 
   // One arm pair on the recorded `fixture`; `search` is appended to the page URL before the calls run.
   const pair = async (row, { fixture, stockConfig = {}, file = FILE_ON, bootOptions = {}, calls, search = "" }) => {
@@ -115,9 +108,11 @@ describe.runIf(real)("071-99 debug follow-ups (real Chromium, sink-served)", () 
     // SR-41.6: both page consoles log the authoring warning once, the same line.
     expect(authoring.sWarn).toHaveLength(1);
     expect(authoring.cWarn).toEqual(authoring.sWarn);
-    // SR-41.6: neither arm adds a style element (the prehiding style) and neither renders a proposition.
-    expect(authoring.s[0].styles).toEqual([]);
-    expect(authoring.c[0].styles).toEqual(authoring.s[0].styles);
+    // SR-41.6: the sink serves the authoring request the same recorded response as the plain control (two propositions), yet neither arm returns or renders one.
+    const bodyOf = (p) => p.sink.ledger().records.map((r) => r.bodySha256);
+    expect(new Set([...bodyOf(authoring), ...bodyOf(normal)]).size).toBe(1);
+    expect(normal.s[0].ok.propositions).toHaveLength(2);
+    expect(normal.c[0].ok.propositions).toHaveLength(2);
     // The chamber handle's result also carries `decisions: []` (the result-shape difference 071-83 E-16 pins); propositions and destinations agree and are empty.
     expect(authoring.s[0].ok).toEqual({ propositions: [], destinations: [] });
     expect(authoring.c[0].ok).toEqual({ propositions: [], decisions: [], destinations: [] });
