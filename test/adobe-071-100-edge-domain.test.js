@@ -50,7 +50,7 @@ describe.runIf(real)("071-100 edgeDomain is the request host (real Chromium)", (
     const asked = [];
     const hold = (arm) => async (req) => { asked.push({ arm, url: req.url(), body: req.postData() }); await new Promise(() => {}); };
     const stock = await replayFixture(browser, "s1-base", {
-      boot: false, event: null, respond: hold("stock"),
+      boot: false, event: null, extraHosts: [HOST], respond: hold("stock"),
       run: async (page) => {
         const configs = await page.evaluate(async ({ config, pv }) => {
           window.__alloyNS = ["stockAlloy"];
@@ -67,7 +67,7 @@ describe.runIf(real)("071-100 edgeDomain is the request host (real Chromium)", (
       },
     });
     const chamber = await replayFixture(browser, "s1-base", {
-      event: null, bootOptions: config, respond: hold("chamber"),
+      event: null, bootOptions: config, extraHosts: [HOST], respond: hold("chamber"),
       run: async (page) => {
         await page.waitForFunction(() => window.__handle, null, { timeout: 30000 });
         const configs = await page.evaluate(async (pv) => {
@@ -87,7 +87,7 @@ describe.runIf(real)("071-100 edgeDomain is the request host (real Chromium)", (
   it("071-100 SR-25.1 a custom edgeDomain is the host of every Edge request, on stock and on the chamber", async () => {
     const r = await heldRun({ edgeDomain: HOST, thirdPartyCookiesEnabled: false });
     // SR-25.1: the stock recording keeps the configured domain and records stock's request at that host; the chamber's request goes to the same URL.
-    expect(recorded("edge-domain-default").lib.edgeDomain).toBeUndefined();
+    expect(recorded("edge-domain-default").lib.edgeDomain).toBe("edge.adobedc.net");
     expect(recorded("edge-domain-custom").lib.edgeDomain).toBe(HOST);
     expect(r.stock.configs.edgeDomain).toBe(HOST);
     expect(r.chamber.configs.edgeDomain).toBe(HOST);
