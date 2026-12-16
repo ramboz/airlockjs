@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "ec330c9c2aa785916808340643757bbf04965db7",
-  "tree": "7360d0627d642b2560a24cd45b0ea9b2402e966c",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "384f1e31c64e6754be02440c2d64e4a2ca8fa6df",
+  "tree": "64b988fca4efc53a38d96e055a558b54e180b295",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "13b96e2763559f42a8b9867ac94ee02d03b10000c39c5391d9463a11261ff1dc",
+  "reportSha256": "015581b8a403626577476d7e505cd3a5813bffc59c4ea9fea5ee2b97aa3113a6",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "8b14ef3ee6699fcd58e84b0902611d1468c12a35cc7fc9a465fe9c61712b679a",
-    "adobe-069-01-handle-results-chromium.test.js.json": "6e7a42e5022a6a45070f7b925ab0d243b459b4dbb19b9a7c76da8555c2be9ea3",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "91152f7539a83c835eeda74fabb4bac7201c98bdb9cfa2eed9ab6fafd989fe70",
+    "adobe-069-01-handle-results-chromium.test.js.json": "1ec98fe6ccb37b86ee5a7e00c839075e70c155b55fd84a130c4d08f6e26f4fd1",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
@@ -27,19 +27,20 @@
     "adobe-071-73-sink-response-batch.test.js.json": "c77648f6fc9b62744b559f538a59db556072e0af839032698126429d0a52d4d1",
     "adobe-071-74-sink-remainder.test.js.json": "823ebd8ea0d4cd42189fce354167cb0b5d6e0a51778b4e235687595cd11884e8",
     "adobe-071-83-chamber-hook.test.js.json": "7ef84e5f09c0e8788f24e4a8457ca5270701d30dd67f0f306a25a929e4b18772",
+    "adobe-071-84-link-filters.test.js.json": "4595bd88fd4fc8f58ad0fe0e7f7bf927d5dd56dae4fd4b9ed89b0a8ee372a81f",
     "adobe-071-85-debug.test.js.json": "c96e1be6cb48c73e0a194323eaa9345f88f630615369851ede8f0d4629dac5fd",
     "adobe-071-86-default-consent.test.js.json": "2066e7be7b64b9dd35b2a032c76e9d598903425d51c4cca5c9b5580075bcc9e1",
     "adobe-071-90-owner-decision-rows.test.js.json": "1327305d835264b790d68157c3904e73044e3436bd0a424f26b5e2d85e9c5a4a",
     "adobe-071-93-or2-replay.test.js.json": "2bb2cb245b1b73101f6e3c9e6e3aa4e640e16efccee71826612a2b68dd7cbb50",
     "adobe-071-95-pending-boot-replay.test.js.json": "e4a7e0f59ef0011d884ebe890214d00e3560b4356d8eefabeccfac743727abed",
-    "adobe-b1-replay.test.js.json": "39d49ac4b53e9045e0cb7e3cd398ef7cbddac61f5290d78e0c3600d1051ed58e",
-    "adobe-b2-egress.test.js.json": "d72d016300c640be9c107ca1db39e38ac17e14c67cd3752784e3ed63cdb08d21",
-    "adobe-b3-commands.test.js.json": "8d4102801526eac83267952483980b61d1f0e50e2e76fb3d239e97a49ca65c78",
-    "adobe-b4-personalization.test.js.json": "ea0c73cdac011c463f7708208a88292c9fa59d22b7678e40272adb31b10e84db",
+    "adobe-b1-replay.test.js.json": "7924bde49630cb8f7c28643afc33d9cee1fa84447d9b16c86ea1486c33f107c3",
+    "adobe-b2-egress.test.js.json": "4d5dd1b5513dd02b9f62a49e517d99619d66322731331cfdc880be9c6bdce7bc",
+    "adobe-b3-commands.test.js.json": "5e45f9f276d58d4eb95bbd8d367134d3813f01ccfd055796601bfc543a709a63",
+    "adobe-b4-personalization.test.js.json": "5c3833c4f1617c69afee3e5dcef56457140795ef81d329cdef7d6baed0fc432d",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "69be11d9238e2b2864810bbc03b041d4fe2ab424619b0345aceb09c96b8c30f8",
-    "adobe-h1-host-command.test.js.json": "6a50ec6898af1d573921ec031c10087827bf2ba8561307e13ae03200a9636c97",
-    "adobe-storage-grant.test.js.json": "2ebf5b5ccb71bf82b95cef715f3b3accf5d7aa8ee79b764c00006be5e4ab0c12"
+    "adobe-b6-surface.test.js.json": "333b6765e8adec24ac32ddd469edd33cf0ba4a97e58c74c99ce20f6a86a6bf39",
+    "adobe-h1-host-command.test.js.json": "cdca4ca08bd2bcbf87491a4d44469f0196a3a2a4a19a011dfc3cfedf62e39f31",
+    "adobe-storage-grant.test.js.json": "970d82c6c01a2b4127121958334d086ef4068c465cb66c254c2f7620d47d9bb4"
   },
   "bindings": {
     "testFiles": {
@@ -59,6 +60,7 @@
       "test/adobe-071-73-sink-response-batch.test.js": "f92bd2f24879b29a0f89390926795ceaec037a2a78f742f5117d161f986fd579",
       "test/adobe-071-74-sink-remainder.test.js": "b91f20a6da4e4ace6b1ede5b0dc2e771bd937a6a7ec5758473b1009d481c9137",
       "test/adobe-071-83-chamber-hook.test.js": "a95727e354a3b94a5cfc900f62cfae51991c50071d2ac40d1463d450f55cac8a",
+      "test/adobe-071-84-link-filters.test.js": "b617ef19e58a2add6561dcef30d2ac442c8bd34ed6cf1e03acfe9168905e5176",
       "test/adobe-071-85-debug.test.js": "7f0d901e6772bfffa688af0c80b4baa2c0774273f29e8e068c1ffbc7d052fe6d",
       "test/adobe-071-86-default-consent.test.js": "0a6061a54daa8d5b78bc859867230af8f1af9237fe1707671f953b6486909029",
       "test/adobe-071-90-owner-decision-rows.test.js": "1115b60a264ee78b641adc60b33521fea685ad1cea1f6ffd13b4389a7c8f10cf",
@@ -73,12 +75,12 @@
       "test/adobe-h1-host-command.test.js": "58f92e5698c29a71e0f265ab40a0c9a2cc02ac0cf684ecdfd52256c5a8df18ac",
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
-    "fixturesSha256": "66c2c8d9f78870603dfe109dbe82ebd8fa25f711b043494cc963d60927c10cdb",
+    "fixturesSha256": "4dd1186f7e9f5e4b0865c9a3c483c047cf9b52c1933301bf80a69fbefce55010",
     "guardSha256": "d52f060cb15712040087d213b655667602e59d08c05fdb9fdf25d61efa9fb439",
-    "productSha256": "aa088526ff0cb8360605f652e6dfd73b11c3578515aaa5c932437ce33578bc4c"
+    "productSha256": "7accd424b8586772dfb77f5fc1d5a3eaf070041ce9043bb55f30526ec67e6884"
   },
   "totals": {
-    "passed": 301,
+    "passed": 309,
     "failed": 103,
     "skipped": 44
   },
@@ -1239,6 +1241,70 @@
       "file": "test/adobe-071-83-chamber-hook.test.js",
       "fullName": "071-83 chamber-file onBeforeEventSend (real Chromium) ADR-0074 Q6: the chamber does not scaffold data.__adobe 071-83 a hook that creates data.__adobe first sends it on the wire, as stock does",
       "title": "071-83 a hook that creates data.__adobe first sends it on the wire, as stock does",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-84-link-filters.test.js",
+      "fullName": "071-84 link filters from the chamber file (real Chromium) SR-22: filterClickDetails 071-84 SR-22.1 filterClickDetails returning false suppresses the click; a Promise is not awaited, so it does not",
+      "title": "071-84 SR-22.1 filterClickDetails returning false suppresses the click; a Promise is not awaited, so it does not",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-84-link-filters.test.js",
+      "fullName": "071-84 link filters from the chamber file (real Chromium) SR-22: filterClickDetails 071-84 SR-22.2 filterClickDetails mutations to the click properties are kept on the wire event",
+      "title": "071-84 SR-22.2 filterClickDetails mutations to the click properties are kept on the wire event",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-84-link-filters.test.js",
+      "fullName": "071-84 link filters from the chamber file (real Chromium) SR-22: filterClickDetails 071-84 SR-22.3 filterClickProperties is accepted by the chamber config and, as in stock, is never called and changes nothing",
+      "title": "071-84 SR-22.3 filterClickProperties is accepted by the chamber config and, as in stock, is never called and changes nothing",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-84-link-filters.test.js",
+      "fullName": "071-84 link filters from the chamber file (real Chromium) SR-23: the deprecated onBeforeLinkClickSend 071-84 SR-23.1 onBeforeLinkClickSend is called as the fallback and receives the click's xdm, data and element",
+      "title": "071-84 SR-23.1 onBeforeLinkClickSend is called as the fallback and receives the click's xdm, data and element",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-84-link-filters.test.js",
+      "fullName": "071-84 link filters from the chamber file (real Chromium) SR-23: the deprecated onBeforeLinkClickSend 071-84 SR-23.2 onBeforeLinkClickSend returning false suppresses the click",
+      "title": "071-84 SR-23.2 onBeforeLinkClickSend returning false suppresses the click",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-84-link-filters.test.js",
+      "fullName": "071-84 link filters from the chamber file (real Chromium) SR-23: the deprecated onBeforeLinkClickSend 071-84 SR-23.3 mutations to the click xdm and data are kept on the wire event",
+      "title": "071-84 SR-23.3 mutations to the click xdm and data are kept on the wire event",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-84-link-filters.test.js",
+      "fullName": "071-84 link filters from the chamber file (real Chromium) SR-23: the deprecated onBeforeLinkClickSend 071-84 SR-23.4 with event grouping, the legacy hook sends an internal link at once, and the modern filter wins over the legacy hook",
+      "title": "071-84 SR-23.4 with event grouping, the legacy hook sends an internal link at once, and the modern filter wins over the legacy hook",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-84-link-filters.test.js",
+      "fullName": "071-84 link filters from the chamber file (real Chromium) the plain-data copy and the failure paths 071-84 the filter's clickedElement is a plain snapshot and a throwing filter sends nothing and is diagnosed",
+      "title": "071-84 the filter's clickedElement is a plain snapshot and a throwing filter sends nothing and is diagnosed",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
