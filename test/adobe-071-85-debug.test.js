@@ -82,6 +82,27 @@ describe("071-85 the debug log is scrubbed on the main thread", () => {
     expect(out).toContain("kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity");
   });
 
+  it("071-85 a kndctr identity value in a state:store handle or meta.state.entries object is redacted, other cookies are kept", () => {
+    const value = "CiY2MDI1MDE4NzE1Mjc5MTQ4MzExNDI4OTk3Njk5NjU3MTA1ODc4NFISCMeE_6SfNBABGAEqA09SMjAA8AHHhP-knzQ=";
+    const key = "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity";
+    const plain = `{"payload":[{"key":"${key}","value":"${value}","maxAge":34128000},{"key":"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster","value":"or2","maxAge":1800}]}`;
+    const entries = `{"meta":{"state":{"entries":[{"key":"${key}","value":"${value}"}]}}}`;
+    const escaped = plain.replaceAll('"', '\\"');
+    for (const line of [plain, entries, escaped]) {
+      const out = scrubDebugLog({ level: "info", args: [line] }).args[0];
+      expect(out).not.toContain(value);
+      expect(out).toContain(key);
+    }
+    expect(scrubDebugLog({ level: "info", args: [plain] }).args[0]).toContain("or2");
+  });
+
+  it("071-85 a URL-encoded kndctr identity value (%3D separator) is redacted", () => {
+    const value = "CiY2MDI1MDE4NzE1Mjc5MTQ4MzExNDI4OTk3Njk5NjU3MTA1ODc4NFISCMeE_6SfNBABGAEqA09SMjAA8AHHhP-knzQ";
+    const out = scrubDebugLog({ level: "info", args: [`kndctr_ORG_AdobeOrg_identity%3D${value}%3Bkndctr_ORG_AdobeOrg_cluster%3Dor2`] }).args[0];
+    expect(out).not.toContain(value);
+    expect(out).toContain("or2");
+  });
+
   it("071-85 snake_case and camelCase token keys are redacted too", () => {
     const out = scrubDebugLog({ level: "info", args: ['{"access_token":"aaa111","id_token":"bbb222","refresh_token":"ccc333","idToken":"ddd444"} refresh_token=eee555'] }).args[0];
     for (const v of ["aaa111", "bbb222", "ccc333", "ddd444", "eee555"]) expect(out).not.toContain(v);

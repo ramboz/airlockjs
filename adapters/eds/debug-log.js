@@ -11,7 +11,9 @@ const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
 const redact = (text) => text
   .replace(/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, "$1 [redacted]")
   .replace(/\b([\w-]*(?:authorization|token|secret|password|api[_-]?key))(["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, "$1$2[redacted]")
-  .replace(/(\bkndctr_[\w-]*_identity["']?\s*[:=]\s*["']?)[^\s"';,}]+/gi, "$1[redacted]")
+  .replace(/(\bkndctr_[\w-]*_identity["']?(?:\s*[:=]\s*|%3[Dd])["']?)[^\s"';,}%\\]+/gi, "$1[redacted]")
+  // The same cookie in Alloy's state:store / meta.state.entries shape: {"key":"kndctr_..._identity","value":"..."} (also escaped).
+  .replace(/(\bkndctr_[\w-]*_identity\\?["']\s*,\s*\\?["']value\\?["']\s*:\s*\\?["'])[^"'\\]+/gi, "$1[redacted]")
   .replace(/(?<!\d)\d{20,}(?!\d)/g, "[redacted-id]");
 
 /** @returns {{level: string, args: string[]} | null} the line to write to the page console, or null to drop it. */
