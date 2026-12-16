@@ -117,7 +117,7 @@ describe.runIf(real)("071-102 one-time analytics referrer (real Chromium, sink-s
     expect(diffBodies(both.cText, both.sText)).toEqual([]);
   }, T);
 
-  it("071-102 SR-30.6 not listed, not collected: neither arm carries the one-time referrer, and only the referrer crosses without web", async () => {
+  it("071-102 SR-30.6 not listed, not sent: neither arm carries the one-time referrer, and with it listed alone the page URL and title are absent from both requests", async () => {
     for (const context of [["web"], ["device"]]) {
       const r = await pair("SR-30.6", context);
       // SR-30.6: without oneTimeAnalyticsReferrer neither request carries the one-time referrer.
