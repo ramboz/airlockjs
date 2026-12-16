@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 frame_review: false
 dependencies: [071-73]
 last_verified: 2026-12-16
@@ -33,3 +33,7 @@ The fresh review failed acceptance: the test shows the message and the re-throw 
 ### Review v2 outcome
 
 The divergence is now pinned by its own test (`prehidingStyle: "body{opacity:0}"`, `renderDecisions: true`): both arms add `#alloy-prehiding` before the rejection; 3.5 s after it stock still has the style and the chamber has removed it. No runtime change. If the chamber is ever aligned with stock, that pin goes red and E-11 can be re-reviewed. The checker test now builds its context once per `withComment` call; both timeouts are back to their original values (300 s and the 180 s default).
+
+### Review chain
+
+v1 FAIL (the test proved the message and the re-throw only), v2 FAIL (sha256 4ea632d3; the pin did not pin the divergence), v3 PASS (sha256 95a4618b; fresh Opus reviewer, no findings, tree 8442e878e07987503787f058e965835fbb2ba2ec). Review record commit `2c0665399682fb579ae2664a4affe315208ba7d3`. Nothing accepted; the count stays 79 of 304.
