@@ -34,7 +34,7 @@ class Worker {
   fetch(url, body, id, extra = {}, headers = {}) { this.emit({ type: "intercepted-fetch", id, url, method: "POST", headers: { "content-type": "application/json", ...headers }, body, ...extra }); }
   postMessage(m) {
     this.messages.push(m);
-    if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0);
+    if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); this.emit({ type: "link-filters", modern: false, legacy: false }); }, 0);
     if (m.type === "adobeConsent") { this.array = m.consent; this.outId = m.id; }
     if (m.type === "setConsent" && this.array) {
       const arr = this.array; this.array = null;

@@ -7,6 +7,7 @@
  * `decisioning.propositionInteract` data merged in (064-25; a click on a non-link sends the interact alone). Nothing leaves the page from here; the event goes through the same seam gate as every other push.
  * Mirrors stock Alloy 2.31.1 (`web.webInteraction`, `__adobe.analytics.contextData.a.activitymap`).
  */
+import { plainObject } from "../../connectors/alloy/click-filter.js";
 import { interactNotificationXdm } from "./personalization-render.js";
 const DEFAULT_DOWNLOAD_QUALIFIER = "\\.(exe|zip|wav|mp3|mov|mpg|avi|wmv|pdf|doc|docx|xls|xlsx|ppt|pptx)$";
 const LANDMARK = /^(HEADER|MAIN|FOOTER|NAV)$/i;
@@ -79,42 +80,15 @@ function linkType(win, qualifier, url, el) {
 
 const isFn = (f) => typeof f === "function";
 
-const OMIT = Symbol("omit");
 const FILTER_THREW = Symbol("filter-threw");
-const isDomLike = (v) => typeof v.nodeType === "number" && typeof v.nodeName === "string";
-
-// A filter's replacement xdm/data may only carry plain data to the chamber. Functions, symbols, class instances, DOM-like
-// objects and the original clicked nodes are omitted; `__proto__` keys are dropped; a cycle or excess depth throws.
-function dataOnly(v, nodes, seen, depth = 0) {
-  if (depth > 20) throw new Error("replacement is nested too deeply");
-  if (v === null || ["string", "number", "boolean"].includes(typeof v)) return v;
-  if (typeof v !== "object" || nodes.includes(v)) return OMIT;
-  if (seen.includes(v)) throw new Error("replacement contains a cycle");
-  if (Array.isArray(v)) {
-    seen.push(v);
-    const arr = [];
-    for (let i = 0; i < v.length; i++) { const c = dataOnly(v[i], nodes, seen, depth + 1); arr.push(c === OMIT ? null : c); }
-    seen.pop();
-    return arr;
-  }
-  const proto = Object.getPrototypeOf(v);
-  if ((proto !== Object.prototype && proto !== null) || isDomLike(v)) return OMIT;
-  seen.push(v);
-  const out = {};
-  for (const k of Object.keys(v)) {
-    if (k === "__proto__") continue;
-    const c = dataOnly(v[k], nodes, seen, depth + 1);
-    if (c !== OMIT) Object.defineProperty(out, k, { value: c, enumerable: true, writable: true, configurable: true });
-  }
-  seen.pop();
-  return out;
-}
-// Absent (null/undefined) stays absent; anything else must be a plain-data object, or this throws.
-function plainObject(v, nodes) {
-  if (v === undefined || v === null) return undefined;
-  const c = dataOnly(v, nodes, []);
-  if (c === OMIT || c === null || typeof c !== "object" || Array.isArray(c)) throw new Error("replacement is not a plain-data object");
-  return c;
+// The plain-data copy of the clicked node the chamber filter sees in place of `clickedElement` (a documented divergence from stock).
+function elementSnapshot(node) {
+  const snap = { tagName: String(node.nodeName || ""), id: String(node.id || ""), className: typeof node.className === "string" ? node.className : "", href: typeof node.href === "string" ? node.href : "", text: String(node.textContent || "").trim().slice(0, 256), attributes: {} };
+  try {
+    const attrs = node.attributes ? Array.from(node.attributes).slice(0, 32) : [];
+    for (const a of attrs) snap.attributes[a.name] = String(a.value).slice(0, 1024);
+  } catch (e) { /* a snapshot without attributes is still plain data */ }
+  return snap;
 }
 const obj = (v) => (v && typeof v === "object" ? v : undefined);
 
@@ -123,14 +97,13 @@ const obj = (v) => (v && typeof v === "object" ? v : undefined);
  * @param {{ document: Document, window?: Window, enqueue: (evt: object) => void, config?: object, linkClicksEnabled?: boolean, collectInteraction?: (target: Element) => { metas: object[], label?: string, token?: string, viewName?: string }, getPageName?: () => string | undefined, onDiagnostic?: (record: object) => void }} deps
  * @returns {() => void} uninstall
  */
-export function installLinkClickCollection({ document: doc, window: win = globalThis.window, enqueue, config = {}, collectInteraction, getPageName, linkClicksEnabled = true, onDiagnostic, consentOpen = () => true, persist = null }) {
+export function installLinkClickCollection({ document: doc, window: win = globalThis.window, enqueue, config = {}, collectInteraction, getPageName, linkClicksEnabled = true, onDiagnostic, consentOpen = () => true, persist = null, chamberFilter = null }) {
   if (!doc || typeof doc.addEventListener !== "function") return () => {};
   const cc = { internalLinkEnabled: true, externalLinkEnabled: true, downloadLinkEnabled: true, ...(config.clickCollection || {}) };
   const qualifier = typeof config.downloadLinkQualifier === "string" ? config.downloadLinkQualifier : DEFAULT_DOWNLOAD_QUALIFIER;
   const grouped = cc.eventGroupingEnabled === true;
   const modernFilter = isFn(cc.filterClickDetails) ? cc.filterClickDetails : null;
   const legacyFilter = !modernFilter && isFn(config.onBeforeLinkClickSend) ? config.onBeforeLinkClickSend : null;
-  const filtering = !!(modernFilter || legacyFilter);
   // 071-08: one data-only snapshot of the latest groupable link (stock's transient memory); never a node, function or xdm/data object.
   let pending = null;
   // 071-36: bumped on every recall and every change to the saved link, so a restore after a validation rejection refuses once anything moved.
@@ -182,23 +155,25 @@ export function installLinkClickCollection({ document: doc, window: win = global
             // Stock builds ONE event per click: the link click and the proposition interact are merged into it.
       const interaction = collectInteraction ? collectInteraction(target) : null;
       const interact = interaction && interaction.metas.length ? interactNotificationXdm(interaction) : null;
-      let link = null;
-      if (linkClicksEnabled) {
-        link = linkClick(target);
+      const finish = (link) => {
         // A throwing filter stops the whole event, Target segment included (stock's failure path); it was already diagnosed.
         if (link === FILTER_THREW) return;
         if (link === SAVED) link = null;
-      }
-      if (link && interact) {
-        const { web: iw, _experience: ie, ...rest } = interact;
-        const lw = link.xdm.web || {};
-        const le = link.xdm._experience || {};
-        // Target's event type and notification fields stay authoritative; nonconflicting legacy siblings survive.
-        const web = { ...lw, ...(iw || {}), ...(iw?.webPageDetails ? { webPageDetails: { ...lw.webPageDetails, ...iw.webPageDetails } } : {}) };
-        const _experience = { ...le, ...ie, decisioning: { ...le.decisioning, ...ie.decisioning } };
-        enqueue({ event: "page_view", xdm: { ...link.xdm, ...rest, web, _experience }, data: link.data });
-      } else if (link) enqueue({ event: "page_view", ...link });
-      else if (interact) enqueue({ event: "page_view", xdm: interact });
+        if (link && interact) {
+          const { web: iw, _experience: ie, ...rest } = interact;
+          const lw = link.xdm.web || {};
+          const le = link.xdm._experience || {};
+          // Target's event type and notification fields stay authoritative; nonconflicting legacy siblings survive.
+          const web = { ...lw, ...(iw || {}), ...(iw?.webPageDetails ? { webPageDetails: { ...lw.webPageDetails, ...iw.webPageDetails } } : {}) };
+          const _experience = { ...le, ...ie, decisioning: { ...le.decisioning, ...ie.decisioning } };
+          enqueue({ event: "page_view", xdm: { ...link.xdm, ...rest, web, _experience }, data: link.data });
+        } else if (link) enqueue({ event: "page_view", ...link });
+        else if (interact) enqueue({ event: "page_view", xdm: interact });
+      };
+      const link = linkClicksEnabled ? linkClick(target) : null;
+      // 071-84: with chamber filters the verdict arrives asynchronously; the rest of the click is finished then.
+      if (link && typeof link.then === "function") link.then(finish).catch(() => { /* click collection must never break the page */ });
+      else finish(link);
     } catch (e) { /* click collection must never break the page */ }
   };
   const linkClick = (target) => {
@@ -207,12 +182,53 @@ export function installLinkClickCollection({ document: doc, window: win = global
     const url = (() => { try { return new URL(el.href || "", win.location.href).href; } catch (e) { return win.location.href; } })();
     const remembered = getPageName && getPageName();
     const props = { pageName: remembered || win.location.href, pageIDType: remembered ? 1 : 0, linkUrl: url, linkType: linkType(win, qualifier, url, el), linkRegion: linkRegion(el), linkName: linkName(el) };
+    // 071-84: the filters live in the chamber file. Until the chamber says which exist, the click waits for it.
+    if (!modernFilter && !legacyFilter && chamberFilter && ((chamberFilter.engaged && !chamberFilter.known) || chamberFilter.modern || chamberFilter.legacy)) {
+      return chamberFilter.whenKnown().then(() => (chamberFilter.modern || chamberFilter.legacy ? viaChamber(target, el, props) : complete(target, el, props, props)));
+    }
+    return viaMainThread(target, el, props);
+  };
+  const diagnoseThrew = (option, message) => diagnose({ kind: "click-filter-threw", option, reason: `${option} threw; the click event was not sent: ${message}` });
+  const diagnoseInvalid = (option, reason) => diagnose({ kind: "click-filter-invalid-result", option, reason });
+  // The chamber filters get a plain-data copy; the verdict is plain data too.
+  const viaChamber = (target, el, props) => {
+    const legacyOnly = !chamberFilter.modern;
+    const req = { kind: legacyOnly ? "legacy" : "modern", element: elementSnapshot(target) };
+    if (legacyOnly) {
+      if (valid(props)) req.xdm = buildXdm(props);
+      if (mapValid(props)) req.data = buildData(props);
+      if (!req.xdm && !req.data) return complete(target, el, props, props);
+    } else req.props = props;
+    return chamberFilter.run(req).then((v) => {
+      if (v.result === "none") return complete(target, el, props, props);
+      if (v.result === "threw") { diagnoseThrew(v.option, v.message); return FILTER_THREW; }
+      if (v.result === "invalid") { diagnoseInvalid(v.option, v.reason); return null; }
+      if (v.result === "drop") return null;
+      if (legacyOnly) return fromLegacy(target, el, props, v.xdm, v.data);
+      return complete(target, el, props, { ...props, ...(v.props || {}) });
+    });
+  };
+  // Stock rebuilds the properties from the filtered xdm/data alone (pageName only from data).
+  const fromLegacy = (target, el, props, xdm, data) => {
+    const effective = {};
+    const wi = obj(xdm?.web?.webInteraction);
+    if (wi) { effective.linkName = wi.name; effective.linkRegion = wi.region; effective.linkType = wi.type; effective.linkUrl = wi.URL; }
+    const am = obj(data?.__adobe?.analytics?.contextData?.a?.activitymap);
+    if (am) {
+      effective.pageName = am.page || effective.pageName;
+      effective.linkName = am.link || effective.linkName;
+      effective.linkRegion = am.region || effective.linkRegion;
+      if (am.pageIDType !== undefined) effective.pageIDType = am.pageIDType;
+    }
+    return complete(target, el, props, effective, xdm, data);
+  };
+  const viaMainThread = (target, el, props) => {
     let xdm; let data; let effective = props;
-    if (filtering) {
+    if (modernFilter || legacyFilter) {
       const option = modernFilter ? "filterClickDetails" : "onBeforeLinkClickSend";
       const call = (fn, arg) => {
         try { return { value: fn(arg) }; } catch (e) {
-          diagnose({ kind: "click-filter-threw", option, reason: `${option} threw; the click event was not sent: ${e && e.message ? e.message : String(e)}` });
+          diagnoseThrew(option, e && e.message ? e.message : String(e));
           return null;
         }
       };
@@ -225,7 +241,7 @@ export function installLinkClickCollection({ document: doc, window: win = global
         try {
           for (const k of Object.keys(props)) effective[k] = f[k];
         } catch (e) {
-          diagnose({ kind: "click-filter-invalid-result", option, reason: `${option} left properties that could not be read (${e && e.message ? e.message : String(e)}); the link click was not sent` });
+          diagnoseInvalid(option, `${option} left properties that could not be read (${e && e.message ? e.message : String(e)}); the link click was not sent`);
           return null;
         }
       } else {
@@ -241,23 +257,19 @@ export function installLinkClickCollection({ document: doc, window: win = global
             xdm = plainObject(opts.xdm, nodes);
             data = plainObject(opts.data, nodes);
           } catch (e) {
-            diagnose({ kind: "click-filter-invalid-result", option, reason: `${option} left an xdm/data that is not plain data (${e.message}); the link click was not sent` });
+            diagnoseInvalid(option, `${option} left an xdm/data that is not plain data (${e.message}); the link click was not sent`);
             return null;
           }
-          // Stock rebuilds the properties from the filtered xdm/data alone (pageName only from data).
-          effective = {};
-          const wi = obj(xdm?.web?.webInteraction);
-          if (wi) { effective.linkName = wi.name; effective.linkRegion = wi.region; effective.linkType = wi.type; effective.linkUrl = wi.URL; }
-          const am = obj(data?.__adobe?.analytics?.contextData?.a?.activitymap);
-          if (am) {
-            effective.pageName = am.page || effective.pageName;
-            effective.linkName = am.link || effective.linkName;
-            effective.linkRegion = am.region || effective.linkRegion;
-            if (am.pageIDType !== undefined) effective.pageIDType = am.pageIDType;
-          }
+          return fromLegacy(target, el, props, xdm, data);
         }
       }
     }
+    return complete(target, el, props, effective, xdm, data);
+  };
+  // Stages 3 and 4: the saved-link rules and the event build, on the properties the filter (if any) left.
+  const complete = (target, el, props, effective, xdm, data) => {
+    const filtering = !!(modernFilter || legacyFilter || (chamberFilter && (chamberFilter.modern || chamberFilter.legacy)));
+    const legacyOnly = !!legacyFilter || (!modernFilter && !!chamberFilter && !chamberFilter.modern && chamberFilter.legacy);
     if (!valid(effective)) {
       // Stock saves valid activity-map data that is not a link (createInjectClickedElementProperties.js:76-77); nothing is sent.
       if (grouped && mapValid(effective) && consentOpen()) {
@@ -272,7 +284,7 @@ export function installLinkClickCollection({ document: doc, window: win = global
     if (!enabled(effective.linkType)) return null;
     if (grouped) {
       // Stock saves a same-domain internal link unless only the legacy filter is set (its bypass); anything else valid is sent now and overwrites the saved link.
-      if (!legacyFilter && effective.linkType === "other" && sameHost(effective.linkUrl) && consentOpen()) {
+      if (!legacyOnly && effective.linkType === "other" && sameHost(effective.linkUrl) && consentOpen()) {
         const { linkName, linkRegion, linkType, linkUrl, pageName, pageIDType } = effective;
         gen++;
         pending = { linkName, linkRegion, linkType, linkUrl, pageName, pageIDType };

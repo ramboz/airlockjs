@@ -80,6 +80,7 @@ import { createSyncStorage } from "./sync-storage.js";
 import { CONFIG_FILE_PATH, CALLBACK_THREW_KIND, ChamberConfigError, resolveDefined, validateChamberConfig, mergeChamberConfig, wrapCallbacks } from "./chamber-config.js";
 import { createElementLoads, LOAD_REASONS } from "./chamber-element-loads.js";
 import { routeDebugLog } from "./debug-route.js";
+import { runLinkFilter } from "./click-filter.js";
 import { COMMAND_MESSAGE, COMMAND_RESULT_MESSAGE, errorEnvelope, isAllowedCommand, plainDataProblem, refusalMessage } from "./host-commands.js";
 
 const summary = {
@@ -589,6 +590,13 @@ async function boot({ cookie, config, pageRaw, environment, bundleUrl, consent, 
     }
 
     post("phase", { name: "loaded" });
+    // 071-84: the link filters come from the config file and run here; the main thread asks per click.
+    const clickCfg = chamberConfig && chamberConfig.clickCollection;
+    linkFilters = {
+      modern: clickCfg && typeof clickCfg.filterClickDetails === "function" ? clickCfg.filterClickDetails : undefined,
+      legacy: chamberConfig && typeof chamberConfig.onBeforeLinkClickSend === "function" ? chamberConfig.onBeforeLinkClickSend : undefined,
+    };
+    post("link-filters", { modern: !!linkFilters.modern, legacy: !!linkFilters.legacy });
 
     // 045-02 (ADR-0023): map the host consent vector to alloy's BOOT posture.
     // Under PENDING analytics_storage this yields `defaultConsent:"pending"` — so
@@ -869,11 +877,24 @@ async function runHostCommand(m) {
   }
 }
 
+// 071-84: one click's filter request from the main thread; always answered with a plain-data verdict.
+let linkFilters = null;
+function runLinkFilterRequest(m) {
+  let verdict;
+  try {
+    verdict = linkFilters && !plainDataProblem(m, "link filter") ? runLinkFilter(linkFilters, m) : { result: "none" };
+  } catch (error) {
+    verdict = { result: "invalid", reason: "the chamber could not run the link filter: " + String((error && error.message) || error) };
+  }
+  post("link-filter-result", { id: m.id, verdict });
+}
+
 self.onmessage = (e) => {
   const m = e.data || {};
   if (m.type === "init") return void boot(m);
   if (m.type === "event") return void drive(m.event);
   if (m.type === COMMAND_MESSAGE) return void runHostCommand(m);
+  if (m.type === "link-filter") return void runLinkFilterRequest(m);
   // 067-08: the main thread's stock-context channel (067-07) -> the page shim.
   if (m.type === "stock-context") return void (stockStore.accept(m) && applyStockContext());
   // 045-02 (ADR-0023): a mid-session consent update — drive alloy's OWN setConsent

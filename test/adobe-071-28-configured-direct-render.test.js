@@ -36,7 +36,7 @@ class Worker {
   }
   postMessage(m) {
     this.messages.push(m);
-    if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0);
+    if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); this.emit({ type: "link-filters", modern: false, legacy: false }); }, 0);
     if (m.type === "event") {
       const xdm = (m.event.params && m.event.params.xdm) || {};
       const forDisplay = xdm.eventType === DISPLAY_TYPE && this.answers.length && this.answers[0].onDisplay;

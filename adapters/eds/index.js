@@ -54,6 +54,7 @@ import { createHostCommandEntry } from "./host-command.js";
 import { relayDebugLog } from "./debug-log.js";
 import { REDIRECT_DISPLAY_WAIT_MS, createPropositionRenderer, createViewCache, createDeliveryTracker, isViewProposition, selectsRedirect, redirectOnly, displayNotificationXdm, applyPrehidingStyle } from "./personalization-render.js";
 import { installLinkClickCollection } from "./link-click.js";
+import { createChamberLinkFilter } from "./chamber-link-filter.js";
 import { withConfigFunctionText } from "./before-event-send.js";
 import { sourceGa4Ctx, writeGa4SessionState } from "../../connectors/ga4/cookies.js";
 import { shapeMpConsent } from "../../connectors/ga4/consent.js";
@@ -1973,6 +1974,7 @@ export async function bootAlloy(pageOpts = {}) {
   const consentRef = consent ? { ...consent } : consentHoldOff ? null : {};
   let consentInputWired = Boolean(consent);
   // Replaced when the click listener is installed; until then (or without a document) it is inert.
+  let chamberLinkFilter = null;
   let uninstallClicks = Object.assign(() => {}, { recall: (e) => ({ event: e }), restore: () => false, clear() {} });
   let noInputWarned = false;
   const warnDiagnostic = typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic;
@@ -2892,6 +2894,7 @@ export async function bootAlloy(pageOpts = {}) {
   };
   notifyDisplayed = (displayed, viewName) => { enqueue({ type: "page_view", params: { xdm: displayNotificationXdm(displayed, viewName) } }); };
   // Stock attaches its click listener whatever `clickCollectionEnabled` says; the flag only drops the link details, not the proposition interact.
+  chamberLinkFilter = worker && typeof worker.postMessage === "function" ? createChamberLinkFilter({ worker }) : null;
   uninstallClicks = typeof document !== "undefined"
     ? installLinkClickCollection({
       document,
@@ -2903,6 +2906,7 @@ export async function bootAlloy(pageOpts = {}) {
       getPageName: () => (pageNameHead ? pageNameHead.name : undefined),
       consentOpen: () => !consentRef || consentOpen(),
       persist: clickGranted ? { key: clickKey, allowed: () => !consentRef || consentOpen() } : null,
+      chamberFilter: chamberLinkFilter,
     })
     : Object.assign(() => {}, { recall: (e) => ({ event: e }), restore: () => false, clear() {} });
 
@@ -2915,6 +2919,7 @@ export async function bootAlloy(pageOpts = {}) {
   const onConsentOutcome = (e) => {
     onChamberRequest(e);
     const m = e && e.data;
+    if (chamberLinkFilter) chamberLinkFilter.accept(m);
     if (!m || m.type !== "consent-outcome" || typeof m.id !== "number") return;
     const o = consentOutcomes.get(m.id);
     if (!o) return;

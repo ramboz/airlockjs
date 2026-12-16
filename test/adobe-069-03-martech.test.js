@@ -155,7 +155,7 @@ describe("069-03 AC3: consent goes through setAdobeConsent only", () => {
     fire() { this.n += 1; this.emit({ type: "intercepted-fetch", id: `f${this.n}`, url: `https://adobedc.demdex.net/ee/v1/interact?configId=${DS}`, method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); }
     postMessage(m) {
       this.messages.push(m);
-      if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0);
+      if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); this.emit({ type: "link-filters", modern: false, legacy: false }); }, 0);
       if (m.type === "event" && this.settle) setTimeout(() => this.emit({ type: "result", summary: { booted: true, dropped: [] }, ready: [] }), 0);
       if (m.type === "adobeConsent") setTimeout(() => this.emit({ type: "consent-outcome", id: m.id, ok: true }), 0);
     }
@@ -812,7 +812,7 @@ describe("069-03 AC3(c)/(timeouts): the handle's own rejection messages pass thr
       removeEventListener() {}
       terminate() {}
       emit(msg) { for (const h of this.handlers.slice()) h({ data: msg }); }
-      postMessage(m) { this.messages.push(m); if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0); }
+      postMessage(m) { this.messages.push(m); if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); this.emit({ type: "link-filters", modern: false, legacy: false }); }, 0); }
     }
     vi.stubGlobal("Worker", W);
     vi.stubGlobal("fetch", vi.fn());
@@ -908,7 +908,7 @@ describe("071-07 initMartech forwards the ungrouped link filters (real bootAlloy
     emit(msg) { for (const h of this.handlers.slice()) h({ data: msg }); }
     postMessage(m) {
       this.messages.push(m);
-      if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); }, 0);
+      if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); this.emit({ type: "link-filters", modern: false, legacy: false }); }, 0);
       if (m.type === "adobeConsent") setTimeout(() => this.emit({ type: "consent-outcome", id: m.id, ok: true }), 0);
     }
   }
