@@ -47,6 +47,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-98-id-migration.test.js",
   "test/adobe-071-110-subscribe-ruleset-items.test.js",
   "test/adobe-071-104-click-collection-storage.test.js",
+  "test/adobe-071-99-debug-followups.test.js",
 ];
 
 if (!process.env.AIRLOCK_ALLOY_BUNDLE) throw new Error("set AIRLOCK_ALLOY_BUNDLE to the pinned bundle on disk; the run never downloads");
