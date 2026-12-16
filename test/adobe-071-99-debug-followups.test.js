@@ -118,7 +118,9 @@ describe.runIf(real)("071-99 debug follow-ups (real Chromium, sink-served)", () 
     // SR-41.6: neither arm adds a style element (the prehiding style) and neither renders a proposition.
     expect(authoring.s[0].styles).toEqual([]);
     expect(authoring.c[0].styles).toEqual(authoring.s[0].styles);
-    expect(authoring.c[0].ok).toEqual(authoring.s[0].ok);
+    // The chamber handle's result also carries `decisions: []` (the result-shape difference 071-83 E-16 pins); propositions and destinations agree and are empty.
+    expect(authoring.s[0].ok).toEqual({ propositions: [], destinations: [] });
+    expect(authoring.c[0].ok).toEqual({ propositions: [], decisions: [], destinations: [] });
     // SR-41.6: without the URL parameter neither arm logs the warning.
     expect(normal.sWarn).toEqual([]);
     expect(normal.cWarn).toEqual([]);
