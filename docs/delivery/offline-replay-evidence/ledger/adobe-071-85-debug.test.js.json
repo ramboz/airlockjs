@@ -91,6 +91,26 @@
       "violations": [],
       "total": 0
     },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 the identity value is redacted whatever the field order inside its object": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 pathological chamber input is scrubbed in bounded time and a value cut by the cap never escapes": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
     "071-85 the debug log is scrubbed on the main thread > 071-85 snake_case and camelCase token keys are redacted too": {
       "fulfils": {
         "fixture": 0,

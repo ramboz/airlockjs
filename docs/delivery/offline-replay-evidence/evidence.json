@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "7795ab57dcdd758e6983fb0b6eb205e1b5f107f7",
-  "tree": "05cc77c5815154d14c3647355589dd229f107780",
+  "head": "845cd2c539b2c381665b685e510859516591a21e",
+  "tree": "4a94a425d9d901f71749ad706f4e7825c05156c7",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "894ab4e809b4def44fc17fed267ee180b4e47ce81ccc09661be97996e509d4ce",
+  "reportSha256": "53ca236a443d9275f94dbc47f0c8f4dd5e6a9eafdfc788340b98feb36f9022ef",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "f1c687838a3f036eda185b50cea51ee186b528e9b3ba8d5b1ef435476ad0c756",
-    "adobe-069-01-handle-results-chromium.test.js.json": "619ee900ac71f56b7b2c29102edf364879850713b573d7c421e2f1fe65efcf8e",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "4b5b0ba17c625e6780bdcc8914ae7b001087057745ddbc17377d8e3df9e700f9",
+    "adobe-069-01-handle-results-chromium.test.js.json": "24ab9ec087d161752fbc4a5411f7ca90211662fc4a4c7609d03557b3623bd033",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
@@ -27,19 +27,19 @@
     "adobe-071-73-sink-response-batch.test.js.json": "c77648f6fc9b62744b559f538a59db556072e0af839032698126429d0a52d4d1",
     "adobe-071-74-sink-remainder.test.js.json": "823ebd8ea0d4cd42189fce354167cb0b5d6e0a51778b4e235687595cd11884e8",
     "adobe-071-83-chamber-hook.test.js.json": "7ef84e5f09c0e8788f24e4a8457ca5270701d30dd67f0f306a25a929e4b18772",
-    "adobe-071-85-debug.test.js.json": "3255a4470b8ab61dcafa4c3c9825f1af34c887d51a9e66b5d9152384c6af9533",
+    "adobe-071-85-debug.test.js.json": "19ca379be8712747cf9ca49be6efb0fc15783bf29968056a22c6f613ac8ba786",
     "adobe-071-86-default-consent.test.js.json": "2066e7be7b64b9dd35b2a032c76e9d598903425d51c4cca5c9b5580075bcc9e1",
     "adobe-071-90-owner-decision-rows.test.js.json": "1327305d835264b790d68157c3904e73044e3436bd0a424f26b5e2d85e9c5a4a",
     "adobe-071-93-or2-replay.test.js.json": "2bb2cb245b1b73101f6e3c9e6e3aa4e640e16efccee71826612a2b68dd7cbb50",
     "adobe-071-95-pending-boot-replay.test.js.json": "e4a7e0f59ef0011d884ebe890214d00e3560b4356d8eefabeccfac743727abed",
-    "adobe-b1-replay.test.js.json": "669386c65b19b7fce83eec1c9c7e9d7367622ef54677492c191af637d98b9b07",
-    "adobe-b2-egress.test.js.json": "55a5662e7bf0ebe6c59808c1b1db795ac5871a0be180d4c4a0f2913a5239ffba",
-    "adobe-b3-commands.test.js.json": "1d8323be67704c55778452481edc24e1af5186846263018e95d0293a5b211811",
-    "adobe-b4-personalization.test.js.json": "24cf7b21fe0e373646cf7593f16db80d88d07635f6c61d02dc5d27dc5114f19c",
+    "adobe-b1-replay.test.js.json": "c3c56d0733596db0eb5032aaa5a845ccfa6d66ffb13a528dcc4ee0d3fbc2f450",
+    "adobe-b2-egress.test.js.json": "84236a566bcdeea6f291c5b9634dd695d5d060c0979bb0366cf427aebf802ee6",
+    "adobe-b3-commands.test.js.json": "0980c41c04c3a47ca744032314338a9ea8fe1465a0d52cc2e69b3cea8fb5f2b1",
+    "adobe-b4-personalization.test.js.json": "17221a8558f8acef076afee2055b75192385e98a6586ad6305aa226da607d9f0",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "d3cb401256c12bd9e3a57feedb8a155c40a8d185125b032e432795e676cb878b",
-    "adobe-h1-host-command.test.js.json": "ba0c7f689a363d1ef571585bbca912b599e21faf0b0e9f258b5bee6db6cc9a74",
-    "adobe-storage-grant.test.js.json": "23e11b7c2d750e1844c6587f38c8306b3c22608d9e1157189cf4fd4c75f63a60"
+    "adobe-b6-surface.test.js.json": "0db5dfe65d42085c33ee346aa92ed5ead7252dae2ee3e28b23399d75934f0e69",
+    "adobe-h1-host-command.test.js.json": "44c1477b4fc7fd1decafaa0d337a524c9d68bed71ad9b2002f46aa7758eb5724",
+    "adobe-storage-grant.test.js.json": "bda2116eae2f0c258b0906ab3fcf694f0a3fc9f66f0e54a83d56575799a23e85"
   },
   "bindings": {
     "testFiles": {
@@ -59,7 +59,7 @@
       "test/adobe-071-73-sink-response-batch.test.js": "f92bd2f24879b29a0f89390926795ceaec037a2a78f742f5117d161f986fd579",
       "test/adobe-071-74-sink-remainder.test.js": "b91f20a6da4e4ace6b1ede5b0dc2e771bd937a6a7ec5758473b1009d481c9137",
       "test/adobe-071-83-chamber-hook.test.js": "a95727e354a3b94a5cfc900f62cfae51991c50071d2ac40d1463d450f55cac8a",
-      "test/adobe-071-85-debug.test.js": "b28be00234d20b6e5e37d8752553a1e5e47b49ff0942ad57519ae8c3726146d9",
+      "test/adobe-071-85-debug.test.js": "f5dec564626d80f230fb17a8fefe4703f86c29bf64deba4ec28f90ef9309b412",
       "test/adobe-071-86-default-consent.test.js": "0a6061a54daa8d5b78bc859867230af8f1af9237fe1707671f953b6486909029",
       "test/adobe-071-90-owner-decision-rows.test.js": "1115b60a264ee78b641adc60b33521fea685ad1cea1f6ffd13b4389a7c8f10cf",
       "test/adobe-071-93-or2-replay.test.js": "51f9e3bf1a29a1e81aac24eec8fe7d867a2c793eadef35cd36e3d8d649443de7",
@@ -75,10 +75,10 @@
     },
     "fixturesSha256": "66c2c8d9f78870603dfe109dbe82ebd8fa25f711b043494cc963d60927c10cdb",
     "guardSha256": "d52f060cb15712040087d213b655667602e59d08c05fdb9fdf25d61efa9fb439",
-    "productSha256": "50481288f0fc8cba6dfe81e50a7b31aab644143cbfeca7aa9524beb6c029d0ff"
+    "productSha256": "c02145aff25d29caf77c311f4cbe6f2076babfe4e2b323fe5ff8a5310cbe5de0"
   },
   "totals": {
-    "passed": 296,
+    "passed": 298,
     "failed": 103,
     "skipped": 44
   },
@@ -1311,6 +1311,22 @@
       "file": "test/adobe-071-85-debug.test.js",
       "fullName": "071-85 the debug log is scrubbed on the main thread 071-85 a URL-encoded kndctr identity value (%3D separator) is redacted",
       "title": "071-85 a URL-encoded kndctr identity value (%3D separator) is redacted",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-85-debug.test.js",
+      "fullName": "071-85 the debug log is scrubbed on the main thread 071-85 the identity value is redacted whatever the field order inside its object",
+      "title": "071-85 the identity value is redacted whatever the field order inside its object",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-85-debug.test.js",
+      "fullName": "071-85 the debug log is scrubbed on the main thread 071-85 pathological chamber input is scrubbed in bounded time and a value cut by the cap never escapes",
+      "title": "071-85 pathological chamber input is scrubbed in bounded time and a value cut by the cap never escapes",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
