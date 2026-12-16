@@ -11,16 +11,6 @@
       "violations": [],
       "total": 0
     },
-    "071-65 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-65 E-19.2 (NOT accepted: partial) with consent pending the result matches stock but the stock warning cannot be observed through the airlock": {
-      "fulfils": {
-        "fixture": 0,
-        "static": 8,
-        "page": 2,
-        "synthetic": 0
-      },
-      "violations": [],
-      "total": 0
-    },
     "071-65 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-65 E-06.3 (NOT accepted: partial) of the seven wrong types only the string type reaches the chamber's validator": {
       "fulfils": {
         "fixture": 0,

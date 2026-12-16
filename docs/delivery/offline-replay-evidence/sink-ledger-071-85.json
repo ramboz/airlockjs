@@ -1,0 +1,18 @@
+{
+  "schema": "airlock-sink-ledger/1",
+  "boundAddress": "127.0.0.1",
+  "received": 0,
+  "relayed": 0,
+  "served": 0,
+  "refused": 0,
+  "launchArgs": [
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-sync",
+    "--no-pings",
+    "--disable-domain-reliability",
+    "--disable-default-apps",
+    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"
+  ],
+  "records": []
+}

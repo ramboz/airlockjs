@@ -1,7 +1,7 @@
 {
   "file": "adobe-h1-host-command.test.js",
   "tests": {
-    "064-26 the allowlist and the error envelope (hermetic) > allows exactly the five commands": {
+    "064-26 the allowlist and the error envelope (hermetic) > allows exactly the five commands and setDebug (071-85, its own ADR-0063 entry)": {
       "fulfils": {
         "fixture": 0,
         "static": 0,
@@ -221,11 +221,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=79712a8e-a579-4d6c-a765-1a4088671d3d"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=06cfe429-a457-4393-9dbb-513ee13241ff"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=79712a8e-a579-4d6c-a765-1a4088671d3d"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=06cfe429-a457-4393-9dbb-513ee13241ff"
         }
       ],
       "total": 2
@@ -290,11 +290,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=12345678-1234-1234-1234-123456789012&requestId=54222a30-68a6-45df-8b5c-a31cda3fb954"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=12345678-1234-1234-1234-123456789012&requestId=0174bee0-4c7b-485c-90e8-fe838750cd81"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=12345678-1234-1234-1234-123456789012&requestId=54222a30-68a6-45df-8b5c-a31cda3fb954"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=12345678-1234-1234-1234-123456789012&requestId=0174bee0-4c7b-485c-90e8-fe838750cd81"
         }
       ],
       "total": 2

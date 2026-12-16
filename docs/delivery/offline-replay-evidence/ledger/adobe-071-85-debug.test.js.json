@@ -1,0 +1,175 @@
+{
+  "file": "adobe-071-85-debug.test.js",
+  "tests": {
+    "071-85 setDebug is the sixth host command and the rest of the list is unchanged > 071-85 the allowlist is the five ADR-0063 commands plus setDebug, and a refusal names it": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the page never sets debugEnabled > 071-85 SR-02.2 a top-level debugEnabled is refused with a pointer to the chamber file and setDebug": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the page never sets debugEnabled > 071-85 SR-02.2 chamberConfig.debugEnabled is refused the same way": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 a line is kept only for a known level, with string arguments, capped, control characters removed": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 identifiers and credentials in a line are redacted": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 an ECID inside a URL-encoded value or glued to word characters is redacted": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 a kndctr identity cookie value is redacted": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 a kndctr identity value in a state:store handle or meta.state.entries object is redacted, other cookies are kept": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 a URL-encoded kndctr identity value (%3D separator) is redacted": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 snake_case and camelCase token keys are redacted too": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the chamber routes only Alloy's own logger lines through the scrubbed relay > 071-85 E-19.2 a component logger line (\"[alloy] [Identity]\" prefix) is posted as debug-log and never written to the worker console": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the chamber routes only Alloy's own logger lines through the scrubbed relay > 071-85 SR-02.1 the bare instance prefix is posted as debug-log": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the chamber routes only Alloy's own logger lines through the scrubbed relay > 071-85 a chamber-file hook's own console line stays on the worker console and is not posted": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 debug (real Chromium, sink-served) > 071-85 SR-02.2 debugEnabled in the chamber file starts debug logging at configure: getLibraryInfo reports it and the log reaches the page console, as on stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 debug (real Chromium, sink-served) > 071-85 SR-02.2 without the file setting, no log line reaches the page console": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 debug (real Chromium, sink-served) > 071-85 SR-02.1 setDebug switches the log on and off, resolving {} like stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 debug (real Chromium, sink-served) > 071-85 E-19.2 with consent pending appendIdentityToUrl warns on the page console and returns its options unchanged, as on stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
