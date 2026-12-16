@@ -106,6 +106,7 @@ describe.runIf(real)("071-97 global and local edgeConfigOverrides (real Chromium
     expect(overridesOf(consent.stock, CONSENT)).toEqual([GLOBAL]);
     expect(overridesOf(events.chamber, INTERACT)).toEqual(overridesOf(events.stock, INTERACT));
     expect(overridesOf(identity.chamber, ACQUIRE)).toEqual(overridesOf(identity.stock, ACQUIRE));
+    // SR-35.1: the setConsent request of the chamber carries the same overrides as stock's.
     expect(overridesOf(consent.chamber, CONSENT)).toEqual(overridesOf(consent.stock, CONSENT));
   }, T);
 
