@@ -131,6 +131,16 @@
       "violations": [],
       "total": 0
     },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 escaped and double-escaped JSON-in-string keys are redacted too": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
     "071-85 the debug log is scrubbed on the main thread > 071-85 snake_case and camelCase token keys are redacted too": {
       "fulfils": {
         "fixture": 0,

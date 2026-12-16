@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "6204c3ade050b1c6c705827f7e4a4c2e90e9e519",
-  "tree": "dd89f51ec50b7f07196fbdc643871d7d01b29494",
+  "head": "ec330c9c2aa785916808340643757bbf04965db7",
+  "tree": "7360d0627d642b2560a24cd45b0ea9b2402e966c",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "e797f7b6064d389be49c959a714796c7fd669bfdef281537e4fdcef308996eaa",
+  "reportSha256": "13b96e2763559f42a8b9867ac94ee02d03b10000c39c5391d9463a11261ff1dc",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "363c667ecab9fac4a150fb793d3df2cee7cddbd0d7cd3f6724b952287a31a331",
-    "adobe-069-01-handle-results-chromium.test.js.json": "7c71d53973f35f2c512d84b1ef078290131529d2b32e3bb9f4d30b39b0c07ec1",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "8b14ef3ee6699fcd58e84b0902611d1468c12a35cc7fc9a465fe9c61712b679a",
+    "adobe-069-01-handle-results-chromium.test.js.json": "6e7a42e5022a6a45070f7b925ab0d243b459b4dbb19b9a7c76da8555c2be9ea3",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
@@ -27,19 +27,19 @@
     "adobe-071-73-sink-response-batch.test.js.json": "c77648f6fc9b62744b559f538a59db556072e0af839032698126429d0a52d4d1",
     "adobe-071-74-sink-remainder.test.js.json": "823ebd8ea0d4cd42189fce354167cb0b5d6e0a51778b4e235687595cd11884e8",
     "adobe-071-83-chamber-hook.test.js.json": "7ef84e5f09c0e8788f24e4a8457ca5270701d30dd67f0f306a25a929e4b18772",
-    "adobe-071-85-debug.test.js.json": "307aa68fb9a749306baad5bcf81d53e55d4f79d505699c7a7af125bf7d3726ce",
+    "adobe-071-85-debug.test.js.json": "c96e1be6cb48c73e0a194323eaa9345f88f630615369851ede8f0d4629dac5fd",
     "adobe-071-86-default-consent.test.js.json": "2066e7be7b64b9dd35b2a032c76e9d598903425d51c4cca5c9b5580075bcc9e1",
     "adobe-071-90-owner-decision-rows.test.js.json": "1327305d835264b790d68157c3904e73044e3436bd0a424f26b5e2d85e9c5a4a",
     "adobe-071-93-or2-replay.test.js.json": "2bb2cb245b1b73101f6e3c9e6e3aa4e640e16efccee71826612a2b68dd7cbb50",
     "adobe-071-95-pending-boot-replay.test.js.json": "e4a7e0f59ef0011d884ebe890214d00e3560b4356d8eefabeccfac743727abed",
-    "adobe-b1-replay.test.js.json": "ae8a9c5ebb6a22724f609edd884500208653ab84bce4a330f586f96eed6f5755",
-    "adobe-b2-egress.test.js.json": "175f57a4485ddf2ff3ea23dfd63b907fb17047e8bdcf2f934f1299ccd8ead035",
-    "adobe-b3-commands.test.js.json": "0543f2d5a1d9990b92b96ba9c476a4ca9eb630a83b5da664b7e997e05a1e5f9c",
-    "adobe-b4-personalization.test.js.json": "e0249334763c5013a25e217dc0fe187e4ca175a1b113dd564206e7a742b3d1c0",
+    "adobe-b1-replay.test.js.json": "39d49ac4b53e9045e0cb7e3cd398ef7cbddac61f5290d78e0c3600d1051ed58e",
+    "adobe-b2-egress.test.js.json": "d72d016300c640be9c107ca1db39e38ac17e14c67cd3752784e3ed63cdb08d21",
+    "adobe-b3-commands.test.js.json": "8d4102801526eac83267952483980b61d1f0e50e2e76fb3d239e97a49ca65c78",
+    "adobe-b4-personalization.test.js.json": "ea0c73cdac011c463f7708208a88292c9fa59d22b7678e40272adb31b10e84db",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "a93b51011d8e44fd23a8454767bc13256ef1a9e811076d3bef051980d7904f9c",
-    "adobe-h1-host-command.test.js.json": "3b1ad7e3dd1d0e1f9def4b8138e68ec4b5373a3cb58508cb7a2828f6f3278dd8",
-    "adobe-storage-grant.test.js.json": "366057199d669536d8e2e0231ecd7eb813edf8f685e8a6cb16b3055251148f03"
+    "adobe-b6-surface.test.js.json": "69be11d9238e2b2864810bbc03b041d4fe2ab424619b0345aceb09c96b8c30f8",
+    "adobe-h1-host-command.test.js.json": "6a50ec6898af1d573921ec031c10087827bf2ba8561307e13ae03200a9636c97",
+    "adobe-storage-grant.test.js.json": "2ebf5b5ccb71bf82b95cef715f3b3accf5d7aa8ee79b764c00006be5e4ab0c12"
   },
   "bindings": {
     "testFiles": {
@@ -59,7 +59,7 @@
       "test/adobe-071-73-sink-response-batch.test.js": "f92bd2f24879b29a0f89390926795ceaec037a2a78f742f5117d161f986fd579",
       "test/adobe-071-74-sink-remainder.test.js": "b91f20a6da4e4ace6b1ede5b0dc2e771bd937a6a7ec5758473b1009d481c9137",
       "test/adobe-071-83-chamber-hook.test.js": "a95727e354a3b94a5cfc900f62cfae51991c50071d2ac40d1463d450f55cac8a",
-      "test/adobe-071-85-debug.test.js": "1e664bdf24d013e3b3e4f76d62b4a2566d56a016d33c6d0ab581aa555201ac84",
+      "test/adobe-071-85-debug.test.js": "7f0d901e6772bfffa688af0c80b4baa2c0774273f29e8e068c1ffbc7d052fe6d",
       "test/adobe-071-86-default-consent.test.js": "0a6061a54daa8d5b78bc859867230af8f1af9237fe1707671f953b6486909029",
       "test/adobe-071-90-owner-decision-rows.test.js": "1115b60a264ee78b641adc60b33521fea685ad1cea1f6ffd13b4389a7c8f10cf",
       "test/adobe-071-93-or2-replay.test.js": "51f9e3bf1a29a1e81aac24eec8fe7d867a2c793eadef35cd36e3d8d649443de7",
@@ -75,10 +75,10 @@
     },
     "fixturesSha256": "66c2c8d9f78870603dfe109dbe82ebd8fa25f711b043494cc963d60927c10cdb",
     "guardSha256": "d52f060cb15712040087d213b655667602e59d08c05fdb9fdf25d61efa9fb439",
-    "productSha256": "947bf05dafa02bd71c5e7abc9a181e70672250266b28ea5abf49d35f9284bbdf"
+    "productSha256": "aa088526ff0cb8360605f652e6dfd73b11c3578515aaa5c932437ce33578bc4c"
   },
   "totals": {
-    "passed": 300,
+    "passed": 301,
     "failed": 103,
     "skipped": 44
   },
@@ -1343,6 +1343,14 @@
       "file": "test/adobe-071-85-debug.test.js",
       "fullName": "071-85 the debug log is scrubbed on the main thread 071-85 pathological chamber input is scrubbed in bounded time and a value cut by the cap never escapes",
       "title": "071-85 pathological chamber input is scrubbed in bounded time and a value cut by the cap never escapes",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-85-debug.test.js",
+      "fullName": "071-85 the debug log is scrubbed on the main thread 071-85 escaped and double-escaped JSON-in-string keys are redacted too",
+      "title": "071-85 escaped and double-escaped JSON-in-string keys are redacted too",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
