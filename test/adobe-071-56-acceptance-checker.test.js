@@ -97,11 +97,11 @@ describe("071-56 offline-replay acceptance checker", () => {
       expect(r557({})).toEqual([]);
       expect(checkAcceptance(diffCtx()).err["R55-7"].filter((e) => /differential/.test(e))).toEqual([]);
     });
-    it("an open differential-owned row adds no R55-7 error, and the committed count stays at the accepted total (79)", () => {
+    it("an open differential-owned row adds no R55-7 error, and the committed count stays at the accepted total (80)", () => {
       const row = base().map.split("\n").find((l) => l.startsWith(`| ${ID} |`));
       expect(row).toMatch(/\| open \|/);
       expect(checkAcceptance(base()).err["R55-7"].filter((e) => e.includes(ID))).toEqual([]);
-      expect(base().map.split("\n").filter((l) => /\| accepted \|/.test(l))).toHaveLength(79);
+      expect(base().map.split("\n").filter((l) => /\| accepted \|/.test(l))).toHaveLength(80);
     });
   });
   it("testBody returns only the named test", () => {
