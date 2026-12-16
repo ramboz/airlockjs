@@ -44,6 +44,7 @@ describe.runIf(real)("071-100 edgeDomain is the request host (real Chromium)", (
   beforeAll(async () => { browser = await chromium.launch(); }, T);
   afterAll(async () => { await browser?.close(); });
 
+  // Stock sends the first request (no ECID yet) to adobedc.demdex.net while third-party cookies are enabled, so the held run turns them off: then the edgeDomain is the host.
   // The request is held, so only the URL each arm asked for is compared (nothing is invented).
   const heldRun = async (config) => {
     const asked = [];
@@ -84,7 +85,7 @@ describe.runIf(real)("071-100 edgeDomain is the request host (real Chromium)", (
   const interactsOf = (r, arm) => r.asked.filter((x) => x.arm === arm && /\/v\d+\/interact/.test(new URL(x.url).pathname));
 
   it("071-100 SR-25.1 a custom edgeDomain is the host of every Edge request, on stock and on the chamber", async () => {
-    const r = await heldRun({ edgeDomain: HOST });
+    const r = await heldRun({ edgeDomain: HOST, thirdPartyCookiesEnabled: false });
     // SR-25.1: the stock recording keeps the configured domain and records stock's request at that host; the chamber's request goes to the same URL.
     expect(recorded("edge-domain-default").lib.edgeDomain).toBeUndefined();
     expect(recorded("edge-domain-custom").lib.edgeDomain).toBe(HOST);

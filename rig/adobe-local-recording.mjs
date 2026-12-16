@@ -6,6 +6,7 @@
 // 071-83 adds a fourth set (SCENARIOS_83, fixture local-recording-071-83.json): hook writes that need no page global.
 // 071-84 adds a fifth set (SCENARIOS_84, fixture local-recording-071-84.json) for SR-22.3 only.
 // 071-87 adds a sixth (SCENARIOS_87, fixture local-recording-071-87.json; the custom-path interact is recorded as a request only, never answered).
+// 071-100 adds a seventh (SCENARIOS_100, fixture local-recording-071-100.json; the custom edgeDomain interact is recorded as a request only, held by host and never answered).
 // 071-65 adds a second scenario set (SCENARIOS_65) with its own fixture; the 071-63 set and fixture are unchanged.
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs                       # write the 071-63 fixture
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs --slice=071-65        # write the 071-65 fixture
@@ -25,6 +26,7 @@ export const FIXTURE_75 = "test/fixtures/adobe-capture/local-recording-071-75.js
 export const FIXTURE_83 = "test/fixtures/adobe-capture/local-recording-071-83.json";
 export const FIXTURE_84 = "test/fixtures/adobe-capture/local-recording-071-84.json";
 export const FIXTURE_87 = "test/fixtures/adobe-capture/local-recording-071-87.json";
+export const FIXTURE_100 = "test/fixtures/adobe-capture/local-recording-071-100.json";
 const HARNESS = "rig/adobe-local-recording.mjs";
 const ORIGIN = "https://local-recording.test";
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
@@ -360,6 +362,37 @@ export const SCENARIOS_87 = {
   },
 };
 
+/**
+ * 071-100 (SR-25.1, owner decision OD-1 = yes (a)). Same rules: no scenario may start a network request. Records the stock outputs for a
+ * default and a custom `edgeDomain`, and holds the one interact request stock makes to the custom host (never answered, so nothing is
+ * invented and nothing leaves the machine). Stock sends the first request (no ECID yet) to adobedc.demdex.net while third-party cookies are
+ * enabled, so the held scenario sets thirdPartyCookiesEnabled:false: then stock uses the configured edgeDomain. test/adobe-071-100-edge-domain.test.js compares only that request URL's host and path.
+ */
+export const SCENARIOS_100 = {
+  "edge-domain-default": {
+    rows: ["SR-25.1"],
+    run: async (a, settle, mark, cfg) => ({
+      configure: await settle(a("configure", cfg)),
+      lib: await settle(a("getLibraryInfo")).then((r) => ({ edgeDomain: r.ok && r.ok.libraryInfo.configs.edgeDomain })),
+    }),
+  },
+  "edge-domain-custom": {
+    rows: ["SR-25.1"],
+    run: async (a, settle, mark, cfg) => ({
+      configure: await settle(a("configure", { ...cfg, edgeDomain: "edge.example.test" })),
+      lib: await settle(a("getLibraryInfo")).then((r) => ({ edgeDomain: r.ok && r.ok.libraryInfo.configs.edgeDomain })),
+    }),
+  },
+  "edge-domain-custom-interact": {
+    rows: ["SR-25.1"],
+    hold: { host: "edge.example.test" },
+    run: async (a, settle, mark, cfg) => ({
+      configure: await settle(a("configure", { ...cfg, edgeDomain: "edge.example.test", thirdPartyCookiesEnabled: false, debugEnabled: false }), 2000),
+      send: await settle(a("sendEvent", { xdm: { eventType: "web.webpagedetails.pageViews" } }), 2500),
+    }),
+  },
+};
+
 export const SLICES = {
   "071-63": { scenarios: SCENARIOS, fixture: FIXTURE },
   "071-65": { scenarios: SCENARIOS_65, fixture: FIXTURE_65 },
@@ -367,6 +400,7 @@ export const SLICES = {
   "071-83": { scenarios: SCENARIOS_83, fixture: FIXTURE_83 },
   "071-84": { scenarios: SCENARIOS_84, fixture: FIXTURE_84 },
   "071-87": { scenarios: SCENARIOS_87, fixture: FIXTURE_87 },
+  "071-100": { scenarios: SCENARIOS_100, fixture: FIXTURE_100 },
 };
 
 const sha256 = (v) => createHash("sha256").update(v).digest("hex");
@@ -385,7 +419,7 @@ async function runScenario(browser, bundle, scenario) {
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
     // A scenario's hold records a request whose path starts with its prefix and never answers it: nothing leaves the machine, nothing is invented.
-    if (scenario.hold && url.origin !== ORIGIN && url.pathname.startsWith(scenario.hold.pathPrefix)) {
+    if (scenario.hold && url.origin !== ORIGIN && (scenario.hold.host ? url.host === scenario.hold.host : url.pathname.startsWith(scenario.hold.pathPrefix))) {
       const req = route.request();
       requested.push({ method: req.method(), url: req.url(), request_body: req.postData() });
       return;
