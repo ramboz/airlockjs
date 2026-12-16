@@ -20,13 +20,14 @@ export const REVIEW_66 = "docs/delivery/acceptance-review-071-66.md";
 export const REVIEW_71 = "docs/delivery/acceptance-review-071-71.md";
 export const REVIEW_72 = "docs/delivery/acceptance-review-071-72.md";
 export const REVIEW_74 = "docs/delivery/acceptance-review-071-74.md";
-export const EVIDENCE_SLICES = new Set(["071-56", "071-57", "071-60", "071-61", "071-62", "071-63", "071-64", "071-65", "071-66", "071-71", "071-72", "071-74", "071-84", "071-85", "071-86", "071-87", "071-100", "071-97", "071-83", "071-90", "071-93", "071-94", "071-95"]);
+export const EVIDENCE_SLICES = new Set(["071-56", "071-57", "071-60", "071-61", "071-62", "071-63", "071-64", "071-65", "071-66", "071-71", "071-72", "071-74", "071-84", "071-85", "071-86", "071-87", "071-100", "071-97", "071-98", "071-83", "071-90", "071-93", "071-94", "071-95"]);
 export const REVIEW_84 = "docs/delivery/acceptance-review-071-84.md";
 export const REVIEW_85 = "docs/delivery/acceptance-review-071-85.md";
 export const REVIEW_86 = "docs/delivery/acceptance-review-071-86.md";
 export const REVIEW_87 = "docs/delivery/acceptance-review-071-87.md";
 export const REVIEW_100 = "docs/delivery/acceptance-review-071-100.md";
 export const REVIEW_97 = "docs/delivery/acceptance-review-071-97.md";
+export const REVIEW_98 = "docs/delivery/acceptance-review-071-98.md";
 export const REVIEW_90 = "docs/delivery/acceptance-review-071-90.md";
 export const REVIEW_83 = "docs/delivery/acceptance-review-071-83.md";
 export const REVIEW_93 = "docs/delivery/acceptance-review-071-93.md";
@@ -379,7 +380,7 @@ export function diskCtx(root) {
     register: read("docs/delivery/gap-register.md"),
     map: read(MAP),
     status: read("docs/delivery/status.md"),
-    reviewFiles: [REVIEW, REVIEW_56, REVIEW_60, REVIEW_61, REVIEW_62, REVIEW_63, REVIEW_64, REVIEW_65, REVIEW_66, REVIEW_71, REVIEW_72, REVIEW_74, REVIEW_83, REVIEW_84, REVIEW_85, REVIEW_86, REVIEW_87, REVIEW_100, REVIEW_97, REVIEW_90, REVIEW_93, REVIEW_94, REVIEW_95].filter((f) => f === REVIEW || fs.existsSync(path.join(root, f))).map((f) => ({ name: f, text: read(f) })),
+    reviewFiles: [REVIEW, REVIEW_56, REVIEW_60, REVIEW_61, REVIEW_62, REVIEW_63, REVIEW_64, REVIEW_65, REVIEW_66, REVIEW_71, REVIEW_72, REVIEW_74, REVIEW_83, REVIEW_84, REVIEW_85, REVIEW_86, REVIEW_87, REVIEW_100, REVIEW_97, REVIEW_98, REVIEW_90, REVIEW_93, REVIEW_94, REVIEW_95].filter((f) => f === REVIEW || fs.existsSync(path.join(root, f))).map((f) => ({ name: f, text: read(f) })),
     decisionSha: fs.existsSync(path.join(root, DECISION)) ? sha256(fs.readFileSync(path.join(root, DECISION))) : null,
     evidence: fs.existsSync(path.join(root, EVIDENCE)) ? JSON.parse(read(EVIDENCE)) : null,
     evidenceErrors: evidenceErrors(root),

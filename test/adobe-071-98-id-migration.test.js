@@ -116,9 +116,8 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
   };
 
   const has = (fixture) => fixture === "s1-base";
-  const FIXTURES = [["s1-base", /\/v1\/interact$/], ["s5-fresh", /\/identity\/acquire$/]];
-  for (const [fixture, kind] of FIXTURES) {
-    it(`071-98 SR-28.1 ${fixture} idMigrationEnabled false in the chamber file: no legacy ECID is read and no AMCV cookie is written, as on stock`, async () => {
+    it("071-98 SR-28.1 s1-base idMigrationEnabled false in the chamber file: no legacy ECID is read and no AMCV cookie is written, as on stock", async () => {
+      const fixture = "s1-base"; const kind = /\/v1\/interact$/;
       const seeded = await pair("SR-28.1", fixture, kind, { seeded: true, option: false });
       expect(seeded.chamber.path).toMatch(kind);
       // SR-28.1: a seeded legacy cookie is not read: the request carries no ECID, and the seeded cookie is left as it was.
@@ -135,7 +134,8 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
       }
     }, T);
 
-    it(`071-98 SR-28.2 ${fixture} idMigrationEnabled true in the chamber file: an existing legacy ECID cookie becomes the identity and the cookie is written, as on stock`, async () => {
+    it("071-98 SR-28.2 s1-base idMigrationEnabled true in the chamber file: an existing legacy ECID cookie becomes the identity and the cookie is written, as on stock", async () => {
+      const fixture = "s1-base"; const kind = /\/v1\/interact$/;
       const seeded = await pair("SR-28.2", fixture, kind, { seeded: true, option: true });
       expect(seeded.chamber.path).toMatch(kind);
       // SR-28.2: the seeded ECID is the identity sent by the chamber, and on stock.
@@ -153,5 +153,42 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
         expect(absent.stock.amcv[0]).toMatch(/^MCMID\|\d{20,}$/);
       }
     }, T);
-  }
+
+    it("071-98 s5-fresh chamber-only idMigrationEnabled false: the acquire carries no legacy ECID and no AMCV cookie is written", async () => {
+      const fixture = "s5-fresh"; const kind = /\/identity\/acquire$/;
+      const seeded = await pair("SR-28.1", fixture, kind, { seeded: true, option: false });
+      expect(seeded.chamber.path).toMatch(kind);
+      // s5-fresh, SR-28.1 corroboration: the acquire carries no legacy ECID.
+      expect(seeded.chamber.ecid).toBeUndefined();
+      expect(seeded.chamber.amcv).toEqual([SEED_VALUE]);
+      const absent = await pair("SR-28.1", fixture, kind, { seeded: false, option: false });
+      // SR-28.1 anchor: with no cookie, none is written by the chamber.
+      expect(absent.chamber.amcv).toEqual([]);
+      if (has(fixture)) {
+        expect(seeded.stock.path).toBe(seeded.chamber.path);
+        expect(seeded.stock.ecid).toBeUndefined();
+        expect(seeded.stock.amcv).toEqual([SEED_VALUE]);
+        expect(absent.stock.amcv).toEqual([]);
+      }
+    }, T);
+
+    it("071-98 s5-fresh chamber-only idMigrationEnabled true: the acquire carries the seeded legacy ECID and writes the cookie when absent", async () => {
+      const fixture = "s5-fresh"; const kind = /\/identity\/acquire$/;
+      const seeded = await pair("SR-28.2", fixture, kind, { seeded: true, option: true });
+      expect(seeded.chamber.path).toMatch(kind);
+      // s5-fresh, SR-28.2 corroboration: the acquire carries the seeded ECID.
+      expect(seeded.chamber.ecid).toBe(SEED_ECID);
+      const absent = await pair("SR-28.2", fixture, kind, { seeded: false, option: true });
+      expect(absent.chamber.ecid).toBeUndefined();
+      // SR-28.2 anchor: with no cookie, the chamber writes one AMCV cookie holding the identity it acquired.
+      expect(absent.chamber.amcv).toHaveLength(1);
+      expect(absent.chamber.amcv[0]).toMatch(/^MCMID\|\d{20,}$/);
+      if (has(fixture)) {
+        expect(seeded.stock.path).toBe(seeded.chamber.path);
+        expect(seeded.stock.ecid).toBe(SEED_ECID);
+        expect(absent.stock.ecid).toBeUndefined();
+        expect(absent.stock.amcv).toHaveLength(1);
+        expect(absent.stock.amcv[0]).toMatch(/^MCMID\|\d{20,}$/);
+      }
+    }, T);
 });
