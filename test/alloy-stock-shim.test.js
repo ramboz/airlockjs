@@ -41,6 +41,13 @@ describe("shimValuesFromStockContext (067-08)", () => {
     expect(v.documentElement).toEqual({ clientWidth: 785, clientHeight: 600 });
   });
 
+  it("071-102 SR-30.6 oneTimeAnalyticsReferrer alone carries the referrer and no other page field", () => {
+    const v = shimValuesFromStockContext(context, ["oneTimeAnalyticsReferrer"]);
+    expect(v.document).toEqual({ referrer: "https://r.example/" });
+    expect(v.location).toEqual({ origin: "https://a.example", hostname: "a.example" });
+    expect(shimValuesFromStockContext(context, ["device"]).document).toEqual({});
+  });
+
   it("an unset channel, or a missing group, yields no values", () => {
     for (const ctx of [undefined, {}, { web: {} }]) {
       const v = shimValuesFromStockContext(ctx, ALLOY_DEFAULT_CONTEXT);
