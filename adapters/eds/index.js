@@ -1894,7 +1894,9 @@ export async function bootAlloy(pageOpts = {}) {
   // 071-85 (ADR-0074 D1): debugging is a chamber-file setting; a page value is refused rather than ignored.
   if (pageOpts.debugEnabled !== undefined) throw debugEnabledError();
   const { options: opts, environment: chamberEnvironment } = resolvePageOptions(pageOpts);
-  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent, edgeBasePath, edgeConfigOverrides } = opts;
+  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent, edgeConfigOverrides } = opts;
+  // Stock treats a null `edgeBasePath` as unset (the library reports "ee"), so it is dropped here rather than rejected.
+  const edgeBasePath = opts.edgeBasePath ?? undefined;
 
   const context = Array.isArray(opts.context) ? opts.context : ALLOY_DEFAULT_CONTEXT;
 
