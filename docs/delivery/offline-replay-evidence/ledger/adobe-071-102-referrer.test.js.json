@@ -21,7 +21,7 @@
       "violations": [],
       "total": 0
     },
-    "071-102 one-time analytics referrer (real Chromium, sink-served) > 071-102 SR-30.6 not listed, not collected: neither arm carries the one-time referrer, and only the referrer crosses without web": {
+    "071-102 one-time analytics referrer (real Chromium, sink-served) > 071-102 SR-30.6 not listed, not sent: neither arm carries the one-time referrer, and with it listed alone the page URL and title are absent from both requests": {
       "fulfils": {
         "fixture": 12,
         "static": 30,
