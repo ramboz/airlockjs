@@ -2895,6 +2895,7 @@ export async function bootAlloy(pageOpts = {}) {
   notifyDisplayed = (displayed, viewName) => { enqueue({ type: "page_view", params: { xdm: displayNotificationXdm(displayed, viewName) } }); };
   // Stock attaches its click listener whatever `clickCollectionEnabled` says; the flag only drops the link details, not the proposition interact.
   chamberLinkFilter = worker && typeof worker.postMessage === "function" ? createChamberLinkFilter({ worker }) : null;
+  if (chamberLinkFilter) chamberLinkFilter.engage();
   uninstallClicks = typeof document !== "undefined"
     ? installLinkClickCollection({
       document,

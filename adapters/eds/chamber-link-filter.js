@@ -18,8 +18,9 @@ export function createChamberLinkFilter({ worker, timeoutMs = 5000, knownTimeout
     while (knownWaiters.length) knownWaiters.shift()();
   };
   return {
-    /** True once the real chamber starts its install phase; a worker that never does (a test double) never holds a click. */
+    /** True once `init` has been posted to the chamber (or it started its install phase): a click then waits for the announcement, bounded by `knownTimeoutMs`. */
     get engaged() { return state.engaged; },
+    engage() { state.engaged = true; },
     get known() { return state.known; },
     get modern() { return state.modern; },
     get legacy() { return state.legacy; },

@@ -50,7 +50,7 @@ describe("R36-2..4, G36: the grouped click is restored only after a validation r
   const GROUP = { eventGroupingEnabled: true };
   class RecordingWorker {
     constructor(url) { RecordingWorker.instances.push(this); this.url = String(url); this.messages = []; this.handlers = []; }
-    postMessage(m) { this.messages.push(m); if (m.type === "init") queueMicrotask(() => this.emit({ type: "phase", name: "loaded" })); }
+    postMessage(m) { this.messages.push(m); if (m.type === "init") queueMicrotask(() => { this.emit({ type: "phase", name: "loaded" }); this.emit({ type: "link-filters", modern: false, legacy: false }); }); }
     addEventListener(type, fn) { if (type === "message") this.handlers.push(fn); }
     removeEventListener(type, fn) { this.handlers = this.handlers.filter((h) => h !== fn); }
     terminate() {}

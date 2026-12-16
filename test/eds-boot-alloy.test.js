@@ -76,7 +76,7 @@ class RecordingWorker {
     this.handlers = [];
     this.terminated = 0;
   }
-  postMessage(m) { this.messages.push(m); if (m.type === "init") queueMicrotask(() => this.emit({ type: "phase", name: "loaded" })); }
+  postMessage(m) { this.messages.push(m); if (m.type === "init") queueMicrotask(() => { this.emit({ type: "phase", name: "loaded" }); this.emit({ type: "link-filters", modern: false, legacy: false }); }); }
   addEventListener(type, fn) { if (type === "message") this.handlers.push(fn); }
   removeEventListener(type, fn) { this.handlers = this.handlers.filter((h) => h !== fn); }
   terminate() { this.terminated++; }
