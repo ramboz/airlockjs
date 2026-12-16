@@ -101,6 +101,26 @@
       "violations": [],
       "total": 0
     },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 the identity value is redacted in nested, reordered and cut state:store objects": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-85 the debug log is scrubbed on the main thread > 071-85 an identity object left open by the length cap, and a cut digit run, never leak a prefix": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
     "071-85 the debug log is scrubbed on the main thread > 071-85 pathological chamber input is scrubbed in bounded time and a value cut by the cap never escapes": {
       "fulfils": {
         "fixture": 0,
