@@ -298,3 +298,13 @@ fields), so the documented shape and the helper output agree.
 **Scope:** acceptance gate R55-8 only (`test/helpers/acceptance-map-check.js`, `test/adobe-071-56-acceptance-checker.test.js`, the `Review date:` line of review files); no other gate or row rule changes.
 
 **Owner confirmation:** 2026-12-12 — the owner decided to KEEP this named-supersession rule (owner decision, sha256 `1393437b56d1472ede1af01cec2d31e6d276e71dd59770418992abf41bb1de46`: "Owner decision: KEEP the R55-8 named-supersession rule (C31's lightweight decision of 2026-12-12). Record it as owner-confirmed."). Status: owner-confirmed.
+
+## 2026-12-16 — Acceptance rule AC7 amended: differential-owned rows count on the replay conditions (071-112, OD-3 = b)
+
+**Decision:** An accepted row owned by a differential item (CMD-04, CMD-10, CMD-11, CMD-12, WIRE-02, PERS-01, LIFE-01, LAUNCH-01) is allowed only when its evidence meets the 071-56 replay conditions: the pinned stock bundle (`alloyBundleSha256` equals the pin), a recorded or held real-tag request (the rule 3 anchor), zero outbound, and no synthetic response (a passed executed evidence entry with `nonFixtureRequests` 0 and `syntheticFulfils` 0). This replaces the blanket ban in AC7 of slice 071-55 (ADR-0073 section d, "64 differential rows").
+
+**Context:** The blanket ban kept compared-clean differential rows out even when they were replayed offline against recorded captures.
+
+**Scope:** `slice-55-acceptance-count.md` AC7, `test/helpers/acceptance-map-check.js` (R55-7). No row status changes; 78 of 304 stays; every other acceptance rule is unchanged.
+
+**Owner confirmation:** Owner decision OD-3 = (b), sha256 e11d2cdb68ec7b7f10f862a6af97f2609fb3e06550a6ad3b85dc5188f810fc3a: "a differential-owned row counts only when it meets the 071-56 replay conditions: pinned stock bundle, recorded or held real-tag request, zero outbound, no synthetic response. Update the 071-55 AC7 rule and the checker accordingly." Status: owner-decided.

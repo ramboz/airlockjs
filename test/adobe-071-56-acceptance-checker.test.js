@@ -90,14 +90,17 @@ describe("071-56 offline-replay acceptance checker", () => {
       expect(r557({ evidence: { ...base().evidence, tests: [{ ...goodEntry, syntheticFulfils: 1 }] } }).join()).toMatch(/no passed executed/);
       expect(r557({ evidence: { ...base().evidence, tests: [{ ...goodEntry, nonFixtureRequests: 1 }] } }).join()).toMatch(/no passed executed/);
       expect(r557({ evidence: { ...base().evidence, alloyBundleSha256: "0".repeat(64), tests: [goodEntry] } }).join()).toMatch(/pinned stock bundle/);
-      expect(r557({ map: diffCtx().map.replace("test/fixtures/adobe-capture/s3-base.json", "test/fixtures/adobe-capture/s4-PENDING-RERECORD.md") }).join()).toMatch(/not a committed capture fixture/);
-      expect(r557({ map: diffCtx().map.replace("| 071-56 |", "| 071-55 |") }).join()).toMatch(/not an offline-replay evidence slice/);
+      expect(r557({ map: diffCtx().map.replace(diffRow, diffRow.replace("s3-base.json", "s4-PENDING-RERECORD.md")) }).join()).toMatch(/not a committed capture fixture/);
+      expect(r557({ map: diffCtx().map.replace(diffRow, diffRow.replace("| 071-56 |", "| 071-55 |")) }).join()).toMatch(/not an offline-replay evidence slice/);
     });
     it("accepts a differential-owned row whose evidence meets the 071-56 replay conditions", () => {
       expect(r557({})).toEqual([]);
       expect(checkAcceptance(diffCtx()).err["R55-7"].filter((e) => /differential/.test(e))).toEqual([]);
     });
-    it("still bars a differential-owned row that is not accepted from being counted, and keeps the committed count at 78", () => {
+    it("an open differential-owned row adds no R55-7 error, and the committed count stays 78", () => {
+      const row = base().map.split("\n").find((l) => l.startsWith(`| ${ID} |`));
+      expect(row).toMatch(/\| open \|/);
+      expect(checkAcceptance(base()).err["R55-7"].filter((e) => e.includes(ID))).toEqual([]);
       expect(base().map.split("\n").filter((l) => /\| accepted \|/.test(l))).toHaveLength(78);
     });
   });

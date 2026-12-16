@@ -264,7 +264,13 @@ export function checkAcceptance(ctx) {
     }
     if (r.category !== "-") bad("R55-7", `accepted row category ${r.category} must be -`);
     const own = reg.ownerOf(r.id);
-    if (DIFFERENTIAL_ITEMS.includes(own)) bad("R55-7", `owner ${own} is a differential item`);
+    // 071-112 (OD-3 = b): a differential-owned row counts only on the 071-56 replay conditions.
+    if (DIFFERENTIAL_ITEMS.includes(own)) {
+      const ev = (ctx.evidence?.tests ?? []).find((t) => t.file === r.file && t.title === r.name);
+      if (!EVIDENCE_SLICES.has(r.slice)) bad("R55-7", `differential item ${own}: slice ${r.slice} is not an offline-replay evidence slice`);
+      if (ctx.evidence?.alloyBundleSha256 !== PIN) bad("R55-7", `differential item ${own}: evidence does not bind the pinned stock bundle`);
+      if (!ev || ev.status !== "passed" || ev.nonFixtureRequests !== 0 || ev.syntheticFulfils !== 0) bad("R55-7", `differential item ${own}: no passed executed evidence entry with zero outbound and no synthetic response`);
+    }
     // R55-8
     const v = reviews.get(r.id) ?? [];
     const problem = reviewProblem(v, r.commit === "PENDING-REVIEW-COMMIT");
@@ -324,9 +330,6 @@ export function checkAcceptance(ctx) {
     if (!r) continue;
     if (r.disposition !== "de-scoped") err["R55-5"].push(`${id} must be de-scoped (ADR-0072), is ${r.disposition}`);
     if (LIVE_ONLY.includes(id) && r.category !== "live-only") err["R55-5"].push(`${id} category must be live-only`);
-  }
-  for (const id of reg.active) {
-    if (DIFFERENTIAL_ITEMS.includes(reg.ownerOf(id)) && byId.get(id)?.disposition === "accepted") err["R55-7"].push(`${id} owned by differential item ${reg.ownerOf(id)} is accepted`);
   }
 
   // R55-6: counts and the qualified caveat.
