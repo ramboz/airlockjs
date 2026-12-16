@@ -221,15 +221,15 @@ describe.runIf(real)("071-71 sink request batch 1 (real Chromium, sink-served)",
       expect(HINTS(unlisted.c)).toBeUndefined();
     }, T);
 
-    it("071-71 SR-30.6 (NOT accepted: the chamber collects the referrer only when web is also listed) oneTimeAnalyticsReferrer matches stock with web listed, diverges without it", async () => {
+    it("071-71 SR-30.6 oneTimeAnalyticsReferrer matches stock with web listed and, since 071-102, without it (accepted by test/adobe-071-102-referrer.test.js)", async () => {
       const withWeb = await pair("SR-30.6", ["web", "oneTimeAnalyticsReferrer"], null, "s1-referrer");
       const alone = await pair("SR-30.6", ["oneTimeAnalyticsReferrer"], null, "s1-referrer");
-      // SR-30.6: with web listed both requests carry the recorded referrer and agree; without web stock still sends it and the airlock request does not, which is why the row stays open.
+      // SR-30.6: with web listed both requests carry the recorded referrer and agree; since 071-102 the chamber also carries it without web.
       expect(REFERRER(withWeb.s)).toBe("https://referrer.example/start");
       expect(REFERRER(withWeb.c)).toEqual(REFERRER(withWeb.s));
       expect(diffBodies(withWeb.cText, withWeb.sText)).toEqual([]);
       expect(REFERRER(alone.s)).toBe("https://referrer.example/start");
-      expect(REFERRER(alone.c)).toBeUndefined();
+      expect(REFERRER(alone.c)).toBe(REFERRER(alone.s));
     }, T);
 
     it("071-71 SR-41.6 (NOT accepted: only the request half is checked) in authoring mode the request disables personalization (query.personalization.enabled false), the same as stock", async () => {

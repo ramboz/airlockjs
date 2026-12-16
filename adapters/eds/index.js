@@ -2425,11 +2425,13 @@ export async function bootAlloy(pageOpts = {}) {
   let stockFingerprint = null;
   const sendStockContext = () => {
     // `web` is always collected for the host identity the cookie scope needs; when the site did not
-    // list it, only those four fields cross, never the URL, referrer or title.
+    // list it, only those four fields cross, never the URL or title. The referrer crosses too, but
+    // only when the site listed `oneTimeAnalyticsReferrer` (SR-30.6).
     const withHost = stockGroups.includes("web") ? stockGroups : [...stockGroups, "web"];
     const collected = collectStockContext({ groups: withHost, denylist: payloadDenylist, builtin: stockBuiltin });
     if (!stockGroups.includes("web") && collected.web) {
-      collected.web = Object.fromEntries(["origin", "protocol", "host", "hostname"].filter((k) => k in collected.web).map((k) => [k, collected.web[k]]));
+      const keep = ["origin", "protocol", "host", "hostname", ...(stockGroups.includes("oneTimeAnalyticsReferrer") ? ["referrer"] : [])];
+      collected.web = Object.fromEntries(keep.filter((k) => k in collected.web).map((k) => [k, collected.web[k]]));
     }
     if (!Object.values(collected).some((r) => r && Object.keys(r).length)) return;
     const fp = stockContextFingerprint(collected);

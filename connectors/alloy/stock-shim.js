@@ -31,9 +31,10 @@ export function shimValuesFromStockContext(context, groups) {
   if (ctx.web) for (const k of HOST_KEYS) set(out.location, k, ctx.web[k]);
   if (wanted.has("web") && ctx.web) {
     for (const k of LOCATION_KEYS) set(out.location, k, ctx.web[URL_FIELD[k] || k]);
-    if (typeof ctx.web.referrer === "string") out.document.referrer = ctx.web.referrer;
     set(out.document, "title", ctx.web.title);
   }
+  // Stock reads the referrer for the one-time analytics referrer without `web` being listed (SR-30.6).
+  if ((wanted.has("web") || wanted.has("oneTimeAnalyticsReferrer")) && ctx.web && typeof ctx.web.referrer === "string") out.document.referrer = ctx.web.referrer;
   if (wanted.has("device") && ctx.device) {
     const d = ctx.device;
     set(out.screen, "width", d.screenWidth);
@@ -71,6 +72,7 @@ export const OWNED_SHIM_FIELDS = Object.freeze({
   web: Object.freeze({ location: ["href", "pathname", "search", "hash"], document: ["referrer", "title"] }),
   device: Object.freeze({ screen: ["width", "height", "availWidth", "availHeight", "colorDepth", "pixelDepth", "orientation"], window: ["devicePixelRatio"] }),
   environment: Object.freeze({ window: ["innerWidth", "innerHeight", "outerWidth", "outerHeight"], document: ["visibilityState"], documentElement: ["clientWidth", "clientHeight"], navigator: ["userAgent", "language", "languages", "cookieEnabled", "doNotTrack"] }),
+  oneTimeAnalyticsReferrer: Object.freeze({ document: ["referrer"] }),
   placeContext: Object.freeze({}),
 });
 
