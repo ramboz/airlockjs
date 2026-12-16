@@ -13,4 +13,4 @@ Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/eviden
 
 Points for the reviewer: the product change is two lines in two files, the main-thread `web` filter in `adapters/eds/index.js` keeps `referrer` and the stock shim in `connectors/alloy/stock-shim.js` copies `document.referrer`, both only when `oneTimeAnalyticsReferrer` is listed. The 071-71 pin that said the chamber omitted the referrer was converted to expect agreement.
 
-Count: **79 of 304** accepted; 120 open, 105 de-scoped (79 of 199 in scope); release closeout blockers 3 and 4 remain open.
+Count: **80 of 304** accepted; 119 open, 105 de-scoped (80 of 199 in scope); release closeout blockers 3 and 4 remain open.
