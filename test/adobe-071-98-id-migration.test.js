@@ -147,7 +147,7 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
       expect(seeded.chamber.ecid).toBe(SEED_ECID);
       const absent = await pair("SR-28.2", fixture, kind, { seeded: false, option: true });
       expect(absent.chamber.ecid).toBeUndefined();
-      // SR-28.2 anchor: with no cookie, the chamber writes one AMCV cookie holding the identity it acquired.
+      // SR-28.2: with no cookie, the chamber writes one AMCV cookie holding the identity it acquired.
       expect(absent.chamber.amcv).toHaveLength(1);
       expect(absent.chamber.amcv[0]).toMatch(/^MCMID\|\d{20,}$/);
       if (has(fixture)) {
