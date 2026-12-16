@@ -108,7 +108,7 @@ describe.runIf(real)("071-101 per-call mergeId and setConsent edgeConfigOverride
     const stock = await stockArm(sink, "s6-in", { defaultConsent: "pending", ...stockConfig }, calls);
     const chamber = await chamberArm(sink, "s6-in", { consentHold: null, ...boot }, calls);
     bothSeen(sink);
-    return { s: JSON.parse(wire(stock, /\/privacy\/set-consent/)[0]), c: JSON.parse(wire(chamber, /\/privacy\/set-consent/)[0]) };
+    return { s: JSON.parse(wire(stock, /\/privacy\/set-consent/)[0]), c: JSON.parse(wire(chamber, /\/privacy\/set-consent/)[0]), diag: chamber.diagnostics };
   };
 
   it("071-101 SR-04.4 sendEvent mergeId reaches the request as events[0].xdm.eventMergeId, the same as stock", async () => {
@@ -128,10 +128,21 @@ describe.runIf(real)("071-101 per-call mergeId and setConsent edgeConfigOverride
   }, T);
 
   it("071-101 SR-12.4 without the host opt-in the setConsent edgeConfigOverrides is dropped (default unchanged)", async () => {
-    const { s, c } = await consent("SR-12.4", { opts: { consent: IN, edgeConfigOverrides: LOCAL } });
-    // SR-12.4: stock sends the override; the default chamber (no allowEdgeConfigOverrides) carries none.
+    const { s, c, diag } = await consent("SR-12.4", { opts: { consent: IN, edgeConfigOverrides: LOCAL } });
+    // SR-12.4: stock sends the override; the default chamber (no allowEdgeConfigOverrides) carries none and says why.
     expect(s.meta.configOverrides).toEqual(LOCAL);
     expect(c.meta && c.meta.configOverrides).toBeUndefined();
+    const d = diag.filter((x) => x.kind === "unsupported-option" && x.option === "edgeConfigOverrides");
+    expect(d).toHaveLength(1);
+    expect(d[0].keys).toEqual(["another", "extra"]);
+  }, T);
+
+  it("071-101 SR-12.4 a host allow-list array carries only the listed keys and diagnoses the rest", async () => {
+    const { c, diag } = await consent("SR-12.4", { boot: { allowEdgeConfigOverrides: ["another"] }, opts: { consent: IN, edgeConfigOverrides: LOCAL } });
+    expect(c.meta.configOverrides).toEqual({ another: 2 });
+    const d = diag.filter((x) => x.kind === "unsupported-option" && x.option === "edgeConfigOverrides");
+    expect(d).toHaveLength(1);
+    expect(d[0].keys).toEqual(["extra"]);
   }, T);
 
   it("071-101 SR-35.2 (precedence, as 071-97) a local setConsent override wins per top-level key over the global one on both arms", async () => {
