@@ -6,7 +6,7 @@
 > Rule change (071-56): offline headless-Chromium replays of recorded fixtures count when executed and passed under the network guard; see [slice 071-56](../specs/071-alloy-full-parity-completion/slice-56-offline-replay-acceptance.md) and [the decision record](../decisions/owner-decision-offline-chromium.md) (sha256 0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f).
 
 Accepted on head evidence: 85 of 304
-Open: 117 of 304
+Open: 114 of 304
 De-scoped: 105 of 304
 In scope: 85 of 199
 

@@ -10,7 +10,7 @@ Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/eviden
 | ID | Verdict | Evidence entry | Row text checked against the test body |
 |---|---|---|---|
 | SR-09.2 | PASS | "071-110 SR-09.2 ..." | the command resolves exactly `{ unsubscribe }` (a function); calling it twice stops delivery to that subscriber and leaves the other one called once; the whole result is equal on stock and the chamber. |
-| SR-09.4 | PASS | "071-110 SR-09.4 ..." | a subscriber added after an emission is called once at registration with the last emission (`{ propositions: [] }`); one added before any emission is not called; the callback order and the result are equal on both arms. |
+| SR-09.4 | PASS | "071-110 SR-09.4 ..." | a subscriber added after an emission is called once at registration with the last emission (`{ propositions: [] }`); one added before any emission is not called; the callback order and the result are equal on both arms. SR-09.4 is shown on an empty cached emission, so the replayed content is not verified. |
 | SR-09.6 | PASS | "071-110 SR-09.6 ..." | with the default boot (no personalization or `onDecisions` wiring) the subscriber is still called once on a page-view send with `{ propositions: [] }`, equal to stock. |
 
 Points for the reviewer: the recorded response carries no ruleset item, so every emission is empty. That is why SR-09.1 (grouping, filtering, collect helper), SR-09.3 (surfaces and schemas filters, all indistinguishable from no filter) and SR-09.5 (only the order against the send promise shows) stay open and are pinned by `NOT accepted` tests.
