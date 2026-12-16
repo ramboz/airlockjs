@@ -62,7 +62,6 @@ describe.runIf(real)("071-102 one-time analytics referrer (real Chromium, sink-s
       for (const [cmd, opts] of calls) out.push(await window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) })));
       return out;
   }, { config, calls });
-  const stockArm = (sink, fixture, config, calls) => replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: (page) => stockRun(page, config, calls) });
   // The airlock arm: the real chamber boots, the same calls go through the page handle.
   const chamberRun = async (page, calls) => {
       const out = [];
@@ -77,7 +76,6 @@ describe.runIf(real)("071-102 one-time analytics referrer (real Chromium, sink-s
       }
       return out;
   };
-  const chamberArm = (sink, fixture, bootOptions, calls) => replayFixture(browser, fixture, { event: null, bootOptions, respond: respondFrom(sink, "chamber"), run: (page) => chamberRun(page, calls) });
   const wire = (r, re) => r.network.filter((n) => n.method === "POST" && re.test(n.url)).map((n) => n.body);
   const bothSeen = (sink) => {
     sink.assertNoRefusals();
