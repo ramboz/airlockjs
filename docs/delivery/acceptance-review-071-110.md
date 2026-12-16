@@ -15,4 +15,4 @@ Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/eviden
 
 Points for the reviewer: the recorded response carries no ruleset item, so every emission is empty. That is why SR-09.1 (grouping, filtering, collect helper), SR-09.3 (surfaces and schemas filters, all indistinguishable from no filter) and SR-09.5 (only the order against the send promise shows) stay open and are pinned by `NOT accepted` tests.
 
-Count: **81 of 304** accepted; 118 open, 105 de-scoped (81 of 199 in scope); release closeout blockers 3 and 4 remain open.
+Count: **85 of 304** accepted; 114 open, 105 de-scoped (85 of 199 in scope); release closeout blockers 3 and 4 remain open.

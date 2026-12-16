@@ -18,7 +18,7 @@ last_verified: 2026-12-16
 3. **SR-09.6 accepted.** With only the default boot (no personalization or `onDecisions` wiring) a subscriber is called on a page-view send, as on stock.
 4. **SR-09.1, SR-09.3, SR-09.5 stay open.** Each is pinned by a test titled `NOT accepted`: the recording carries no ruleset item, so grouping, filters and the collect helper request are not observable, and only the order against the send promise is.
 5. **Replay conditions.** Every request of both arms is answered from the recorded `s1-base` bytes by the sink; a refusal fails the run; zero outbound; no stub response under `test/fixtures/adobe-capture`.
-6. **Counts.** 81 of 304 accepted (78 plus 3), 118 open, 105 de-scoped; 81 of 199 in scope.
+6. **Counts.** 85 of 304 accepted (82 plus 3), 114 open, 105 de-scoped; 85 of 199 in scope.
 7. **No product change, no live run, no new recording.**
 
 ### Development note
