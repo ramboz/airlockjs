@@ -8,19 +8,23 @@ const MAX_LEN = 2000;
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
 
+// Bounded quantifiers keep every pattern linear on the capped input; redaction runs after the cap so nothing super-linear sees raw chamber text.
+const IDENTITY_KEY = /kndctr_[\w-]{0,64}_identity/i;
 const redact = (text) => text
   .replace(/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, "$1 [redacted]")
-  .replace(/\b([\w-]*(?:authorization|token|secret|password|api[_-]?key))(["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, "$1$2[redacted]")
-  .replace(/(\bkndctr_[\w-]*_identity["']?(?:\s*[:=]\s*|%3[Dd])["']?)[^\s"';,}%\\]+/gi, "$1[redacted]")
-  // The same cookie in Alloy's state:store / meta.state.entries shape: {"key":"kndctr_..._identity","value":"..."} (also escaped).
-  .replace(/(\bkndctr_[\w-]*_identity\\?["']\s*,\s*\\?["']value\\?["']\s*:\s*\\?["'])[^"'\\]+/gi, "$1[redacted]")
+  .replace(/\b([\w-]{0,64}(?:authorization|token|secret|password|api[_-]?key))(["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, "$1$2[redacted]")
+  .replace(/(\bkndctr_[\w-]{0,64}_identity["']?(?:\s*[:=]\s*|%3[Dd])["']?)[^\s"';,}%\\]+/gi, "$1[redacted]")
+  // Alloy's state:store / meta.state.entries objects: redact "value" in any object that carries an identity key, in any field order (also escaped).
+  .replace(/\{[^{}]*\}/g, (obj) => (IDENTITY_KEY.test(obj)
+    ? obj.replace(/(\\?["']value\\?["']\s*:\s*\\?["'])[^"'\\]+/gi, "$1[redacted]")
+    : obj))
   .replace(/(?<!\d)\d{20,}(?!\d)/g, "[redacted-id]");
 
 /** @returns {{level: string, args: string[]} | null} the line to write to the page console, or null to drop it. */
 export function scrubDebugLog(message) {
   const m = message || {};
   if (!LEVELS.has(m.level) || !Array.isArray(m.args)) return null;
-  const args = m.args.slice(0, MAX_ARGS).map((a) => redact(String(a).replace(CONTROL, "")).slice(0, MAX_LEN));
+  const args = m.args.slice(0, MAX_ARGS).map((a) => redact(String(a).replace(CONTROL, "").slice(0, MAX_LEN)));
   return { level: m.level, args };
 }
 

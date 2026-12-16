@@ -103,6 +103,30 @@ describe("071-85 the debug log is scrubbed on the main thread", () => {
     expect(out).toContain("or2");
   });
 
+  it("071-85 the identity value is redacted whatever the field order inside its object", () => {
+    const v = "CiY2MDI1MDE4NzE1Mjc5MTQ4MzExNDI4OTk3Njk5NjU3MTA1ODc4NFISCMeE_6SfNBABGAEqA09SMjAA8AHHhP";
+    const k = "kndctr_ORG_AdobeOrg_identity";
+    const shapes = [
+      `{"value":"${v}","key":"${k}"}`,
+      `{"key":"${k}","maxAge":34128000,"value":"${v}"}`,
+      `{\\"key\\":\\"${k}\\",\\"maxAge\\":1,\\"value\\":\\"${v}\\"}`,
+    ];
+    for (const shape of shapes) expect(scrubDebugLog({ level: "info", args: [shape] }).args[0]).not.toContain(v);
+    const other = scrubDebugLog({ level: "info", args: [`{"key":"kndctr_ORG_AdobeOrg_cluster","value":"or2"}`] }).args[0];
+    expect(other).toContain("or2");
+  });
+
+  it("071-85 pathological chamber input is scrubbed in bounded time and a value cut by the cap never escapes", () => {
+    for (const unit of ["kndctr_-", "token-", "a-"]) {
+      const t0 = performance.now();
+      scrubDebugLog({ level: "info", args: [unit.repeat(40000)] });
+      expect(performance.now() - t0).toBeLessThan(500);
+    }
+    const v = "A".repeat(80);
+    const line = scrubDebugLog({ level: "info", args: ["x".repeat(1980) + `kndctr_ORG_AdobeOrg_identity=${v}`] }).args[0];
+    expect(line).not.toMatch(/A{10}/);
+  });
+
   it("071-85 snake_case and camelCase token keys are redacted too", () => {
     const out = scrubDebugLog({ level: "info", args: ['{"access_token":"aaa111","id_token":"bbb222","refresh_token":"ccc333","idToken":"ddd444"} refresh_token=eee555'] }).args[0];
     for (const v of ["aaa111", "bbb222", "ccc333", "ddd444", "eee555"]) expect(out).not.toContain(v);
