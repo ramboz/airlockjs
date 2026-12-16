@@ -14,7 +14,6 @@ import { recordViolation, launchArgsUsed } from "./helpers/offline-guard.js";
 const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const guarded = real && globalThis.__airlockOfflineGuard === true;
 const T = 60000;
-const PV = "web.webpagedetails.pageViews";
 const FIXTURE = "s1-base";
 
 describe("071-110 the sink is bound into the guard evidence hash", () => {
