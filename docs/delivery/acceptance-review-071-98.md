@@ -14,4 +14,4 @@ Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/eviden
 
 Points for the reviewer: the chamber arm boots with `consentHold: false` and no `consent` option. Passing `consent` makes the chamber send a set-consent request that `s1-base` does not record, which blocks the interact, so the purposes (`analytics_storage`, `personalization`) are not granted through a consent call here; with the hold off the cookie is readable and writable, as the replays show. A reviewer who requires an explicit purpose grant needs a fixture that also records set-consent. With the option true the cookie jar is read through `context.cookies()` and the two arms are compared on name, value and domain; they differ only on the domain.
 
-Count: **81 of 304** accepted; 118 open, 105 de-scoped (81 of 199 in scope); release closeout blockers 3 and 4 remain open.
+Count: **82 of 304** accepted; 117 open, 105 de-scoped (82 of 199 in scope); release closeout blockers 3 and 4 remain open.
