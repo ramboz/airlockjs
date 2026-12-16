@@ -330,7 +330,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-112 — AC7 differential replay rule (owner decision OD-3 = b): a differential-owned row counts only on the 071-56 replay conditions; checker enforces it; no rows accepted, 78 of 304 unchanged | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-100 — a custom edgeDomain is the request host: SR-25.1 by one zero-outbound local stock recording of a held request (79 of 304 accepted, 120 open in scope) | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-109 — E-11 network failure pin: same rejection on stock and the chamber, plus the pre-hiding divergence pinned; E-11 stays open, no rows accepted, 79 of 304 unchanged | DONE |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-97 — global and local edgeConfigOverrides on events, getIdentity and setConsent through the ADR-0073 sink; SR-35.1 accepted, SR-35.2 open (local getIdentity override not forwarded) (80 of 304 accepted, 119 open in scope) | in progress |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-97 — global and local edgeConfigOverrides on events, getIdentity and setConsent through the ADR-0073 sink; SR-35.1 accepted, SR-35.2 open (local getIdentity override not forwarded) (80 of 304 accepted, 119 open in scope) | DONE |  |
 
 ## Deferred slices
 

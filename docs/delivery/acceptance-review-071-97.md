@@ -2,7 +2,7 @@
 
 Review date: 2026-12-16
 
-> Draft: written by the slice author; no independent review yet. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
+> Reviewed by independent fresh reviews (review commit `0bf45864b28de826486a1f16869f09961e1adf6f`; content reviews v1 FAIL (fixed) 8002fa3a…, v2 FAIL (fixed) 606ec688…, v3 FAIL (fixed) 7861e0a6…, v4 PASS b372b116…, v5 PASS d9f1aaa3…). A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
 Per-ID review of the 1 row accepted by [slice 071-97](../specs/071-alloy-full-parity-completion/slice-97-config-overrides-requests.md). The test replays the stock bundle and the airlock chamber in real Chromium on the recorded s1-base, s5-fresh and s6-in bodies, both served only recorded bytes by the local receiving sink ([ADR-0073](../decisions/adr-0073-local-receiving-sink-evidence-layer.md)), and compares the two arms. No new recording, no live run.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-97.md](offline-replay-evidence/run-record-071-97.md).
