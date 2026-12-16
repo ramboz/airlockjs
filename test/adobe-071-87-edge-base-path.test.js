@@ -248,7 +248,7 @@ describe.runIf(real)("071-87 edgeBasePath and edgeConfigOverrides (real Chromium
           await page.waitForFunction(() => window.__boot, null, { timeout: 30000 });
           return page.evaluate(async () => {
             const info = window.__handle ? await window.__handle.command("getLibraryInfo") : null;
-            return { boot: window.__boot, overrides: info && info.libraryInfo.configs.edgeConfigOverrides, diag: window.__diag };
+            return { boot: window.__boot, overrides: info && info.libraryInfo.configs.edgeConfigOverrides, edgeBasePath: info && info.libraryInfo.configs.edgeBasePath, diag: window.__diag };
           });
         },
       });
@@ -287,8 +287,15 @@ describe.runIf(real)("071-87 edgeBasePath and edgeConfigOverrides (real Chromium
       expect(differs.boot).toMatch(/^rej:airlock bootAlloy: edgeConfigOverrides differs/);
     }, T);
 
+    it("071-87 SR-25.2 a null edgeBasePath is unset, as for stock: boot succeeds and the library reports the default", async () => {
+      const r = await vet({ edgeBasePath: null });
+      expect(r.boot).toBe("ok");
+      expect(r.edgeBasePath).toBe(recorded("base-path-null").lib.edgeBasePath);
+    }, T);
+
     it("071-87 no inert-option warning is raised for edgeBasePath or edgeConfigOverrides any more", async () => {
-      const r = await vet({ edgeBasePath: BASE_PATH, edgeConfigOverrides: OVERRIDES, allowEdgeConfigOverrides: true });
+      const r = await vet({ edgeBasePath: BASE_PATH, edgeConfigOverrides: OVERRIDES, allowEdgeConfigOverrides: true, chamberConfig: { edgeBasePath: BASE_PATH } });
+      expect(r.boot).toBe("ok");
       expect(r.diag.filter((d) => /accepted on the page but the chamber does not enforce/.test(d.reason || ""))).toEqual([]);
     }, T);
   });
