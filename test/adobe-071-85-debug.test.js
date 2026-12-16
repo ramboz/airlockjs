@@ -116,6 +116,38 @@ describe("071-85 the debug log is scrubbed on the main thread", () => {
     expect(other).toContain("or2");
   });
 
+  it("071-85 the identity value is redacted in nested, reordered and cut state:store objects", () => {
+    const v = "CiY2MDI1MDE4NzE1Mjc5MTQ4MzExNDI4OTk3Njk5NjU3MTA1ODc4NFISCMeE_6SfNBABGAEqA09SMjAA8AHHhP-knzQ=";
+    const K = "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity";
+    // The entry copied verbatim from test/fixtures/adobe-capture/s0-headless.json (a state:store handle, escaped inside a JSON string).
+    const fixtureEntry = '{\\"key\\":\\"' + K + '\\",\\"value\\":\\"' + v + '\\",\\"maxAge\\":34128000,\\"attrs\\":{\\"SameSite\\":\\"None\\"}}';
+    const raw = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures/adobe-capture/s0-headless.json"), "utf8");
+    expect(raw).toContain(fixtureEntry);
+    const shapes = [
+      fixtureEntry,
+      fixtureEntry.replaceAll('\\"', '"'),
+      fixtureEntry.replaceAll('\\"', '\\\\\\"'),
+      `{"key":"${K}","attrs":{"SameSite":"None"},"value":"${v}"}`,
+      `{"name":"${K}","value":"${v}","attrs":{"SameSite":"None"}}`,
+      `{"key":"${K}","value":{"v":"${v}"}}`,
+      `{"attrs":{"SameSite":"None"},"value":"${v}","key":"${K}"}`,
+    ];
+    for (const shape of shapes) expect(scrubDebugLog({ level: "info", args: [shape] }).args[0]).not.toContain(v.slice(0, 20));
+    const two = scrubDebugLog({ level: "info", args: [`[{"key":"kndctr_O_AdobeOrg_cluster","value":"or2","attrs":{"a":1}},{"key":"${K}","value":"${v}"}]`] }).args[0];
+    expect(two).toContain("or2");
+    expect(two).not.toContain(v.slice(0, 20));
+  });
+
+  it("071-85 an identity object left open by the length cap, and a cut digit run, never leak a prefix", () => {
+    const v = "CiY2MDI1MDE4NzE1Mjc5MTQ4MzExNDI4OTk3Njk5NjU3MTA1ODc4NFISCMeE";
+    const head = `{"key":"kndctr_ORG_AdobeOrg_identity","value":"${v}`;
+    const out = scrubDebugLog({ level: "info", args: ["x".repeat(2000 - head.length + 30) + head] }).args[0];
+    expect(out).not.toContain("CiY2");
+    const ecid = "89587378449074269001234567890123456789";
+    const cut = scrubDebugLog({ level: "info", args: ["y".repeat(2000 - 12 - 19) + `MCMID|${ecid}`.slice(0, 12 + 19)] }).args[0];
+    expect(cut).not.toMatch(/\d{8}/);
+  });
+
   it("071-85 pathological chamber input is scrubbed in bounded time and a value cut by the cap never escapes", () => {
     for (const unit of ["kndctr_-", "token-", "a-"]) {
       const t0 = performance.now();
