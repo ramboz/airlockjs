@@ -7,7 +7,7 @@ last_verified: 2026-12-16
 
 ## Slice 071-109 — a network failure is reported and re-thrown (E-11)
 
-**Goal:** Turn 071-73's pinned SR-41.7 observation (the chamber's rejection equals stock's on the recorded `s8-blocked` failure) into a named E-11 replay. Review v1 found the third clause of E-11 (an observable `onRequestFailure` outcome) unproven, so the slice pins and E-11 stays open (partial, 78 of 304). E-12 stays open; this slice does not claim it.
+**Goal:** Turn 071-73's pinned SR-41.7 observation (the chamber's rejection equals stock's on the recorded `s8-blocked` failure) into a named E-11 replay. Review v1 found the third clause of E-11 (an observable `onRequestFailure` outcome) unproven, so the slice pins and E-11 stays open (partial, 79 of 304). E-12 stays open; this slice does not claim it.
 
 **Plain summary.** When the network request fails, stock Alloy rejects `sendEvent` with "Network request failed ... Failed to fetch". The chamber runs stock Alloy, so its own lifecycle hooks (including `onRequestFailure`) run inside it and nothing has to cross the bridge. The test shows both arms reject with the same message, and the failure is the recorded one served by the sink, not a refused request. No runtime change, no live run and no new recording.
 
@@ -19,7 +19,7 @@ last_verified: 2026-12-16
 2. **E-11, the recorded failure.** The failure comes from the recorded fixture (`s8-blocked.json` records "Network request failed"), the sink ledger shows only `recorded-failure` outcomes (the recorded count) and no `refused` request.
 3. **Not claimed.** E-12 stays open (no malformed body is recorded); the SR-41.7 pin in `test/adobe-071-73-sink-response-batch.test.js` stays as it is.
 4. **No runtime change.** Nothing under `adapters/`, `connectors/`, `core/` or `drivers/` changes; no new recording and no live run.
-5. **Evidence.** (Row stays open; count stays 78 of 304.) The guarded offline run (`AIRLOCK_OFFLINE=1`) is regenerated as the last non-docs commit, failure set equal to the base by test id, 0 outbound. The CHANGELOG records the pin.
+5. **Evidence.** (Row stays open; count stays 79 of 304.) The guarded offline run (`AIRLOCK_OFFLINE=1`) is regenerated as the last non-docs commit, failure set equal to the base by test id, 0 outbound. The CHANGELOG records the pin.
 6. **Fresh review.** The head carries `Jig-Spec: 071-109`; the coordinator records `Jig-Review` and flips the slice to `done`.
 
 ### Development note
