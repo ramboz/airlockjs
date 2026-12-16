@@ -341,6 +341,14 @@ export const SCENARIOS_87 = {
       send: await settle(a("sendEvent", { xdm: { eventType: "web.webpagedetails.pageViews" } }), 2500),
     }),
   },
+  // null is unset for stock: configure succeeds and the library reports the default "ee". No request is made.
+  "base-path-null": {
+    rows: ["SR-25.2"],
+    run: async (a, settle, mark, cfg) => ({
+      configure: await settle(a("configure", { ...cfg, edgeBasePath: null })),
+      lib: await settle(a("getLibraryInfo")).then((r) => ({ edgeBasePath: r.ok && r.ok.libraryInfo.configs.edgeBasePath })),
+    }),
+  },
   "base-path-empty": { rows: ["SR-25.2"], run: async (a, settle, mark, cfg) => ({ configure: await settle(a("configure", { ...cfg, edgeBasePath: "" })) }) },
   "base-path-non-string": { rows: ["SR-25.2"], run: async (a, settle, mark, cfg) => ({ configure: await settle(a("configure", { ...cfg, edgeBasePath: 5 })) }) },
   "config-overrides": {
