@@ -43,6 +43,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-93-or2-replay.test.js",
   "test/adobe-071-95-pending-boot-replay.test.js",
   "test/adobe-071-109-network-failure.test.js",
+  "test/adobe-071-97-config-overrides-requests.test.js",
 ];
 
 if (!process.env.AIRLOCK_ALLOY_BUNDLE) throw new Error("set AIRLOCK_ALLOY_BUNDLE to the pinned bundle on disk; the run never downloads");
