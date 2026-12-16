@@ -34,6 +34,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-73-sink-response-batch.test.js",
   "test/adobe-071-74-sink-remainder.test.js",
   "test/adobe-071-83-chamber-hook.test.js",
+  "test/adobe-071-84-link-filters.test.js",
   "test/adobe-071-85-debug.test.js",
   "test/adobe-071-86-default-consent.test.js",
   "test/adobe-071-90-owner-decision-rows.test.js",
