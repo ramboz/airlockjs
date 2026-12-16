@@ -68,6 +68,20 @@ describe("071-85 the debug log is scrubbed on the main thread", () => {
     expect(out).not.toContain("secret123");
   });
 
+  it("071-85 an ECID inside a URL-encoded value or glued to word characters is redacted", () => {
+    const ecid = "12345678901234567890123456789012345678";
+    const lines = [`adobe_mc=TS%3D1%7CMCMID%3D${ecid}%7CMCORGID%3DX`, `id _${ecid} and ecid${ecid}x`];
+    for (const line of lines) expect(scrubDebugLog({ level: "info", args: [line] }).args[0]).not.toContain(ecid);
+  });
+
+  it("071-85 a kndctr identity cookie value is redacted", () => {
+    const value = "CiYzODU1NzI5MDUxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ1Njc4UgcIlcGE";
+    const cookie = `kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity=${value}; kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster=or2`;
+    const out = scrubDebugLog({ level: "info", args: [cookie, { note: `kndctr_ABC_AdobeOrg_identity: ${value}` }.note] }).args.join(" ");
+    expect(out).not.toContain(value);
+    expect(out).toContain("kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity");
+  });
+
   it("071-85 snake_case and camelCase token keys are redacted too", () => {
     const out = scrubDebugLog({ level: "info", args: ['{"access_token":"aaa111","id_token":"bbb222","refresh_token":"ccc333","idToken":"ddd444"} refresh_token=eee555'] }).args[0];
     for (const v of ["aaa111", "bbb222", "ccc333", "ddd444", "eee555"]) expect(out).not.toContain(v);

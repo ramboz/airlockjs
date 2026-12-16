@@ -11,7 +11,8 @@ const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
 const redact = (text) => text
   .replace(/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, "$1 [redacted]")
   .replace(/\b([\w-]*(?:authorization|token|secret|password|api[_-]?key))(["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, "$1$2[redacted]")
-  .replace(/\b\d{20,}\b/g, "[redacted-id]");
+  .replace(/(\bkndctr_[\w-]*_identity["']?\s*[:=]\s*["']?)[^\s"';,}]+/gi, "$1[redacted]")
+  .replace(/(?<!\d)\d{20,}(?!\d)/g, "[redacted-id]");
 
 /** @returns {{level: string, args: string[]} | null} the line to write to the page console, or null to drop it. */
 export function scrubDebugLog(message) {
