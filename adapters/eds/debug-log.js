@@ -44,8 +44,8 @@ function redactIdentityObjects(text) {
 
 const redact = (text) => redactIdentityObjects(text
   .replace(/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, "$1 [redacted]")
-  .replace(/\b([\w-]{0,64}(?:authorization|token|secret|password|api[_-]?key))(["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, "$1$2[redacted]")
-  .replace(/(\bkndctr_[\w-]{0,64}_identity["']?(?:\s*[:=]\s*|%3[Dd])["']?)[^\s"';,}%\\]+/gi, "$1[redacted]"))
+  .replace(/\b([\w-]{0,64}(?:authorization|token|secret|password|api[_-]?key))(\\*["']?\s*[:=]\s*\\*["']?)[^\s"',}\\]+/gi, "$1$2[redacted]")
+  .replace(/(\bkndctr_[\w-]{0,64}_identity\\*["']?(?:\s*[:=]\s*|%3[Dd])\\*["']?)[^\s"';,}%\\]+/gi, "$1[redacted]"))
   .replace(/(?<!\d)\d{20,}(?!\d)/g, "[redacted-id]");
 
 /** @returns {{level: string, args: string[]} | null} the line to write to the page console, or null to drop it. */

@@ -144,8 +144,8 @@ describe("071-85 the debug log is scrubbed on the main thread", () => {
     const out = scrubDebugLog({ level: "info", args: ["x".repeat(2000 - head.length + 30) + head] }).args[0];
     expect(out).not.toContain("CiY2");
     const ecid = "89587378449074269001234567890123456789";
-    const cut = scrubDebugLog({ level: "info", args: ["y".repeat(2000 - 12 - 19) + `MCMID|${ecid}`.slice(0, 12 + 19)] }).args[0];
-    expect(cut).not.toMatch(/\d{8}/);
+    const cut = scrubDebugLog({ level: "info", args: [" ".repeat(1975) + `MCMID|${ecid}`] }).args[0];
+    expect(cut).not.toMatch(/\d/);
   });
 
   it("071-85 pathological chamber input is scrubbed in bounded time and a value cut by the cap never escapes", () => {
@@ -157,6 +157,17 @@ describe("071-85 the debug log is scrubbed on the main thread", () => {
     const v = "A".repeat(80);
     const line = scrubDebugLog({ level: "info", args: ["x".repeat(1980) + `kndctr_ORG_AdobeOrg_identity=${v}`] }).args[0];
     expect(line).not.toMatch(/A{10}/);
+  });
+
+  it("071-85 escaped and double-escaped JSON-in-string keys are redacted too", () => {
+    const K = "kndctr_ORG_AdobeOrg_identity";
+    const v = "CiY2MDI1MDE4NzE1Mjc5MTQ4MzExNDI4OTk3Njk5NjU3MTA1ODc4NFISCMeE";
+    for (const q of ['\\"', '\\\\\\"']) {
+      const line = `{${q}${K}${q}:${q}${v}${q},${q}access_token${q}:${q}aaa111${q},${q}refresh_token${q}:${q}bbb222${q},${q}idToken${q}:${q}ccc333${q},${q}_cluster${q}:${q}or2${q}}`;
+      const out = scrubDebugLog({ level: "info", args: [line] }).args[0];
+      for (const leaked of [v.slice(0, 20), "aaa111", "bbb222", "ccc333"]) expect(out).not.toContain(leaked);
+      expect(out).toContain("or2");
+    }
   });
 
   it("071-85 snake_case and camelCase token keys are redacted too", () => {
