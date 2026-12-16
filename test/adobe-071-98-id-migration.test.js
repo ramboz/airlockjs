@@ -83,7 +83,9 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
     window.__handle.sendEvent({ xdm: { eventType: pv } }).catch(() => {});
     await new Promise((r) => setTimeout(r, 2500));
   }, PV);
-  const amcv = async (page) => (await page.evaluate(() => document.cookie)).split("; ").filter((c) => c.startsWith("AMCV_")).map((c) => c.replace(/^[^=]+=/, ""));
+  // The cookie jar, not document.cookie: the jar shows the Domain attribute (a Domain cookie is listed as ".host", a host-only one as "host").
+  const jarOf = async (page) => (await page.context().cookies()).filter((c) => c.name.startsWith("AMCV_")).map((c) => ({ name: decodeURIComponent(c.name), value: c.value, domain: c.domain })).sort((a, b) => a.domain.localeCompare(b.domain));
+  const amcv = async (page) => (await jarOf(page)).map((c) => c.value);
 
   // One arm pair for a fixture, a seeded or absent AMCV cookie and the option value. The first Edge request and the AMCV cookie values are kept.
   const pair = async (row, fixture, kind, { seeded, option }) => {
@@ -93,9 +95,9 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
     const extraCookies = seeded ? [{ name: COOKIE_NAME, value: SEED_VALUE, domain: HOST }] : [];
     const stockConfig = { idMigrationEnabled: option };
     // s5-fresh records only the identity acquire the chamber sends first; stock sends a direct interact it has no recording for, so that fixture runs the chamber arm alone.
-    const stock = fixture !== "s1-base" ? { results: { run: { amcv: [] } } } : await replayFixture(browser, fixture, {
+    const stock = fixture !== "s1-base" ? { results: { run: { amcv: [], jar: [] } } } : await replayFixture(browser, fixture, {
       boot: false, event: null, extraCookies, respond: respondFrom(sink, "stock", asked, kind),
-      run: async (page) => { await stockRun(page, stockConfig); return { amcv: await amcv(page) }; },
+      run: async (page) => { await stockRun(page, stockConfig); return { amcv: await amcv(page), jar: await jarOf(page) }; },
     });
     // consentHold false opens the analytics_storage and personalization purposes the AMCV_ cookie grant needs; stock runs defaultConsent "in".
     const chamber = await replayFixture(browser, fixture, {
@@ -104,14 +106,14 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
       run: async (page) => {
         await page.waitForFunction(() => window.__handle, null, { timeout: 30000 });
         await chamberRun(page);
-        return { amcv: await amcv(page) };
+        return { amcv: await amcv(page), jar: await jarOf(page) };
       },
     });
     const first = (arm) => asked.find((x) => x.arm === arm);
     const ecidOf = (x) => { const b = x && JSON.parse(x.body || "{}"); return b && b.xdm && b.xdm.identityMap && b.xdm.identityMap.ECID && b.xdm.identityMap.ECID[0].id; };
     return {
-      stock: { path: first("stock") ? new URL(first("stock").url).pathname : undefined, ecid: ecidOf(first("stock")), amcv: stock.results.run.amcv },
-      chamber: { path: first("chamber") && new URL(first("chamber").url).pathname, ecid: ecidOf(first("chamber")), amcv: chamber.results.run.amcv },
+      stock: { path: first("stock") ? new URL(first("stock").url).pathname : undefined, ecid: ecidOf(first("stock")), amcv: stock.results.run.amcv, jar: stock.results.run.jar },
+      chamber: { path: first("chamber") && new URL(first("chamber").url).pathname, ecid: ecidOf(first("chamber")), amcv: chamber.results.run.amcv, jar: chamber.results.run.jar },
     };
   };
 
@@ -131,10 +133,13 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
         expect(seeded.stock.ecid).toBeUndefined();
         expect(seeded.stock.amcv).toEqual([SEED_VALUE]);
         expect(absent.stock.amcv).toEqual([]);
+        // With the option false both arms leave the jar identical, Domain attribute included.
+        expect(seeded.chamber.jar).toEqual(seeded.stock.jar);
+        expect(absent.chamber.jar).toEqual(absent.stock.jar);
       }
     }, T);
 
-    it("071-98 SR-28.2 s1-base idMigrationEnabled true in the chamber file: an existing legacy ECID cookie becomes the identity and the cookie is written, as on stock", async () => {
+    it("071-98 SR-28.2 s1-base idMigrationEnabled true in the chamber file: an existing legacy ECID cookie becomes the identity, as on stock, and the chamber writes the cookie host-only where stock sets a Domain", async () => {
       const fixture = "s1-base"; const kind = /\/v1\/interact$/;
       const seeded = await pair("SR-28.2", fixture, kind, { seeded: true, option: true });
       expect(seeded.chamber.path).toMatch(kind);
@@ -151,18 +156,26 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
         expect(absent.stock.ecid).toBeUndefined();
         expect(absent.stock.amcv).toHaveLength(1);
         expect(absent.stock.amcv[0]).toMatch(/^MCMID\|\d{20,}$/);
+        // Known divergence, pinned: the cookie value matches stock but the attribute does not. Stock writes it with a Domain
+        // (".host"), the chamber host-only. Seeded, stock keeps the host-only seed and adds a Domain cookie; the chamber
+        // overwrites the seed in place. Not a granted Tier A change.
+        expect(absent.stock.jar.map((c) => c.domain)).toEqual(["." + HOST]);
+        expect(absent.chamber.jar.map((c) => c.domain)).toEqual([HOST]);
+        expect(absent.chamber.jar[0].value).toBe(absent.stock.jar[0].value);
+        expect(seeded.stock.jar.map((c) => [c.domain, c.value])).toEqual([["." + HOST, expect.stringMatching(/^MCMID\|\d{20,}$/)], [HOST, SEED_VALUE]]);
+        expect(seeded.chamber.jar.map((c) => c.domain)).toEqual([HOST]);
+        expect(seeded.chamber.jar[0].value).toBe(seeded.stock.jar[0].value);
       }
     }, T);
 
     it("071-98 s5-fresh chamber-only idMigrationEnabled false: the acquire carries no legacy ECID and no AMCV cookie is written", async () => {
       const fixture = "s5-fresh"; const kind = /\/identity\/acquire$/;
-      const seeded = await pair("SR-28.1", fixture, kind, { seeded: true, option: false });
+      const seeded = await pair("s5-fresh-corroboration", fixture, kind, { seeded: true, option: false });
       expect(seeded.chamber.path).toMatch(kind);
-      // s5-fresh, SR-28.1 corroboration: the acquire carries no legacy ECID.
+      // s5-fresh corroboration, false: the acquire carries no legacy ECID.
       expect(seeded.chamber.ecid).toBeUndefined();
       expect(seeded.chamber.amcv).toEqual([SEED_VALUE]);
-      const absent = await pair("SR-28.1", fixture, kind, { seeded: false, option: false });
-      // SR-28.1 anchor: with no cookie, none is written by the chamber.
+      const absent = await pair("s5-fresh-corroboration", fixture, kind, { seeded: false, option: false });
       expect(absent.chamber.amcv).toEqual([]);
       if (has(fixture)) {
         expect(seeded.stock.path).toBe(seeded.chamber.path);
@@ -174,13 +187,12 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
 
     it("071-98 s5-fresh chamber-only idMigrationEnabled true: the acquire carries the seeded legacy ECID and writes the cookie when absent", async () => {
       const fixture = "s5-fresh"; const kind = /\/identity\/acquire$/;
-      const seeded = await pair("SR-28.2", fixture, kind, { seeded: true, option: true });
+      const seeded = await pair("s5-fresh-corroboration", fixture, kind, { seeded: true, option: true });
       expect(seeded.chamber.path).toMatch(kind);
-      // s5-fresh, SR-28.2 corroboration: the acquire carries the seeded ECID.
+      // s5-fresh corroboration, true: the acquire carries the seeded ECID.
       expect(seeded.chamber.ecid).toBe(SEED_ECID);
-      const absent = await pair("SR-28.2", fixture, kind, { seeded: false, option: true });
+      const absent = await pair("s5-fresh-corroboration", fixture, kind, { seeded: false, option: true });
       expect(absent.chamber.ecid).toBeUndefined();
-      // SR-28.2 anchor: with no cookie, the chamber writes one AMCV cookie holding the identity it acquired.
       expect(absent.chamber.amcv).toHaveLength(1);
       expect(absent.chamber.amcv[0]).toMatch(/^MCMID\|\d{20,}$/);
       if (has(fixture)) {

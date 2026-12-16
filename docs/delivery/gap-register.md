@@ -414,6 +414,8 @@ static reading and needs controlled runtime proof.
 | S-21 | Conversation stream timeout resets on each event | `components/BrandConcierge/createTimeoutWrapper.js:41,54,66` | CONV-01 | RT |
 | S-22 | Advertising identity wait timers (RampID, ID5, SurferID) | `collectRampId.js:90,220`, `collectID5Id.js:96`, `collectSurferId.js:67` | ADV-01 | RT |
 
+> 071-98 note: with `idMigrationEnabled` true the chamber writes the `AMCV_<org>` cookie host-only, where stock sets a Domain (`.host`); with a seeded cookie stock adds a Domain cookie and keeps the seed, the chamber overwrites it in place. S-03 (accepted in 071-61) asserts the cookie's name and value (`MCMID|<ecid>`) on the chamber alone, not its attributes, so its accepted claim is not contradicted; the Domain divergence is an open attribute question, not a granted Tier A change.
+
 **Lifecycle hooks** stay trace coverage. The assertion is the outcome each hook produces (E-11,
 E-12, E-15, E-16, S-01..S-04, S-08, S-13). **Unresolved unit:** the relative ordering of
 `onBeforeEvent`, `onBeforeRequest`, `onResponse` and `onRequestFailure` across components is not
