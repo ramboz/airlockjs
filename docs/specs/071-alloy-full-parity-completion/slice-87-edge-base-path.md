@@ -2,12 +2,12 @@
 status: in-progress
 frame_review: false
 dependencies: [071-81, 071-82]
-last_verified: 2026-12-16
+last_verified: 2026-12-15
 ---
 
 ## Slice 071-87 — edgeBasePath and configuration-level edgeConfigOverrides (ADR-0074 D3)
 
-**Goal:** `edgeBasePath` and a configuration-level `edgeConfigOverrides` become real page data, mirrored with the chamber config file. `edgeBasePath` feeds the egress allowlist. The overrides are carried only from page data and vetted by the host under ADR-0071 `allowEdgeConfigOverrides` (default drop, or an allow list). Closes acceptance rows SR-25.2 and SR-35.3 through the ADR-0073 sink.
+**Goal:** `edgeBasePath` and a configuration-level `edgeConfigOverrides` become real page data, mirrored with the chamber config file. `edgeBasePath` feeds the egress allowlist. The overrides are carried only from page data and vetted by the host under ADR-0071 `allowEdgeConfigOverrides` (default drop, or an allow list). Closes acceptance rows SR-25.2 (a local stock recording; the held custom-path request URL is compared on both arms and no response is served) and SR-35.3 (the ADR-0073 sink).
 
 **Plain summary.** Before this slice both options were accepted on the page but ignored ("accepted on the page but the chamber does not enforce it yet"). Now `bootAlloy` passes `edgeBasePath` on to the chamber and builds the egress ceiling on that path segment, so a site on `/custom-ee/` is not blocked by a ceiling that only knows `/ee/`. A configuration-level `edgeConfigOverrides` crosses only if the host allows it: by default it is dropped with a diagnostic, exactly like the per-event ones.
 
@@ -27,4 +27,4 @@ last_verified: 2026-12-16
 
 ### Development note
 
-Tests first (`test/adobe-071-87-edge-base-path.test.js`): node-level validation and allowlist tests, plus the SR-25.2 and SR-35.3 stock-versus-chamber sink pairs and the vetting tests in real Chromium. The sink keys on the recorded `/ee/` path, so the test maps the configured segment to `/ee/` for the lookup only and records the real URL.
+Tests first (`test/adobe-071-87-edge-base-path.test.js`): node-level validation and allowlist tests, the SR-25.2 held-request comparison, the SR-35.3 stock-versus-chamber sink pair and the vetting tests in real Chromium. A null `edgeBasePath` is unset, as for stock (recorded as `base-path-null`).
