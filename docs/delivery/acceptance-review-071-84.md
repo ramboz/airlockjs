@@ -1,0 +1,22 @@
+# Per-ID acceptance review (071-84)
+
+Review date: 2026-12-17
+
+> DRAFT: written by the slice author, not yet reviewed. The map cells stay PENDING-REVIEW-COMMIT until an independent fresh review passes and the coordinator stamps the review commit.
+
+Per-ID review of the 7 rows accepted by [slice 071-84](../specs/071-alloy-full-parity-completion/slice-84-link-filters-chamber.md). Each row clicks a real link in real Chromium with the link filter declared only in the chamber config file (the Airlock arm aborts every request and reads the wire event from the aborted body) and compares the result with the stock bundle's recorded run (`local-recording-071-75.json`, `local-recording-071-84.json`, both recorded locally, 0 outbound). Asserted in `test/adobe-071-84-link-filters.test.js`.
+Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-84.md](offline-replay-evidence/run-record-071-84.md).
+
+| ID | Verdict | Evidence entry | Row text checked against the test body |
+|---|---|---|---|
+| SR-22.1 | PASS | "071-84 SR-22.1 ..." | a `filterClickDetails` returning `false` sends no request, as the recording; a returned Promise is not awaited, so the click is sent, as the recording; the filter's property keys equal the stock keys. |
+| SR-22.2 | PASS | "071-84 SR-22.2 ..." | the link name and region the filter edits are on the wire event exactly as stock sent them. |
+| SR-22.3 | PASS | "071-84 SR-22.3 ..." | stock never calls `filterClickProperties` (recorded calls 0, click unchanged, edit and drop scenarios); the chamber accepts it, never calls it and sends the same click. |
+| SR-23.1 | PASS | "071-84 SR-23.1 ..." | the deprecated `onBeforeLinkClickSend` runs once as the fallback with the recorded argument shape and the click is sent. |
+| SR-23.2 | PASS | "071-84 SR-23.2 ..." | the legacy hook returning `false` sends no request and runs once, as recorded. |
+| SR-23.3 | PASS | "071-84 SR-23.3 ..." | the legacy hook's xdm and data edits are on the wire event as stock sent them (`activitymap.page` normalized). |
+| SR-23.4 | PASS | "071-84 SR-23.4 ..." | with grouping on, request counts for no filter, legacy only, modern only and both equal the recordings; the legacy hook sends an internal link at once; with both set the modern filter runs once and the legacy hook does not. |
+
+Points for the reviewer: the product change is the plain-data click copy sent to the chamber (`connectors/alloy/click-filter.js`, `adapters/eds/chamber-link-filter.js`). `clickedElement` is plain data, not a DOM node: an owner-accepted divergence (ADR-0074 lines 31, 175, 201), set aside for SR-22.1 and SR-23.1 because the recorded request counts, hook call counts, argument keys and wire events all match, so the chamber round trip is not observable against a recording. SR-22.3 rests on the one new local stock recording granted by the owner (`owner-decision-c41-batch2.md`, sha256 `a2210763b0e2a547915579373da80c8b725db06652d4e3296388212c90f231cf`). Check that the assertions are not vacuous: hook call counts come from the chamber worker's console, and the test fails 7 of 8 without the implementation.
+
+Count: **76 of 304** accepted; 123 open, 105 de-scoped (76 of 199 in scope); release closeout blockers 3 and 4 remain open.
