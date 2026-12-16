@@ -3082,6 +3082,8 @@ export async function bootAlloy(pageOpts = {}) {
       let mapBad;
       try { mapBad = identityMapRejected(rawMap); } catch { mapBad = true; }
       if (mapBad) return refuse("airlock: setConsent identityMap is not a valid identity map");
+      // 071-101 (SR-12.4, ADR-0071): a per-call `edgeConfigOverrides` crosses only under the host's `allowEdgeConfigOverrides`; otherwise it is dropped and diagnosed.
+      const carriedOverrides = allowedEdgeConfigOverrides(opts && typeof opts === "object" ? opts.edgeConfigOverrides : undefined, "per-call setConsent");
       let pageMap = null;
       if (rawMap !== undefined && rawMap !== null) { try { pageMap = JSON.parse(JSON.stringify(rawMap)); } catch { return refuse("airlock: setConsent identityMap could not be copied"); } }
       // No consent vector in this boot: nothing to apply and no Alloy call to wait for.
@@ -3124,7 +3126,7 @@ export async function bootAlloy(pageOpts = {}) {
         edgeRegs.push(reg);
         syncEdgeRegs();
         dropMap("the identity map is not sent with a TCF / Adobe 1.0 consent call");
-        try { worker.postMessage({ type: "adobeConsent", id: waitId, consent: r.consent }); } catch (e) {
+        try { worker.postMessage({ type: "adobeConsent", id: waitId, consent: r.consent, ...(carriedOverrides ? { edgeConfigOverrides: carriedOverrides } : {}) }); } catch (e) {
           edgeRegs = edgeRegs.filter((x) => x !== reg);
           syncEdgeRegs();
           sentHashes = before;
@@ -3160,7 +3162,7 @@ export async function bootAlloy(pageOpts = {}) {
       if (r.kind === "send") {
         if (carry) wireMap = wireIdentityMap(pageMap);
         else dropMap("the identity map is not sent with a TCF / Adobe 1.0 consent call");
-        try { worker.postMessage({ type: "adobeConsent", id, consent: r.consent, ...(carry && pageMap ? { identityMap: pageMap } : {}) }); sent = true; } catch (e) { r.reason = `the consent object could not be posted (${e && e.message})`; }
+        try { worker.postMessage({ type: "adobeConsent", id, consent: r.consent, ...(carry && pageMap ? { identityMap: pageMap } : {}), ...(carriedOverrides ? { edgeConfigOverrides: carriedOverrides } : {}) }); sent = true; } catch (e) { r.reason = `the consent object could not be posted (${e && e.message})`; }
       }
       if (!sent) {
         wireMap = null;

@@ -419,7 +419,9 @@ function buildAlloyBridge(handle, opts, libraryHook) {
     let mapBad;
     try { mapBad = identityMapRejected(options.identityMap); } catch { mapBad = true; }
     if (mapBad) throw new Error("setConsent: identityMap is not a valid identity map");
-    const mapOpts = nil(options.identityMap) ? undefined : { identityMap: clone(options.identityMap) };
+    // 071-101 (SR-12.4): a per-call `edgeConfigOverrides` goes to the handle, which applies the HOST's opt-in (`allowEdgeConfigOverrides`, ADR-0071).
+    const hasOverrides = !nil(options.edgeConfigOverrides);
+    const mapOpts = nil(options.identityMap) && !hasOverrides ? undefined : { ...(nil(options.identityMap) ? {} : { identityMap: clone(options.identityMap) }), ...(hasOverrides ? { edgeConfigOverrides: options.edgeConfigOverrides } : {}) };
     let vector;
     try { vector = consentToVector(options.consent); } catch { vector = null; }
     if (!vector && !isEdgeConsent(options.consent)) diagnose({ level: "warn", kind: "unsupported-consent", reason: "setConsent carried no Adobe 2.0 collect/personalize value; nothing was applied" });

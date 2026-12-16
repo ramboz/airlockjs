@@ -73,8 +73,9 @@ describe.runIf(real)("071-101 per-call mergeId and setConsent edgeConfigOverride
       for (const [cmd, opts] of calls) {
         out.push(await page.evaluate(async ({ cmd, opts }) => {
           try {
-            const h = window.__handle;
-            const v = cmd === "sendEvent" ? await h.sendEvent(opts) : cmd === "setConsent" ? await h.setAdobeConsent(opts.consent, { identityMap: opts.identityMap, edgeConfigOverrides: opts.edgeConfigOverrides }) : await h.command(cmd, opts);
+            // The page's `alloy(cmd, opts)` is the command bridge over the handle; the per-call fields are the bridge's to forward.
+            const alloy = window.__alloy101 || (window.__alloy101 = window.AirlockEds.createAlloyCommandBridge(window.__handle));
+            const v = await alloy(cmd, opts);
             return { ok: JSON.parse(JSON.stringify(v ?? null)) };
           } catch (e) { return { err: String(e && e.message) }; }
         }, { cmd, opts }));
