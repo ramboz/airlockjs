@@ -416,8 +416,6 @@ static reading and needs controlled runtime proof.
 
 > 071-98 note: with `idMigrationEnabled` true the chamber writes the `AMCV_<org>` cookie host-only, where stock sets a Domain (`.host`); with a seeded cookie stock adds a Domain cookie and keeps the seed, the chamber overwrites it in place. S-03 (accepted in 071-61) asserts the cookie's name and value (`MCMID|<ecid>`) on the chamber alone, not its attributes, so its accepted claim is not contradicted; the Domain divergence is an open attribute question, not a granted Tier A change.
 
-> 071-98 note: with `idMigrationEnabled` true the chamber writes the `AMCV_<org>` cookie host-only, where stock sets a Domain (`.host`); with a seeded cookie stock adds a Domain cookie and keeps the seed, the chamber overwrites it in place. S-03 (accepted in 071-61) asserts the cookie's name and value (`MCMID|<ecid>`) on the chamber alone, not its attributes, so its accepted claim is not contradicted; the Domain divergence is an open attribute question, not a granted Tier A change.
-
 **Lifecycle hooks** stay trace coverage. The assertion is the outcome each hook produces (E-11,
 E-12, E-15, E-16, S-01..S-04, S-08, S-13). **Unresolved unit:** the relative ordering of
 `onBeforeEvent`, `onBeforeRequest`, `onResponse` and `onRequestFailure` across components is not
