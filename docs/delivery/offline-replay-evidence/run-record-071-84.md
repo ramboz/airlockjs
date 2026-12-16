@@ -1,8 +1,8 @@
 # 071-84 guarded offline run record
 
-- Guarded run executed at commit `384f1e31c64e6754be02440c2d64e4a2ca8fa6df`, tree `64b988fca4efc53a38d96e055a558b54e180b295` (committed tree, no tracked changes at run time), 2026-12-17.
+- Guarded run executed at commit `e2186f765016e8152137c4fa73eefd6e7c8f6808`, tree `3f23188bb3c832f2f4dea8221284c8952b198723` (committed tree, no tracked changes at run time), 2026-12-17.
 - Command: `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 AIRLOCK_ALLOY_BUNDLE=<pinned copy> node rig/offline-replay-run.mjs`. Bundle sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`.
-- Totals: 309 passed, 103 failed, 44 skipped. The failure set is identical to the base's (04db8285) by test id (103); the passed set differs by the new 071-84 Chromium tests.
+- Totals: 310 passed, 103 failed, 44 skipped. The failure set is identical to the base's (04db8285) by test id (103); the passed set differs by the new 071-84 Chromium tests.
 - Why rerun: 071-84 changed product code (link-filter chamber round trip) and the rig files `rig/adobe-local-recording.mjs` (the 071-84 recorder scenarios) and `rig/offline-replay-run.mjs` (the new replay file); `rig/adobe-b1-replay.mjs` is the base's. A click made in the same task as the boot call is held for the chamber-file filter (new test). The offline guard (`test/helpers/offline-guard.js`) is unchanged from the base; each chamber config file is written under `rig/out` and served by `path`. `guardSha256` stays `d52f060c…` and the `offline-guard.js` blob stays `cead6249`; `rig/adobe-b1-replay.mjs` equals the base (071-83).
 - Outbound 0; no network, no downloads. One new local stock recording (SR-22.3, `local-recording-071-84.json`) under the owner grant `owner-decision-c41-batch2.md`, sha256 `a2210763b0e2a547915579373da80c8b725db06652d4e3296388212c90f231cf`; the 071-75 recording is the base's (071-83); the 071-84 recording cites recorder commit `06e8d3db`.
 - The runner wipes the evidence directory; the earlier `run-record-*.md` files were restored byte-identical from 04db8285 afterwards.
