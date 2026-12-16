@@ -1,8 +1,8 @@
 # Per-ID acceptance review (071-100)
 
-Review date: 2026-12-18
+Review date: 2026-12-16
 
-> Draft: written by the slice author; awaiting a fresh independent review. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL`.
+> Reviewed by independent fresh reviews (review commit `eb8aa69f85ea7f293e71dabd1f2da3de5492dae5`; content reviews v1 FAIL (fixed) 29753fbe…, v2 PASS ff626608…, v3 PASS 115381b2…). A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL`.
 
 Per-ID review of the 1 row accepted by [slice 071-100](../specs/071-alloy-full-parity-completion/slice-100-edge-domain.md). The row replays the stock bundle and the airlock chamber in real Chromium and compares the two arms; only the host and path of the held request URL are compared, and no response is served. Stock was recorded locally with no network (`test/fixtures/adobe-capture/local-recording-071-100.json`, 0 outbound) under the owner decision "OD-1 = yes (a): one zero-outbound local recording for 071-100 (SR-25.1) only." (sha256 e11d2cdb68ec7b7f10f862a6af97f2609fb3e06550a6ad3b85dc5188f810fc3a). Asserted in `test/adobe-071-100-edge-domain.test.js`.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-100.md](offline-replay-evidence/run-record-071-100.md).

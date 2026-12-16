@@ -328,7 +328,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-91 — strict-mode banner: every iife chamber worker bundle starts with "use strict" (build guarantee); no row change | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-87 — edgeBasePath and configuration-level edgeConfigOverrides (ADR-0074 D3): page data, mirrored; edgeBasePath feeds the egress allowlist, the overrides are host-vetted under ADR-0071; SR-25.2 and SR-35.3 by local stock recordings (78 of 304 accepted, 121 open in scope) | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-112 — AC7 differential replay rule (owner decision OD-3 = b): a differential-owned row counts only on the 071-56 replay conditions; checker enforces it; no rows accepted, 78 of 304 unchanged | DONE |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-100 — a custom edgeDomain is the request host: SR-25.1 by one zero-outbound local stock recording of a held request (79 of 304 accepted, 120 open in scope) | in progress |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-100 — a custom edgeDomain is the request host: SR-25.1 by one zero-outbound local stock recording of a held request (79 of 304 accepted, 120 open in scope) | DONE |  |
 
 ## Deferred slices
 
