@@ -27,5 +27,8 @@ export function createSyncStorage(seed, onWrite) {
   return new Proxy(api, {
     get(t, p) { if (p in t) return t[p]; return typeof p === "string" ? m.get(p) : undefined; },
     set(t, p, v) { if (typeof p === "string") { const val = String(v); m.set(p, val); emit(p, val); } return true; },
+    // 071-103 (S-04.3): stock clears its namespace with `Object.keys(storage).forEach(removeItem)`, so the stored keys must enumerate like a real Storage.
+    ownKeys() { return [...m.keys()]; },
+    getOwnPropertyDescriptor(t, p) { return typeof p === "string" && m.has(p) ? { value: m.get(p), writable: true, enumerable: true, configurable: true } : undefined; },
   });
 }

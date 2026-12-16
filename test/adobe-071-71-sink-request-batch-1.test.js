@@ -168,12 +168,7 @@ describe.runIf(real)("071-71 sink request batch 1 (real Chromium, sink-served)",
       return { stock: wire(stock, /\/privacy\/set-consent/), chamber: wire(chamber, /\/privacy\/set-consent/) };
     };
 
-    it("071-71 S-04.3 (NOT accepted: the chamber keeps the stale hash) with both cookies missing stock clears the stored consent hash and sends the consent again; the chamber sends nothing", async () => {
-      const missing = await consentRequests(false);
-      // S-04.3: stock sends the consent request despite a stale equal hash (the store is cleared at start); the chamber sends none, which is why the row stays open.
-      expect(missing.stock).toHaveLength(1);
-      expect(missing.chamber).toHaveLength(0);
-      // With both cookies present the store is kept and neither arm sends.
+    it("071-71 S-04.3 with both cookies present the stored consent hash is kept and neither arm sends (the stale-hash clear is accepted by 071-103)", async () => {
       const present = await consentRequests(true);
       expect(present.stock).toHaveLength(0);
       expect(present.chamber).toHaveLength(0);
