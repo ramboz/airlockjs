@@ -79,11 +79,11 @@ export function assertNoPageFunctions(opts) {
 /**
  * ADR-0074 section 2: validate `opts.chamberConfig` and fold it into the options `bootAlloy` reads. For a mirrored key the page is the
  * single source: one channel is used, two equal values are accepted, two different values are a page-versus-page conflict (mode 6).
- * Returns `{ options, environment, inert }`; `options` is a shallow copy and the caller's object is not changed.
+ * Returns `{ options, environment }`; `options` is a shallow copy and the caller's object is not changed.
  */
 export function resolvePageOptions(opts) {
   const cc = opts.chamberConfig;
-  if (cc === undefined) return { options: opts, environment: undefined, inert: [] };
+  if (cc === undefined) return { options: opts, environment: undefined };
   if (!isObject(cc) || (Object.getPrototypeOf(cc) !== Object.prototype && Object.getPrototypeOf(cc) !== null)) {
     throw new Error(`airlock bootAlloy: chamberConfig must be a plain object; allowed keys: ${OVERRIDE_KEYS.join(", ")}`);
   }
@@ -114,7 +114,5 @@ export function resolvePageOptions(opts) {
     }
     options.clickCollection = { ...top, ...cc.clickCollection };
   }
-  // Accepted keys whose enforcement belongs to a later slice (ADR-0074 slice plan: 071-86 and 071-87).
-  const inert = ["edgeBasePath", "edgeConfigOverrides"].filter((k) => options[k] !== undefined);
-  return { options, environment: cc.environment, inert };
+  return { options, environment: cc.environment };
 }

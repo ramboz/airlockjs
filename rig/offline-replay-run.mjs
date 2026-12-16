@@ -37,6 +37,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-84-link-filters.test.js",
   "test/adobe-071-85-debug.test.js",
   "test/adobe-071-86-default-consent.test.js",
+  "test/adobe-071-87-edge-base-path.test.js",
   "test/adobe-071-90-owner-decision-rows.test.js",
   "test/adobe-071-93-or2-replay.test.js",
   "test/adobe-071-95-pending-boot-replay.test.js",

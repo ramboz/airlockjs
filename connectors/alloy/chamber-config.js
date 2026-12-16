@@ -100,6 +100,8 @@ export function mergeChamberConfig(fileConfig, pageConfig) {
   const merged = { ...fileConfig };
   for (const alias of ALIASES.keys()) delete merged[alias];
   for (const key of MIRRORED) if (page[key] !== undefined) merged[key] = page[key];
+  // ADR-0071: the host's vetted value is the only source; a file value for a key the host dropped never reaches stock.
+  if (page.edgeConfigOverrides === undefined) delete merged.edgeConfigOverrides;
   if (isPlain(page.clickCollection)) merged.clickCollection = { ...(isPlain(merged.clickCollection) ? merged.clickCollection : {}), ...page.clickCollection };
   return merged;
 }

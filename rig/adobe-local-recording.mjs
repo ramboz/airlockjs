@@ -5,6 +5,7 @@
 // 071-75 adds a third scenario set (SCENARIOS_75, fixture local-recording-071-75.json) with a page-side wire stub; see the comment there.
 // 071-83 adds a fourth set (SCENARIOS_83, fixture local-recording-071-83.json): hook writes that need no page global.
 // 071-84 adds a fifth set (SCENARIOS_84, fixture local-recording-071-84.json) for SR-22.3 only.
+// 071-87 adds a sixth (SCENARIOS_87, fixture local-recording-071-87.json; the custom-path interact is recorded as a request only, never answered).
 // 071-65 adds a second scenario set (SCENARIOS_65) with its own fixture; the 071-63 set and fixture are unchanged.
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs                       # write the 071-63 fixture
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs --slice=071-65        # write the 071-65 fixture
@@ -23,6 +24,7 @@ export const FIXTURE_65 = "test/fixtures/adobe-capture/local-recording-071-65.js
 export const FIXTURE_75 = "test/fixtures/adobe-capture/local-recording-071-75.json";
 export const FIXTURE_83 = "test/fixtures/adobe-capture/local-recording-071-83.json";
 export const FIXTURE_84 = "test/fixtures/adobe-capture/local-recording-071-84.json";
+export const FIXTURE_87 = "test/fixtures/adobe-capture/local-recording-071-87.json";
 const HARNESS = "rig/adobe-local-recording.mjs";
 const ORIGIN = "https://local-recording.test";
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
@@ -309,12 +311,54 @@ export const CLICKS_84 = {
 };
 export const SCENARIOS_84 = Object.fromEntries(Object.entries(CLICKS_84).map(([k, v]) => [k, clickScenario(v.rows, v)]));
 
+/**
+ * 071-87 (ADR-0074 D3, owner grant batch 2). Same rules: no scenario may start a network request. Records the stock outputs for a
+ * non-default `edgeBasePath` (SR-25.2: what stock keeps and rejects) and for a configuration-level `edgeConfigOverrides` (SR-35.3). The
+ * request URL a custom base path produces cannot be recorded here (zero outbound); the held-request arm of
+ * test/adobe-071-87-edge-base-path.test.js compares the one scenario that records a request (held, never answered).
+ */
+export const SCENARIOS_87 = {
+  "base-path-default": {
+    rows: ["SR-25.2"],
+    run: async (a, settle, mark, cfg) => ({
+      configure: await settle(a("configure", cfg)),
+      lib: await settle(a("getLibraryInfo")).then((r) => ({ edgeBasePath: r.ok && r.ok.libraryInfo.configs.edgeBasePath })),
+    }),
+  },
+  "base-path-custom": {
+    rows: ["SR-25.2"],
+    run: async (a, settle, mark, cfg) => ({
+      configure: await settle(a("configure", { ...cfg, edgeBasePath: "custom-ee" })),
+      lib: await settle(a("getLibraryInfo")).then((r) => ({ edgeBasePath: r.ok && r.ok.libraryInfo.configs.edgeBasePath })),
+    }),
+  },
+  // The one scenario with a request: stock's own interact is held by the route and never answered, so only the request is recorded (no response is invented).
+  "base-path-custom-interact": {
+    rows: ["SR-25.2"],
+    hold: { pathPrefix: "/custom-ee/" },
+    run: async (a, settle, mark, cfg) => ({
+      configure: await settle(a("configure", { ...cfg, edgeBasePath: "custom-ee", debugEnabled: false }), 2000),
+      send: await settle(a("sendEvent", { xdm: { eventType: "web.webpagedetails.pageViews" } }), 2500),
+    }),
+  },
+  "base-path-empty": { rows: ["SR-25.2"], run: async (a, settle, mark, cfg) => ({ configure: await settle(a("configure", { ...cfg, edgeBasePath: "" })) }) },
+  "base-path-non-string": { rows: ["SR-25.2"], run: async (a, settle, mark, cfg) => ({ configure: await settle(a("configure", { ...cfg, edgeBasePath: 5 })) }) },
+  "config-overrides": {
+    rows: ["SR-35.3"],
+    run: async (a, settle, mark, cfg) => ({
+      configure: await settle(a("configure", { ...cfg, edgeConfigOverrides: { unknownKey: { nested: true }, another: 1 } })),
+      lib: await settle(a("getLibraryInfo")).then((r) => ({ edgeConfigOverrides: r.ok && r.ok.libraryInfo.configs.edgeConfigOverrides })),
+    }),
+  },
+};
+
 export const SLICES = {
   "071-63": { scenarios: SCENARIOS, fixture: FIXTURE },
   "071-65": { scenarios: SCENARIOS_65, fixture: FIXTURE_65 },
   "071-75": { scenarios: SCENARIOS_75, fixture: FIXTURE_75 },
   "071-83": { scenarios: SCENARIOS_83, fixture: FIXTURE_83 },
   "071-84": { scenarios: SCENARIOS_84, fixture: FIXTURE_84 },
+  "071-87": { scenarios: SCENARIOS_87, fixture: FIXTURE_87 },
 };
 
 const sha256 = (v) => createHash("sha256").update(v).digest("hex");
@@ -329,8 +373,15 @@ async function runScenario(browser, bundle, scenario) {
       navigator.sendBeacon = (url, body) => { window.__wire.push({ url: String(url), body: typeof body === "string" ? body : null }); return true; };
     });
   }
+  const requested = [];
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
+    // A scenario's hold records a request whose path starts with its prefix and never answers it: nothing leaves the machine, nothing is invented.
+    if (scenario.hold && url.origin !== ORIGIN && url.pathname.startsWith(scenario.hold.pathPrefix)) {
+      const req = route.request();
+      requested.push({ method: req.method(), url: req.url(), request_body: req.postData() });
+      return;
+    }
     if (url.origin !== ORIGIN) { outbound.push(`${route.request().method()} ${route.request().url()}`); return route.abort("blockedbyclient"); }
     if (url.pathname === "/alloy.js") return route.fulfill({ contentType: "text/javascript", body: bundle });
     return route.fulfill({ contentType: "text/html", body: "<!doctype html><html><head><meta charset=\"utf-8\"><title>recording</title></head><body></body></html>" });
@@ -366,7 +417,7 @@ async function runScenario(browser, bundle, scenario) {
     return new Function("a", "settle", "mark", "cfg", `return (${src})(a, settle, mark, cfg)`)(window.alloy, settle, mark, cfg);
   }, { src: String(scenario.run), cfg: BASE });
   await context.close();
-  return { rows: scenario.rows, result, console: console_.filter((l) => !/Failed to load resource/.test(l)), outbound };
+  return { rows: scenario.rows, result, console: console_.filter((l) => !/Failed to load resource/.test(l)), outbound, ...(requested.length ? { requested } : {}) };
 }
 
 export async function record({ print = false, slice = "071-63" } = {}) {

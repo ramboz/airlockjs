@@ -49,24 +49,35 @@ export const ALLOY_STOCK_ENDPOINTS = Object.freeze([
 ]);
 
 /**
- * The same destination shapes on a site's first-party edge domain (`edgeDomain` config).
- * @param {string} edgeDomain a bare host such as `data.example.com`
+ * 071-87 (ADR-0074 D3): the stock endpoints on a non-default `edgeBasePath`. Every Edge and demdex path that starts with the default
+ * `/ee/` moves to `/<base>/`; the ID-sync GETs do not use the base path and stay as they are. The default base returns the stock list.
+ * @param {string} [edgeBasePath] one validated path segment (`bootAlloy` refuses anything else), default `ee`
  * @returns {string[]}
  */
-export function allowlistForEdgeDomain(edgeDomain) {
+export function stockEndpointsForBasePath(edgeBasePath = "ee") {
+  return ALLOY_STOCK_ENDPOINTS.map((e) => e.replace(/^(https:\/\/[^/]+)\/ee\//, `$1/${edgeBasePath}/`));
+}
+
+/**
+ * The same destination shapes on a site's first-party edge domain (`edgeDomain` config), on the default or a configured `edgeBasePath`.
+ * @param {string} edgeDomain a bare host such as `data.example.com`
+ * @param {string} [edgeBasePath] one validated path segment, default `ee`
+ * @returns {string[]}
+ */
+export function allowlistForEdgeDomain(edgeDomain, edgeBasePath = "ee") {
   const host = String(edgeDomain || "").trim().toLowerCase();
   if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(host)) {
     throw new TypeError("edgeDomain must be a bare host name (no scheme, path or port)");
   }
   return [
-    `https://${host}/ee/v1/interact`,
-    `https://${host}/ee/v1/identity/acquire`,
-    `https://${host}/ee/v1/collect`,
-    `https://${host}/ee/v1/privacy/set-consent`,
-    `https://${host}/ee/{hint}/v1/interact`,
-    `https://${host}/ee/{hint}/v1/collect`,
-    `https://${host}/ee/{hint}/v1/identity/acquire`,
-    `https://${host}/ee/{hint}/v1/privacy/set-consent`,
+    `https://${host}/${edgeBasePath}/v1/interact`,
+    `https://${host}/${edgeBasePath}/v1/identity/acquire`,
+    `https://${host}/${edgeBasePath}/v1/collect`,
+    `https://${host}/${edgeBasePath}/v1/privacy/set-consent`,
+    `https://${host}/${edgeBasePath}/{hint}/v1/interact`,
+    `https://${host}/${edgeBasePath}/{hint}/v1/collect`,
+    `https://${host}/${edgeBasePath}/{hint}/v1/identity/acquire`,
+    `https://${host}/${edgeBasePath}/{hint}/v1/privacy/set-consent`,
   ];
 }
 

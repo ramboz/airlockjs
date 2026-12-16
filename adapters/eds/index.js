@@ -38,7 +38,7 @@ import { shapeAlloyConsent, storedAlloyConsentIn } from "../../connectors/alloy/
 import { hostOf } from "../../core/config-integrity.js";
 import { resolveConsent } from "../../core/consent.js";
 import { resolveOnetrustBootConsent, subscribeOnetrustConsentChanges } from "../../drivers/consent/onetrust.js";
-import { ALLOY_DEFAULT_CONTEXT, ALLOY_INTERACT_ENDPOINT, ALLOY_STOCK_ENDPOINTS, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain, ALLOY_COOKIE_NAMES, ALLOY_COOKIE_PURPOSES, alloyStorageGrant, alloyClickDataKey, ALLOY_EVENTS, ALLOY_EGRESS_PURPOSES } from "../../connectors/alloy/connector.js";
+import { ALLOY_DEFAULT_CONTEXT, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain, stockEndpointsForBasePath, ALLOY_COOKIE_NAMES, ALLOY_COOKIE_PURPOSES, alloyStorageGrant, alloyClickDataKey, ALLOY_EVENTS, ALLOY_EGRESS_PURPOSES } from "../../connectors/alloy/connector.js";
 // spec 014-03: GA4-MP's declared vocabulary — its SOT manifest home (imported, not mirrored; see the
 // retired mirror-const note below). Only the vocab consts are imported (esbuild tree-shakes the factory).
 import { GA4_EVENTS, GA4_EGRESS_PURPOSES } from "../../connectors/ga4/connector.js";
@@ -1893,17 +1893,10 @@ export async function bootAlloy(pageOpts = {}) {
   assertNoPageFunctions(pageOpts);
   // 071-85 (ADR-0074 D1): debugging is a chamber-file setting; a page value is refused rather than ignored.
   if (pageOpts.debugEnabled !== undefined) throw debugEnabledError();
-  const { options: opts, environment: chamberEnvironment, inert: inertPageKeys } = resolvePageOptions(pageOpts);
-  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent } = opts;
+  const { options: opts, environment: chamberEnvironment } = resolvePageOptions(pageOpts);
+  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent, edgeBasePath, edgeConfigOverrides } = opts;
 
   const context = Array.isArray(opts.context) ? opts.context : ALLOY_DEFAULT_CONTEXT;
-
-  for (const key of inertPageKeys) {
-    (typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic)({
-      level: "warn", kind: "unsupported-option", option: key,
-      reason: `${key} is accepted on the page but the chamber does not enforce it yet`,
-    });
-  }
 
   // ADR-0016 prerequisite — fail LOUD here too (validateConnectorEntry also checks it
   // on the config path) so a direct bootAlloy caller gets an actionable error rather
@@ -1941,6 +1934,14 @@ export async function bootAlloy(pageOpts = {}) {
   if (allowEdgeConfigOverrides !== undefined && allowEdgeConfigOverrides !== true && !(Array.isArray(allowEdgeConfigOverrides) && allowEdgeConfigOverrides.every((k) => typeof k === "string"))) {
     throw new Error("airlock bootAlloy: `allowEdgeConfigOverrides` must be `true` or an array of override key strings");
   }
+  // 071-87 (ADR-0074 D3): `edgeBasePath` is page data and shapes the egress ceiling, so it is checked like stock first (a non-empty string), then
+  // held to one safe path segment: anything else would let a value widen the allowed destinations.
+  if (edgeBasePath !== undefined) {
+    if (typeof edgeBasePath !== "string") throw new Error(`[alloy] Resolve these configuration problems:\n\t - Error: 'edgeBasePath': Expected a string, but got ${JSON.stringify(edgeBasePath)}.\nFor configuration documentation see: https://adobe.ly/3sHh553`);
+    if (edgeBasePath === "") throw new Error('[alloy] Resolve these configuration problems:\n\t - Error: \'edgeBasePath\': Expected a non-empty string, but got "".\nFor configuration documentation see: https://adobe.ly/3sHh553');
+    if (!/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(edgeBasePath)) throw new Error(`airlock bootAlloy: edgeBasePath must be one path segment of letters, digits, "-", "_" or ".", got ${JSON.stringify(edgeBasePath)}`);
+  }
+  const basePath = edgeBasePath === undefined ? "ee" : edgeBasePath;
   const edgeDomainHost = edgeDomain == null ? null : (allowlistForEdgeDomain(edgeDomain), String(edgeDomain).trim().toLowerCase());
   if (typeof resolvedDatastreamId !== "string" || resolvedDatastreamId.length === 0) {
     throw new Error("airlock bootAlloy: a datastream id is required: set chamberConfig.datastreamId or datastreamId on the page");
@@ -2362,7 +2363,7 @@ export async function bootAlloy(pageOpts = {}) {
     // ADR-0006 / spec 016 — the host-owned endpoint CEILING. Since 064-18 it is the stock Edge and
     // demdex endpoints (incl. the location-hint path) plus the first-party edge domain, when set; any
     // other destination is HELD and surfaced. ID-sync image loads (cm/dd and dpm /ibs: both admitted, the latter via the ADR-0068 {id} entry) go through the seam.
-    endpointCeiling: [...ALLOY_STOCK_ENDPOINTS, ...(edgeDomainHost ? allowlistForEdgeDomain(edgeDomainHost) : [])],
+    endpointCeiling: [...stockEndpointsForBasePath(basePath), ...(edgeDomainHost ? allowlistForEdgeDomain(edgeDomainHost, basePath) : [])],
     knownHandleTypes: ALLOY_KNOWN_HANDLE_TYPES,
     consent: consentRef,
     // 020-02: the TRUSTED strict seam gate; 067-03: on unless the hold is explicitly off.
@@ -2403,9 +2404,13 @@ export async function bootAlloy(pageOpts = {}) {
   // crosses into the untrusted chamber — so createSyncCookieCache is seeded with
   // nothing the connector didn't declare, and a chamber read can never surface a
   // foreign cookie (closes the live whole-jar READ leak).
-  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(defaultConsent !== undefined ? { defaultConsent } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(typeof opts.downloadLinkQualifier === "string" ? { downloadLinkQualifier: opts.downloadLinkQualifier } : {}), ...pageClickData(opts.clickCollection), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
+  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(edgeBasePath !== undefined ? { edgeBasePath } : {}), ...(defaultConsent !== undefined ? { defaultConsent } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(typeof opts.downloadLinkQualifier === "string" ? { downloadLinkQualifier: opts.downloadLinkQualifier } : {}), ...pageClickData(opts.clickCollection), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
   // ADR-0074: the page values exactly as set, for the file-vs-page equality check (the config above carries the normalised edgeDomain).
-  const pageRaw = edgeDomain == null ? undefined : { edgeDomain: String(edgeDomain) };
+  const pageRaw = {
+    ...(edgeDomain == null ? {} : { edgeDomain: String(edgeDomain) }),
+    ...(edgeBasePath !== undefined ? { edgeBasePath } : {}),
+    ...(edgeConfigOverrides !== undefined ? { edgeConfigOverrides } : {}),
+  };
   const rawSeedCookie = (typeof document !== "undefined" && document.cookie) || "";
   const seedCookie = scopeSeedCookies(rawSeedCookie, resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).names);
   // 067-08 (ADR-0062 point 2): feed Alloy's listed `context` groups from the stock-context
@@ -2523,9 +2528,36 @@ export async function bootAlloy(pageOpts = {}) {
     registerOptOutConsent();
   };
   const restoreOnTimeout = new WeakMap(); // request object -> its one-shot restore, for the host's timeout hook
+  // Bug 011 / ADR-0071: the per-event `edgeConfigOverrides` that may cross, under the host's `allowEdgeConfigOverrides` only. A page cannot reach this
+  // setting; everything not allowed is dropped and diagnosed (`unsupported-option`).
+  const allowedEdgeConfigOverrides = (given, scope = "per-event") => {
+    if (given === undefined || given === null) return undefined;
+    const isObj = typeof given === "object" && !Array.isArray(given);
+    const keys = isObj ? Object.keys(given) : [];
+    if (!keys.length) return undefined;
+    const allowed = allowEdgeConfigOverrides === true ? keys : Array.isArray(allowEdgeConfigOverrides) ? keys.filter((k) => allowEdgeConfigOverrides.includes(k)) : [];
+    const dropped = keys.filter((k) => !allowed.includes(k));
+    if (dropped.length) diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: allowEdgeConfigOverrides === undefined ? `${scope} config overrides are host-owned: set the boot option allowEdgeConfigOverrides to carry them` : `${scope} config override keys not in the host's allowEdgeConfigOverrides were not carried: ${dropped.join(", ")}`, keys: dropped });
+    if (!allowed.length) return undefined;
+    const out = {};
+    for (const k of allowed) {
+      const v = given[k];
+      // Stock omits an undefined value; a value that cannot be serialised is diagnosed, never thrown (it would strand the send).
+      if (v === undefined) continue;
+      let cloned;
+      try { const text = JSON.stringify(v); cloned = text === undefined ? undefined : JSON.parse(text); } catch (_) { cloned = undefined; }
+      if (cloned === undefined) { diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: `the ${scope} config override "${k}" is not serialisable and was not carried`, keys: [k] }); continue; }
+      Object.defineProperty(out, k, { value: cloned, enumerable: true, writable: true, configurable: true });
+    }
+    return Object.keys(out).length ? out : undefined;
+  };
+
+  // 071-87 (ADR-0074 D3, ADR-0071): the configuration-level `edgeConfigOverrides` comes from page data only and is vetted like the per-event ones.
+  const carriedConfigOverrides = allowedEdgeConfigOverrides(edgeConfigOverrides, "configuration-level");
+  if (carriedConfigOverrides) config.edgeConfigOverrides = carriedConfigOverrides;
   addOptOutGeneration();
   const apex = probeApexDomain(resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).narrowed ? resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).names : null);
-  host.init({ cookie: seedCookie, config, ...(pageRaw ? { pageRaw } : {}), ...(chamberEnvironment !== undefined ? { environment: chamberEnvironment } : {}), bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
+  host.init({ cookie: seedCookie, config, ...(Object.keys(pageRaw).length ? { pageRaw } : {}), ...(chamberEnvironment !== undefined ? { environment: chamberEnvironment } : {}), bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
   // 071-94 (SR-27.2, ADR-0007 amendment, owner decision): with no page consent vector, a stored Alloy consent cookie
   // of `general=in` for the configured org opens the seam, as it does stock. Applied after `host.init` so the chamber still boots with the unchanged vector (seal-only, like an Edge verdict: Alloy sends no set-consent). Only `in` is read; everything else waits.
   if (consentRef && !consent && typeof document !== "undefined" && storedAlloyConsentIn(document.cookie, orgId)) {
@@ -2834,30 +2866,6 @@ export async function bootAlloy(pageOpts = {}) {
     const { event, datasetId: _datasetId, edgeConfigOverrides: _overrides, ...params } = evt || {};
     return { type: event, params };
   };
-  // Bug 011 / ADR-0071: the per-event `edgeConfigOverrides` that may cross, under the host's `allowEdgeConfigOverrides` only. A page cannot reach this
-  // setting; everything not allowed is dropped and diagnosed (`unsupported-option`).
-  const allowedEdgeConfigOverrides = (given) => {
-    if (given === undefined || given === null) return undefined;
-    const isObj = typeof given === "object" && !Array.isArray(given);
-    const keys = isObj ? Object.keys(given) : [];
-    if (!keys.length) return undefined;
-    const allowed = allowEdgeConfigOverrides === true ? keys : Array.isArray(allowEdgeConfigOverrides) ? keys.filter((k) => allowEdgeConfigOverrides.includes(k)) : [];
-    const dropped = keys.filter((k) => !allowed.includes(k));
-    if (dropped.length) diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: allowEdgeConfigOverrides === undefined ? "per-event config overrides are host-owned: set the boot option allowEdgeConfigOverrides to carry them" : `per-event config override keys not in the host's allowEdgeConfigOverrides were not carried: ${dropped.join(", ")}`, keys: dropped });
-    if (!allowed.length) return undefined;
-    const out = {};
-    for (const k of allowed) {
-      const v = given[k];
-      // Stock omits an undefined value; a value that cannot be serialised is diagnosed, never thrown (it would strand the send).
-      if (v === undefined) continue;
-      let cloned;
-      try { const text = JSON.stringify(v); cloned = text === undefined ? undefined : JSON.parse(text); } catch (_) { cloned = undefined; }
-      if (cloned === undefined) { diagnose({ level: "warn", kind: "unsupported-option", option: "edgeConfigOverrides", reason: `the per-event config override "${k}" is not serialisable and was not carried`, keys: [k] }); continue; }
-      Object.defineProperty(out, k, { value: cloned, enumerable: true, writable: true, configurable: true });
-    }
-    return Object.keys(out).length ? out : undefined;
-  };
-
   const sendRedirectDisplay = (displayed) => new Promise((resolve) => {
     const ids = displayed.map((d) => JSON.stringify(d.id));
     let issued = false;
