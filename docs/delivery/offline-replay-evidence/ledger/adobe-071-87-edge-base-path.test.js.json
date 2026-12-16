@@ -131,6 +131,16 @@
       "violations": [],
       "total": 0
     },
+    "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) > ADR-0071 vetting of the configuration-level edgeConfigOverrides > 071-87 SR-25.2 a null edgeBasePath is unset, as for stock: boot succeeds and the library reports the default": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
     "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) > ADR-0071 vetting of the configuration-level edgeConfigOverrides > 071-87 no inert-option warning is raised for edgeBasePath or edgeConfigOverrides any more": {
       "fulfils": {
         "fixture": 0,
