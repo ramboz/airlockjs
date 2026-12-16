@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 frame_review: false
 dependencies: [071-81, 071-82]
 last_verified: 2026-12-15
@@ -22,7 +22,7 @@ last_verified: 2026-12-15
 5. **SR-35.3, sink-served.** With a host allow, the configuration-level overrides appear in the chamber's `getLibraryInfo` configs and in the request `meta.configOverrides`, as on stock.
 6. **ADR-0071 vetting.** By default the overrides are dropped with an `unsupported-option` diagnostic (reason names "configuration-level", `keys` lists them) and nothing reaches the chamber; an allow list carries only the listed top-level keys; `true` carries all; a `chamberConfig` value equal to the page value is accepted and vetted the same way, a different one is a boot error.
 7. **Mirrored, not inert.** `edgeBasePath` and `edgeConfigOverrides` no longer raise the "does not enforce it yet" warning.
-8. **Evidence.** The guarded offline run (`AIRLOCK_OFFLINE=1`) is regenerated as the last non-docs commit, failure set equal to the base by test id, 0 outbound. Acceptance map, status, gap register, spec, README and CHANGELOG count 78 of 304 accepted (121 open in scope). The rows carry `PENDING-REVIEW-COMMIT` until the coordinator's independent review commit.
+8. **Evidence.** The guarded offline run (`AIRLOCK_OFFLINE=1`) is regenerated as the last non-docs commit, failure set equal to the base by test id, 0 outbound. Acceptance map, status, gap register, spec, README and CHANGELOG count 78 of 304 accepted (121 open in scope). The rows cite the review commit `53c7492d274e34e12cbfd2ca5cf5de656e3dd9a9`; content reviews v2 FAIL (fixed) 1c29b9b8…, v3 FAIL (fixed) 79fdc6a1…, v4 PASS 539e95a3….
 9. **Fresh review.** The head carries `Jig-Spec: 071-87`; the coordinator records `Jig-Review` and flips the slice to `done`.
 
 ### Development note

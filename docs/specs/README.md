@@ -326,7 +326,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-89 — migration guide for the chamber config file (docs only): callbacks to the file, `shouldProcessEvent` removed, create `data.__adobe.analytics` first, stock `aem-martech` over the public wrapper refused; no parity row moves | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-86 — default consent out (ADR-0074 D2): a page `defaultConsent:"out"` holds until the consent manager grants, never reset to "pending"; bad values rejected like stock, "in" refused; E-18 and E-19.3 through the sink (57 of 304 accepted, 142 open in scope); E-06.6 stays open | done |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-91 — strict-mode banner: every iife chamber worker bundle starts with "use strict" (build guarantee); no row change | done |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-87 — edgeBasePath and configuration-level edgeConfigOverrides (ADR-0074 D3): page data, mirrored; edgeBasePath feeds the egress allowlist, the overrides are host-vetted under ADR-0071; SR-25.2 and SR-35.3 by local stock recordings (78 of 304 accepted, 121 open in scope) | in progress |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-87 — edgeBasePath and configuration-level edgeConfigOverrides (ADR-0074 D3): page data, mirrored; edgeBasePath feeds the egress allowlist, the overrides are host-vetted under ADR-0071; SR-25.2 and SR-35.3 by local stock recordings (78 of 304 accepted, 121 open in scope) | DONE |  |
 
 ## Deferred slices
 

@@ -2,7 +2,7 @@
 
 Review date: 2026-12-15
 
-> Draft: written by the slice author; no independent review yet. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
+> Reviewed by independent fresh reviews (review commit `53c7492d274e34e12cbfd2ca5cf5de656e3dd9a9`; content reviews v2 FAIL (fixed) 1c29b9b8…, v3 FAIL (fixed) 79fdc6a1…, v4 PASS 539e95a3…). A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
 Per-ID review of the 2 rows accepted by [slice 071-87](../specs/071-alloy-full-parity-completion/slice-87-edge-base-path.md). Each row replays the stock bundle and the airlock chamber in real Chromium and compares the two arms. SR-35.3 is served only recorded bytes by the local receiving sink ([ADR-0073](../decisions/adr-0073-local-receiving-sink-evidence-layer.md)); SR-25.2 compares only the held request URL on both arms, and no response is served. Stock was recorded locally with no network (`test/fixtures/adobe-capture/local-recording-071-87.json`, 0 outbound) under the owner decision `/Users/ramboz/.copilot/session-state/96fe1bfb-d0f9-42f5-9699-126e459c263d/files/owner-decision-c41-batch2.md` (sha256 `a2210763b0e2a547915579373da80c8b725db06652d4e3296388212c90f231cf`), which grants local recordings for SR-25.2 and SR-35.3 only. Asserted in `test/adobe-071-87-edge-base-path.test.js`.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-87.md](offline-replay-evidence/run-record-071-87.md).
