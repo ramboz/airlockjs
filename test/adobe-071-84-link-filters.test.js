@@ -34,6 +34,8 @@ const chamberFile = (spec) => `let n = 0;
 Object.defineProperty(self, "calls", { get: () => n, set: (v) => { n = v; console.log("CALLS:" + v); } });
 const seen = { push: (x) => console.log("SEEN:" + JSON.stringify(x)) };
 self.defineChamberConfig({ ${fileCc(spec) ? `clickCollection: { ${fileCc(spec)} }` : ""}${fileCc(spec) && spec.legacy ? "," : ""}${spec.legacy ? ` onBeforeLinkClickSend: ${spec.legacy}` : ""} });`;
+// Clicks the link in a microtask right after the page's click listener is installed, which is before the chamber's first message can arrive.
+const EARLY_PRELUDE = (href) => `(function(){var add=document.addEventListener.bind(document),done=false;document.addEventListener=function(t,f,o){add(t,f,o);if(t==="click"&&!done&&f!==window.__noop){done=true;queueMicrotask(function(){var l=document.createElement("a");l.id="lnk";l.href=new Function("return "+${JSON.stringify(href)})();l.textContent="Go";document.body.appendChild(l);l.click();});}};window.__noop=function(e){e.preventDefault()};add("click",window.__noop);})();`;
 const tagged = (logs, tag) => logs.filter((l) => l.startsWith(tag)).map((l) => l.slice(tag.length));
 
 describe.runIf(real)("071-84 link filters from the chamber file (real Chromium)", () => {
@@ -45,7 +47,7 @@ describe.runIf(real)("071-84 link filters from the chamber file (real Chromium)"
   afterAll(async () => { await browser?.close(); rmSync(dir, { recursive: true, force: true }); });
 
   // A real <a> click on the page; the filter comes only from the served chamber config file.
-  const viaClick = async (name, { file = null } = {}) => {
+  const viaClick = async (name, { file = null, early = false } = {}) => {
     const spec = SPECS[name];
     const href = spec.href.startsWith("https://local-recording.test") ? `location.origin + "/internal"` : JSON.stringify(spec.href);
     const chamberConfigFile = join(dir, `config-${++n}.js`);
@@ -53,16 +55,17 @@ describe.runIf(real)("071-84 link filters from the chamber file (real Chromium)"
     const r = await replayFixture(browser, "s4-base", {
       boot: false, event: null, respond: () => "abort", chamberConfigFile,
       headHtml: '<script src="/rig/airlock-eds.js"></script>',
-      bodyHtml: `<script>window.__diag=[];AirlockEds.bootAlloy(Object.assign(${JSON.stringify(BASE)},{clickCollectionEnabled:true,${groupingOnPage(spec) ? "clickCollection:{eventGroupingEnabled:true}," : ""}onDiagnostic:(d)=>window.__diag.push(d)})).then((h)=>{window.__handle=h;window.__boot="ok"},(e)=>{window.__boot="rej:"+e.message});</script>`,
+      bodyHtml: `<script>window.__diag=[];${early ? EARLY_PRELUDE(href) : ""}AirlockEds.bootAlloy(Object.assign(${JSON.stringify(BASE)},{clickCollectionEnabled:true,${groupingOnPage(spec) ? "clickCollection:{eventGroupingEnabled:true}," : ""}onDiagnostic:(d)=>window.__diag.push(d)})).then((h)=>{window.__handle=h;window.__boot="ok"},(e)=>{window.__boot="rej:"+e.message});</script>`,
       run: async (page) => {
         await page.waitForFunction(() => window.__boot, null, { timeout: 30000 });
-        return page.evaluate(async (hrefExpr) => {
+        return page.evaluate(async ([hrefExpr, earlyClick]) => {
+          if (earlyClick) { await new Promise((res) => setTimeout(res, 2500)); return { boot: window.__boot, diag: window.__diag }; }
           const link = document.createElement("a"); link.id = "lnk"; link.href = new Function(`return ${hrefExpr}`)(); link.textContent = "Go"; document.body.appendChild(link);
           document.addEventListener("click", (e) => e.preventDefault());
           link.click();
           await new Promise((res) => setTimeout(res, 2500));
           return { boot: window.__boot, diag: window.__diag };
-        }, href);
+        }, [href, early]);
       },
     });
     const calls = tagged(r.logs, "CALLS:").map(Number);
@@ -156,6 +159,13 @@ describe.runIf(real)("071-84 link filters from the chamber file (real Chromium)"
       expect(rBoth.seen[0].keys).toEqual(both.arg.keys);
       expect(webInteraction(wireEvent(rLegacy)).type).toBe(webInteraction(legacy.event).type);
     }, T * 4);
+  });
+
+  describe("clicks before the chamber announces its filters", () => {
+    it("071-84 a click in the same task as the boot call waits for the chamber-file filter, which suppresses it", async () => {
+      const r = await viaClick("modern-filter-false", { early: true });
+      expect(r.bodies).toHaveLength(0);
+    }, T);
   });
 
   describe("the plain-data copy and the failure paths", () => {
