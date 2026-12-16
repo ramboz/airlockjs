@@ -7,6 +7,7 @@
 // 071-84 adds a fifth set (SCENARIOS_84, fixture local-recording-071-84.json) for SR-22.3 only.
 // 071-87 adds a sixth (SCENARIOS_87, fixture local-recording-071-87.json; the custom-path interact is recorded as a request only, never answered).
 // 071-100 adds a seventh (SCENARIOS_100, fixture local-recording-071-100.json; the custom edgeDomain interact is recorded as a request only, held by host and never answered).
+// 071-104 adds an eighth (SCENARIOS_104, fixture local-recording-071-104.json): one held-request scenario per click-collection key; keyScenario is reusable.
 // 071-65 adds a second scenario set (SCENARIOS_65) with its own fixture; the 071-63 set and fixture are unchanged.
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs                       # write the 071-63 fixture
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs --slice=071-65        # write the 071-65 fixture
@@ -27,6 +28,7 @@ export const FIXTURE_83 = "test/fixtures/adobe-capture/local-recording-071-83.js
 export const FIXTURE_84 = "test/fixtures/adobe-capture/local-recording-071-84.json";
 export const FIXTURE_87 = "test/fixtures/adobe-capture/local-recording-071-87.json";
 export const FIXTURE_100 = "test/fixtures/adobe-capture/local-recording-071-100.json";
+export const FIXTURE_104 = "test/fixtures/adobe-capture/local-recording-071-104.json";
 const HARNESS = "rig/adobe-local-recording.mjs";
 const ORIGIN = "https://local-recording.test";
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
@@ -393,6 +395,81 @@ export const SCENARIOS_100 = {
   },
 };
 
+/**
+ * 071-104 (SR-26.1 to SR-26.8, S-09; owner decision OD-3 = (b) / OD-4 = (a), sha256 e11d2cdb…). One held-request scenario per click-collection key.
+ * Same rules as 071-75: the page's fetch and sendBeacon are stubbed before stock loads (requests are recorded in the page, never answered, never sent),
+ * so the outbound count stays zero and no response is invented. A scenario is plain data: the links to create, the click-collection config to add,
+ * and the ordered steps ({ click: id } or { send: true }). After each step the run records how many interact requests exist, the projected
+ * link events they carry, and the click-activity keys in sessionStorage. Reusable by a later click slice: add a spec to CLICK_KEYS_104 (or a new set).
+ */
+export const keyScenario = (rows, spec) => ({
+  rows, wire: true,
+  run: `async (a, settle, mark, cfg) => {
+    const spec = ${JSON.stringify(spec)};
+    const out = { steps: [] };
+    const bodies = () => ${WIRE_BODIES};
+    const project = (e) => {
+      const wi = e && e.xdm && e.xdm.web && e.xdm.web.webInteraction;
+      const am = e && e.data && e.data.__adobe && e.data.__adobe.analytics && e.data.__adobe.analytics.contextData && e.data.__adobe.analytics.contextData.a && e.data.__adobe.analytics.contextData.a.activitymap;
+      return { eventType: e && e.xdm && e.xdm.eventType, webInteraction: wi || null, activitymap: am ? { link: am.link, region: am.region } : null };
+    };
+    const stored = () => Object.keys(sessionStorage).filter((k) => /click/i.test(k)).sort().map((k) => ({ key: k, value: sessionStorage.getItem(k) }));
+    const links = {};
+    for (const l of spec.links) {
+      const el = document.createElement("a");
+      el.id = l.id; el.href = l.href; el.textContent = l.id;
+      for (const [k, v] of Object.entries(l.attrs || {})) el.setAttribute(k, v);
+      document.body.appendChild(el);
+      links[l.id] = el;
+    }
+    document.addEventListener("click", (e) => e.preventDefault());
+    out.configure = await settle(a("configure", { ...cfg, clickCollectionEnabled: true, ...(spec.config || {}) }));
+    out.storedBefore = stored();
+    for (const step of spec.steps) {
+      if (step.click) links[step.click].click();
+      else if (step.send) await settle(a("sendEvent", { xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "next-page" } } } }));
+      await new Promise((r) => setTimeout(r, 400));
+      out.steps.push({ step, requests: bodies().length, events: bodies().map((b) => b.events.map(project)), stored: stored() });
+    }
+    return out;
+  }`,
+});
+const L = (id, href, attrs) => ({ id, href, ...(attrs ? { attrs } : {}) });
+const DL_PDF = `${INT}/report.pdf`;
+const CLICK_KEYS_104_SPECS = {
+  // SR-26.1
+  "collection-on-external": { rows: ["SR-26.1"], links: [L("ext", EXT)], steps: [{ click: "ext" }] },
+  "collection-off-external": { rows: ["SR-26.1"], config: { clickCollectionEnabled: false }, links: [L("ext", EXT)], steps: [{ click: "ext" }] },
+  "collection-off-internal": { rows: ["SR-26.1"], config: { clickCollectionEnabled: false }, links: [L("int", INT)], steps: [{ click: "int" }] },
+  // SR-26.2
+  "internal-off": { rows: ["SR-26.2"], config: { clickCollection: { internalLinkEnabled: false } }, links: [L("int", INT), L("ext", EXT)], steps: [{ click: "int" }, { click: "ext" }] },
+  "internal-on": { rows: ["SR-26.2"], config: { clickCollection: { internalLinkEnabled: true } }, links: [L("int", INT)], steps: [{ click: "int" }] },
+  // SR-26.3
+  "external-off": { rows: ["SR-26.3"], config: { clickCollection: { externalLinkEnabled: false } }, links: [L("ext", EXT), L("int", INT)], steps: [{ click: "ext" }, { click: "int" }] },
+  "external-on": { rows: ["SR-26.3"], config: { clickCollection: { externalLinkEnabled: true } }, links: [L("ext", EXT)], steps: [{ click: "ext" }] },
+  // SR-26.4
+  "download-off": { rows: ["SR-26.4"], config: { clickCollection: { downloadLinkEnabled: false } }, links: [L("dl", DL_PDF), L("ext", EXT)], steps: [{ click: "dl" }, { click: "ext" }] },
+  "download-on": { rows: ["SR-26.4"], config: { clickCollection: { downloadLinkEnabled: true } }, links: [L("dl", DL_PDF)], steps: [{ click: "dl" }] },
+  // SR-26.5 grouping: an internal link is saved, not sent; the next page-view event carries it. Stock queues requests behind an unanswered one, so a scenario sends at most one.
+  "grouping-off-internal": { rows: ["SR-26.5"], config: { clickCollection: { eventGroupingEnabled: false } }, links: [L("int", INT)], steps: [{ click: "int" }] },
+  "grouping-on-internal": { rows: ["SR-26.5"], config: { clickCollection: { eventGroupingEnabled: true } }, links: [L("int", INT)], steps: [{ click: "int" }, { send: true }] },
+  "grouping-on-external": { rows: ["SR-26.5"], config: { clickCollection: { eventGroupingEnabled: true } }, links: [L("ext", EXT)], steps: [{ click: "ext" }] },
+  // SR-26.6 and S-09: sessionStorageEnabled keeps the saved click in sessionStorage; the next page-view event replaces it with the page name only.
+  "storage-off": { rows: ["SR-26.6"], config: { clickCollection: { eventGroupingEnabled: true, sessionStorageEnabled: false } }, links: [L("int", INT)], steps: [{ click: "int" }, { send: true }] },
+  "storage-on": { rows: ["SR-26.6", "S-09"], config: { clickCollection: { eventGroupingEnabled: true, sessionStorageEnabled: true } }, links: [L("int", INT)], steps: [{ click: "int" }, { send: true }] },
+  // SR-26.7 qualifier
+  "qualifier-default-download": { rows: ["SR-26.7"], links: [L("pdf", DL_PDF)], steps: [{ click: "pdf" }] },
+  "qualifier-default-page": { rows: ["SR-26.7"], links: [L("html", `${INT}/page.html`)], steps: [{ click: "html" }] },
+  "qualifier-custom-match": { rows: ["SR-26.7"], config: { downloadLinkQualifier: "\\.xyz$" }, links: [L("xyz", `${INT}/Data.XYZ?v=1#top`)], steps: [{ click: "xyz" }] },
+  "qualifier-custom-replaces-default": { rows: ["SR-26.7"], config: { downloadLinkQualifier: "\\.xyz$" }, links: [L("pdf", DL_PDF)], steps: [{ click: "pdf" }] },
+  // SR-26.8 download attribute; the qualifier is set so that it cannot match
+  "download-attribute-named": { rows: ["SR-26.8"], config: { downloadLinkQualifier: "\\.nomatch$" }, links: [L("named", `${INT}/other.html`, { download: "saved.html" })], steps: [{ click: "named" }] },
+  "download-attribute-empty": { rows: ["SR-26.8"], config: { downloadLinkQualifier: "\\.nomatch$" }, links: [L("empty", `${INT}/page.html`, { download: "" })], steps: [{ click: "empty" }] },
+  "download-attribute-absent": { rows: ["SR-26.8"], config: { downloadLinkQualifier: "\\.nomatch$" }, links: [L("plain", `${INT}/page.html`)], steps: [{ click: "plain" }] },
+};
+export const CLICK_KEYS_104 = CLICK_KEYS_104_SPECS;
+export const SCENARIOS_104 = Object.fromEntries(Object.entries(CLICK_KEYS_104_SPECS).map(([k, v]) => [k, keyScenario(v.rows, v)]));
+
 export const SLICES = {
   "071-63": { scenarios: SCENARIOS, fixture: FIXTURE },
   "071-65": { scenarios: SCENARIOS_65, fixture: FIXTURE_65 },
@@ -401,6 +478,7 @@ export const SLICES = {
   "071-84": { scenarios: SCENARIOS_84, fixture: FIXTURE_84 },
   "071-87": { scenarios: SCENARIOS_87, fixture: FIXTURE_87 },
   "071-100": { scenarios: SCENARIOS_100, fixture: FIXTURE_100 },
+  "071-104": { scenarios: SCENARIOS_104, fixture: FIXTURE_104 },
 };
 
 const sha256 = (v) => createHash("sha256").update(v).digest("hex");
