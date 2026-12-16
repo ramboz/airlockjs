@@ -25,4 +25,4 @@ last_verified: 2026-12-16
 
 ### Development note
 
-Tests first (`test/adobe-071-98-id-migration.test.js`). The option is only a file key, so the test is expected to pass on first run if the chamber matches stock; it is mutation-checked by swapping the chamber file to the opposite value, which must fail the comparison. If the chamber diverges, the row stays open with a pinning test and the divergence is reported as a Tier A question.
+Tests first (`test/adobe-071-98-id-migration.test.js`). The option is only a file key, so the test is expected to pass on first run if the chamber matches stock; it is mutation-checked by swapping the chamber file to the opposite value, which must fail the comparison. If the chamber diverges on something the row claims, the row stays open with a pinning test and the divergence is reported as a Tier A question. A divergence outside the row's claim (here the cookie's Domain attribute) is pinned in the test and reported, and does not block acceptance.

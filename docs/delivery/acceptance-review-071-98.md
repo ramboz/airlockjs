@@ -1,6 +1,6 @@
 # Per-ID acceptance review (071-98)
 
-Review date: 2026-12-17
+Review date: 2026-12-16
 
 > DRAFT: written by the slice author; no independent review yet. The coordinator records the independent fresh review commit and the content-review verdicts here; until then the rows cite `PENDING-REVIEW-COMMIT`. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
