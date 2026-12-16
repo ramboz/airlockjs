@@ -84,7 +84,7 @@ describe.runIf(real)("071-100 edgeDomain is the request host (real Chromium)", (
   };
   const interactsOf = (r, arm) => r.asked.filter((x) => x.arm === arm && /\/v\d+\/interact/.test(new URL(x.url).pathname));
 
-  it("071-100 SR-25.1 a custom edgeDomain is the host of every Edge request, on stock and on the chamber", async () => {
+  it("071-100 SR-25.1 a custom edgeDomain is the host of every Edge request, on stock and on the chamber (with thirdPartyCookiesEnabled: false, as stock otherwise sends its first request to adobedc.demdex.net)", async () => {
     const r = await heldRun({ edgeDomain: HOST, thirdPartyCookiesEnabled: false });
     // SR-25.1: the stock recording keeps the configured domain and records stock's request at that host; the chamber's request goes to the same URL.
     expect(recorded("edge-domain-default").lib.edgeDomain).toBe("edge.adobedc.net");
