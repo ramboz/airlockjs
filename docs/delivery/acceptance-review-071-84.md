@@ -2,7 +2,7 @@
 
 Review date: 2026-12-17
 
-> DRAFT: written by the slice author, not yet reviewed. The map cells stay PENDING-REVIEW-COMMIT until an independent fresh review passes and the coordinator stamps the review commit.
+> Reviewed by independent fresh reviews (v3 FAIL, fixed; v3b; v4 PASS on tree 4de8a44abeca52028da4387fac6dd94eee292e46). Review commit: `ae85c1e7a7a27b0d6ccbcd19dbb1570a0064b687`. Review sha256: v3 52f2aa7d4fb69c73c73c8642bdf9f37dda1947fee447e85b3a80b5fbc686fbc3 (FAIL, fixed); v3b c812bfd2a9e4ea1c11099103dd7904db87921c8ac901d7e90376d91f2c49a402; v4 353b989e1283fe695bf9bda39505b58b3626aab123ec566541b823460b70e365 (PASS).
 
 Per-ID review of the 7 rows accepted by [slice 071-84](../specs/071-alloy-full-parity-completion/slice-84-link-filters-chamber.md). Each row clicks a real link in real Chromium with the link filter declared only in the chamber config file (the Airlock arm aborts every request and reads the wire event from the aborted body) and compares the result with the stock bundle's recorded run (`local-recording-071-75.json`, `local-recording-071-84.json`, both recorded locally, 0 outbound). Asserted in `test/adobe-071-84-link-filters.test.js`.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-84.md](offline-replay-evidence/run-record-071-84.md).

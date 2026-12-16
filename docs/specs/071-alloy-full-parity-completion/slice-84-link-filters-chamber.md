@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 frame_review: false
 dependencies: [071-82]
 last_verified: 2026-12-16
@@ -24,7 +24,7 @@ last_verified: 2026-12-16
 7. **Failures.** A throwing filter sends nothing and is diagnosed (`click-filter-threw`, `chamber-config-callback-threw`); non-data results are `click-filter-invalid-result`.
 8. **Divergences, written down.** (a) `clickedElement` is plain data. (b) The filter runs after a chamber round trip, so a click that unloads the page at once can be lost; clicks wait for the chamber's `link-filters` announcement from the moment the chamber is initialised, including a click in the same task as the boot call (30 s bound, then no filter) and a silent chamber drops the click after 5 s. (c) A throwing filter also reports `chamber-config-callback-threw`.
 9. **Rows.** SR-22.1, SR-22.2, SR-22.3, SR-23.1, SR-23.2, SR-23.3 and SR-23.4 are `accepted` in the acceptance map (review commit pending) on matching recorded stock evidence. SR-22.1 and SR-23.1 are accepted with divergence (a) set aside: ADR-0074 (lines 31, 175, 201) accepts the plain-data `clickedElement`, and against the recordings the chamber round trip changes no request count, no hook call count and no wire event.
-10. **Evidence.** The guarded offline run is regenerated as the last non-docs commit, failure set equal to the base by test id ([run record](../../delivery/offline-replay-evidence/run-record-071-84.md)); review: [acceptance-review-071-84.md](../../delivery/acceptance-review-071-84.md) (DRAFT until the coordinator stamps it).
+10. **Evidence.** The guarded offline run is regenerated as the last non-docs commit, failure set equal to the base by test id ([run record](../../delivery/offline-replay-evidence/run-record-071-84.md)); review: [acceptance-review-071-84.md](../../delivery/acceptance-review-071-84.md) (reviewed; review commit `ae85c1e7a7a27b0d6ccbcd19dbb1570a0064b687`).
 
 ### Owner grant
 
