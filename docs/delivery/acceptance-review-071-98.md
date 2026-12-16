@@ -2,7 +2,7 @@
 
 Review date: 2026-12-16
 
-> DRAFT: written by the slice author; no independent review yet. The coordinator records the independent fresh review commit and the content-review verdicts here; until then the rows cite `PENDING-REVIEW-COMMIT`. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
+> Reviewed by independent fresh reviews (review commit `2253ab7f40bcad991bc6c08ced878a396d7d5025`; content reviews v5 PASS 2b024a4a…, v6 PASS a8358d0d…). A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
 Per-ID review of the 2 rows accepted by [slice 071-98](../specs/071-alloy-full-parity-completion/slice-98-id-migration.md). Each row replays stock Alloy 2.31.1 and the airlock chamber in real Chromium against the ADR-0073 local receiving sink, which serves only the recorded `s1-base` bytes. The chamber arm gets `idMigrationEnabled` only from the chamber config file (ADR-0074). `s5-fresh` adds a chamber-only check of the identity acquire, because stock sends a direct interact there that the fixture does not record.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-98.md](offline-replay-evidence/run-record-071-98.md).
