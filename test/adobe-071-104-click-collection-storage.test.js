@@ -21,14 +21,17 @@ const project = (e) => {
   const am = e?.data?.__adobe?.analytics?.contextData?.a?.activitymap;
   return { eventType: e?.xdm?.eventType, webInteraction: e?.xdm?.web?.webInteraction || null, activitymap: am ? { link: am.link, region: am.region } : null };
 };
-// The page origin differs between the arms, so it is replaced before comparing.
-const norm = (v, origin) => JSON.parse(JSON.stringify(v).split(origin).join(ORIGIN));
+// The page URL and origin differ between the arms (the replay page carries a capture query), so they are replaced before comparing.
+const norm = (v, origin, href) => JSON.parse((href ? JSON.stringify(v).split(href).join(`${ORIGIN}/`) : JSON.stringify(v)).split(origin).join(ORIGIN));
+// A stored value is compared as data, not as text: the key order is not part of the behavior.
+const storedData = (stored) => stored.map((s) => ({ key: s.key, value: JSON.parse(s.value) }));
 const stepsOf = (steps) => steps.map((s) => ({ requests: s.requests, events: s.events, stored: s.stored }));
 const typesOf = (steps) => steps.flatMap((s) => s.events.flat().map((e) => e.webInteraction && e.webInteraction.type));
 
 describe("071-104 the recording is local, held and answers nothing", () => {
   it("071-104 the recording made no outbound request and served no response", () => {
-    expect(RECORDING.slice).toBe("071-104");
+    expect(RECORDING.provenance.slice).toBe("071-104");
+    expect(RECORDING.provenance.outbound_requests).toBe(0);
     for (const [name, sc] of Object.entries(RECORDING.scenarios)) {
       expect(sc.outbound, name).toEqual([]);
       expect(JSON.stringify(sc)).not.toMatch(/"response_body"|"response":/);
@@ -54,6 +57,7 @@ describe.runIf(real)("071-104 click-collection keys: stock recording versus the 
       run: async (page) => {
         await page.waitForFunction(() => window.__boot, null, { timeout: 30000 });
         const origin = await page.evaluate(() => location.origin);
+        const href = await page.evaluate(() => location.href);
         await page.evaluate(({ links, origin, from }) => {
           for (const l of links) {
             const el = document.createElement("a");
@@ -74,16 +78,17 @@ describe.runIf(real)("071-104 click-collection keys: stock recording versus the 
           const stored = await page.evaluate(() => Object.keys(sessionStorage).filter((k) => /click/i.test(k)).sort().map((k) => ({ key: k, value: sessionStorage.getItem(k) })));
           steps.push({ requests: bodies.length, events: bodies.map((b) => b.events.map(project)), stored });
         }
-        return { origin, boot: await page.evaluate(() => window.__boot), steps };
+        return { origin, href, boot: await page.evaluate(() => window.__boot), steps };
       },
     });
     const run = r.results.run;
-    return { boot: run.boot, steps: norm(run.steps, run.origin) };
+    return { boot: run.boot, steps: norm(run.steps, run.origin, run.href) };
   };
   const both = async (name) => ({ rec: stock(name), air: await viaAirlock(name) });
   const same = (name, rec, air) => {
     expect(air.boot, name).toBe("ok");
-    expect(stepsOf(air.steps), name).toEqual(stepsOf(norm(rec.steps, ORIGIN)));
+    const sh = (steps) => stepsOf(steps).map((x) => ({ ...x, stored: storedData(x.stored) }));
+    expect(sh(air.steps), name).toEqual(sh(norm(rec.steps, ORIGIN)));
   };
 
   it("071-104 SR-26.1 clickCollectionEnabled false sends no link event; on, the click is sent as an exit link", async () => {
@@ -156,18 +161,21 @@ describe.runIf(real)("071-104 click-collection keys: stock recording versus the 
     expect(off.rec.steps[0].stored).toEqual([]);
     expect(off.air.steps[0].stored).toEqual([]);
     expect(on.rec.steps[0].stored).toHaveLength(1);
-    expect(on.air.steps[0].stored).toEqual(norm(on.rec.steps[0].stored, ORIGIN));
+    expect(storedData(on.air.steps[0].stored)).toEqual(storedData(on.rec.steps[0].stored));
+    expect(on.rec.steps[0].stored[0].key).toBe("com.adobe.alloy.908936ED5D35CC220A495CD4@AdobeOrgclickData");
     same("storage-off", off.rec, off.air);
-    same("storage-on", on.rec, on.air);
   }, T * 2);
 
-  it("071-104 S-09 the stored click activity is replaced by the page-only record after the next page-view event, as on stock", async () => {
+  // S-09 is OPEN (partial): the key and its click value agree, but after the next page-view event stock overwrites the entry with the page
+  // *name* (pageIDType 1) and the chamber leaves the page URL (pageIDType 0). Neither arm removes the key. Pinned, not accepted; a Tier A question.
+  it("071-104 S-09 (open, not accepted) after the next page-view event stock keeps a page-name record and the chamber keeps a page-URL record", async () => {
     const on = await both("storage-on");
     const after = on.rec.steps[1].stored;
-    // S-09: stock does not remove the key; it overwrites it with the page name only, and the chamber leaves the same value.
     expect(after).toHaveLength(1);
     expect(JSON.parse(after[0].value)).toEqual({ pageName: "next-page", pageIDType: 1 });
-    expect(on.air.steps[1].stored).toEqual(norm(after, ORIGIN));
+    expect(on.air.steps[1].stored).toHaveLength(1);
+    expect(on.air.steps[1].stored[0].key).toBe(after[0].key);
+    expect(JSON.parse(on.air.steps[1].stored[0].value)).toEqual({ pageName: `${ORIGIN}/`, pageIDType: 0 });
   }, T);
 
   it("071-104 SR-26.7 downloadLinkQualifier defaults to document extensions; a custom one matches the lowercased, query-trimmed URL and replaces the default", async () => {

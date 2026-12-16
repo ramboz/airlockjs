@@ -1,0 +1,932 @@
+{
+  "schema": "airlock.local-recording",
+  "capture": {
+    "alloy_loads": [
+      {
+        "name": "alloy-2.31.1.min.js",
+        "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      }
+    ]
+  },
+  "provenance": {
+    "slice": "071-104",
+    "bundle": {
+      "name": "alloy-2.31.1.min.js",
+      "version": "2.31.1",
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+    },
+    "harness": {
+      "file": "rig/adobe-local-recording.mjs",
+      "commit": "6359de4d0b7307ba4316f2602339f2920909c963"
+    },
+    "recorded": "2026-12-16",
+    "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
+    "outbound_requests": 0,
+    "zero_outbound_asserted": true
+  },
+  "scenarios": {
+    "collection-on-external": {
+      "rows": [
+        "SR-26.1"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "ext"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "ext",
+                    "region": "BODY",
+                    "type": "exit",
+                    "URL": "https://external.example/exit",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "ext",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "collection-off-external": {
+      "rows": [
+        "SR-26.1"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "ext"
+            },
+            "requests": 0,
+            "events": [],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "collection-off-internal": {
+      "rows": [
+        "SR-26.1"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "int"
+            },
+            "requests": 0,
+            "events": [],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "internal-off": {
+      "rows": [
+        "SR-26.2"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "int"
+            },
+            "requests": 0,
+            "events": [],
+            "stored": []
+          },
+          {
+            "step": {
+              "click": "ext"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "ext",
+                    "region": "BODY",
+                    "type": "exit",
+                    "URL": "https://external.example/exit",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "ext",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "internal-on": {
+      "rows": [
+        "SR-26.2"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "int"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "int",
+                    "region": "BODY",
+                    "type": "other",
+                    "URL": "https://local-recording.test/internal",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "int",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "external-off": {
+      "rows": [
+        "SR-26.3"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "ext"
+            },
+            "requests": 0,
+            "events": [],
+            "stored": []
+          },
+          {
+            "step": {
+              "click": "int"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "int",
+                    "region": "BODY",
+                    "type": "other",
+                    "URL": "https://local-recording.test/internal",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "int",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "external-on": {
+      "rows": [
+        "SR-26.3"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "ext"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "ext",
+                    "region": "BODY",
+                    "type": "exit",
+                    "URL": "https://external.example/exit",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "ext",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "download-off": {
+      "rows": [
+        "SR-26.4"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "dl"
+            },
+            "requests": 0,
+            "events": [],
+            "stored": []
+          },
+          {
+            "step": {
+              "click": "ext"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "ext",
+                    "region": "BODY",
+                    "type": "exit",
+                    "URL": "https://external.example/exit",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "ext",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "download-on": {
+      "rows": [
+        "SR-26.4"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "dl"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "dl",
+                    "region": "BODY",
+                    "type": "download",
+                    "URL": "https://local-recording.test/internal/report.pdf",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "dl",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "grouping-off-internal": {
+      "rows": [
+        "SR-26.5"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "int"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "int",
+                    "region": "BODY",
+                    "type": "other",
+                    "URL": "https://local-recording.test/internal",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "int",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "grouping-on-internal": {
+      "rows": [
+        "SR-26.5"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "int"
+            },
+            "requests": 0,
+            "events": [],
+            "stored": []
+          },
+          {
+            "step": {
+              "send": true
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webpagedetails.pageViews",
+                  "webInteraction": {
+                    "name": "int",
+                    "region": "BODY",
+                    "type": "other",
+                    "URL": "https://local-recording.test/internal",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "int",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "grouping-on-external": {
+      "rows": [
+        "SR-26.5"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "ext"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "ext",
+                    "region": "BODY",
+                    "type": "exit",
+                    "URL": "https://external.example/exit",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "ext",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "storage-off": {
+      "rows": [
+        "SR-26.6"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "int"
+            },
+            "requests": 0,
+            "events": [],
+            "stored": []
+          },
+          {
+            "step": {
+              "send": true
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webpagedetails.pageViews",
+                  "webInteraction": {
+                    "name": "int",
+                    "region": "BODY",
+                    "type": "other",
+                    "URL": "https://local-recording.test/internal",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "int",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "storage-on": {
+      "rows": [
+        "SR-26.6",
+        "S-09"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "int"
+            },
+            "requests": 0,
+            "events": [],
+            "stored": [
+              {
+                "key": "com.adobe.alloy.908936ED5D35CC220A495CD4@AdobeOrgclickData",
+                "value": "{\"pageName\":\"https://local-recording.test/\",\"linkName\":\"int\",\"linkRegion\":\"BODY\",\"linkType\":\"other\",\"linkUrl\":\"https://local-recording.test/internal\",\"pageIDType\":0}"
+              }
+            ]
+          },
+          {
+            "step": {
+              "send": true
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webpagedetails.pageViews",
+                  "webInteraction": {
+                    "name": "int",
+                    "region": "BODY",
+                    "type": "other",
+                    "URL": "https://local-recording.test/internal",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "int",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": [
+              {
+                "key": "com.adobe.alloy.908936ED5D35CC220A495CD4@AdobeOrgclickData",
+                "value": "{\"pageName\":\"next-page\",\"pageIDType\":1}"
+              }
+            ]
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "qualifier-default-download": {
+      "rows": [
+        "SR-26.7"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "pdf"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "pdf",
+                    "region": "BODY",
+                    "type": "download",
+                    "URL": "https://local-recording.test/internal/report.pdf",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "pdf",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "qualifier-default-page": {
+      "rows": [
+        "SR-26.7"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "html"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "html",
+                    "region": "BODY",
+                    "type": "other",
+                    "URL": "https://local-recording.test/internal/page.html",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "html",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "qualifier-custom-match": {
+      "rows": [
+        "SR-26.7"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "xyz"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "xyz",
+                    "region": "BODY",
+                    "type": "download",
+                    "URL": "https://local-recording.test/internal/Data.XYZ?v=1#top",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "xyz",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "qualifier-custom-replaces-default": {
+      "rows": [
+        "SR-26.7"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "pdf"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "pdf",
+                    "region": "BODY",
+                    "type": "other",
+                    "URL": "https://local-recording.test/internal/report.pdf",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "pdf",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "download-attribute-named": {
+      "rows": [
+        "SR-26.8"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "named"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "named",
+                    "region": "BODY",
+                    "type": "download",
+                    "URL": "https://local-recording.test/internal/other.html",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "named",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "download-attribute-empty": {
+      "rows": [
+        "SR-26.8"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "empty"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "empty",
+                    "region": "BODY",
+                    "type": "other",
+                    "URL": "https://local-recording.test/internal/page.html",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "empty",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "download-attribute-absent": {
+      "rows": [
+        "SR-26.8"
+      ],
+      "result": {
+        "steps": [
+          {
+            "step": {
+              "click": "plain"
+            },
+            "requests": 1,
+            "events": [
+              [
+                {
+                  "eventType": "web.webinteraction.linkClicks",
+                  "webInteraction": {
+                    "name": "plain",
+                    "region": "BODY",
+                    "type": "other",
+                    "URL": "https://local-recording.test/internal/page.html",
+                    "linkClicks": {
+                      "value": 1
+                    }
+                  },
+                  "activitymap": {
+                    "link": "plain",
+                    "region": "BODY"
+                  }
+                }
+              ]
+            ],
+            "stored": []
+          }
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "storedBefore": []
+      },
+      "console": [],
+      "outbound": []
+    }
+  }
+}
