@@ -1,0 +1,75 @@
+{
+  "file": "adobe-071-110-subscribe-ruleset-items.test.js",
+  "tests": {
+    "071-110 the sink is bound into the guard evidence hash > 071-110 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) > accepted rows > 071-110 SR-09.2 subscribeRulesetItems resolves exactly an unsubscribe function; calling it (twice) stops delivery to that subscriber only, on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) > accepted rows > 071-110 SR-09.4 a subscriber registered after an emission is replayed the last emission once at registration, and one registered before any emission is not called, on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) > accepted rows > 071-110 SR-09.6 with only the default boot (no personalization or onDecisions wiring) a subscriber is still called on a page-view send, on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) > rows that stay open (pinned, not counted) > 071-110 SR-09.1 (NOT accepted: grouping, filtering and the collect helper need a recorded ruleset-item response, and s1-base carries none) each emission calls the subscriber once with a propositions object and a helper function on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) > rows that stay open (pinned, not counted) > 071-110 SR-09.3 (NOT accepted: with an empty emission a surfaces or schemas filter cannot be told from no filter) every filter variant is called once with an empty propositions list on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) > rows that stay open (pinned, not counted) > 071-110 SR-09.5 (NOT accepted: only the order against the send promise is observable, not the response-handling pipeline the row defines) the subscriber runs before the send promise resolves on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
