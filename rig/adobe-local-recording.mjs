@@ -8,6 +8,7 @@
 // 071-87 adds a sixth (SCENARIOS_87, fixture local-recording-071-87.json; the custom-path interact is recorded as a request only, never answered).
 // 071-100 adds a seventh (SCENARIOS_100, fixture local-recording-071-100.json; the custom edgeDomain interact is recorded as a request only, held by host and never answered).
 // 071-104 adds an eighth (SCENARIOS_104, fixture local-recording-071-104.json): one held-request scenario per click-collection key; keyScenario is reusable.
+// 071-111 adds a ninth (SCENARIOS_111, fixture local-recording-071-111.json): a throwing link filter, request held; records what stock logs and what reaches the page.
 // 071-65 adds a second scenario set (SCENARIOS_65) with its own fixture; the 071-63 set and fixture are unchanged.
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs                       # write the 071-63 fixture
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs --slice=071-65        # write the 071-65 fixture
@@ -29,6 +30,7 @@ export const FIXTURE_84 = "test/fixtures/adobe-capture/local-recording-071-84.js
 export const FIXTURE_87 = "test/fixtures/adobe-capture/local-recording-071-87.json";
 export const FIXTURE_100 = "test/fixtures/adobe-capture/local-recording-071-100.json";
 export const FIXTURE_104 = "test/fixtures/adobe-capture/local-recording-071-104.json";
+export const FIXTURE_111 = "test/fixtures/adobe-capture/local-recording-071-111.json";
 const HARNESS = "rig/adobe-local-recording.mjs";
 const ORIGIN = "https://local-recording.test";
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
@@ -470,6 +472,23 @@ const CLICK_KEYS_104_SPECS = {
 export const CLICK_KEYS_104 = CLICK_KEYS_104_SPECS;
 export const SCENARIOS_104 = Object.fromEntries(Object.entries(CLICK_KEYS_104_SPECS).map(([k, v]) => [k, keyScenario(v.rows, v)]));
 
+/**
+ * 071-111 (E-35, owner decision OD-3 = (b) / OD-4 = (a)). A link filter that throws: stock must log it and not reject. The filter source is plain
+ * text so the Airlock arm serves the same text from the chamber config file. The page records unhandled rejections and errors; the harness
+ * records the console. Held-request, zero outbound: no click request is expected, and none is answered.
+ */
+const THROW_MSG = "filter boom";
+export const CLICKS_111 = {
+  "modern-throws": { rows: ["E-35"], href: EXT, cc: `filterClickDetails: (p) => { calls += 1; throw new Error(${JSON.stringify(THROW_MSG)}); }` },
+  "modern-throws-debug-off": { rows: ["E-35"], href: EXT, top: "debugEnabled: false", cc: `filterClickDetails: (p) => { calls += 1; throw new Error(${JSON.stringify(THROW_MSG)}); }` },
+  "legacy-throws": { rows: ["E-35"], href: EXT, legacy: `(o) => { calls += 1; throw new Error(${JSON.stringify(THROW_MSG)}); }` },
+};
+const throwScenario = (rows, spec) => {
+  const sc = clickScenario(rows, spec);
+  return { ...sc, run: sc.run.replace("{ const out = {};", "{ const out = {}; out.pageRejections = []; window.addEventListener(\"unhandledrejection\", (e) => out.pageRejections.push(String(e.reason && e.reason.message || e.reason))); window.addEventListener(\"error\", (e) => out.pageRejections.push(String(e.message)));") };
+};
+export const SCENARIOS_111 = Object.fromEntries(Object.entries(CLICKS_111).map(([k, v]) => [k, throwScenario(v.rows, v)]));
+
 export const SLICES = {
   "071-63": { scenarios: SCENARIOS, fixture: FIXTURE },
   "071-65": { scenarios: SCENARIOS_65, fixture: FIXTURE_65 },
@@ -479,6 +498,7 @@ export const SLICES = {
   "071-87": { scenarios: SCENARIOS_87, fixture: FIXTURE_87 },
   "071-100": { scenarios: SCENARIOS_100, fixture: FIXTURE_100 },
   "071-104": { scenarios: SCENARIOS_104, fixture: FIXTURE_104 },
+  "071-111": { scenarios: SCENARIOS_111, fixture: FIXTURE_111 },
 };
 
 const sha256 = (v) => createHash("sha256").update(v).digest("hex");
