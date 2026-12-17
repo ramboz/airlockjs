@@ -4,21 +4,22 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "182e05b09a8ff8bbd59c3cd5280b21278829e9f8",
-  "tree": "4913159dfe7e87528f1fe525a994816acdec0dcd",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "880ea72e135014d440ec7c4c283e1a35b1025499",
+  "tree": "4f47cb56b582d960c156de199ed0ed3e2ea8a708",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "64faa74d80d36fcfb302ffbb301666be8b1520ff133309a058e59fa378809b05",
+  "reportSha256": "fb6af14cd6f7cef8bd7be2ce2f8557a40443fefa5f19420f59f83ed18da943d8",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "9dc26611fee2b253b842c9baf64de2e8faa298ce632532f79107e8ae541e3909",
-    "adobe-069-01-handle-results-chromium.test.js.json": "b5aae0c836136fe57742c06b53b613427c3a0fd46cd86cce9e80fcae872be408",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "3b4d3c5867b66ee00bca7115854b0e1f6e3e6cc3b5a0f1edae120df82103a16d",
+    "adobe-069-01-handle-results-chromium.test.js.json": "5af1b70ce9f4100fdbea437437d6d517b2bc99c82e2adf49bc5e34d5fe2f317d",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-100-edge-domain.test.js.json": "3d5120696f1e57e853cfcc8b9a4862a9e9023ab601b85c8bab2dbe000a48341b",
     "adobe-071-101-per-call-fields.test.js.json": "dd936597164e8a1c1c2983afd5ccac868cfdf958eaf43e341984a7fadff4d4d6",
     "adobe-071-102-referrer.test.js.json": "af877e2efe0e02664368e447942bfb694d2371c95309be27587db0aa6d945151",
     "adobe-071-103-stale-consent-hash.test.js.json": "aa7fcaa8ece8ca21120250e52123a5211496e33a401a3a47975cffe3c9f7eee5",
     "adobe-071-104-click-collection-storage.test.js.json": "d6cd9f854cdf0bd2a0897445df414ddf94165f3ab1f3d2a701de2bfc3f38d599",
+    "adobe-071-105-personalization-options.test.js.json": "e37e28c18d5ce1c081a8fb11f4387fe29d034a3e1da5c3476344a2ebf7039c89",
     "adobe-071-109-network-failure.test.js.json": "66340ac425e77516f11db16072a40fde27b34ef9f793cb2d6666b9f151f10d50",
     "adobe-071-110-subscribe-ruleset-items.test.js.json": "2c8743537c61fd8a8f00639d78ef37c4002ac16364974a13c3dfe20c4f8bedff",
     "adobe-071-111-click-failure-logged.test.js.json": "a7c04b145a30949424972f823783c2515b69717b62dc34178fa2105f79a14385",
@@ -45,14 +46,14 @@
     "adobe-071-97-config-overrides-requests.test.js.json": "df49f9c802ff18ef492d92f7ead9575bc57207fd0824adc958f39444bce3a1bf",
     "adobe-071-98-id-migration.test.js.json": "fd91cb424d5502fa8b9fdf4111a2057258aa8e128dd370a031caf8cda0eac2e1",
     "adobe-071-99-debug-followups.test.js.json": "d8fd057a341a8d677d9ed236d64e2ab89c1fa3f1a8fa2429a89c8fd88b9be756",
-    "adobe-b1-replay.test.js.json": "3e427011981e8a9f467cfc3e507b283eb1032d6ce1a3df550f25f79c2a4057f5",
-    "adobe-b2-egress.test.js.json": "aaf4a180d84ba8f4c3e5c0e6d15913344df2f885119438d70a3215e84e1207fa",
-    "adobe-b3-commands.test.js.json": "8a4be0bb70ad456c72d31f85ddd3d16cd5c5aafae5882f639d22abb0780d63b1",
-    "adobe-b4-personalization.test.js.json": "2db176ef6be63398875f3a297ff1365dc52e642d72a9997f99462cc8f30d86ca",
+    "adobe-b1-replay.test.js.json": "2f658adf26395afa61e390f1f4745f6230f9bfa4c317d9a800e64217679b8e2f",
+    "adobe-b2-egress.test.js.json": "0871ae666852d8e576c9b91c89f146e7759f0e5e173a3d075ea836e056d37881",
+    "adobe-b3-commands.test.js.json": "ad571eb2bf2708869e3d712b1ae8aecbb3abfa986dbf6e2227204a10a64bf2be",
+    "adobe-b4-personalization.test.js.json": "57dfa5029d9ef8d25d915a39a055ea44a05a47504af56f78846e94a05b68b5ba",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "5edbaafd63d3897e6ff60fe69e7f050acc34e7f297c0dbef5050b913075a5efe",
-    "adobe-h1-host-command.test.js.json": "1e9d0e62a3cd71fa60e4998dd86dc9bd8be982472d6df2d2523c9689bc0f89a5",
-    "adobe-storage-grant.test.js.json": "c30e5dc27c445697f7f156c6305e5ef7cd990cf1161e8610f3964537cf7235cd"
+    "adobe-b6-surface.test.js.json": "3f4c9c435656aa60474eee7682191ac177304b16d13aba4ff39bb69b63abd204",
+    "adobe-h1-host-command.test.js.json": "8a75700c2edb47eab2b3a12266a5aec87296790370eea05f0f31571e5d38b988",
+    "adobe-storage-grant.test.js.json": "995db3ad54d02514aed1d81d20d9c87990c32daa7abc56dcdc37d0979cd8c6dc"
   },
   "bindings": {
     "testFiles": {
@@ -64,6 +65,7 @@
       "test/adobe-071-102-referrer.test.js": "2062bbdd1d541c6086d565a680f11e176eb84b6384938734ccee95ebe30ebfdd",
       "test/adobe-071-103-stale-consent-hash.test.js": "26525704018d2df49a235aeec7f5c32cfdf2e77ec41da396041c89b6e80ec43e",
       "test/adobe-071-104-click-collection-storage.test.js": "676d9b5303a3affaa298433eddebe0a23e2d31aa3ee15d372ae71bcaf6c4192f",
+      "test/adobe-071-105-personalization-options.test.js": "63f96585856fada232562a1f58a582f0110330d79c8770958c5dfa0bc3cbc852",
       "test/adobe-071-109-network-failure.test.js": "51c7c45601b733b1c785b270501602868294ea6e67c3e53e0c7c46f80a835030",
       "test/adobe-071-110-subscribe-ruleset-items.test.js": "05b080a727aa2f911a24b2dd481123a24f4a89cb3eaf0a0f493ef44c95171dcf",
       "test/adobe-071-111-click-failure-logged.test.js": "8c75d9aa24eaef631b2e8d51a9e64337683ccecd666c5d3e61fbabf88d63a7bb",
@@ -99,12 +101,12 @@
       "test/adobe-h1-host-command.test.js": "58f92e5698c29a71e0f265ab40a0c9a2cc02ac0cf684ecdfd52256c5a8df18ac",
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
-    "fixturesSha256": "a88479d29651f69033de82b66da6cddb72c21d2193b5dcc194055a9be7384c8c",
+    "fixturesSha256": "0006db55a3b1bd5807a56ebadc7be9041cff3c1bc6f84f17477c5c10d737af9c",
     "guardSha256": "d52f060cb15712040087d213b655667602e59d08c05fdb9fdf25d61efa9fb439",
-    "productSha256": "0c868715b34e47f7461da4c4eb346fea81ee62974d3b204a8b5460f44f629638"
+    "productSha256": "685c82dd9bb818338c8e2edb77aa1118f73bcbdc37ca3860ed5a0a7398d1dbb4"
   },
   "totals": {
-    "passed": 372,
+    "passed": 377,
     "failed": 103,
     "skipped": 44
   },
@@ -481,6 +483,46 @@
       "file": "test/adobe-071-104-click-collection-storage.test.js",
       "fullName": "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) 071-104 SR-26.8 a download attribute makes a link a download even when the qualifier does not match; an empty one does not",
       "title": "071-104 SR-26.8 a download attribute makes a link a download even when the qualifier does not match; an empty one does not",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-105-personalization-options.test.js",
+      "fullName": "071-105 the recording is local, held and answers nothing 071-105 the recording made no outbound request and served no response",
+      "title": "071-105 the recording made no outbound request and served no response",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-105-personalization-options.test.js",
+      "fullName": "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) 071-105 SR-29.1 prehidingStyle set with renderDecisions true: the style element is in head while the request is pending, and absent when unset, on both arms",
+      "title": "071-105 SR-29.1 prehidingStyle set with renderDecisions true: the style element is in head while the request is pending, and absent when unset, on both arms",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-105-personalization-options.test.js",
+      "fullName": "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) 071-105 SR-29.1 PINNED OPEN: stock prehides only a request that renders; the chamber prehides at boot whatever the event asks",
+      "title": "071-105 SR-29.1 PINNED OPEN: stock prehides only a request that renders; the chamber prehides at boot whatever the event asks",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-105-personalization-options.test.js",
+      "fullName": "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) 071-105 SR-29.2 PINNED OPEN: targetMigrationEnabled sets meta.target.migration on both arms, but only stock reads the mbox cookies",
+      "title": "071-105 SR-29.2 PINNED OPEN: targetMigrationEnabled sets meta.target.migration on both arms, but only stock reads the mbox cookies",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-105-personalization-options.test.js",
+      "fullName": "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) 071-105 SR-06 applyResponse processes the identity, personalization and state handles of the recorded body identically on both arms",
+      "title": "071-105 SR-06 applyResponse processes the identity, personalization and state handles of the recorded body identically on both arms",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0

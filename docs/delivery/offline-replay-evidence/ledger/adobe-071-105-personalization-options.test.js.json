@@ -1,0 +1,55 @@
+{
+  "file": "adobe-071-105-personalization-options.test.js",
+  "tests": {
+    "071-105 the recording is local, held and answers nothing > 071-105 the recording made no outbound request and served no response": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) > 071-105 SR-29.1 prehidingStyle set with renderDecisions true: the style element is in head while the request is pending, and absent when unset, on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) > 071-105 SR-29.1 PINNED OPEN: stock prehides only a request that renders; the chamber prehides at boot whatever the event asks": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) > 071-105 SR-29.2 PINNED OPEN: targetMigrationEnabled sets meta.target.migration on both arms, but only stock reads the mbox cookies": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 24,
+        "page": 6,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) > 071-105 SR-06 applyResponse processes the identity, personalization and state handles of the recorded body identically on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
