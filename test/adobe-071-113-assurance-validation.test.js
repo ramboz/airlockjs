@@ -23,16 +23,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 describe.runIf(real)("071-113 Assurance validation token and stored client id (real Chromium)", () => {
   let browser;
   let sink;
-  const runs = {};
-  beforeAll(async () => {
-    browser = await chromium.launch();
+  let runsPromise;
+  beforeAll(async () => { browser = await chromium.launch(); }, T);
+  // Both arms run once, inside the first test that asks, so the guard attributes the traffic to a test.
+  const getRuns = () => (runsPromise ??= (async () => {
     sink = await createSink({ fixture: "s1-base" });
     const fixture = structuredClone(await loadFixture("s1-base"));
     const u = new URL(fixture.manifest.input_state.url);
     u.searchParams.set("adb_validation_sessionid", SESSION);
     fixture.manifest.input_state.url = u.toString();
-    for (const arm of ["stock", "chamber"]) runs[arm] = await twoLoads(fixture, arm);
-  }, T * 2);
+    const out = {};
+    for (const arm of ["stock", "chamber"]) out[arm] = await twoLoads(fixture, arm);
+    return out;
+  })());
   afterAll(async () => {
     await browser?.close();
     if (sink) {
@@ -95,7 +98,8 @@ describe.runIf(real)("071-113 Assurance validation token and stored client id (r
   const tokenOf = (url) => new URL(url).searchParams.get("adobeAepValidationToken");
   const clientOf = (url) => tokenOf(url).split("|")[1];
 
-  it("071-113 SR-37 each arm's interact query carries adobeAepValidationToken=<session>|<clientId>, the same shape on both", () => {
+  it("071-113 SR-37 each arm's interact query carries adobeAepValidationToken=<session>|<clientId>, the same shape on both", async () => {
+    const runs = await getRuns();
     for (const arm of ["stock", "chamber"]) {
       const url = runs[arm].asked[0][0];
       expect(url).toBeTruthy();
@@ -105,23 +109,26 @@ describe.runIf(real)("071-113 Assurance validation token and stored client id (r
       expect(clientOf(url)).toMatch(UUID);
     }
     expect(runs.chamber.asked[0][0].split("?")[0]).toBe(runs.stock.asked[0][0].split("?")[0]);
-  }, T);
+  }, T * 2);
 
-  it("071-113 SR-37 the client id in the token equals the stored one on each arm", () => {
+  it("071-113 SR-37 the client id in the token equals the stored one on each arm", async () => {
+    const runs = await getRuns();
     for (const arm of ["stock", "chamber"]) {
       // SR-37 anchor: the token's client id is the localStorage value.
       expect(clientOf(runs[arm].asked[0][0])).toBe(runs[arm].afterFirst[CLIENT_KEY]);
     }
   }, T);
 
-  it("071-113 S-07 the client id is persisted under the stock key on load 1 on both arms", () => {
+  it("071-113 S-07 the client id is persisted under the stock key on load 1 on both arms", async () => {
+    const runs = await getRuns();
     for (const arm of ["stock", "chamber"]) {
       // S-07 anchor: the key exists after load 1 and holds a generated uuid.
       expect(runs[arm].afterFirst[CLIENT_KEY]).toMatch(UUID);
     }
   }, T);
 
-  it("071-113 S-07 load 2 on the same storage keeps the stored id and sends it again on both arms", () => {
+  it("071-113 S-07 load 2 on the same storage keeps the stored id and sends it again on both arms", async () => {
+    const runs = await getRuns();
     for (const arm of ["stock", "chamber"]) {
       // S-07 anchor: the second load reuses, not regenerates.
       expect(runs[arm].afterSecond[CLIENT_KEY]).toBe(runs[arm].afterFirst[CLIENT_KEY]);
