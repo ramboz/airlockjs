@@ -29,3 +29,9 @@ last_verified: 2026-12-16
 ### Development note
 
 Tests first (`test/adobe-071-104-click-collection-storage.test.js`): RED while the recording is missing, GREEN once it is recorded. Real `<a>` clicks, as in 071-84. Stock serializes requests behind an unanswered one, so each scenario sends at most one request.
+
+### After 071-104 (2026-12-16)
+
+SR-26.1 to SR-26.8 are accepted (93 of 304 accepted, 106 open, 105 de-scoped; 93 of 199 in scope), each by a real-Chromium link click on both arms with the click request, its link details and the stored click data compared (`local-recording-071-104.json`, 0 outbound, no response served; owner decision OD-3 = (b) / OD-4 = (a), sha256 e11d2cdb…). Review draft: [acceptance-review-071-104.md](../../delivery/acceptance-review-071-104.md); run record: [run-record-071-104.md](../../delivery/offline-replay-evidence/run-record-071-104.md).
+
+S-09 is not accepted. Neither arm removes the stored click: after the next page-view event stock overwrites the entry with the page name (`pageIDType` 1), and the chamber leaves the page URL (`pageIDType` 0). Open Tier A question: should the chamber write the page name from the event's `xdm.web.webPageDetails.name`? The recorder scenarios (`keyScenario`, `CLICK_KEYS_104` in `rig/adobe-local-recording.mjs`) are reusable by a later slice.
