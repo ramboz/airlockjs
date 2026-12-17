@@ -53,6 +53,8 @@ describe.runIf(real)("071-116 prehidingStyle applies only on a rendering request
     expect(pre(set.air)).toEqual(STYLE);
     // SR-29.1: the chamber no longer hides the page at boot, before any event.
     expect(set.air.afterBoot).toBeNull();
+    // SR-29.1: stock shows nothing hidden after configure, before its request.
+    expect(set.rec.prehideAfterConfigure).toBeNull();
     expect(pre(unset.rec)).toBeNull();
     expect(pre(unset.air)).toBeNull();
   }, T * 2);

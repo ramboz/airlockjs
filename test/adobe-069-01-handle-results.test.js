@@ -184,11 +184,16 @@ describe("069-01 AC1: a grant inside stock's eager timeout renders the propositi
 describe("069-01 settle: the sendEvent promise always settles", () => {
   it("a failure while finishing the event rejects the promise instead of hanging it, and the queue keeps going", async () => {
     let armed = false;
-    vi.stubGlobal("document", { getElementById: () => { if (armed) throw new Error("settle boom"); return null; }, createElement: () => ({}), documentElement: { appendChild() {} } });
-    const { handle, worker } = await boot({ consent: OPEN, prehidingStyle: "body{opacity:0}", prehidingTimeoutMs: 600000 });
+    let made = false;
+    // The hide is applied first (071-116), so the failure comes from removing it while the event settles.
+    vi.stubGlobal("document", { getElementById: () => { if (armed && made) throw new Error("settle boom"); return null; }, createElement: () => { made = true; return {}; }, documentElement: { appendChild() {} } });
+    const { handle, worker, diags } = await boot({ consent: OPEN, prehidingStyle: "body{opacity:0}", prehidingTimeoutMs: 600000 });
     worker.answers.push({}, {});
     armed = true;
     const err = await Promise.race([handle.sendEvent({ xdm: {}, renderDecisions: true }).then(() => null, (e) => e), tick(1500).then(() => "hung")]);
+    expect(made).toBe(true);
+    expect(sent(worker).length).toBe(1);
+    expect(diags.some((d) => d.kind === "settle-failed")).toBe(true);
     expect(err).toBeInstanceOf(Error);
     expect(err.message).toBe("settle boom");
     expect(await Promise.race([handle.sendEvent({ xdm: {} }).then(() => "settled", () => "settled"), tick(1500).then(() => "hung")])).toBe("settled");

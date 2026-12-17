@@ -144,7 +144,7 @@ describe("071-49 cold page display notification returns the answer's proposition
   });
 });
 
-describe("071-49 prehiding: stock's query handler shows the containers (createFetchDataHandler.js:26-33, renderDecisions false)", () => {
+describe("071-49 prehiding: stock's query handler shows the containers (createFetchDataHandler.js:26-33, renderDecisions true: 071-116 hides only a rendering request)", () => {
   const withPrehiding = () => {
     const removed = vi.fn();
     let style = null;

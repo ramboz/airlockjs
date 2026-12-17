@@ -462,6 +462,35 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
     handle.dispose();
   });
 
+  // 071-116 (review F1): stock hides only inside a personalization fetch (a cold cache, or a query-carrying call), never for a warm event
+  // and never for a link click, so the chamber must not re-hide the page for those.
+  it("R116-a: a warm rendering event and an automatic link click do not hide the page; a cold rendering event does", async () => {
+    const vw = viewDom("vw", "home", "#v", "view");
+    responseBody = handleBody(vw);
+    const { handle, worker } = await boot1({ prehidingStyle: "body{opacity:0}" });
+    let created = 0;
+    dom.document.createElement = () => { created += 1; return { remove() {} }; };
+    worker.answers.push({ fetch: true, decisions: [real(vw)] });
+    await handle.sendEvent({ renderDecisions: true, ...named_view("home") }); // cold: hides
+    await tick(60);
+    expect(created).toBe(1);
+    await handle.sendEvent({ renderDecisions: true, ...named_view("home") }); // warm: stock sends no request and hides nothing
+    await tick(60);
+    expect(created).toBe(1);
+    handle.dispose();
+    dom = fakeDom();
+    vi.stubGlobal("document", dom.document);
+    const fresh = await boot1({ prehidingStyle: "body{opacity:0}" });
+    created = 0;
+    dom.document.createElement = () => { created += 1; return { remove() {} }; };
+    fresh.worker.sticky = { decisions: [] };
+    click(); // cold automatic link click: stock link clicks never hide
+    await tick(90);
+    expect(sentEvents(fresh.worker).length).toBeGreaterThan(0);
+    expect(created).toBe(0);
+    fresh.handle.dispose();
+  });
+
   it("G28-l: a composite non-page_view push never reaches the alloy handle", async () => {
     await boot({ connectors: [entry({ consent: OPEN, onDecisions: () => {} })] }, { onDiagnostic: () => {} });
     const worker = Worker.last;
