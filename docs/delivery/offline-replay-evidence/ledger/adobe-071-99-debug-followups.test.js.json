@@ -1,0 +1,25 @@
+{
+  "file": "adobe-071-99-debug-followups.test.js",
+  "tests": {
+    "071-99 debug follow-ups (real Chromium, sink-served) > 071-99 SR-41.6 in authoring mode both arms log the warning, send personalization enabled:false and start no personalization work": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 20,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-99 debug follow-ups (real Chromium, sink-served) > 071-99 S-06 setDebug true then false leaves the same session-storage debug key on the page on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
