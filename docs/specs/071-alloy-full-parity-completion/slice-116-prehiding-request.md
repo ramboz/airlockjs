@@ -19,7 +19,7 @@ last_verified: 2026-12-16
 2. **Rendering request.** An event with `renderDecisions: true` holds one style element in `head` while its request is pending, on both arms; with the option unset neither arm has it.
 3. **Non-rendering request.** An event with `renderDecisions: false`, or one that omits it, adds no style on either arm.
 4. **Reveal unchanged.** The style is removed after the event settles, on the backstop timeout, and on dispose; 071-109's E-11 pin passes unchanged.
-5. **Evidence.** The guarded offline run is regenerated as the last non-docs commit; the failure set equals the base by test id; 0 outbound. The acceptance map, gap register, status, spec, README and CHANGELOG count SR-29.1 consistently (101 of 304).
+5. **Evidence.** The guarded offline run is regenerated as the last non-docs commit; the failure set equals the base by test id; 0 outbound. The acceptance map, gap register, status, spec, README and CHANGELOG count SR-29.1 consistently (107 of 304).
 6. **Fresh review.** The head carries `Jig-Spec: 071-116`; the coordinator records `Jig-Review` and flips the slice to `done`.
 
 ### Development note

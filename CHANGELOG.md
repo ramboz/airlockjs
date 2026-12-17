@@ -13,6 +13,7 @@ Two tag families:
 
 ## [Unreleased]
 
+- `fix(eds)` (071-116): the chamber applies the `prehidingStyle` element only while a personalization request for a rendering event is pending, not at boot, matching stock: warm events, automatic link clicks (gated on the event origin, not its eventType) never hide, a direct rendering event always can (SR-29.1 accepted, 107 of 304 accepted, 92 open, 105 de-scoped; Tier A under OD-6, `adapters/eds/index.js` only); superseded tests in 071-105, 069-01, 071-28, 071-49 and b4 now send a rendering event. SR-29.2 stays open. A page-set consent refusal skips the hide, as stock does. Known open difference: the hide gate is wider than stock's `shouldFetchData()`.
 - `docs(adobe)` (071-115): stamped done; fresh review v9 PASS (review file sha256 0be8c2d5a0f229f4bf1efb401b67dc7f9fe3f4e626908c3071fa7f6d2b9b2a43), review record d981febfe5e3223c6368df2d5742ed520c574a40.
 - `docs(adobe)` (071-114): stamped done; review record `581f618767e43a2f919434ce6529700297e02f96`, fresh review (v6, PASS).
 - `test(adobe)` (071-114): the Apex-domain probe cookie is written and expired on the pinned stock bundle and the real chamber in Chromium, leaving none in the final jar (S-05 accepted, 103 of 304 accepted, 96 open, 105 de-scoped); the Domain scope of surviving cookies is pinned open.
