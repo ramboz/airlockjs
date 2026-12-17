@@ -1,7 +1,5 @@
 # Per-ID acceptance review (071-120)
 
-> DRAFT: no independent review yet (review commit PENDING-REVIEW-COMMIT); written by the slice author.
-
 Review date: 2026-12-17
 
 Per-ID review of the 1 row accepted by [slice 071-120](../specs/071-alloy-full-parity-completion/slice-120-get-identity-null-namespace.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-120.md](offline-replay-evidence/run-record-071-120.md); ledger: [sink-ledger-071-120.json](offline-replay-evidence/sink-ledger-071-120.json).
