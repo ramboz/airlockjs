@@ -38,6 +38,8 @@ export const ALLOY_STOCK_ENDPOINTS = Object.freeze([
   "https://edge.adobedc.net/ee/v1/interact",
   "https://edge.adobedc.net/ee/v1/collect",
   "https://edge.adobedc.net/ee/v1/privacy/set-consent",
+  // 071-117 (SR-29.2): the t34 hint from the Target migration cookie rides the Adobe domain; interact only.
+  "https://adobedc.demdex.net/ee/{hint}/v1/interact",
   "https://edge.adobedc.net/ee/{hint}/v1/interact",
   "https://edge.adobedc.net/ee/{hint}/v1/collect",
   "https://edge.adobedc.net/ee/{hint}/v1/identity/acquire",
