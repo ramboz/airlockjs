@@ -11,7 +11,7 @@
       "violations": [],
       "total": 0
     },
-    "071-97 global and local edgeConfigOverrides (real Chromium, sink-served) > 071-97 SR-35.2 (NOT accepted: the local override is not forwarded for getIdentity) a local sendEvent override wins per top-level key, but a local getIdentity override is lost": {
+    "071-97 global and local edgeConfigOverrides (real Chromium, sink-served) > 071-97 SR-35.2 (NOT accepted here; see 071-119) a local sendEvent override wins per top-level key, and the rig run's chamber getIdentity request keeps only the global": {
       "fulfils": {
         "fixture": 8,
         "static": 20,
