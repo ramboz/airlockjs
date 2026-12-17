@@ -1,7 +1,5 @@
 # Per-ID acceptance review (071-117)
 
-> DRAFT: no independent review yet (review commit PENDING-REVIEW-COMMIT); written by the slice author.
-
 Review date: 2026-12-17
 
 Per-ID review of the 1 row accepted by [slice 071-117](../specs/071-alloy-full-parity-completion/slice-117-target-migration-cookies.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-117.md](offline-replay-evidence/run-record-071-117.md).
