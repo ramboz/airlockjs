@@ -32,9 +32,9 @@ describe("071-56 offline-replay acceptance checker", () => {
     expect(notFixture("test/fixtures/adobe-capture/s4-PENDING-RERECORD.md")).toHaveLength(1);
   });
 
-  it("the committed map accepts exactly the 108 row-bound replays (1 from 071-117, 1 from 071-116, 1 from 071-115, 2 from 071-113, 1 from 071-114, 1 from 071-119, 1 from 071-118, 1 from 071-105, 8 from 071-104, 2 b3 from 071-56, 9 from 071-60, 8 from 071-61, 7 from 071-62, 3 from 071-64, 9 from 071-63, 1 from 071-65, 4 from 071-66, 5 from 071-71, 3 from 071-72, 1 from 071-74, 3 from 071-85, 2 from 071-86, 3 from 071-90, 1 from 071-93, 1 from 071-94, 6 from 071-83, 1 from 071-95, 7 from 071-84, 2 from 071-87, 1 from 071-100, 1 from 071-97, 2 from 071-98, 3 from 071-110, 2 from 071-99, 1 from 071-103, 1 from 071-102, 2 from 071-101)", () => {
+  it("the committed map accepts exactly the 109 row-bound replays (1 from 071-120, 1 from 071-117, 1 from 071-116, 1 from 071-115, 2 from 071-113, 1 from 071-114, 1 from 071-119, 1 from 071-118, 1 from 071-105, 8 from 071-104, 2 b3 from 071-56, 9 from 071-60, 8 from 071-61, 7 from 071-62, 3 from 071-64, 9 from 071-63, 1 from 071-65, 4 from 071-66, 5 from 071-71, 3 from 071-72, 1 from 071-74, 3 from 071-85, 2 from 071-86, 3 from 071-90, 1 from 071-93, 1 from 071-94, 6 from 071-83, 1 from 071-95, 7 from 071-84, 2 from 071-87, 1 from 071-100, 1 from 071-97, 2 from 071-98, 3 from 071-110, 2 from 071-99, 1 from 071-103, 1 from 071-102, 2 from 071-101)", () => {
     const ids = base().map.split("\n").filter((l) => /\| accepted \|/.test(l)).map((l) => l.split("|")[1].trim());
-    expect([...ids].sort()).toEqual(["E-04.1", "E-04.2", "E-04.3", "E-04.4", "E-04.6", "E-04.7", "E-04.8", "E-10", "E-14", "E-15", "E-16", "E-17.1", "E-17.2", "E-18", "E-19.1", "E-19.2", "E-19.3", "E-19.4", "E-41", "S-01", "S-03", "S-04.1", "S-04.3", "S-04.5", "S-05", "S-06", "S-07", "S-09", "S-12.4", "SR-01", "SR-02.1", "SR-02.2", "SR-03.1", "SR-03.2", "SR-04.1", "SR-04.2", "SR-04.3", "SR-04.4", "SR-04.5", "SR-06", "SR-09.2", "SR-09.4", "SR-09.6", "SR-10.2", "SR-10.3", "SR-11.1", "SR-11.2", "SR-11.3", "SR-12.1", "SR-12.2", "SR-12.3", "SR-12.4", "SR-12.5", "SR-13", "SR-14.1", "SR-14.2", "SR-14.3", "SR-14.4", "SR-21.1", "SR-21.2", "SR-21.3", "SR-21.4", "SR-22.1", "SR-22.2", "SR-22.3", "SR-23.1", "SR-23.2", "SR-23.3", "SR-23.4", "SR-25.1", "SR-25.2", "SR-25.3", "SR-25.4", "SR-25.5", "SR-25.6", "SR-26.1", "SR-26.2", "SR-26.3", "SR-26.4", "SR-26.5", "SR-26.6", "SR-26.7", "SR-26.8", "SR-27.1", "SR-27.2", "SR-28.1", "SR-28.2", "SR-28.3", "SR-28.4", "SR-29.1", "SR-29.2", "SR-30.1", "SR-30.2", "SR-30.3", "SR-30.4", "SR-30.5", "SR-30.6", "SR-30.7", "SR-30.8", "SR-35.1", "SR-35.2", "SR-35.3", "SR-36", "SR-37", "SR-41.1", "SR-41.2", "SR-41.4", "SR-41.6"]);
+    expect([...ids].sort()).toEqual(["E-04.1", "E-04.2", "E-04.3", "E-04.4", "E-04.6", "E-04.7", "E-04.8", "E-10", "E-14", "E-15", "E-16", "E-17.1", "E-17.2", "E-18", "E-19.1", "E-19.2", "E-19.3", "E-19.4", "E-41", "S-01", "S-03", "S-04.1", "S-04.3", "S-04.5", "S-05", "S-06", "S-07", "S-09", "S-12.4", "SR-01", "SR-02.1", "SR-02.2", "SR-03.1", "SR-03.2", "SR-04.1", "SR-04.2", "SR-04.3", "SR-04.4", "SR-04.5", "SR-06", "SR-09.2", "SR-09.4", "SR-09.6", "SR-10.1", "SR-10.2", "SR-10.3", "SR-11.1", "SR-11.2", "SR-11.3", "SR-12.1", "SR-12.2", "SR-12.3", "SR-12.4", "SR-12.5", "SR-13", "SR-14.1", "SR-14.2", "SR-14.3", "SR-14.4", "SR-21.1", "SR-21.2", "SR-21.3", "SR-21.4", "SR-22.1", "SR-22.2", "SR-22.3", "SR-23.1", "SR-23.2", "SR-23.3", "SR-23.4", "SR-25.1", "SR-25.2", "SR-25.3", "SR-25.4", "SR-25.5", "SR-25.6", "SR-26.1", "SR-26.2", "SR-26.3", "SR-26.4", "SR-26.5", "SR-26.6", "SR-26.7", "SR-26.8", "SR-27.1", "SR-27.2", "SR-28.1", "SR-28.2", "SR-28.3", "SR-28.4", "SR-29.1", "SR-29.2", "SR-30.1", "SR-30.2", "SR-30.3", "SR-30.4", "SR-30.5", "SR-30.6", "SR-30.7", "SR-30.8", "SR-35.1", "SR-35.2", "SR-35.3", "SR-36", "SR-37", "SR-41.1", "SR-41.2", "SR-41.4", "SR-41.6"]);
   });
   it("071-57: a bogus anchor on a row stamped 071-57 is rejected by the anchor-provenance check", () => {
     const bad = acceptedRow.replace("071-56", "071-57").replace(ANCHOR, "not.in.the.body");
@@ -97,11 +97,11 @@ describe("071-56 offline-replay acceptance checker", () => {
       expect(r557({})).toEqual([]);
       expect(checkAcceptance(diffCtx()).err["R55-7"].filter((e) => /differential/.test(e) && e.includes(ID))).toEqual([]);
     });
-    it("an open differential-owned row adds no R55-7 error, and the committed count stays at the accepted total (108)", () => {
+    it("an open differential-owned row adds no R55-7 error, and the committed count stays at the accepted total (109)", () => {
       const row = base().map.split("\n").find((l) => l.startsWith(`| ${ID} |`));
       expect(row).toMatch(/\| open \|/);
       expect(checkAcceptance(base()).err["R55-7"].filter((e) => e.includes(ID))).toEqual([]);
-      expect(base().map.split("\n").filter((l) => /\| accepted \|/.test(l))).toHaveLength(108);
+      expect(base().map.split("\n").filter((l) => /\| accepted \|/.test(l))).toHaveLength(109);
     });
   });
   it("testBody returns only the named test", () => {

@@ -23,4 +23,4 @@ last_verified: 2026-12-17
 
 ### Development note
 
-Test first (`test/adobe-071-120-get-identity-null-namespace.test.js`): RED against the current map (the row is open and the test is not yet counted), GREEN with the map flip. The 071-72 pin (which stays valid as a non-accepted shape check on `s1-base`) is left in place.
+Test first (`test/adobe-071-120-get-identity-null-namespace.test.js`): RED against the current map (the row is open and the test is not yet counted), GREEN with the map flip. The 071-72 pin (which stays valid as a non-accepted shape check on `s1-base`) is left in place. The title ("NOT accepted: the null clause is not recorded") and comment of that 071-72 SR-10.1 pin predate the use of `s2-base` and are now outdated.
