@@ -340,6 +340,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-102 — one-time analytics referrer without `web` (SR-30.6): `oneTimeAnalyticsReferrer` alone carries the referrer, as stock does (owner decision OD-2, Tier A, row-only); 97 of 304 accepted, 102 open in scope | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-111 — click-collection failure is logged, not rejected (E-35): a throwing link filter compared between a local stock recording (held request, 0 outbound) and the real chamber; no product change | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-105 — prehidingStyle, targetMigrationEnabled and applyResponse handles (SR-29.1, SR-29.2, SR-06): compared between a local stock recording (held request, 0 outbound) and the real chamber; no product change | DONE |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-118 — stored click carries the page name (S-09): the chamber's stored click entry takes the next page-view event's name as stock's does (Tier A under OD-8) | IN PROGRESS |  |
 
 ## Deferred slices
 
