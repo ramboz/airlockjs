@@ -70,6 +70,9 @@ describe.runIf(real)("071-113 Assurance validation token and stored client id (r
       const isInteract = /\/v\d+\/interact/.test(new URL(req.url()).pathname);
       if (isInteract) asked[n].push(req.url());
       if (n === 1) { await new Promise(() => {}); }
+      const out = await sink.handle({ method: req.method(), url: req.url(), body: req.postData(), arm });
+      if (out.outcome === "served") return { status: out.status, headers: out.headers, body: out.body };
+      if (out.outcome === "refused") recordViolation("no-recorded-match", `${req.method()} ${out.key || out.reason}`);
       return "abort";
     };
     const r = await replayFixture(browser, fixture, {
