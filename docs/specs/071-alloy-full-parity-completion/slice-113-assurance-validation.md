@@ -11,7 +11,7 @@ last_verified: 2026-12-16
 
 **Plain summary.** When a page URL carries `adb_validation_sessionid=<session>`, Alloy adds `adobeAepValidationToken=<session>|<clientId>` to its Edge requests so Assurance can pair the session with this browser. The client id is made once and kept in `localStorage`. This slice loads the page twice on each arm and compares the token on the request and the stored id.
 
-**Why the earlier premises no longer hold.** ADR-0073 put SR-37 in Tier C ("needs owner decision") and S-07 under "no sink-visible evidence". Both were written before the ruling that a test-chosen page input is acceptable when the response is recorded. The session id here is a URL parameter chosen by the test, as the config values of 071-100 (SR-25.1) and the page storage of 071-99 (S-06) are; it is not a response, and nothing is invented for the reply: load 1 is answered by the sink from the recorded s1-base bytes (matching ignores the query string), and load 2 is a held request that is never answered. The client id is visible to the sink and to the test as the second half of the serialized token and as the `localStorage` value, so the "no sink-visible evidence" premise is false. A reviewer may still require an owner ruling (worklist OD-12); if so, both rows stay open.
+**Why the earlier premises no longer hold.** ADR-0073 put SR-37 in Tier C ("needs owner decision") and S-07 under "no sink-visible evidence". Both were written before the ruling that a test-chosen page input is acceptable when the response is recorded. The session id here is a URL parameter chosen by the test, as the config values of 071-100 (SR-25.1) and the page storage of 071-99 (S-06) are; it is not a response, and nothing is invented for the reply: load 1 is answered by the sink from the recorded s1-base bytes (matching ignores the query string), and load 2 is a held request that is never answered. The client id is visible to the sink and to the test as the second half of the serialized token and as the `localStorage` value, so the "no sink-visible evidence" premise is false. The fresh review ruled that no owner ruling (worklist OD-12) is needed.
 
 ### Acceptance criteria
 
@@ -25,3 +25,7 @@ last_verified: 2026-12-16
 ### Development note
 
 Tests first (`test/adobe-071-113-assurance-validation.test.js`): RED while no recorded answer is wired (every request aborted, so `sendEvent` rejects), GREEN once the sink answers load 1 from `s1-base`.
+
+### After 071-113
+
+105 of 304 accepted on head evidence (105 of 199 in scope), 94 open, 105 de-scoped. SR-37 and S-07 are accepted on a real-Chromium replay of stock and the chamber through the ADR-0073 sink: load 1 is answered from the recorded s1-base body and load 2 is held. Both arms send `adobeAepValidationToken=<session>|<clientId>` with the stored `com.adobe.alloy.validation.clientId`, and load 2 reuses the stored id. No product change. The session id is a test-chosen page URL input, as in 071-100 and 071-99; the fresh review ruled that no owner ruling (OD-12) is needed.

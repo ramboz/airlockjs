@@ -107,6 +107,7 @@ describe.runIf(real)("071-113 Assurance validation token and stored client id (r
       const parts = tokenOf(url).split("|");
       expect(parts).toHaveLength(2);
       expect(parts[0]).toBe(SESSION);
+      // SR-37 anchor: the client id half is the stored value.
       expect(parts[1]).toBe(runs[arm].afterFirst[CLIENT_KEY]);
       expect(parts[1]).toMatch(UUID);
     }
