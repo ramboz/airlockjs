@@ -2,8 +2,6 @@
 
 Review date: 2026-12-16
 
-> DRAFT: no independent review yet (review commit `PENDING-REVIEW-COMMIT`). A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
-
 Per-ID review of the 2 rows accepted by [slice 071-101](../specs/071-alloy-full-parity-completion/slice-101-per-call-fields.md). The test replays the stock bundle and the airlock chamber (through the page bridge) in real Chromium on the recorded s1-base and s6-in bodies, both served only recorded bytes by the local receiving sink ([ADR-0073](../decisions/adr-0073-local-receiving-sink-evidence-layer.md)), and compares the two arms. No new recording, no live run.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json).
 
