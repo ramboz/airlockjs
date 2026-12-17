@@ -2,7 +2,7 @@
 
 Review date: 2026-12-16
 
-> Draft: written by the slice author; no independent review yet. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
+> Reviewed by independent fresh reviews (review commit `8ce0ee677cdb5bed6f80b311387b6faa5c1ed87a`; content reviews v6 PASS c8dc82f2…, v7 PASS f75f4294…). A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
 Per-ID review of the 3 rows accepted by [slice 071-110](../specs/071-alloy-full-parity-completion/slice-110-subscribe-ruleset-items.md). Each row replays the stock bundle and the airlock chamber in real Chromium, both served the recorded `s1-base` bytes by the local receiving sink ([ADR-0073](../decisions/adr-0073-local-receiving-sink-evidence-layer.md)), and compares the two arms. The rows are owned by a differential item (CMD-12) and count under owner decision OD-3 = (b), sha256 `e11d2cdb68ec7b7f10f862a6af97f2609fb3e06550a6ad3b85dc5188f810fc3a`: pinned stock bundle, recorded real-tag request, zero outbound, no synthetic response. Asserted in `test/adobe-071-110-subscribe-ruleset-items.test.js`.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-110.md](offline-replay-evidence/run-record-071-110.md).
