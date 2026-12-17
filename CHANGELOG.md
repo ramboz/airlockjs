@@ -14,6 +14,7 @@ Two tag families:
 ## [Unreleased]
 
 - `test(adobe)` (071-121): E-20, a queued second request still goes out as an interact when the Edge answer carries no identity cookie, on stock Alloy and on the chamber (s6-in recording, `thirdPartyCookiesEnabled` off, response trigger only); test-side, no product change (110 of 304 accepted, 89 open, 105 de-scoped).
+- `docs(adobe)` (071-121): stamped done; fresh review v4 PASS (review-07121-v4.md sha256 3d4d0cdb6eb2682d3c64f846fed9b94abb40dbe1f51001378a00d6a3073598bd), review record e274d52fb8ae1a73f9729ae9e85ce53d8c39b410.
 - `test(adobe)` (071-120): `getIdentity` resolves `null` for a namespace the server did not return, on the recorded `s2-base` (`identity:result` holds only ECID): stock and the chamber return `{ECID, CORE: null}` with equal results, one interact and no identity/acquire (SR-10.1 accepted, 109 of 304 accepted, 90 open, 105 de-scoped; test-side only, no Tier A, no new recording).
 - `docs(adobe)` (071-120): stamped done; fresh review v2 PASS (review-07120-v2.md sha256 ccd011249c791681f69aa7601028b41811925690edb495bfede63b675fade4f4), review record 833811ac653d2c641fa7c80195293735e005a886.
 - `docs(adobe)` (071-117): stamped done; fresh review v2 PASS (review file sha256 74fe3b2650c3d110eac7134665883d3defd80dcc62ab64ef21bc2b70ce173c83), review record b0316033be779642452ea9b0c690c79e3214d463.
