@@ -111,7 +111,7 @@ describe("R36-2..4, G36: the grouped click is restored only after a validation r
     expect(JSON.parse(store.m.get(KEY)).linkUrl).toBe("https://site.example/next");
     s.named("N2");
     await s.answer(OK);
-    expect(JSON.parse(store.m.get(KEY))).toEqual({ pageName: "https://site.example/p", pageIDType: 0 });
+    expect(JSON.parse(store.m.get(KEY))).toEqual({ pageName: "N2", pageIDType: 1 });
     s.handle.dispose();
   });
 

@@ -93,7 +93,7 @@ describe("R48: a hook-dropped named call spends the saved click", () => {
     s.click();
     expect(JSON.parse(store.m.get(KEY)).linkUrl).toBe("https://site.example/next");
     await call(s, { xdm: named("N1") });
-    expect(JSON.parse(store.m.get(KEY))).toEqual({ pageName: "https://site.example/p", pageIDType: 0 });
+    expect(JSON.parse(store.m.get(KEY))).toEqual({ pageName: "N1", pageIDType: 1 });
     s.handle.dispose();
   });
 

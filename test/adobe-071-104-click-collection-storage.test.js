@@ -166,16 +166,16 @@ describe.runIf(real)("071-104 click-collection keys: stock recording versus the 
     same("storage-off", off.rec, off.air);
   }, T * 2);
 
-  // S-09 is OPEN (partial): the key and its click value agree, but after the next page-view event stock overwrites the entry with the page
-  // *name* (pageIDType 1) and the chamber leaves the page URL (pageIDType 0). Neither arm removes the key. Pinned, not accepted; a Tier A question.
-  it("071-104 S-09 (open, not accepted) after the next page-view event stock keeps a page-name record and the chamber keeps a page-URL record", async () => {
+  // S-09 stays OPEN in this slice's map text but 071-118 (OD-8) made the chamber write the page name: after the next page-view event both arms
+  // keep one record with the page name (pageIDType 1); neither removes the key. The row itself is asserted in test/adobe-071-118-stored-click-page-name.test.js.
+  it("071-104 S-09 after the next page-view event both arms keep a page-name record (071-118)", async () => {
     const on = await both("storage-on");
     const after = on.rec.steps[1].stored;
     expect(after).toHaveLength(1);
     expect(JSON.parse(after[0].value)).toEqual({ pageName: "next-page", pageIDType: 1 });
     expect(on.air.steps[1].stored).toHaveLength(1);
     expect(on.air.steps[1].stored[0].key).toBe(after[0].key);
-    expect(JSON.parse(on.air.steps[1].stored[0].value)).toEqual({ pageName: `${ORIGIN}/`, pageIDType: 0 });
+    expect(JSON.parse(on.air.steps[1].stored[0].value)).toEqual({ pageName: "next-page", pageIDType: 1 });
   }, T);
 
   it("071-104 SR-26.7 downloadLinkQualifier defaults to document extensions; a custom one matches the lowercased, query-trimmed URL and replaces the default", async () => {

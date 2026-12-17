@@ -307,7 +307,11 @@ export function installLinkClickCollection({ document: doc, window: win = global
     const p = pending;
     pending = null;
     if (!p || !event || !event.params || !consentOpen()) return { event };
-    savePage(p.pageName, p.pageIDType);
+    // 071-118: stock overwrites the stored click with the event's page name (pageIDType 1).
+    const xp = event.params;
+    const pageName = (xp.xdm && xp.xdm.web && xp.xdm.web.webPageDetails && xp.xdm.web.webPageDetails.name) || xp.page_title;
+    if (pageName) savePage(pageName, 1);
+    else savePage(p.pageName, p.pageIDType);
     const prm = event.params;
     const withXdm = valid(p);
     const withMap = mapValid(p);

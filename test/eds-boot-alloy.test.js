@@ -1952,7 +1952,7 @@ describe("071-10 click session persistence (real configured adapter, fake worker
     expect(s.events()).toHaveLength(1);
     expect(s.events()[0]).toContain('"webInteraction":{"name":"Go","region":"box","type":"other","URL":"https://site.example/next"');
     expect(s.events()[0]).toContain('"page":"https://site.example/p","link":"Go","region":"box","pageIDType":0');
-    expect(JSON.parse(store.m.get(KEY))).toEqual({ pageName: "https://site.example/p", pageIDType: 0 });
+    expect(JSON.parse(store.m.get(KEY))).toEqual({ pageName: "Next", pageIDType: 1 });
     await named(s, "Third");
     expect(s.events()[1]).not.toContain("webInteraction");
     s.handle.dispose();
@@ -1963,7 +1963,7 @@ describe("071-10 click session persistence (real configured adapter, fake worker
     await s.clickOn(el());
     await named(s);
     expect(s.events()[0]).toContain('"webInteraction"');
-    expect(JSON.parse(store.m.get(KEY))).toEqual({ pageName: "https://site.example/p", pageIDType: 0 });
+    expect(JSON.parse(store.m.get(KEY))).toEqual({ pageName: "N", pageIDType: 1 });
     s.handle.dispose();
   });
 
