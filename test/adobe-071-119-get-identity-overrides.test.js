@@ -14,11 +14,10 @@ import { recordViolation, launchArgsUsed } from "./helpers/offline-guard.js";
 const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const guarded = real && globalThis.__airlockOfflineGuard === true;
 const T = 60000;
-const PV = "web.webpagedetails.pageViews";
-const IN = [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }];
+// `unknownKey` is nested in both: a shallow replace keeps only the local `{ other }`, a deep merge would also keep the global `nested`.
 const GLOBAL = { unknownKey: { nested: true }, another: 1 };
-const LOCAL = { another: 2, extra: { deep: [1] } };
-const MERGED = { unknownKey: { nested: true }, another: 2, extra: { deep: [1] } };
+const LOCAL = { unknownKey: { other: true }, another: 2, extra: { deep: [1] } };
+const MERGED = { unknownKey: { other: true }, another: 2, extra: { deep: [1] } };
 
 describe.runIf(real)("071-119 local getIdentity edgeConfigOverrides (real Chromium, sink-served)", () => {
   let browser;
@@ -80,10 +79,11 @@ describe.runIf(real)("071-119 local getIdentity edgeConfigOverrides (real Chromi
     const sink = await createSink({ fixture });
     sinks.push({ row, sink });
     const stock = await replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: (page) => stockRun(page, stockConfig, calls) });
+    const { allow, ...bootRest } = boot;
     const chamber = await replayFixture(browser, fixture, {
       event: null,
       skipSteps: true, // the rig's own recorded getIdentity would acquire the identity first (without the override) and the call under test would hit the cache
-      bootOptions: { ...(boot.allow === false ? {} : { allowEdgeConfigOverrides: true }), ...boot },
+      bootOptions: { ...(allow === false ? {} : { allowEdgeConfigOverrides: true }), ...bootRest },
       respond: respondFrom(sink, "chamber"),
       run: (page) => chamberRun(page, calls),
     });
@@ -91,16 +91,14 @@ describe.runIf(real)("071-119 local getIdentity edgeConfigOverrides (real Chromi
     sink.assertReceipt();
     return { stock, chamber, sink };
   };
-  const INTERACT = /\/v1\/interact\?/;
   const ACQUIRE = /\/identity\/acquire\?/;
-  const CONSENT = /\/privacy\/set-consent\?/;
   const overridesOf = (r, re) => wire(r, re).map((b) => b.meta && b.meta.configOverrides);
 
   const id = (cfg) => ({ stockConfig: { edgeConfigOverrides: GLOBAL }, boot: { edgeConfigOverrides: GLOBAL, consentHold: false, ...cfg } });
 
   it("071-119 SR-35.2 a local getIdentity override merges over the global on identity/acquire, as on stock", async () => {
     const r = await pair("SR-35.2", "s5-fresh", { ...id({}), calls: [["getIdentity", { edgeConfigOverrides: LOCAL }]] });
-    // SR-35.2: stock merges the local over the global; the chamber request carries the same object.
+    // SR-35.2: stock replaces per top-level key (no deep merge: `unknownKey` is the local object only); the chamber request carries the same object.
     expect(overridesOf(r.stock, ACQUIRE)).toEqual([MERGED]);
     expect(overridesOf(r.chamber, ACQUIRE)).toEqual(overridesOf(r.stock, ACQUIRE));
   }, T);
@@ -108,7 +106,7 @@ describe.runIf(real)("071-119 local getIdentity edgeConfigOverrides (real Chromi
   it("071-119 SR-35.2 the host allow-list array carries only the listed local getIdentity keys and diagnoses the rest", async () => {
     const r = await pair("SR-35.2", "s5-fresh", { ...id({ allowEdgeConfigOverrides: ["unknownKey", "another"] }), calls: [["getIdentity", { edgeConfigOverrides: LOCAL }]] });
     // SR-35.2: `another` crosses, `extra` is not allowed: dropped and diagnosed, never sent.
-    expect(overridesOf(r.chamber, ACQUIRE)).toEqual([{ unknownKey: { nested: true }, another: 2 }]);
+    expect(overridesOf(r.chamber, ACQUIRE)).toEqual([{ unknownKey: { other: true }, another: 2 }]);
     expect(r.chamber.diagnostics.some((d) => d.kind === "unsupported-option" && d.option === "edgeConfigOverrides" && (d.keys || []).includes("extra"))).toBe(true);
   }, T);
 

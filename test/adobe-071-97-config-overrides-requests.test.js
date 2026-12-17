@@ -110,14 +110,14 @@ describe.runIf(real)("071-97 global and local edgeConfigOverrides (real Chromium
     expect(overridesOf(consent.chamber, CONSENT)).toEqual(overridesOf(consent.stock, CONSENT));
   }, T);
 
-  it("071-97 SR-35.2 (NOT accepted: the local override is not forwarded for getIdentity) a local sendEvent override wins per top-level key, but a local getIdentity override is lost", async () => {
+  it("071-97 SR-35.2 (NOT accepted here; see 071-119) a local sendEvent override wins per top-level key, and the rig run's chamber getIdentity request keeps only the global", async () => {
     const boot = { edgeConfigOverrides: GLOBAL };
     const events = await pair("SR-35.2", "s1-base", { stockConfig: boot, boot: { ...boot, consentHold: false }, calls: [["sendEvent", { xdm: { eventType: PV }, edgeConfigOverrides: LOCAL }]] });
     // The events clause matches: another is the local value, unknownKey stays global, extra comes from the local, nothing is deep-merged.
     expect(overridesOf(events.stock, INTERACT)).toEqual([MERGED]);
     expect(overridesOf(events.chamber, INTERACT)).toEqual([MERGED]);
     const identity = await pair("SR-35.2", "s5-fresh", { stockConfig: boot, boot: { ...boot, consentHold: false }, calls: [["getIdentity", { edgeConfigOverrides: LOCAL }]] });
-    // SR-35.2 pin: stock merges the local over the global on identity/acquire; the chamber request keeps only the global (Tier A to change, so the row stays open).
+    // SR-35.2 pin: stock merges the local over the global on identity/acquire; the chamber request keeps only the global. This is a rig effect, not a product drop: replayFixture runs its own recorded getIdentity (without the override) first, so the call under test hits the identity cache. 071-119 holds the SR-35.2 evidence.
     expect(overridesOf(identity.stock, ACQUIRE)).toEqual([MERGED]);
     expect(overridesOf(identity.chamber, ACQUIRE)).toEqual([GLOBAL]);
   }, T);
