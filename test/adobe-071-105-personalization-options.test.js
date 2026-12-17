@@ -151,6 +151,7 @@ describe.runIf(real)("071-105 prehidingStyle and targetMigrationEnabled: stock r
     expect(ch.cookiesBefore).toBe("");
     expect(ch.identity).toEqual(st.identity);
     expect(st.identity.identity.ECID).toBe("90788002028931837542708237246032680644");
+    // SR-06: the cookies the handles write are identical on both arms.
     expect(ch.cookies).toEqual(st.cookies);
     expect(Object.keys(st.cookies).filter((k) => k.startsWith("kndctr_"))).toHaveLength(2);
     expect(ch.apply).toEqual(st.apply);
