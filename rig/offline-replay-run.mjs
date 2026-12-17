@@ -62,6 +62,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-116-prehiding-request.test.js",
   "test/adobe-071-117-target-migration-cookies.test.js",
   "test/adobe-071-121-identity-cookie-not-found.test.js",
+  "test/adobe-071-122-corrupt-ecid-cookie.test.js",
 ];
 
 if (!process.env.AIRLOCK_ALLOY_BUNDLE) throw new Error("set AIRLOCK_ALLOY_BUNDLE to the pinned bundle on disk; the run never downloads");

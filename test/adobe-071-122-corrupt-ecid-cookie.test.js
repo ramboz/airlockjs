@@ -88,9 +88,8 @@ describe.runIf(real)("071-122 a corrupt ECID cookie falls back to the server (re
   const ecidOf = (r) => r.results.run.ok?.identity?.ECID;
   const jarIdentity = (r) => r.pageCookies.filter((c) => c.name === IDENTITY_COOKIE).map((c) => c.value);
 
-  for (const [label, value] of [["no ECID in the cookie", NO_ECID], ["an unknown wire type", BAD_WIRE]]) {
-    it(`071-122 E-39 ${label}: getIdentity does not throw and asks the server once, on both arms`, async () => {
-      const { stock, chamber } = await pair(value);
+  it("071-122 E-39 no ECID in the cookie: getIdentity does not throw and asks the server once, on both arms", async () => {
+      const { stock, chamber } = await pair(NO_ECID);
       // E-39: the corrupt cookie is not read; exactly one identity/acquire goes out per arm, to the configured edgeDomain.
       for (const r of [stock, chamber]) {
         const a = acquires(r);
@@ -105,8 +104,25 @@ describe.runIf(real)("071-122 a corrupt ECID cookie falls back to the server (re
       // E-39: the recorded state:store identity cookie is written on both arms (the seeded domain cookie may also remain; it is a seeding artifact).
       expect(jarIdentity(stock)).toContain(SERVER_IDENTITY);
       expect(jarIdentity(chamber)).toContain(SERVER_IDENTITY);
-    }, T);
-  }
+  }, T);
+
+  it("071-122 E-39 an unknown wire type: getIdentity does not throw and asks the server once, on both arms", async () => {
+      const { stock, chamber } = await pair(BAD_WIRE);
+      // E-39: the corrupt cookie is not read; exactly one identity/acquire goes out per arm, to the configured edgeDomain.
+      for (const r of [stock, chamber]) {
+        const a = acquires(r);
+        expect(a).toHaveLength(1);
+        expect(new URL(a[0].url).host).toBe(EDGE_DOMAIN);
+      }
+      // E-39: both arms resolve with the server's ECID (not an error), and the chamber equals stock.
+      expect(stock.results.run.err).toBeUndefined();
+      expect(ecidOf(stock)).toMatch(/^\d{20,}$/);
+      expect(ecidOf(chamber)).toBe(ecidOf(stock));
+      expect(ecidOf(stock)).not.toBe(ECID_A);
+      // E-39: the recorded state:store identity cookie is written on both arms (the seeded domain cookie may also remain; it is a seeding artifact).
+      expect(jarIdentity(stock)).toContain(SERVER_IDENTITY);
+      expect(jarIdentity(chamber)).toContain(SERVER_IDENTITY);
+  }, T);
 
   it("071-122 E-39 contrast: a valid identity cookie answers from the cookie with no request on both arms", async () => {
     const { stock, chamber } = await pair(IDENTITY_A);

@@ -30,4 +30,4 @@ Tests first (`test/adobe-071-122-corrupt-ecid-cookie.test.js`). There is no prod
 
 ### After 071-122
 
-Counts are recomputed in the pre-run commit (E-39 accepted on head evidence).
+111 of 304 accepted on head evidence (111 of 199 in scope), 88 open, 105 de-scoped. E-39 is accepted; the `edgeDomain` is a disclosed test config (OD-13).
