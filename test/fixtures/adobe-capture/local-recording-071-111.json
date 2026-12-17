@@ -1,0 +1,95 @@
+{
+  "schema": "airlock.local-recording",
+  "capture": {
+    "alloy_loads": [
+      {
+        "name": "alloy-2.31.1.min.js",
+        "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      }
+    ]
+  },
+  "provenance": {
+    "slice": "071-111",
+    "bundle": {
+      "name": "alloy-2.31.1.min.js",
+      "version": "2.31.1",
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+    },
+    "harness": {
+      "file": "rig/adobe-local-recording.mjs",
+      "commit": "a5885992c5f43f60434c76b1ee805e4aa011e839"
+    },
+    "recorded": "2026-12-16",
+    "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
+    "outbound_requests": 0,
+    "zero_outbound_asserted": true
+  },
+  "scenarios": {
+    "modern-throws": {
+      "rows": [
+        "E-35"
+      ],
+      "result": {
+        "pageRejections": [
+          "[alloy] [ActivityCollector] [ActivityCollector] An error occurred while executing the onClick lifecycle hook.\nCaused by: filter boom"
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": null,
+        "requests": 0,
+        "event": null
+      },
+      "console": [
+        "pageerror: [alloy] [ActivityCollector] [ActivityCollector] An error occurred while executing the onClick lifecycle hook.\nCaused by: filter boom"
+      ],
+      "outbound": []
+    },
+    "modern-throws-debug-off": {
+      "rows": [
+        "E-35"
+      ],
+      "result": {
+        "pageRejections": [
+          "[alloy] [ActivityCollector] [ActivityCollector] An error occurred while executing the onClick lifecycle hook.\nCaused by: filter boom"
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": null,
+        "requests": 0,
+        "event": null
+      },
+      "console": [
+        "pageerror: [alloy] [ActivityCollector] [ActivityCollector] An error occurred while executing the onClick lifecycle hook.\nCaused by: filter boom"
+      ],
+      "outbound": []
+    },
+    "legacy-throws": {
+      "rows": [
+        "E-35"
+      ],
+      "result": {
+        "pageRejections": [
+          "[alloy] [ActivityCollector] [ActivityCollector] An error occurred while executing the onClick lifecycle hook.\nCaused by: filter boom"
+        ],
+        "configure": {
+          "ok": {}
+        },
+        "callsAfterDispatch": 0,
+        "calls": 1,
+        "arg": null,
+        "requests": 0,
+        "event": null
+      },
+      "console": [
+        "pageerror: [alloy] [ActivityCollector] [ActivityCollector] An error occurred while executing the onClick lifecycle hook.\nCaused by: filter boom"
+      ],
+      "outbound": []
+    }
+  }
+}
