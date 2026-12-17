@@ -142,6 +142,18 @@ export const ALLOY_COOKIE_PURPOSES = Object.freeze({
 });
 
 /**
+ * Spec 071-117 (SR-29.2): the Target migration cookies, granted ONLY when `targetMigrationEnabled` is `true` (the stock
+ * `mbox` cookie rides `meta.state.entries`; `mboxEdgeCluster` picks the `/ee/t34/` path hint). Exact names, no prefix.
+ * The default grant above is untouched; `alloyCookieNames`/`alloyCookiePurposes` return it by reference unless the option is `true`.
+ */
+export const ALLOY_TARGET_MIGRATION_COOKIE_NAMES = Object.freeze(["mbox", "mboxEdgeCluster"]);
+const ALLOY_TARGET_MIGRATION_COOKIE_PURPOSES = Object.freeze({ mbox: ["personalization"], mboxEdgeCluster: ["personalization"] });
+const MIGRATION_NAMES = Object.freeze([...ALLOY_COOKIE_NAMES, ...ALLOY_TARGET_MIGRATION_COOKIE_NAMES]);
+const MIGRATION_PURPOSES = Object.freeze({ ...ALLOY_COOKIE_PURPOSES, ...ALLOY_TARGET_MIGRATION_COOKIE_PURPOSES });
+export const alloyCookieNames = (targetMigrationEnabled) => (targetMigrationEnabled === true ? MIGRATION_NAMES : ALLOY_COOKIE_NAMES);
+export const alloyCookiePurposes = (targetMigrationEnabled) => (targetMigrationEnabled === true ? MIGRATION_PURPOSES : ALLOY_COOKIE_PURPOSES);
+
+/**
  * Alloy's stock localStorage/sessionStorage set (spec 067-12, grounded by 064-27), shape
  * `{ localStorage?, sessionStorage? }` of exact keys. Stock Alloy 2.31.1 names every key
  * `com.adobe.alloy.` + a per-component namespace (`utils/injectStorage.js`), and the prefix rule
@@ -350,7 +362,7 @@ export function createAlloyConnector(config = {}) {
       // spec 035-01 AC3: declared FROM the module-level export above — the
       // SAME array reference — so this manifest and the host-side enforcement
       // seams can never drift apart.
-      cookies: ALLOY_COOKIE_NAMES,
+      cookies: alloyCookieNames(configureExtras.targetMigrationEnabled),
       // it emits one interact request (captured in-chamber this slice).
       egress: true,
       // it returns Target personalization as data for the host to apply (012-03).
@@ -373,7 +385,7 @@ export function createAlloyConnector(config = {}) {
       // Analytics events + the Target personalization query ride the same interact.
       egress: ALLOY_EGRESS_PURPOSES,
       endpoints: Object.fromEntries(ALLOY_STOCK_ENDPOINTS.map((e) => [e, ["analytics_storage", "personalization"]])),
-      cookies: ALLOY_COOKIE_PURPOSES,
+      cookies: alloyCookiePurposes(configureExtras.targetMigrationEnabled),
       reads: {
         "page_view.params.page_location": ["analytics_storage"],
         "page_view.params.page_title": ["analytics_storage"],

@@ -43,7 +43,8 @@
 //   - A failed boot rethrows from `martechLazy` after restoring body visibility; stock catches it inside its
 //     personalization fetch and goes on to schedule the page view (accepted).
 //   - Any `webSDKConfig` option the library cannot carry is diagnosed `unsupported-option`. These options stay inert and
-//     are not diagnosed: `debugEnabled`, `targetMigrationEnabled`, `autoCollectPropositionInteractions`.
+//     are not diagnosed: `debugEnabled`, `autoCollectPropositionInteractions`. `targetMigrationEnabled` is carried to `bootAlloy`
+//     (071-117): it grants the `mbox`/`mboxEdgeCluster` cookies and uses the `/ee/t34/` path, as stock does.
 //
 // Diagnostics go to `createMartech(handle, { onDiagnostic })` (default: `console.warn`).
 
@@ -69,8 +70,8 @@ export const DEFAULT_CONFIG = {
 
 const AIRLOCK_KEYS = new Set(["bundleUrl", "workerUrl"]);
 // Passed on to `bootAlloy`, or consumed by the library itself.
-const CARRIED_WEBSDK = new Set(["orgId", "datastreamId", "edgeConfigId", "edgeDomain", "context", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "defaultConsent"]);
-const INERT_WEBSDK = new Set(["debugEnabled", "targetMigrationEnabled", "autoCollectPropositionInteractions"]);
+const CARRIED_WEBSDK = new Set(["orgId", "datastreamId", "edgeConfigId", "edgeDomain", "context", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "defaultConsent", "targetMigrationEnabled"]);
+const INERT_WEBSDK = new Set(["debugEnabled", "autoCollectPropositionInteractions"]);
 const FORBIDDEN_NAMES = ["alloy", "__alloyNS"];
 const DOM_ACTION = "https://ns.adobe.com/personalization/dom-action";
 
@@ -353,7 +354,7 @@ export function createMartech(handle, opts = {}) {
       say("defaultConsent-in-not-honoured", "defaultConsent", 'defaultConsent "in" would grant before any consent call; the boot stays pending');
     }
     const out = { ...(martechConfig.airlock || {}) };
-    for (const key of ["orgId", "edgeDomain", "thirdPartyCookiesEnabled", "clickCollectionEnabled"]) {
+    for (const key of ["orgId", "edgeDomain", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "targetMigrationEnabled"]) {
       if (webSDKConfig[key] !== undefined) out[key] = webSDKConfig[key];
     }
     if (webSDKConfig.datastreamId !== undefined) out.datastreamId = webSDKConfig.datastreamId;
@@ -407,7 +408,7 @@ export function createMartech(handle, opts = {}) {
     const { airlock, handle: ignored, ...rest } = next;
     config = rest;
     if (given) {
-      for (const key of ["edgeDomain", "thirdPartyCookiesEnabled", "clickCollectionEnabled"]) {
+      for (const key of ["edgeDomain", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "targetMigrationEnabled"]) {
         if (webSDKConfig[key] !== undefined) say("unsupported-option", key, `webSDKConfig.${key} is a boot option and the given handle is already booted: it is ignored`);
       }
       if (martechConfig.airlock !== undefined) say("unsupported-option", "airlock", "martechConfig.airlock is ignored when a handle is given");

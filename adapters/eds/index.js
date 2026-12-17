@@ -38,7 +38,7 @@ import { shapeAlloyConsent, storedAlloyConsentIn } from "../../connectors/alloy/
 import { hostOf } from "../../core/config-integrity.js";
 import { resolveConsent } from "../../core/consent.js";
 import { resolveOnetrustBootConsent, subscribeOnetrustConsentChanges } from "../../drivers/consent/onetrust.js";
-import { ALLOY_DEFAULT_CONTEXT, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain, stockEndpointsForBasePath, ALLOY_COOKIE_NAMES, ALLOY_COOKIE_PURPOSES, alloyStorageGrant, alloyClickDataKey, ALLOY_EVENTS, ALLOY_EGRESS_PURPOSES } from "../../connectors/alloy/connector.js";
+import { ALLOY_DEFAULT_CONTEXT, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain, stockEndpointsForBasePath, alloyCookieNames, alloyCookiePurposes, alloyStorageGrant, alloyClickDataKey, ALLOY_EVENTS, ALLOY_EGRESS_PURPOSES } from "../../connectors/alloy/connector.js";
 // spec 014-03: GA4-MP's declared vocabulary — its SOT manifest home (imported, not mirrored; see the
 // retired mirror-const note below). Only the vocab consts are imported (esbuild tree-shakes the factory).
 import { GA4_EVENTS, GA4_EGRESS_PURPOSES } from "../../connectors/ga4/connector.js";
@@ -1894,7 +1894,7 @@ export async function bootAlloy(pageOpts = {}) {
   // 071-85 (ADR-0074 D1): debugging is a chamber-file setting; a page value is refused rather than ignored.
   if (pageOpts.debugEnabled !== undefined) throw debugEnabledError();
   const { options: opts, environment: chamberEnvironment } = resolvePageOptions(pageOpts);
-  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent, edgeConfigOverrides } = opts;
+  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, targetMigrationEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent, edgeConfigOverrides } = opts;
   // Stock treats a null `edgeBasePath` as unset (the library reports "ee"), so it is dropped here rather than rejected.
   const edgeBasePath = opts.edgeBasePath ?? undefined;
 
@@ -1917,6 +1917,8 @@ export async function bootAlloy(pageOpts = {}) {
   if (thirdPartyCookiesEnabled !== undefined && typeof thirdPartyCookiesEnabled !== "boolean") {
     throw new Error("airlock bootAlloy: `thirdPartyCookiesEnabled` must be a boolean");
   }
+  // 071-117 (SR-29.2): the mbox/mboxEdgeCluster cookies are granted only when `targetMigrationEnabled === true`; otherwise the stock set, by reference.
+  const cookieNames = alloyCookieNames(targetMigrationEnabled);
   // 071-86 (ADR-0074 D2): the page's `defaultConsent`. "out" holds until the consent manager grants (the worker never resets it to
   // "pending"); "in" is refused, because a grant belongs to the consent manager; anything else is stock's own enum error.
   if (defaultConsent === "in") {
@@ -2386,11 +2388,11 @@ export async function bootAlloy(pageOpts = {}) {
     // spec 035-01 AC2/AC3 — the WRITE-side name-scope + validation gate, wired to
     // the SAME ALLOY_COOKIE_NAMES the READ-side seed filter uses (above) — one
     // source of truth, both enforcement seams.
-    grantedCookieNames: ALLOY_COOKIE_NAMES,
+    grantedCookieNames: cookieNames,
     // 067-05: the default grant IS the stock set above; a site may narrow it (never widen),
     // and a denied storage purpose blocks the write-back of the cookies it governs.
     cookieGrantNarrowing,
-    cookiePurposes: ALLOY_COOKIE_PURPOSES,
+    cookiePurposes: alloyCookiePurposes(targetMigrationEnabled),
     // 067-12: the storage twin: stock set by area (064-27), opt-in narrowing,
     // and the storage-purpose write denial.
     grantedStorage: stockStorage.names,
@@ -2413,7 +2415,7 @@ export async function bootAlloy(pageOpts = {}) {
   // crosses into the untrusted chamber — so createSyncCookieCache is seeded with
   // nothing the connector didn't declare, and a chamber read can never surface a
   // foreign cookie (closes the live whole-jar READ leak).
-  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(edgeBasePath !== undefined ? { edgeBasePath } : {}), ...(defaultConsent !== undefined ? { defaultConsent } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(typeof opts.downloadLinkQualifier === "string" ? { downloadLinkQualifier: opts.downloadLinkQualifier } : {}), ...pageClickData(opts.clickCollection), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
+  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(edgeBasePath !== undefined ? { edgeBasePath } : {}), ...(defaultConsent !== undefined ? { defaultConsent } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(targetMigrationEnabled === true ? { targetMigrationEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(typeof opts.downloadLinkQualifier === "string" ? { downloadLinkQualifier: opts.downloadLinkQualifier } : {}), ...pageClickData(opts.clickCollection), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
   // ADR-0074: the page values exactly as set, for the file-vs-page equality check (the config above carries the normalised edgeDomain).
   const pageRaw = {
     ...(edgeDomain == null ? {} : { edgeDomain: String(edgeDomain) }),
@@ -2421,7 +2423,7 @@ export async function bootAlloy(pageOpts = {}) {
     ...(edgeConfigOverrides !== undefined ? { edgeConfigOverrides } : {}),
   };
   const rawSeedCookie = (typeof document !== "undefined" && document.cookie) || "";
-  const seedCookie = scopeSeedCookies(rawSeedCookie, resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).names);
+  const seedCookie = scopeSeedCookies(rawSeedCookie, resolveCookieGrant(cookieNames, cookieGrantNarrowing).names);
   // 067-08 (ADR-0062 point 2): feed Alloy's listed `context` groups from the stock-context
   // channel. Collected here at boot (before `init`, so the chamber has it before `configure`)
   // and again, deduped, ahead of each queued event, inside the queue and never in a capture
@@ -2567,7 +2569,7 @@ export async function bootAlloy(pageOpts = {}) {
   const carriedConfigOverrides = allowedEdgeConfigOverrides(edgeConfigOverrides, "configuration-level");
   if (carriedConfigOverrides) config.edgeConfigOverrides = carriedConfigOverrides;
   addOptOutGeneration();
-  const apex = probeApexDomain(resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).narrowed ? resolveCookieGrant(ALLOY_COOKIE_NAMES, cookieGrantNarrowing).names : null);
+  const apex = probeApexDomain(resolveCookieGrant(cookieNames, cookieGrantNarrowing).narrowed ? resolveCookieGrant(cookieNames, cookieGrantNarrowing).names : null);
   host.init({ cookie: seedCookie, config, ...(Object.keys(pageRaw).length ? { pageRaw } : {}), ...(chamberEnvironment !== undefined ? { environment: chamberEnvironment } : {}), bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
   // 071-94 (SR-27.2, ADR-0007 amendment, owner decision): with no page consent vector, a stored Alloy consent cookie
   // of `general=in` for the configured org opens the seam, as it does stock. Applied after `host.init` so the chamber still boots with the unchanged vector (seal-only, like an Edge verdict: Alloy sends no set-consent). Only `in` is read; everything else waits.

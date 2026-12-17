@@ -34,7 +34,7 @@ const show = (v) => { try { return JSON.stringify(v); } catch { return String(v)
 const HOST_OPTIONS = new Set(["bundleUrl", "workerUrl", "consent", "consentHold", "payloadDenylist", "payloadDenylistOverride", "cookieGrantNarrowing", "storageGrantNarrowing", "minimalXdm", "reservedPlacements", "compositeEmit", "allowEdgeConfigOverrides", "prehidingTimeoutMs", "redirectDisplayTimeoutMs", "renderDecisions", "chamberConfig", "onDiagnostic", "onDecisions"]);
 const CLICK_FLAGS = ["internalLinkEnabled", "externalLinkEnabled", "downloadLinkEnabled", "eventGroupingEnabled", "sessionStorageEnabled"];
 const DATASTREAM_KEYS = ["datastreamId", "datastream", "edgeConfigId"];
-const PLAIN_KEYS = ["orgId", "edgeDomain", "edgeBasePath", "defaultConsent", "edgeConfigOverrides", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "downloadLinkQualifier", "context", "placements", "prehidingStyle", "autoCollectPropositionInteractions"];
+const PLAIN_KEYS = ["orgId", "edgeDomain", "edgeBasePath", "defaultConsent", "edgeConfigOverrides", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "downloadLinkQualifier", "context", "placements", "prehidingStyle", "autoCollectPropositionInteractions", "targetMigrationEnabled"];
 const OVERRIDE_KEYS = [...DATASTREAM_KEYS, ...PLAIN_KEYS, "clickCollection", "environment"];
 
 const conflict = (key, top, over) => Object.assign(new Error(`airlock bootAlloy: ${key} differs between the bootAlloy option (${show(top)}) and chamberConfig.${key} (${show(over)}); the page is the single source, so set it once or make both equal`), { code: "chamber-config-conflict" });
