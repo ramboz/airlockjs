@@ -121,7 +121,7 @@ Each rule cites its source `path:line` (Alloy 2.31.1 source, `packages/core/src/
 | Caller-supplied | caller-supplied | `xdm`, `data`, `type`, `mergeId`, `decisionScopes`, `renderDecisions`, overrides | `components/DataCollector/index.js:53` | `decisionScopes` 32861 |
 | `x-adobe-edge` header | server-context-derived | Region id | `core/injectCreateResponse.js:58` | 48404 |
 
-Offsets for `edgeDomain`, `kndctr_`, and `AMCV_` are in the pinned bundle at 43458, 18013 and 36787. A literal that is absent from the bundle (`navigator.language`, `Accept-Language`) is itself a rule: Alloy does not set or read it.
+Offsets in the pinned bundle: `edgeDomain` at 43424 (its default value `edge.adobedc.net` starts at 43458), the `"kndctr"` literal at 6316 (the `kndctr_<org>_<name>` builder `K` is at 6348; 18013 is the decoder's "Malformed kndctr cookie" error message), and `AMCV_` at 36787. A literal that is absent from the bundle (`navigator.language`, `Accept-Language`) is itself a rule: Alloy does not set or read it.
 
 ## 3. Adoption path (ADR-0038)
 
