@@ -25,3 +25,7 @@ last_verified: 2026-12-16
 ### Development note
 
 Tests first (`test/adobe-071-105-personalization-options.test.js`): RED while the recording is missing, GREEN once it is recorded.
+
+### After 071-105
+
+100 of 304 accepted on head evidence (100 of 199 in scope), 99 open, 105 de-scoped. SR-06 is accepted: the body fed to `applyResponse` is the Adobe-sent s1-base `/v1/interact` response as recorded, and whether that counts as recorded under ADR-0073 is the reviewer's ruling (if not, SR-06 stays open). SR-29.1 and SR-29.2 stay open and are pinned: stock applies prehiding only for a rendering request while the chamber applies it at boot, and only stock forwards the `mbox` cookie in `meta.state.entries` and the `/ee/t34/` path. No product change; both are Tier A questions.
