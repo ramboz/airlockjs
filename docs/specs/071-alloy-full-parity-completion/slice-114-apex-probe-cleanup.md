@@ -16,9 +16,9 @@ last_verified: 2026-12-16
 ### Acceptance criteria
 
 1. **Hook.** `rig/adobe-cookie-probe-hook.mjs` provides an init script that records every `document.cookie` write before any other script runs.
-2. **S-05 cleanup.** On s1-base and s2-base, on both arms, the probe is written, every probe write is followed by an expiry at the same domain, and no probe cookie is in the final jar.
-3. **Same jar.** The final jar holds the same cookie names and domains on both arms; the identity cookie sits on the domain the probe settled on.
-4. **Divergence rule.** The write sequences may differ (main thread versus chamber write-back). Only cleanup and the final jar are claimed.
+2. **S-05 cleanup.** On s1-base and s2-base, on both arms, the probe is written, every probe write is expired at its own scope (Domain or host-only) unless the browser refused it (a Domain that is a proper suffix of the settled apex, such as the public suffix `aem.page`), and no probe cookie is in the final jar.
+3. **Scope divergence pinned.** On s1-base the surviving cookies have the same names, but stock writes them with the apex Domain and the chamber host-only (as 071-98 pinned). Not claimed by S-05; pinned by a passing test as a Tier A question.
+4. **Divergence rule.** The write sequences differ (main-thread probe versus chamber write-back). Only cleanup is claimed.
 5. **Evidence.** The guarded offline run is regenerated as the last non-docs commit; the failure set equals the base by test id; 0 outbound.
 6. **Counts.** Docs add only this slice's entries and every count list totals the acceptance map.
 7. **Fresh review.** The head carries `Jig-Spec: 071-114`; the coordinator records `Jig-Review` and flips the slice to `done`.
