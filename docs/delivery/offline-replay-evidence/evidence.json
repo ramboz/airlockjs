@@ -4,25 +4,26 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "880ea72e135014d440ec7c4c283e1a35b1025499",
-  "tree": "4f47cb56b582d960c156de199ed0ed3e2ea8a708",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "21a18531ac58f0963cd0ec2ec855e22244970705",
+  "tree": "adc4b6729b58a7f804bee68436e2c4aa040c4c17",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-071-118-stored-click-page-name.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "fb6af14cd6f7cef8bd7be2ce2f8557a40443fefa5f19420f59f83ed18da943d8",
+  "reportSha256": "496bbc2b9faeaa7713e39d96c371345d4c6061c7619484a344f9bf472a0071b3",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "3b4d3c5867b66ee00bca7115854b0e1f6e3e6cc3b5a0f1edae120df82103a16d",
-    "adobe-069-01-handle-results-chromium.test.js.json": "5af1b70ce9f4100fdbea437437d6d517b2bc99c82e2adf49bc5e34d5fe2f317d",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "d0cd39cf1fb3bf0a3707de3578b283a68ad696db4077bfb065454c62c1f5104d",
+    "adobe-069-01-handle-results-chromium.test.js.json": "222b635435d026fdc698cf50e1047fa73e528a3c1258e26ed7bf3c276dd54c46",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-100-edge-domain.test.js.json": "3d5120696f1e57e853cfcc8b9a4862a9e9023ab601b85c8bab2dbe000a48341b",
     "adobe-071-101-per-call-fields.test.js.json": "dd936597164e8a1c1c2983afd5ccac868cfdf958eaf43e341984a7fadff4d4d6",
     "adobe-071-102-referrer.test.js.json": "af877e2efe0e02664368e447942bfb694d2371c95309be27587db0aa6d945151",
     "adobe-071-103-stale-consent-hash.test.js.json": "aa7fcaa8ece8ca21120250e52123a5211496e33a401a3a47975cffe3c9f7eee5",
-    "adobe-071-104-click-collection-storage.test.js.json": "d6cd9f854cdf0bd2a0897445df414ddf94165f3ab1f3d2a701de2bfc3f38d599",
+    "adobe-071-104-click-collection-storage.test.js.json": "0f02ecc531c2e3b994db72e5bd6a91b64e6544d306bf44aa32049c52964ce8f5",
     "adobe-071-105-personalization-options.test.js.json": "e37e28c18d5ce1c081a8fb11f4387fe29d034a3e1da5c3476344a2ebf7039c89",
     "adobe-071-109-network-failure.test.js.json": "66340ac425e77516f11db16072a40fde27b34ef9f793cb2d6666b9f151f10d50",
     "adobe-071-110-subscribe-ruleset-items.test.js.json": "2c8743537c61fd8a8f00639d78ef37c4002ac16364974a13c3dfe20c4f8bedff",
     "adobe-071-111-click-failure-logged.test.js.json": "a7c04b145a30949424972f823783c2515b69717b62dc34178fa2105f79a14385",
+    "adobe-071-118-stored-click-page-name.test.js.json": "4dcc7130015b375dc9250d599e1acaf562489a846309692a3c67f2b8089af8ad",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
     "adobe-071-61-row-replays.test.js.json": "be311486e13f6023c5c5d4d9c46924186827f2cac1d997e6ac96ffa4cd1597c8",
@@ -46,14 +47,14 @@
     "adobe-071-97-config-overrides-requests.test.js.json": "df49f9c802ff18ef492d92f7ead9575bc57207fd0824adc958f39444bce3a1bf",
     "adobe-071-98-id-migration.test.js.json": "fd91cb424d5502fa8b9fdf4111a2057258aa8e128dd370a031caf8cda0eac2e1",
     "adobe-071-99-debug-followups.test.js.json": "d8fd057a341a8d677d9ed236d64e2ab89c1fa3f1a8fa2429a89c8fd88b9be756",
-    "adobe-b1-replay.test.js.json": "2f658adf26395afa61e390f1f4745f6230f9bfa4c317d9a800e64217679b8e2f",
-    "adobe-b2-egress.test.js.json": "0871ae666852d8e576c9b91c89f146e7759f0e5e173a3d075ea836e056d37881",
-    "adobe-b3-commands.test.js.json": "ad571eb2bf2708869e3d712b1ae8aecbb3abfa986dbf6e2227204a10a64bf2be",
-    "adobe-b4-personalization.test.js.json": "57dfa5029d9ef8d25d915a39a055ea44a05a47504af56f78846e94a05b68b5ba",
+    "adobe-b1-replay.test.js.json": "f808c22ddbeef01c3e092add815acba3245e46c5ab04881196e82c11014d0fad",
+    "adobe-b2-egress.test.js.json": "38ce7c546a7b20e32976b544250943d77a986ee3a7001603d9c6a9804204cfe2",
+    "adobe-b3-commands.test.js.json": "9c3dfc6e2df9cab7a55e9c757e48dd39980e4284062b0ac517eb7f642c2d6de5",
+    "adobe-b4-personalization.test.js.json": "adf058bd65119c5d6d03d6ced746a38d3f0f7819e97b97f1027e0fd42c8babfa",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "3f4c9c435656aa60474eee7682191ac177304b16d13aba4ff39bb69b63abd204",
-    "adobe-h1-host-command.test.js.json": "8a75700c2edb47eab2b3a12266a5aec87296790370eea05f0f31571e5d38b988",
-    "adobe-storage-grant.test.js.json": "995db3ad54d02514aed1d81d20d9c87990c32daa7abc56dcdc37d0979cd8c6dc"
+    "adobe-b6-surface.test.js.json": "2cef0fbe45c8fd9684b020ba14dc2aa9fc2d373bb30abf710dfe543927eb82ed",
+    "adobe-h1-host-command.test.js.json": "8fbfc2fb80c70fd34335117f0ac85a543590d25a75fc6c7ff88128c92a43b5bd",
+    "adobe-storage-grant.test.js.json": "a44578208c57a7ba125e1ecb5f856b76ef6283977c9b13411c7826f1f752b4ee"
   },
   "bindings": {
     "testFiles": {
@@ -64,11 +65,12 @@
       "test/adobe-071-101-per-call-fields.test.js": "b7247c53c9be51b7dd8623eca470f05cc2afcdc4a1fa84d0b20bc1af2045bd5c",
       "test/adobe-071-102-referrer.test.js": "2062bbdd1d541c6086d565a680f11e176eb84b6384938734ccee95ebe30ebfdd",
       "test/adobe-071-103-stale-consent-hash.test.js": "26525704018d2df49a235aeec7f5c32cfdf2e77ec41da396041c89b6e80ec43e",
-      "test/adobe-071-104-click-collection-storage.test.js": "676d9b5303a3affaa298433eddebe0a23e2d31aa3ee15d372ae71bcaf6c4192f",
+      "test/adobe-071-104-click-collection-storage.test.js": "2c05810cb538f3a2da6a730cecc430fcdf4b409e5334e3620728a65b22fda0bc",
       "test/adobe-071-105-personalization-options.test.js": "63f96585856fada232562a1f58a582f0110330d79c8770958c5dfa0bc3cbc852",
       "test/adobe-071-109-network-failure.test.js": "51c7c45601b733b1c785b270501602868294ea6e67c3e53e0c7c46f80a835030",
       "test/adobe-071-110-subscribe-ruleset-items.test.js": "05b080a727aa2f911a24b2dd481123a24f4a89cb3eaf0a0f493ef44c95171dcf",
       "test/adobe-071-111-click-failure-logged.test.js": "8c75d9aa24eaef631b2e8d51a9e64337683ccecd666c5d3e61fbabf88d63a7bb",
+      "test/adobe-071-118-stored-click-page-name.test.js": "30f84cb093f3f80d26cd360fc51d4235c0500741a06d1ab6174803b4f5e2c82b",
       "test/adobe-071-56-offline-guard.test.js": "61e108bb55f22b73f8972144671b78d632ff9294256071913711c4d034bd5a42",
       "test/adobe-071-60-row-replays.test.js": "66b6deca3bde1472c1c13a2015fcc47c21cb8ad953054d03680c7383ca55711d",
       "test/adobe-071-61-row-replays.test.js": "58ff666704bdfc64e6b935fd6dfa52fa1b5c85442f6872e3844cd367c0695ab3",
@@ -103,10 +105,10 @@
     },
     "fixturesSha256": "0006db55a3b1bd5807a56ebadc7be9041cff3c1bc6f84f17477c5c10d737af9c",
     "guardSha256": "d52f060cb15712040087d213b655667602e59d08c05fdb9fdf25d61efa9fb439",
-    "productSha256": "685c82dd9bb818338c8e2edb77aa1118f73bcbdc37ca3860ed5a0a7398d1dbb4"
+    "productSha256": "b163eb8eb0cb7b9f08e8d963821d0b4f68ec5094966c396fc8e62a145200bd98"
   },
   "totals": {
-    "passed": 377,
+    "passed": 378,
     "failed": 103,
     "skipped": 44
   },
@@ -465,8 +467,8 @@
     },
     {
       "file": "test/adobe-071-104-click-collection-storage.test.js",
-      "fullName": "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) 071-104 S-09 (open, not accepted) after the next page-view event stock keeps a page-name record and the chamber keeps a page-URL record",
-      "title": "071-104 S-09 (open, not accepted) after the next page-view event stock keeps a page-name record and the chamber keeps a page-URL record",
+      "fullName": "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) 071-104 S-09 after the next page-view event both arms keep a page-name record (071-118)",
+      "title": "071-104 S-09 after the next page-view event both arms keep a page-name record (071-118)",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
@@ -627,6 +629,14 @@
       "file": "test/adobe-071-111-click-failure-logged.test.js",
       "fullName": "071-111 a throwing link filter: stock recording versus the real chamber (real Chromium) 071-111 E-35 (open, not accepted) legacy-throws: both arms send nothing; stock surfaces an unhandled page rejection, the chamber a diagnostic",
       "title": "071-111 E-35 (open, not accepted) legacy-throws: both arms send nothing; stock surfaces an unhandled page rejection, the chamber a diagnostic",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-118-stored-click-page-name.test.js",
+      "fullName": "071-118 S-09 the stored click is overwritten with the page name (real Chromium) 071-118 S-09 after the next page-view event the stored click entry carries the page name, as on stock",
+      "title": "071-118 S-09 after the next page-view event the stored click entry carries the page name, as on stock",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0

@@ -71,7 +71,7 @@
       "violations": [],
       "total": 0
     },
-    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 S-09 (open, not accepted) after the next page-view event stock keeps a page-name record and the chamber keeps a page-URL record": {
+    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 S-09 after the next page-view event both arms keep a page-name record (071-118)": {
       "fulfils": {
         "fixture": 0,
         "static": 8,
