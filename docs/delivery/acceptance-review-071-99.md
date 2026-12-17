@@ -2,8 +2,6 @@
 
 Review date: 2026-12-16
 
-> Draft: written by the slice author; no independent review yet. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
-
 Per-ID review of the 2 rows tried by [slice 071-99](../specs/071-alloy-full-parity-completion/slice-99-debug-followups.md). Both rows replay the stock bundle and the airlock chamber in real Chromium and compare the two arms; requests are served only recorded bytes by the local receiving sink ([ADR-0073](../decisions/adr-0073-local-receiving-sink-evidence-layer.md)). No product change, no new recording.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-99.md](offline-replay-evidence/run-record-071-99.md).
 
