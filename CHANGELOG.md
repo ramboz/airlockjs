@@ -13,6 +13,7 @@ Two tag families:
 
 ## [Unreleased]
 
+- `docs(adobe)` (071-114): stamped done; review record `581f618767e43a2f919434ce6529700297e02f96`, fresh review (v6, PASS).
 - `test(adobe)` (071-114): the Apex-domain probe cookie is written and expired on the pinned stock bundle and the real chamber in Chromium, leaving none in the final jar (S-05 accepted, 103 of 304 accepted, 96 open, 105 de-scoped); the Domain scope of surviving cookies is pinned open.
 - `docs(adobe)` (071-118): stamped done; review record `992c92f8177956bb556c2f9b9213ac4b1c2f1f51`, fresh review sha256 `2e67aebf` (v2, PASS).
 - `feat(adobe)` (071-119): a per-call `edgeConfigOverrides` on `handle.command("getIdentity")` is vetted under the host's `allowEdgeConfigOverrides` like `setConsent`'s (OD-9, row-only); SR-35.2 accepted, 102 of 304 accepted, 97 open, 105 de-scoped. The 071-97 "lost" pin was a harness artifact: the rig's own getIdentity acquired the identity before the call under test.

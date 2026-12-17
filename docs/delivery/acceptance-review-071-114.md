@@ -2,8 +2,6 @@
 
 Review date: 2026-12-16
 
-> Draft: written by the slice author; no independent review yet. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
-
 Per-ID review of the 1 row accepted by [slice 071-114](../specs/071-alloy-full-parity-completion/slice-114-apex-probe-cleanup.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-114.md](offline-replay-evidence/run-record-071-114.md).
 
 | ID | Verdict | Evidence entry | Row text checked against the test body |
