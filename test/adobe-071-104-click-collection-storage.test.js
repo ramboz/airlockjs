@@ -166,7 +166,7 @@ describe.runIf(real)("071-104 click-collection keys: stock recording versus the 
     same("storage-off", off.rec, off.air);
   }, T * 2);
 
-  // S-09 stays OPEN in this slice's map text but 071-118 (OD-8) made the chamber write the page name: after the next page-view event both arms
+  // 071-104 did not accept S-09; 071-118 (OD-8) accepted it and made the chamber write the page name: after the next page-view event both arms
   // keep one record with the page name (pageIDType 1); neither removes the key. The row itself is asserted in test/adobe-071-118-stored-click-page-name.test.js.
   it("071-104 S-09 after the next page-view event both arms keep a page-name record (071-118)", async () => {
     const on = await both("storage-on");

@@ -25,3 +25,7 @@ last_verified: 2026-12-16
 ### Development note
 
 Tests first (`test/adobe-071-118-stored-click-page-name.test.js`): RED against the unchanged chamber, GREEN after the change. The 071-104 pin that recorded the divergence is updated to the agreement.
+
+### After 071-118
+
+101 of 304 accepted on head evidence (101 of 199 in scope), 98 open, 105 de-scoped. S-09 is accepted: the stored click entry is overwritten with the next page-view event's name (`pageIDType` 1) on both arms. The change is confined to `adapters/eds/link-click.js` (OD-8); E-35 is unchanged and stays pinned open.

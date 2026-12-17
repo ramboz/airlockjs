@@ -62,6 +62,7 @@ describe.runIf(real)("071-118 S-09 the stored click is overwritten with the page
     // S-09: stock overwrites the entry with the new page's name; the chamber must write the same record, not the clicked page URL.
     expect(rec[1]).toHaveLength(1);
     expect(JSON.parse(rec[1][0].value)).toEqual({ pageName: "next-page", pageIDType: 1 });
+    // S-09: after the next page-view event the stored click entry carries the page name on both arms.
     expect(storedData(air.steps[1])).toEqual(storedData(rec[1]));
   }, T * 2);
 });

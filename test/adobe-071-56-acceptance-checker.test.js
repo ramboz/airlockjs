@@ -76,7 +76,7 @@ describe("071-56 offline-replay acceptance checker", () => {
     expect(checkAcceptance(acceptedCtx({ map })).err["R56-6"].join()).toMatch(/not inside the it\(\) body/);
   });
   describe("071-112 differential-owned rows (OD-3 = b)", () => {
-    const ID = "S-09"; // owned by LIFE-01, a differential item, still open
+    const ID = "S-15.1"; // a differential-owned row, still open
     const diffRow = acceptedRow.replace("| SR-04.2 |", `| ${ID} |`);
     const diffCtx = (patch = {}) => {
       const b = base();
@@ -86,7 +86,7 @@ describe("071-56 offline-replay acceptance checker", () => {
     };
     const r557 = (patch) => checkAcceptance(diffCtx(patch)).err["R55-7"].filter((e) => e.includes(ID));
     it("rejects a differential-owned row cited as accepted without replay evidence", () => {
-      expect(r557({ evidence: { ...base().evidence, tests: [] } }).join()).toMatch(/differential item LIFE-01.*no passed executed evidence/);
+      expect(r557({ evidence: { ...base().evidence, tests: [] } }).join()).toMatch(/differential item PERS-01.*no passed executed evidence/);
       expect(r557({ evidence: { ...base().evidence, tests: [{ ...goodEntry, syntheticFulfils: 1 }] } }).join()).toMatch(/no passed executed/);
       expect(r557({ evidence: { ...base().evidence, tests: [{ ...goodEntry, nonFixtureRequests: 1 }] } }).join()).toMatch(/no passed executed/);
       expect(r557({ evidence: { ...base().evidence, alloyBundleSha256: "0".repeat(64), tests: [goodEntry] } }).join()).toMatch(/pinned stock bundle/);
@@ -97,7 +97,7 @@ describe("071-56 offline-replay acceptance checker", () => {
       expect(r557({})).toEqual([]);
       expect(checkAcceptance(diffCtx()).err["R55-7"].filter((e) => /differential/.test(e) && e.includes(ID))).toEqual([]);
     });
-    it("an open differential-owned row adds no R55-7 error, and the committed count stays at the accepted total (99)", () => {
+    it("an open differential-owned row adds no R55-7 error, and the committed count stays at the accepted total (101)", () => {
       const row = base().map.split("\n").find((l) => l.startsWith(`| ${ID} |`));
       expect(row).toMatch(/\| open \|/);
       expect(checkAcceptance(base()).err["R55-7"].filter((e) => e.includes(ID))).toEqual([]);
