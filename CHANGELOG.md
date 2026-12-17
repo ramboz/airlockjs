@@ -13,6 +13,7 @@ Two tag families:
 
 ## [Unreleased]
 
+- `docs(adobe)` (071-105): stamped done; review record `f33ef70376bcabf04ffc33e43537a4258bb617f8`, fresh review sha256 `75992030` (v2, PASS).
 - `test(adobe)` (071-105): `applyResponse` on the recorded s1-base body is compared between the pinned stock bundle and the real chamber in Chromium (SR-06 accepted, 100 of 304 accepted, 99 open, 105 de-scoped); `prehidingStyle` (SR-29.1) and `targetMigrationEnabled` (SR-29.2) are pinned open against a local held-request stock recording (`local-recording-071-105.json`, 0 outbound), with the stock/chamber differences recorded as Tier A questions. No product change.
 - `docs(adobe)` (071-101): stamped done; review record `414f5b61`, fresh review `b1d81373` (v3, PASS).
 - `fix(adobe)` (071-101): SR-04.4 and SR-12.4 accepted through the ADR-0073 sink. A per-call `mergeId` reaches the request as `xdm.eventMergeId` (already true through the page bridge, so this row is test-only; the earlier handle-level pin bypassed it). A per-call `setConsent` `edgeConfigOverrides` now reaches `meta.configOverrides` only under the host `allowEdgeConfigOverrides` opt-in (owner-approved row-limited Tier A change, OD-2; without the opt-in it is dropped and diagnosed, as before). 99 of 304 accepted. Review record 414f5b61e5e783f3d6d71c62187b002c8893fcf7.

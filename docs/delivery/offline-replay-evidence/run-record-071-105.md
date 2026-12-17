@@ -6,3 +6,4 @@
 - Why rerun: 071-105 added a replay test to the registered list (the hashed rig runner) and a new local recording, so the evidence hashes changed. `guardSha256` is unchanged (`d52f060c…`); `test/helpers/offline-guard.js` is untouched.
 - Outbound 0; no network, no downloads, no live capture. The interact requests are held and recorded as requests only (owner decision OD-3 = (b) / OD-4 = (a), sha256 e11d2cdb…), on stock and on the chamber arm; the SR-06 `applyResponse` makes no request. The 071-105 entries have nonFixtureRequests 0 and syntheticFulfils 0. The runner wipes the evidence directory; the earlier `run-record-*.md` files were restored from git afterwards.
 - Tested at commit `880ea72e135014d440ec7c4c283e1a35b1025499`; this record, the regenerated evidence and the docs commit are the only later changes.
+- The recording's harness commit `f8cd97f6` is the pre-rebase sha; the 071-105 scenarios are unchanged since.
