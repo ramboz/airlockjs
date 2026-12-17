@@ -91,6 +91,7 @@ describe.runIf(real)("071-117 targetMigrationEnabled forwards the mbox cookies: 
   beforeAll(async () => { browser = await chromium.launch(); }, T);
   afterAll(async () => { await browser?.close(); });
   const stock = (name) => RECORDING.scenarios[name].result;
+  const endpoint = (u) => { const x = new URL(u); return x.origin + x.pathname; };
 
   // One Airlock-arm run of a recorded scenario's plain-data spec; the request is aborted and its body read from the aborted request.
   const viaAirlock = async (name, extraBoot = {}) => {
@@ -115,18 +116,18 @@ describe.runIf(real)("071-117 targetMigrationEnabled forwards the mbox cookies: 
       },
     });
     const bodies = seen.map((x) => JSON.parse(x.body));
-    return { ...r.results.run, urls: seen.map((x) => new URL(x.url).pathname), meta: bodies.map((b) => b.meta || null) };
+    return { ...r.results.run, urls: seen.map((x) => endpoint(x.url)), meta: bodies.map((b) => b.meta || null) };
   };
   const both = async (name, extraBoot) => ({ rec: stock(name), air: await viaAirlock(name, extraBoot) });
 
   it("071-117 SR-29.2 with the option on and the cookies present, both arms forward the mbox cookie and use the t34 path", async () => {
     const on = await both("migration-on-cookies");
-    // SR-29.2: stock and the chamber send the same state entry and the same path.
     expect(on.air.boot).toBe("ok");
     expect(on.rec.meta[0].state.entries).toEqual([{ key: "mbox", value: "session#abc123#1700000000" }]);
+    // SR-29.2: stock and the chamber send the same state entry and the same path.
     expect(on.air.meta[0].state.entries).toEqual(on.rec.meta[0].state.entries);
-    expect(new URL(on.rec.urls[0]).pathname).toBe("/ee/t34/v1/interact");
-    expect(on.air.urls[0]).toBe("/ee/t34/v1/interact");
+    expect(endpoint(on.rec.urls[0])).toBe("https://adobedc.demdex.net/ee/t34/v1/interact");
+    expect(on.air.urls[0]).toBe(endpoint(on.rec.urls[0]));
     expect(on.air.meta[0].target).toEqual({ migration: true });
   }, T * 2);
 
@@ -135,7 +136,7 @@ describe.runIf(real)("071-117 targetMigrationEnabled forwards the mbox cookies: 
     // SR-29.2: nothing is invented when the cookies are absent.
     expect(none.air.meta[0].target).toEqual(none.rec.meta[0].target);
     expect(none.air.meta[0].state.entries).toBeUndefined();
-    expect(none.air.urls[0]).toBe("/ee/v1/interact");
+    expect(none.air.urls[0]).toBe(endpoint(none.rec.urls[0]));
   }, T * 2);
 
   it("071-117 SR-29.2 with the option off and the cookies present, neither arm forwards them", async () => {
@@ -145,13 +146,15 @@ describe.runIf(real)("071-117 targetMigrationEnabled forwards the mbox cookies: 
     expect(off.air.meta[0].target).toBeUndefined();
     expect(off.air.meta[0].state.entries).toBeUndefined();
     expect(off.rec.meta[0].state.entries).toBeUndefined();
-    expect(off.air.urls[0]).toBe("/ee/v1/interact");
+    // Divergence, disclosed in the gap register: stock honours an existing mboxEdgeCluster hint even with the option off, so its path is /ee/t34/; the chamber is granted no cookie then and sends /ee/v1/interact.
+    expect(endpoint(off.rec.urls[0])).toBe("https://adobedc.demdex.net/ee/t34/v1/interact");
+    expect(off.air.urls[0]).toBe("https://adobedc.demdex.net/ee/v1/interact");
   }, T * 2);
 
   it("071-117 SR-29.2 a site that narrows the cookie grant still removes the migration cookies", async () => {
     const narrowed = await both("migration-on-cookies", { cookieGrantNarrowing: ["kndctr_"] });
     // SR-29.2: cookieGrantNarrowing narrows the migration names too (never wider).
     expect(narrowed.air.meta[0].state.entries).toBeUndefined();
-    expect(narrowed.air.urls[0]).toBe("/ee/v1/interact");
+    expect(narrowed.air.urls[0]).toBe("https://adobedc.demdex.net/ee/v1/interact");
   }, T * 2);
 });

@@ -19,7 +19,7 @@ The cookie grant is the narrowest that works: only when the page sets `targetMig
 
 1. **Forwarded.** With `targetMigrationEnabled: true` and an `mbox` cookie on the page, the first request's `meta.state.entries` is `[{ key: "mbox", value }]` on both arms, and its path is `/ee/t34/v1/interact` when `mboxEdgeCluster` is `34`.
 2. **Option on, no cookies.** With the option on and no Target cookies, both arms send the same `meta.target` and no `state.entries`.
-3. **Option off.** With the option off and the cookies present, neither arm forwards them (`meta.target` absent, no entries, path `/ee/v1/interact`).
+3. **Option off.** With the option off and the cookies present, neither arm forwards them (`meta.target` absent, no entries). The paths differ and the divergence is pinned and disclosed: stock still honours an existing `mboxEdgeCluster` hint and sends `/ee/t34/v1/interact`, while the chamber is granted no cookie and sends `/ee/v1/interact`.
 4. **Narrow grant.** The default cookie grant (`ALLOY_COOKIE_NAMES`, the manifest and the seed filter) is unchanged when the option is absent or false; when on, exactly `mbox` and `mboxEdgeCluster` are added, with the `personalization` purpose, and nothing else.
 5. **Evidence.** The guarded offline run is regenerated as the last non-docs commit; the failure set equals the base by test id; 0 outbound. The acceptance map, gap register, status, spec, README and CHANGELOG count SR-29.2 consistently (108 of 304).
 6. **Fresh review.** The head carries `Jig-Spec: 071-117`; the coordinator records `Jig-Review` and flips the slice to `done`.
