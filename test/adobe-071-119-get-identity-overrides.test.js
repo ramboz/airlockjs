@@ -82,6 +82,7 @@ describe.runIf(real)("071-119 local getIdentity edgeConfigOverrides (real Chromi
     const stock = await replayFixture(browser, fixture, { boot: false, event: null, respond: respondFrom(sink, "stock"), run: (page) => stockRun(page, stockConfig, calls) });
     const chamber = await replayFixture(browser, fixture, {
       event: null,
+      skipSteps: true, // the rig's own recorded getIdentity would acquire the identity first (without the override) and the call under test would hit the cache
       bootOptions: { ...(boot.allow === false ? {} : { allowEdgeConfigOverrides: true }), ...boot },
       respond: respondFrom(sink, "chamber"),
       run: (page) => chamberRun(page, calls),
