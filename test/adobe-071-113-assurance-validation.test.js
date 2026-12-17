@@ -98,15 +98,17 @@ describe.runIf(real)("071-113 Assurance validation token and stored client id (r
   const tokenOf = (url) => new URL(url).searchParams.get("adobeAepValidationToken");
   const clientOf = (url) => tokenOf(url).split("|")[1];
 
-  it("071-113 SR-37 each arm's interact query carries adobeAepValidationToken=<session>|<clientId>, the same shape on both", async () => {
+  it("071-113 SR-37 each arm's interact query carries the page session id and the stored client id in adobeAepValidationToken, the same shape on both", async () => {
     const runs = await getRuns();
     for (const arm of ["stock", "chamber"]) {
       const url = runs[arm].asked[0][0];
       expect(url).toBeTruthy();
       // SR-37 anchor: the field is the page's session id, a pipe, then the client id.
-      expect(tokenOf(url).split("|")).toHaveLength(2);
-      expect(tokenOf(url).split("|")[0]).toBe(SESSION);
-      expect(clientOf(url)).toMatch(UUID);
+      const parts = tokenOf(url).split("|");
+      expect(parts).toHaveLength(2);
+      expect(parts[0]).toBe(SESSION);
+      expect(parts[1]).toBe(runs[arm].afterFirst[CLIENT_KEY]);
+      expect(parts[1]).toMatch(UUID);
     }
     expect(runs.chamber.asked[0][0].split("?")[0]).toBe(runs.stock.asked[0][0].split("?")[0]);
   }, T * 2);
@@ -131,6 +133,7 @@ describe.runIf(real)("071-113 Assurance validation token and stored client id (r
     const runs = await getRuns();
     for (const arm of ["stock", "chamber"]) {
       // S-07 anchor: the second load reuses, not regenerates.
+      expect(runs[arm].afterFirst[CLIENT_KEY]).toMatch(UUID);
       expect(runs[arm].afterSecond[CLIENT_KEY]).toBe(runs[arm].afterFirst[CLIENT_KEY]);
       expect(clientOf(runs[arm].asked[1][0])).toBe(runs[arm].afterFirst[CLIENT_KEY]);
     }
