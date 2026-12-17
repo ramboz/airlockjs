@@ -1,0 +1,25 @@
+{
+  "file": "adobe-071-120-get-identity-null-namespace.test.js",
+  "tests": {
+    "071-120 getIdentity null namespace (real Chromium, sink-served) > 071-120 SR-10.1 a namespace the server did not return resolves null on both arms, with one interact and no acquire": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-120 getIdentity null namespace (real Chromium, sink-served) > 071-120 SR-10.1 control: on s1-base, where CORE is recorded, the same calls return it, so the null above comes from the recording": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
