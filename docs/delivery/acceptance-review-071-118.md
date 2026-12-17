@@ -1,7 +1,5 @@
 # Per-ID acceptance review (071-118)
 
-> DRAFT: written by the slice writer; the coordinator's fresh review rules on it and replaces this banner.
-
 Review date: 2026-12-16
 
 Per-ID review of the 1 row accepted by [slice 071-118](../specs/071-alloy-full-parity-completion/slice-118-stored-click-page-name.md), under owner decision OD-8 (Tier A for S-09 only: `adapters/eds/link-click.js`). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-118.md](offline-replay-evidence/run-record-071-118.md).

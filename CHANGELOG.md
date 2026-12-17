@@ -13,6 +13,7 @@ Two tag families:
 
 ## [Unreleased]
 
+- `docs(adobe)` (071-118): stamped done; review record `992c92f8177956bb556c2f9b9213ac4b1c2f1f51`, fresh review sha256 `2e67aebf` (v2, PASS).
 - `fix(adobe)` (071-118): the stored click entry is overwritten with the next page-view event's name (`pageIDType` 1) as on stock, instead of the clicked page URL (owner decision OD-8, `adapters/eds/link-click.js` only; E-35 unchanged). S-09 accepted (101 of 304 accepted, 98 open, 105 de-scoped); the S-09 register wording is corrected to "stored, then overwritten with the page name".
 - `docs(adobe)` (071-105): stamped done; review record `f33ef70376bcabf04ffc33e43537a4258bb617f8`, fresh review sha256 `75992030` (v2, PASS).
 - `test(adobe)` (071-105): `applyResponse` on the recorded s1-base body is compared between the pinned stock bundle and the real chamber in Chromium (SR-06 accepted, 100 of 304 accepted, 99 open, 105 de-scoped); `prehidingStyle` (SR-29.1) and `targetMigrationEnabled` (SR-29.2) are pinned open against a local held-request stock recording (`local-recording-071-105.json`, 0 outbound), with the stock/chamber differences recorded as Tier A questions. No product change.
