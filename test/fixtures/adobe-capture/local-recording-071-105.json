@@ -1,0 +1,449 @@
+{
+  "schema": "airlock.local-recording",
+  "capture": {
+    "alloy_loads": [
+      {
+        "name": "alloy-2.31.1.min.js",
+        "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      }
+    ]
+  },
+  "provenance": {
+    "slice": "071-105",
+    "bundle": {
+      "name": "alloy-2.31.1.min.js",
+      "version": "2.31.1",
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+    },
+    "harness": {
+      "file": "rig/adobe-local-recording.mjs",
+      "commit": "f8cd97f60c73484898fa8128a0db33fb9704458d"
+    },
+    "recorded": "2026-12-16",
+    "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
+    "outbound_requests": 0,
+    "zero_outbound_asserted": true
+  },
+  "scenarios": {
+    "prehiding-render-set": {
+      "rows": [
+        "SR-29.1"
+      ],
+      "result": {
+        "cookiesBefore": {},
+        "configure": {
+          "ok": {}
+        },
+        "prehideAfterConfigure": null,
+        "sendEvent": {
+          "pending": true
+        },
+        "prehideWhilePending": {
+          "tag": "style",
+          "parent": "head",
+          "text": "body { opacity: 0 !important }"
+        },
+        "requests": 1,
+        "urls": [
+          "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=*"
+        ],
+        "meta": [
+          {
+            "queueTimeMillis": 2,
+            "state": {
+              "domain": "local-recording.test",
+              "cookiesEnabled": true
+            }
+          }
+        ],
+        "query": [
+          [
+            {
+              "personalization": {
+                "schemas": [
+                  "https://ns.adobe.com/personalization/default-content-item",
+                  "https://ns.adobe.com/personalization/html-content-item",
+                  "https://ns.adobe.com/personalization/json-content-item",
+                  "https://ns.adobe.com/personalization/redirect-item",
+                  "https://ns.adobe.com/personalization/ruleset-item",
+                  "https://ns.adobe.com/personalization/message/in-app",
+                  "https://ns.adobe.com/personalization/message/content-card",
+                  "https://ns.adobe.com/personalization/dom-action"
+                ],
+                "decisionScopes": [
+                  "__view__"
+                ],
+                "surfaces": [
+                  "web://local-recording.test/"
+                ]
+              }
+            }
+          ]
+        ],
+        "cookiesAfter": {}
+      },
+      "console": [],
+      "outbound": []
+    },
+    "prehiding-render-unset": {
+      "rows": [
+        "SR-29.1"
+      ],
+      "result": {
+        "cookiesBefore": {},
+        "configure": {
+          "ok": {}
+        },
+        "prehideAfterConfigure": null,
+        "sendEvent": {
+          "pending": true
+        },
+        "prehideWhilePending": null,
+        "requests": 1,
+        "urls": [
+          "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=*"
+        ],
+        "meta": [
+          {
+            "queueTimeMillis": 1,
+            "state": {
+              "domain": "local-recording.test",
+              "cookiesEnabled": true
+            }
+          }
+        ],
+        "query": [
+          [
+            {
+              "personalization": {
+                "schemas": [
+                  "https://ns.adobe.com/personalization/default-content-item",
+                  "https://ns.adobe.com/personalization/html-content-item",
+                  "https://ns.adobe.com/personalization/json-content-item",
+                  "https://ns.adobe.com/personalization/redirect-item",
+                  "https://ns.adobe.com/personalization/ruleset-item",
+                  "https://ns.adobe.com/personalization/message/in-app",
+                  "https://ns.adobe.com/personalization/message/content-card",
+                  "https://ns.adobe.com/personalization/dom-action"
+                ],
+                "decisionScopes": [
+                  "__view__"
+                ],
+                "surfaces": [
+                  "web://local-recording.test/"
+                ]
+              }
+            }
+          ]
+        ],
+        "cookiesAfter": {}
+      },
+      "console": [],
+      "outbound": []
+    },
+    "prehiding-no-render-set": {
+      "rows": [
+        "SR-29.1"
+      ],
+      "result": {
+        "cookiesBefore": {},
+        "configure": {
+          "ok": {}
+        },
+        "prehideAfterConfigure": null,
+        "sendEvent": {
+          "pending": true
+        },
+        "prehideWhilePending": null,
+        "requests": 1,
+        "urls": [
+          "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=*"
+        ],
+        "meta": [
+          {
+            "queueTimeMillis": 1,
+            "state": {
+              "domain": "local-recording.test",
+              "cookiesEnabled": true
+            }
+          }
+        ],
+        "query": [
+          [
+            {
+              "personalization": {
+                "schemas": [
+                  "https://ns.adobe.com/personalization/default-content-item",
+                  "https://ns.adobe.com/personalization/html-content-item",
+                  "https://ns.adobe.com/personalization/json-content-item",
+                  "https://ns.adobe.com/personalization/redirect-item",
+                  "https://ns.adobe.com/personalization/ruleset-item",
+                  "https://ns.adobe.com/personalization/message/in-app",
+                  "https://ns.adobe.com/personalization/message/content-card",
+                  "https://ns.adobe.com/personalization/dom-action"
+                ],
+                "decisionScopes": [
+                  "__view__"
+                ],
+                "surfaces": [
+                  "web://local-recording.test/"
+                ]
+              }
+            }
+          ]
+        ],
+        "cookiesAfter": {}
+      },
+      "console": [],
+      "outbound": []
+    },
+    "prehiding-default-render-set": {
+      "rows": [
+        "SR-29.1"
+      ],
+      "result": {
+        "cookiesBefore": {},
+        "configure": {
+          "ok": {}
+        },
+        "prehideAfterConfigure": null,
+        "sendEvent": {
+          "pending": true
+        },
+        "prehideWhilePending": null,
+        "requests": 1,
+        "urls": [
+          "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=*"
+        ],
+        "meta": [
+          {
+            "queueTimeMillis": 2,
+            "state": {
+              "domain": "local-recording.test",
+              "cookiesEnabled": true
+            }
+          }
+        ],
+        "query": [
+          [
+            {
+              "personalization": {
+                "schemas": [
+                  "https://ns.adobe.com/personalization/default-content-item",
+                  "https://ns.adobe.com/personalization/html-content-item",
+                  "https://ns.adobe.com/personalization/json-content-item",
+                  "https://ns.adobe.com/personalization/redirect-item",
+                  "https://ns.adobe.com/personalization/ruleset-item",
+                  "https://ns.adobe.com/personalization/message/in-app",
+                  "https://ns.adobe.com/personalization/message/content-card",
+                  "https://ns.adobe.com/personalization/dom-action"
+                ],
+                "decisionScopes": [
+                  "__view__"
+                ],
+                "surfaces": [
+                  "web://local-recording.test/"
+                ]
+              }
+            }
+          ]
+        ],
+        "cookiesAfter": {}
+      },
+      "console": [],
+      "outbound": []
+    },
+    "migration-off-cookies": {
+      "rows": [
+        "SR-29.2"
+      ],
+      "result": {
+        "cookiesBefore": {
+          "mbox": "session#abc123#1700000000",
+          "mboxEdgeCluster": "34"
+        },
+        "configure": {
+          "ok": {}
+        },
+        "prehideAfterConfigure": null,
+        "sendEvent": {
+          "pending": true
+        },
+        "prehideWhilePending": null,
+        "requests": 1,
+        "urls": [
+          "https://adobedc.demdex.net/ee/t34/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=*"
+        ],
+        "meta": [
+          {
+            "queueTimeMillis": 2,
+            "state": {
+              "domain": "local-recording.test",
+              "cookiesEnabled": true
+            }
+          }
+        ],
+        "query": [
+          [
+            {
+              "personalization": {
+                "schemas": [
+                  "https://ns.adobe.com/personalization/default-content-item",
+                  "https://ns.adobe.com/personalization/html-content-item",
+                  "https://ns.adobe.com/personalization/json-content-item",
+                  "https://ns.adobe.com/personalization/redirect-item",
+                  "https://ns.adobe.com/personalization/ruleset-item",
+                  "https://ns.adobe.com/personalization/message/in-app",
+                  "https://ns.adobe.com/personalization/message/content-card",
+                  "https://ns.adobe.com/personalization/dom-action"
+                ],
+                "decisionScopes": [
+                  "__view__"
+                ],
+                "surfaces": [
+                  "web://local-recording.test/"
+                ]
+              }
+            }
+          ]
+        ],
+        "cookiesAfter": {
+          "mbox": "session#abc123#1700000000",
+          "mboxEdgeCluster": "34"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "migration-on-cookies": {
+      "rows": [
+        "SR-29.2"
+      ],
+      "result": {
+        "cookiesBefore": {
+          "mbox": "session#abc123#1700000000",
+          "mboxEdgeCluster": "34"
+        },
+        "configure": {
+          "ok": {}
+        },
+        "prehideAfterConfigure": null,
+        "sendEvent": {
+          "pending": true
+        },
+        "prehideWhilePending": null,
+        "requests": 1,
+        "urls": [
+          "https://adobedc.demdex.net/ee/t34/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=*"
+        ],
+        "meta": [
+          {
+            "target": {
+              "migration": true
+            },
+            "queueTimeMillis": 1,
+            "state": {
+              "domain": "local-recording.test",
+              "cookiesEnabled": true,
+              "entries": [
+                {
+                  "key": "mbox",
+                  "value": "session#abc123#1700000000"
+                }
+              ]
+            }
+          }
+        ],
+        "query": [
+          [
+            {
+              "personalization": {
+                "schemas": [
+                  "https://ns.adobe.com/personalization/default-content-item",
+                  "https://ns.adobe.com/personalization/html-content-item",
+                  "https://ns.adobe.com/personalization/json-content-item",
+                  "https://ns.adobe.com/personalization/redirect-item",
+                  "https://ns.adobe.com/personalization/ruleset-item",
+                  "https://ns.adobe.com/personalization/message/in-app",
+                  "https://ns.adobe.com/personalization/message/content-card",
+                  "https://ns.adobe.com/personalization/dom-action"
+                ],
+                "decisionScopes": [
+                  "__view__"
+                ],
+                "surfaces": [
+                  "web://local-recording.test/"
+                ]
+              }
+            }
+          ]
+        ],
+        "cookiesAfter": {
+          "mbox": "session#abc123#1700000000",
+          "mboxEdgeCluster": "34"
+        }
+      },
+      "console": [],
+      "outbound": []
+    },
+    "migration-on-no-cookies": {
+      "rows": [
+        "SR-29.2"
+      ],
+      "result": {
+        "cookiesBefore": {},
+        "configure": {
+          "ok": {}
+        },
+        "prehideAfterConfigure": null,
+        "sendEvent": {
+          "pending": true
+        },
+        "prehideWhilePending": null,
+        "requests": 1,
+        "urls": [
+          "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=*"
+        ],
+        "meta": [
+          {
+            "target": {
+              "migration": true
+            },
+            "queueTimeMillis": 2,
+            "state": {
+              "domain": "local-recording.test",
+              "cookiesEnabled": true
+            }
+          }
+        ],
+        "query": [
+          [
+            {
+              "personalization": {
+                "schemas": [
+                  "https://ns.adobe.com/personalization/default-content-item",
+                  "https://ns.adobe.com/personalization/html-content-item",
+                  "https://ns.adobe.com/personalization/json-content-item",
+                  "https://ns.adobe.com/personalization/redirect-item",
+                  "https://ns.adobe.com/personalization/ruleset-item",
+                  "https://ns.adobe.com/personalization/message/in-app",
+                  "https://ns.adobe.com/personalization/message/content-card",
+                  "https://ns.adobe.com/personalization/dom-action"
+                ],
+                "decisionScopes": [
+                  "__view__"
+                ],
+                "surfaces": [
+                  "web://local-recording.test/"
+                ]
+              }
+            }
+          ]
+        ],
+        "cookiesAfter": {}
+      },
+      "console": [],
+      "outbound": []
+    }
+  }
+}
