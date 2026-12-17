@@ -1,0 +1,105 @@
+{
+  "file": "adobe-071-104-click-collection-storage.test.js",
+  "tests": {
+    "071-104 the recording is local, held and answers nothing > 071-104 the recording made no outbound request and served no response": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 SR-26.1 clickCollectionEnabled false sends no link event; on, the click is sent as an exit link": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 24,
+        "page": 6,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 SR-26.2 internalLinkEnabled false suppresses internal links only; true sends them": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 SR-26.3 externalLinkEnabled false suppresses external links only; true sends them": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 SR-26.4 downloadLinkEnabled false suppresses download links only; true sends them": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 SR-26.5 eventGroupingEnabled sends an internal click at once when off and with the next page-view event when on; an external click is always sent at once": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 24,
+        "page": 6,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 SR-26.6 sessionStorageEnabled keeps the saved click in sessionStorage; off keeps nothing": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 S-09 (open, not accepted) after the next page-view event stock keeps a page-name record and the chamber keeps a page-URL record": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 SR-26.7 downloadLinkQualifier defaults to document extensions; a custom one matches the lowercased, query-trimmed URL and replaces the default": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 32,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-104 click-collection keys: stock recording versus the real chamber (real Chromium) > 071-104 SR-26.8 a download attribute makes a link a download even when the qualifier does not match; an empty one does not": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 24,
+        "page": 6,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
