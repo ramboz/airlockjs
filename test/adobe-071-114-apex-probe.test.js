@@ -111,17 +111,25 @@ describe.runIf(real)("071-114 apex-domain probe cleanup: stock versus the chambe
   };
   const domainOf = (w) => (/domain=([^;]+)/i.exec(w) || [])[1];
 
-  for (const fixture of ["s1-base", "s2-base"]) {
-    it(`071-114 S-05 ${fixture} both arms write the apex probe, expire it, and leave it out of the final jar`, async () => {
-      const { stock, chamber } = await arms(fixture);
-      for (const arm of [stock, chamber]) {
-        // S-05: the probe is written at least once, every probe write is followed by its expiry, and no probe cookie is left in the jar.
-        expect(probeWrites(arm.writes).length).toBeGreaterThan(1);
-        expect(cleanedUp(arm.writes)).toBe(true);
-        expect(arm.jar.some((c) => c.name === PROBE)).toBe(false);
-      }
-    }, T * 2);
-  }
+  it("071-114 S-05 s1-base both arms write the apex probe, expire it, and leave it out of the final jar", async () => {
+    const { stock, chamber } = await arms("s1-base");
+    for (const arm of [stock, chamber]) {
+      // S-05: the probe is written at least once, every probe write is expired at its own scope or was refused by the browser, and no probe cookie is left.
+      expect(probeWrites(arm.writes).length).toBeGreaterThan(1);
+      expect(cleanedUp(arm.writes)).toBe(true);
+      expect(arm.jar.some((c) => c.name === PROBE)).toBe(false);
+    }
+  }, T * 2);
+
+  it("071-114 S-05 s2-base both arms write the apex probe, expire it, and leave it out of the final jar", async () => {
+    const { stock, chamber } = await arms("s2-base");
+    for (const arm of [stock, chamber]) {
+      // S-05 s2-base corroboration: the same cleanup holds with the identity cookies already in the jar.
+      expect(probeWrites(arm.writes).length).toBeGreaterThan(1);
+      expect(cleanedUp(arm.writes)).toBe(true);
+      expect(arm.jar.some((c) => c.name === PROBE)).toBe(false);
+    }
+  }, T * 2);
 
   // Not claimed by S-05 (the row is about cleanup): the scope of the surviving cookies differs. Stock writes them with the apex Domain
   // (".host"); the chamber writes them host-only (the same divergence 071-98 pinned for AMCV_), so the jar differs by Domain attribute.
