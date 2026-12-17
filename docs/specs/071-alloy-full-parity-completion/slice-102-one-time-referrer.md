@@ -19,6 +19,6 @@ last_verified: 2026-12-16
 2. **`web` also listed.** With `["web", "oneTimeAnalyticsReferrer"]` both arms still carry the referrer and agree (the 071-71 control, unchanged).
 3. **Not listed, not collected.** With `["web"]` or `["device"]` alone neither arm carries the one-time referrer.
 4. **Narrow.** With `oneTimeAnalyticsReferrer` alone, only the referrer crosses on top of the four host-identity fields. The URL, path, search, hash and title still do not (shim values and main-thread channel).
-5. **Acceptance.** SR-30.6 is accepted by AC1, with an independent review (`docs/delivery/acceptance-review-071-102.md`); `071-102` is an evidence slice in `test/helpers/acceptance-map-check.js`. The count goes from 79 to 80 of 304 (80 of 199 in scope, 119 open, 105 de-scoped).
+5. **Acceptance.** SR-30.6 is accepted by AC1, with an independent review (`docs/delivery/acceptance-review-071-102.md`); `071-102` is an evidence slice in `test/helpers/acceptance-map-check.js`. The count goes from 96 to 97 of 304 (97 of 199 in scope, 102 open, 105 de-scoped).
 6. **Guarded run.** `rig/offline-replay-run.mjs` with `AIRLOCK_REAL_CHROMIUM=1`, `AIRLOCK_OFFLINE=1` and the pinned bundle copy, as the last non-docs commit; run record `run-record-071-102.md`, 0 outbound, failure set identical by id to the base's 103.
 7. **Review and done flip.** The coordinator records `Jig-Review` and the done flip.
