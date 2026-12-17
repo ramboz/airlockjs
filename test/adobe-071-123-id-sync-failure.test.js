@@ -149,9 +149,9 @@ describe.runIf(real)("071-123 E-36.2 ID-sync failure does not reject sendEvent: 
     // E-36.2: the hop failed on both arms, and sendEvent still resolved on both.
     expect(stock.results.run).toMatchObject({ ok: true });
     expect(chamber.results.run).toMatchObject({ ok: true });
-    expect(hops("stock").length).toBeGreaterThan(0);
-    expect(hops("chamber").map((r) => r.intendedHost)).toEqual(hops("stock").map((r) => r.intendedHost));
-    expect(hops("stock").every((r) => /^(cm\.everesttech\.net|dpm\.demdex\.net)$/.test(r.intendedHost))).toBe(true);
+    // Only cm/dd is requested (the ibs hop is its redirect target and is never issued once cm/dd fails): exactly that one failure per arm.
+    expect(hops("stock").map((r) => r.intendedUrl)).toEqual(["https://cm.everesttech.net/cm/dd"]);
+    expect(hops("chamber").map((r) => r.intendedUrl)).toEqual(["https://cm.everesttech.net/cm/dd"]);
     // E-36.2: nothing else was refused, so ADR-0073 (b) held for every other request of both arms.
     expect(ledger.refused).toBe(0);
     expect(ledger.records.filter((r) => r.outcome !== "served" && r.outcome !== "constructed-failure")).toEqual([]);

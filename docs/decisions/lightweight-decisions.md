@@ -308,3 +308,13 @@ fields), so the documented shape and the helper output agree.
 **Scope:** `slice-55-acceptance-count.md` AC7, `test/helpers/acceptance-map-check.js` (R55-7). No row status changes; 78 of 304 stays; every other acceptance rule is unchanged.
 
 **Owner confirmation:** Owner decision OD-3 = (b), sha256 e11d2cdb68ec7b7f10f862a6af97f2609fb3e06550a6ad3b85dc5188f810fc3a: "a differential-owned row counts only when it meets the 071-56 replay conditions: pinned stock bundle, recorded or held real-tag request, zero outbound, no synthetic response. Update the 071-55 AC7 rule and the checker accordingly." Status: owner-decided.
+
+## 2026-12-18 — ADR-0073 (b) scoped test-sink exception: E-36.2 ID-sync failure (071-123, OD-14)
+
+**Decision:** ADR-0073 (b) (any unanswered request fails the test) is unchanged. `test/helpers/airlock-sink.js` gains an explicit per-sink opt-in, `idSyncFailure`, off by default. Only the 071-123 test turns it on. With it on, a GET to `cm.everesttech.net/cm/dd` or `dpm.demdex.net/ibs` that the chosen fixture recorded but the sink cannot serve is aborted and ledgered as `constructed-failure`. Every other unmatched request is still refused and still fails the run.
+
+**Context:** E-36.2 needs the ID-sync image hop to fail so `sendEvent` can be shown to resolve anyway. No recording contains such a failure, so the test builds it. The failure is built by the test; it is not recorded behaviour, and the gap register, acceptance map and review say so.
+
+**Scope:** E-36.2 only. Test sink only; no product-code or Tier A change. The reviewer must check that the ADR-0073 (b) rule still holds everywhere else (`test/adobe-071-123-id-sync-failure.test.js` proves the default and the narrow scope).
+
+**Owner confirmation:** Owner decision OD-14, sha256 e620e6494dbafe31ab2340b7334a1aa64599a3e5a4fea8ffb54f54af5670deef, granted against the coordinator's recommendation.
