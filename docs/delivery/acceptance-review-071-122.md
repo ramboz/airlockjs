@@ -1,7 +1,5 @@
 # Per-ID acceptance review (071-122)
 
-> DRAFT: no independent review yet (review commit PENDING-REVIEW-COMMIT); written by the slice author.
-
 Review date: 2026-12-17
 
 Per-ID review of the 1 row accepted by [slice 071-122](../specs/071-alloy-full-parity-completion/slice-122-corrupt-ecid-cookie.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-122.md](offline-replay-evidence/run-record-071-122.md).

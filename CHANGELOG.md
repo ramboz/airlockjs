@@ -13,6 +13,7 @@ Two tag families:
 
 ## [Unreleased]
 
+- `docs(adobe)` (071-122): stamped done; fresh review v3 PASS (review-07122-v3.md sha256 prefix 2b1ab326…), review record 08126c3c9384ca84e154537acaddefe1ee206b58.
 - `test(adobe)` (071-122): E-39 accepted (111 of 304; 88 open, 105 de-scoped) — a seeded ECID cookie that cannot be decoded makes `getIdentity` ask the server once and resolve, on stock and on the chamber, replayed from the recorded `s5-fresh` identity/acquire; the test sets `edgeDomain: "adobedc.demdex.net"` (disclosed test config, owner decision OD-13, sha256 `e620e6494dbafe31ab2340b7334a1aa64599a3e5a4fea8ffb54f54af5670deef`); no product change.
 - `test(adobe)` (071-121): E-20, a queued second request still goes out as an interact when the Edge answer carries no identity cookie, on stock Alloy and on the chamber (s6-in recording, `thirdPartyCookiesEnabled` off, response trigger only); test-side, no product change (110 of 304 accepted, 89 open, 105 de-scoped).
 - `docs(adobe)` (071-121): stamped done; fresh review v4 PASS (review-07121-v4.md sha256 3d4d0cdb6eb2682d3c64f846fed9b94abb40dbe1f51001378a00d6a3073598bd), review record e274d52fb8ae1a73f9729ae9e85ce53d8c39b410.
