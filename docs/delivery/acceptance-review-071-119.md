@@ -1,7 +1,5 @@
 # Per-ID acceptance review (071-119)
 
-> DRAFT: not yet reviewed by a fresh reviewer.
-
 Review date: 2026-12-16
 
 Per-ID review of the 1 row accepted by [slice 071-119](../specs/071-alloy-full-parity-completion/slice-119-get-identity-overrides.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-119.md](offline-replay-evidence/run-record-071-119.md).
