@@ -2713,7 +2713,10 @@ export async function bootAlloy(pageOpts = {}) {
     let failure;
     let driven;
     try {
-      if (!notification && ctx && ctx.render) beginPrehiding();
+      // Stock hides only inside a personalization fetch: a warm cache sends no request,, and link clicks never hide.
+      const eventType = event && event.params && event.params.xdm && event.params.xdm.eventType;
+      const isLinkClick = typeof eventType === "string" && eventType.toLowerCase() === "web.webinteraction.linkclicks";
+      if (!notification && ctx && ctx.render && !ctx.warm && !isLinkClick) beginPrehiding();
       sendStockContext();
       // 071-32: only what was held before this call is attached; a display this call holds joins the store afterwards.
       if (ctx && ctx.attachHeld) { attached = heldDisplays; heldDisplays = []; }
