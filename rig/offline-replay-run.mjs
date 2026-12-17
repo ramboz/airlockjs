@@ -59,6 +59,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-113-assurance-validation.test.js",
   "test/adobe-071-115-org-cookie-names.test.js",
   "test/adobe-071-116-prehiding-request.test.js",
+  "test/adobe-071-117-target-migration-cookies.test.js",
 ];
 
 if (!process.env.AIRLOCK_ALLOY_BUNDLE) throw new Error("set AIRLOCK_ALLOY_BUNDLE to the pinned bundle on disk; the run never downloads");
