@@ -1,6 +1,6 @@
-# 071-111 acceptance review (DRAFT)
+# 071-111 acceptance review
 
-> DRAFT: awaiting the coordinator's fresh review. Nothing here is accepted.
+> Reviewed by a fresh Opus reviewer: PASS (review record commit `1eb9e303dcd80d8b55c0ca882b6af85fafb49543`, review sha256 `8842089f`). Nothing here is accepted.
 
 Slice 071-111 claims no rows. E-35 ("a click-collection failure is logged, not rejected") stays open.
 

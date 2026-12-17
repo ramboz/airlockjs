@@ -338,7 +338,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-103 — a stale stored consent hash is cleared as stock does (chamber storage lists its keys); S-04.3 through the sink (96 of 304 accepted, 103 open in scope) | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-101 — per-call `mergeId` (SR-04.4, test-only) and `setConsent` `edgeConfigOverrides` under the host opt-in (SR-12.4) through the ADR-0073 sink (99 of 304 accepted, 100 open in scope) | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-102 — one-time analytics referrer without `web` (SR-30.6): `oneTimeAnalyticsReferrer` alone carries the referrer, as stock does (owner decision OD-2, Tier A, row-only); 97 of 304 accepted, 102 open in scope | DONE |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-111 — click-collection failure is logged, not rejected (E-35): a throwing link filter compared between a local stock recording (held request, 0 outbound) and the real chamber; no product change | IN PROGRESS |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-111 — click-collection failure is logged, not rejected (E-35): a throwing link filter compared between a local stock recording (held request, 0 outbound) and the real chamber; no product change | DONE |  |
 
 ## Deferred slices
 
