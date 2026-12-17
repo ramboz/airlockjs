@@ -36,7 +36,8 @@ class Worker {
   }
   postMessage(m) {
     this.messages.push(m);
-    if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); this.emit({ type: "link-filters", modern: false, legacy: false }); }, 0);
+    if (m.type === "init") setTimeout(() => { this.emit({ type: "phase", name: "install" }); this.emit({ type: "phase", name: "configured" }); this.emit({ type: "link-filters", modern: false, legacy: !!Worker.legacy }); }, 0);
+    if (m.type === "link-filter") setTimeout(() => this.emit({ type: "link-filter-result", id: m.id, verdict: { result: "ok", xdm: Worker.legacy(m.xdm), data: m.data } }), 0);
     if (m.type === "event") {
       const xdm = (m.event.params && m.event.params.xdm) || {};
       const forDisplay = xdm.eventType === DISPLAY_TYPE && this.answers.length && this.answers[0].onDisplay;
@@ -54,6 +55,7 @@ class Worker {
   }
 }
 Worker.all = [];
+Worker.legacy = null;
 
 const fakeDom = () => {
   const mk = () => ({ nodeType: 1, tagName: "DIV", textContent: "orig", parentNode: null, getAttribute: () => null, setAttribute() {} });
@@ -85,6 +87,7 @@ beforeEach(() => {
   diag = [];
   decs = [];
   Worker.all = [];
+  Worker.legacy = null;
   responseBody = "{}";
   replace = vi.fn();
   dom = fakeDom();
@@ -489,6 +492,34 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
     expect(sentEvents(fresh.worker).length).toBeGreaterThan(0);
     expect(created).toBe(0);
     fresh.handle.dispose();
+  });
+
+  it("R116-b: an automatic link click never hides, even when a link filter rewrites or deletes its eventType", async () => {
+    for (const rewrite of [(x) => { x.eventType = "custom.click"; }, (x) => { delete x.eventType; }]) {
+      dom = fakeDom();
+      vi.stubGlobal("document", dom.document);
+      Worker.legacy = (x) => { const c = { ...x }; rewrite(c); return c; };
+      const b = await boot1({ prehidingStyle: "body{opacity:0}" });
+      let created = 0;
+      dom.document.createElement = () => { created += 1; return { remove() {} }; };
+      b.worker.sticky = { decisions: [] };
+      click();
+      await tick(90);
+      expect(sentEvents(b.worker).length).toBeGreaterThan(0);
+      expect(created).toBe(0);
+      b.handle.dispose();
+    }
+  });
+
+  it("R116-c: a direct rendering sendEvent carrying a linkClicks eventType hides once on a cold boot, as stock", async () => {
+    const { handle, worker } = await boot1({ prehidingStyle: "body{opacity:0}" });
+    let created = 0;
+    dom.document.createElement = () => { created += 1; return { remove() {} }; };
+    worker.sticky = { decisions: [] };
+    await handle.sendEvent({ renderDecisions: true, xdm: { eventType: "web.webInteraction.linkClicks" } });
+    await tick(60);
+    expect(created).toBe(1);
+    handle.dispose();
   });
 
   it("G28-l: a composite non-page_view push never reaches the alloy handle", async () => {
