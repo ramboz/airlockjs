@@ -1,7 +1,5 @@
 # Per-ID acceptance review (071-113)
 
-> DRAFT: written by the slice writer; the fresh review and the review commit are pending and are recorded by the coordinator.
-
 Review date: 2026-12-16
 
 Per-ID review of the 2 rows accepted by [slice 071-113](../specs/071-alloy-full-parity-completion/slice-113-assurance-validation.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-113.md](offline-replay-evidence/run-record-071-113.md).

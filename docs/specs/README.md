@@ -343,7 +343,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-118 — stored click carries the page name (S-09): the chamber's stored click entry takes the next page-view event's name as stock's does (Tier A under OD-8) | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-114 — apex-domain probe cookie cleanup (S-05): probe write then expiry on stock and the real chamber; no product change | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-119 — local getIdentity edgeConfigOverrides (SR-35.2): host-vetted under allowEdgeConfigOverrides (OD-9 row-only product change); compared with stock on the recorded s5-fresh identity/acquire | DONE |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-113 — Assurance validation token and stored client id (SR-37, S-07): stock and the real chamber compared, answered only by the ADR-0073 sink from the recorded s1-base body; no product change | IN PROGRESS |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-113 — Assurance validation token and stored client id (SR-37, S-07): stock and the real chamber compared, answered only by the ADR-0073 sink from the recorded s1-base body; no product change | DONE |  |
 
 ## Deferred slices
 
