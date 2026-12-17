@@ -9,6 +9,7 @@
 // 071-100 adds a seventh (SCENARIOS_100, fixture local-recording-071-100.json; the custom edgeDomain interact is recorded as a request only, held by host and never answered).
 // 071-104 adds an eighth (SCENARIOS_104, fixture local-recording-071-104.json): one held-request scenario per click-collection key; keyScenario is reusable.
 // 071-111 adds a ninth (SCENARIOS_111, fixture local-recording-071-111.json): a throwing link filter, request held; records what stock logs and what reaches the page.
+// 071-105 adds a tenth (SCENARIOS_105, fixture local-recording-071-105.json): held-request scenarios for prehidingStyle and targetMigrationEnabled.
 // 071-65 adds a second scenario set (SCENARIOS_65) with its own fixture; the 071-63 set and fixture are unchanged.
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs                       # write the 071-63 fixture
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs --slice=071-65        # write the 071-65 fixture
@@ -31,6 +32,7 @@ export const FIXTURE_87 = "test/fixtures/adobe-capture/local-recording-071-87.js
 export const FIXTURE_100 = "test/fixtures/adobe-capture/local-recording-071-100.json";
 export const FIXTURE_104 = "test/fixtures/adobe-capture/local-recording-071-104.json";
 export const FIXTURE_111 = "test/fixtures/adobe-capture/local-recording-071-111.json";
+export const FIXTURE_105 = "test/fixtures/adobe-capture/local-recording-071-105.json";
 const HARNESS = "rig/adobe-local-recording.mjs";
 const ORIGIN = "https://local-recording.test";
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
@@ -489,6 +491,51 @@ const throwScenario = (rows, spec) => {
 };
 export const SCENARIOS_111 = Object.fromEntries(Object.entries(CLICKS_111).map(([k, v]) => [k, throwScenario(v.rows, v)]));
 
+/**
+ * 071-105 (SR-29.1 prehidingStyle, SR-29.2 targetMigrationEnabled; owner decision OD-3 = (b) / OD-4 = (a), sha256 e11d2cdb…). Same rules as 071-104:
+ * the page's fetch and sendBeacon are stubbed before stock loads, so a request is recorded in the page, never answered and never sent. A scenario is
+ * plain data ({ config, cookies, event }); the run presets the cookies, configures, sends one event (it stays pending, held) and records the
+ * prehiding style element before and while the request is pending, the request bodies and URLs, and the cookies on the page.
+ * Reusable by a later personalization-keys slice.
+ */
+export const personalizationKeyScenario = (rows, spec) => ({
+  rows, wire: true,
+  run: `async (a, settle, mark, cfg) => {
+    const spec = ${JSON.stringify(spec)};
+    const out = {};
+    const bodies = () => ${WIRE_BODIES};
+    const wireUrls = () => window.__wire.filter((w) => /\\/v1\\/(interact|collect)\\?/.test(w.url)).map((w) => w.url.replace(/requestId=[^&]*/, "requestId=*"));
+    const prehide = () => { const s = document.getElementById("alloy-prehiding"); return s ? { tag: s.tagName.toLowerCase(), parent: s.parentNode && s.parentNode.tagName.toLowerCase(), text: s.textContent } : null; };
+    const cookies = () => Object.fromEntries(document.cookie.split("; ").filter(Boolean).map((c) => { const i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }));
+    for (const c of spec.cookies || []) document.cookie = c;
+    out.cookiesBefore = cookies();
+    out.configure = await settle(a("configure", { ...cfg, ...(spec.config || {}) }));
+    out.prehideAfterConfigure = prehide();
+    out.sendEvent = await settle(a("sendEvent", spec.event || { xdm: { eventType: "web.webpagedetails.pageViews" } }), 1500);
+    out.prehideWhilePending = prehide();
+    out.requests = bodies().length;
+    out.urls = wireUrls();
+    out.meta = bodies().map((b) => b.meta || null);
+    out.query = bodies().map((b) => b.events.map((e) => e.query || null));
+    out.cookiesAfter = cookies();
+    return out;
+  }`,
+});
+const PREHIDE_CSS = "body { opacity: 0 !important }";
+const PERSONALIZATION_KEYS_105 = {
+  // SR-29.1: the style is applied while the personalization request is pending
+  "prehiding-render-set": { rows: ["SR-29.1"], config: { prehidingStyle: PREHIDE_CSS }, event: { renderDecisions: true, xdm: { eventType: "web.webpagedetails.pageViews" } } },
+  "prehiding-render-unset": { rows: ["SR-29.1"], event: { renderDecisions: true, xdm: { eventType: "web.webpagedetails.pageViews" } } },
+  "prehiding-no-render-set": { rows: ["SR-29.1"], config: { prehidingStyle: PREHIDE_CSS }, event: { renderDecisions: false, xdm: { eventType: "web.webpagedetails.pageViews" } } },
+  "prehiding-default-render-set": { rows: ["SR-29.1"], config: { prehidingStyle: PREHIDE_CSS } },
+  // SR-29.2: Target migration reads the at.js cookies into the request
+  "migration-off-cookies": { rows: ["SR-29.2"], cookies: ["mbox=session#abc123#1700000000; path=/", "mboxEdgeCluster=34; path=/"] },
+  "migration-on-cookies": { rows: ["SR-29.2"], config: { targetMigrationEnabled: true }, cookies: ["mbox=session#abc123#1700000000; path=/", "mboxEdgeCluster=34; path=/"] },
+  "migration-on-no-cookies": { rows: ["SR-29.2"], config: { targetMigrationEnabled: true } },
+};
+export const PERSONALIZATION_KEYS_105_SPECS = PERSONALIZATION_KEYS_105;
+export const SCENARIOS_105 = Object.fromEntries(Object.entries(PERSONALIZATION_KEYS_105).map(([k, v]) => [k, personalizationKeyScenario(v.rows, v)]));
+
 export const SLICES = {
   "071-63": { scenarios: SCENARIOS, fixture: FIXTURE },
   "071-65": { scenarios: SCENARIOS_65, fixture: FIXTURE_65 },
@@ -499,6 +546,7 @@ export const SLICES = {
   "071-100": { scenarios: SCENARIOS_100, fixture: FIXTURE_100 },
   "071-104": { scenarios: SCENARIOS_104, fixture: FIXTURE_104 },
   "071-111": { scenarios: SCENARIOS_111, fixture: FIXTURE_111 },
+  "071-105": { scenarios: SCENARIOS_105, fixture: FIXTURE_105 },
 };
 
 const sha256 = (v) => createHash("sha256").update(v).digest("hex");
