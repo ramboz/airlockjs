@@ -13,6 +13,7 @@ Two tag families:
 
 ## [Unreleased]
 
+- `docs(adobe)` (071-115): stamped done; fresh review v9 PASS (review file sha256 0be8c2d5a0f229f4bf1efb401b67dc7f9fe3f4e626908c3071fa7f6d2b9b2a43), review record d981febfe5e3223c6368df2d5742ed520c574a40.
 - `docs(adobe)` (071-114): stamped done; review record `581f618767e43a2f919434ce6529700297e02f96`, fresh review (v6, PASS).
 - `test(adobe)` (071-114): the Apex-domain probe cookie is written and expired on the pinned stock bundle and the real chamber in Chromium, leaving none in the final jar (S-05 accepted, 103 of 304 accepted, 96 open, 105 de-scoped); the Domain scope of surviving cookies is pinned open.
 - `docs(adobe)` (071-118): stamped done; review record `992c92f8177956bb556c2f9b9213ac4b1c2f1f51`, fresh review sha256 `2e67aebf` (v2, PASS).

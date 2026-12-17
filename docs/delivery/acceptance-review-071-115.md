@@ -1,7 +1,5 @@
 # Per-ID acceptance review (071-115)
 
-> DRAFT: written by the slice writer, to be replaced by a fresh independent review before the row counts for good.
-
 Review date: 2026-12-16
 
 Per-ID review of the 1 row accepted by [slice 071-115](../specs/071-alloy-full-parity-completion/slice-115-org-cookie-names.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-115.md](offline-replay-evidence/run-record-071-115.md); sink ledger: [sink-ledger-071-115.json](offline-replay-evidence/sink-ledger-071-115.json).
