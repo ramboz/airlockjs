@@ -65,7 +65,6 @@ describe.runIf(real)("071-105 prehidingStyle and targetMigrationEnabled: stock r
   };
 
   const pre = (r) => r.prehideWhilePending !== undefined ? r.prehideWhilePending : r.whilePending;
-  const metaOf = (m) => JSON.parse(JSON.stringify(m).replace(/"domain":"[^"]*"/g, '"domain":"HOST"'));
   const STYLE = { tag: "style", parent: "head", text: "body { opacity: 0 !important }" };
   const both = async (name) => ({ rec: stock(name), air: await viaAirlock(name) });
 
@@ -81,23 +80,7 @@ describe.runIf(real)("071-105 prehidingStyle and targetMigrationEnabled: stock r
 
   // The SR-29.1 boot-time pin that stood here is retired: 071-116 moved the style to the rendering request and asserts the converged behaviour.
 
-  it("071-105 SR-29.2 PINNED OPEN: targetMigrationEnabled sets meta.target.migration on both arms, but only stock reads the mbox cookies", async () => {
-    const on = await both("migration-on-cookies");
-    const off = await both("migration-off-cookies");
-    const onNone = await both("migration-on-no-cookies");
-    // SR-29.2: the option reaches the request on both arms (meta.target.migration true) and is absent when off.
-    expect(on.rec.meta[0].target).toEqual({ migration: true });
-    expect(on.air.meta[0].target).toEqual({ migration: true });
-    expect(onNone.air.meta[0].target).toEqual(onNone.rec.meta[0].target);
-    expect(off.rec.meta[0].target).toBeUndefined();
-    expect(off.air.meta[0].target).toBeUndefined();
-    // SR-29.2 stays open: stock forwards the mbox cookie in meta.state.entries and the mboxEdgeCluster in the URL path (t34); the chamber does neither.
-    expect(on.rec.meta[0].state.entries).toEqual([{ key: "mbox", value: "session#abc123#1700000000" }]);
-    expect(on.air.meta[0].state.entries).toBeUndefined();
-    expect(on.rec.urls[0]).toMatch(/\/ee\/t34\/v1\/interact\?/);
-    expect(on.air.urls[0]).toBe("/ee/v1/interact");
-    expect(metaOf(off.air.meta)).toEqual([{ queueTimeMillis: expect.any(Number), state: { domain: "HOST", cookiesEnabled: true } }]);
-  }, T * 4);
+  // The SR-29.2 pin that stood here is retired: 071-117 forwards the mbox cookies and asserts the converged behaviour (test/adobe-071-117-target-migration-cookies.test.js).
 
   // SR-06: the Adobe-sent s1-base interact response body is applied through applyResponse on both arms; no request is made.
   const BODY = JSON.parse(readFileSync("test/fixtures/adobe-capture/s1-base.json", "utf8")).requests.find((r) => /\/v1\/interact/.test(r.url)).response_body;
