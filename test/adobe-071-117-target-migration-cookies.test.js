@@ -12,6 +12,8 @@ import { PERSONALIZATION_KEYS_105_SPECS } from "../rig/adobe-local-recording.mjs
 import { ALLOY_COOKIE_NAMES, ALLOY_COOKIE_PURPOSES, alloyCookieNames, alloyCookiePurposes, createAlloyConnector } from "../connectors/alloy/connector.js";
 import { resolvePageOptions } from "../adapters/eds/chamber-config.js";
 import { validateChamberConfig, mergeChamberConfig } from "../connectors/alloy/chamber-config.js";
+import { ALLOY_STOCK_ENDPOINTS } from "../connectors/alloy/connector.js";
+import { checkEndpointCeiling } from "../core/endpoint-ceiling.js";
 import { createMartech } from "../adapters/eds/martech.js";
 
 const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
@@ -44,6 +46,17 @@ describe("071-117 the migration cookie grant is the narrowest that works", () =>
     expect(off.capabilities.cookies).toBe(ALLOY_COOKIE_NAMES);
     expect(on.capabilities.cookies).toEqual(alloyCookieNames(true));
     expect(on.purposes.cookies).toEqual(alloyCookiePurposes(true));
+  });
+});
+
+describe("071-117 the demdex location-hint interact path is inside the ceiling", () => {
+  const allowed = (u) => checkEndpointCeiling(u, ALLOY_STOCK_ENDPOINTS).verdict === "allow";
+  it("071-117 SR-29.2 the t34 interact on the Adobe domain is allowed and nothing wider is (owner-decision-07117-demdex-ceiling.md sha256 70e566e1b0b68edffc675ffaced8b38fc26db21758294ff5dd642a655a16a884)", () => {
+    // SR-29.2: exactly one extra entry, interact only, one path segment for the hint.
+    expect(allowed("https://adobedc.demdex.net/ee/t34/v1/interact")).toBe(true);
+    for (const u of ["https://adobedc.demdex.net/ee/t34/v1/collect", "https://adobedc.demdex.net/ee/t34/v1/identity/acquire", "https://adobedc.demdex.net/ee/a/b/v1/interact", "https://adobedc.demdex.net/ee/t34/v1/privacy/set-consent", "https://other.demdex.net/ee/t34/v1/interact"]) {
+      expect(allowed(u)).toBe(false);
+    }
   });
 });
 
