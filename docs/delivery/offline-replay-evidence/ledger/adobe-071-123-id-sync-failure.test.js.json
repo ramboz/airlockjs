@@ -1,0 +1,55 @@
+{
+  "file": "adobe-071-123-id-sync-failure.test.js",
+  "tests": {
+    "071-123 the sink's ID-sync failure opt-in is off by default and narrow > 071-123 E-36.2 by default the recorded ID-sync hops are still refused, and the refusal is a violation": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-123 the sink's ID-sync failure opt-in is off by default and narrow > 071-123 E-36.2 with the opt-in on, exactly the two recorded ID-sync hops are aborted and labelled constructed": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-123 the sink's ID-sync failure opt-in is off by default and narrow > 071-123 E-36.2 with the opt-in on, every other unmatched request is still refused and fails the run": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 1
+    },
+    "071-123 the sink's ID-sync failure opt-in is off by default and narrow > 071-123 E-36.2 the opt-in does not apply to an ID-sync hop the fixture did not record": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-123 E-36.2 ID-sync failure does not reject sendEvent: stock versus the real chamber (real Chromium, sink-served, failure built by the test) > 071-123 E-36.2 sendEvent resolves on both arms while the recorded ID-sync hop is aborted (the failure is built by the test, not recorded)": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

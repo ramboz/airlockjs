@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "d67053cc8b1b9a46bf965e36255b0f7a115a30dc",
-  "tree": "7fa0d4ef454206e1afb0318b1828067c11411bb6",
-  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-119-get-identity-overrides.test.js test/adobe-071-120-get-identity-null-namespace.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-071-118-stored-click-page-name.test.js test/adobe-071-114-apex-probe.test.js test/adobe-071-113-assurance-validation.test.js test/adobe-071-115-org-cookie-names.test.js test/adobe-071-116-prehiding-request.test.js test/adobe-071-117-target-migration-cookies.test.js test/adobe-071-121-identity-cookie-not-found.test.js test/adobe-071-122-corrupt-ecid-cookie.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "head": "0f97a81d9aefffde052c3767f6bc2394c668d32d",
+  "tree": "9fe8454cd56152f6b002eb92b3a7d978f6ea8077",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-119-get-identity-overrides.test.js test/adobe-071-120-get-identity-null-namespace.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-071-118-stored-click-page-name.test.js test/adobe-071-114-apex-probe.test.js test/adobe-071-113-assurance-validation.test.js test/adobe-071-115-org-cookie-names.test.js test/adobe-071-116-prehiding-request.test.js test/adobe-071-117-target-migration-cookies.test.js test/adobe-071-121-identity-cookie-not-found.test.js test/adobe-071-122-corrupt-ecid-cookie.test.js test/adobe-071-123-id-sync-failure.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "7823b461fc0f84dfafacfb0102e9bbbb6fbb8f5db5ddf4f564411f39cd988ee9",
+  "reportSha256": "ebf44e2cef4da00ac58a452b776e37a9b9e53d7e731131e7f8afe023ff24fca4",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "853b8c85d47b08ca4de2116b69787dcc7ea56075d9d339338767e5fe977a0696",
-    "adobe-069-01-handle-results-chromium.test.js.json": "47d30d000f1817432ec0f951060d8e72ef0192b42a67a8c66bab8bafa7c9a725",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "7a27f233fca5c5c86034a95897ebda2569ba7c63eddb530d272cefaea5e74096",
+    "adobe-069-01-handle-results-chromium.test.js.json": "2a5e348e6a361903e8cf575c7b8c4b8b71b2495712a245e15fdad261fe35af93",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
     "adobe-071-100-edge-domain.test.js.json": "3d5120696f1e57e853cfcc8b9a4862a9e9023ab601b85c8bab2dbe000a48341b",
     "adobe-071-101-per-call-fields.test.js.json": "dd936597164e8a1c1c2983afd5ccac868cfdf958eaf43e341984a7fadff4d4d6",
@@ -33,6 +33,7 @@
     "adobe-071-120-get-identity-null-namespace.test.js.json": "462360ad9c31d314425ef8517408dca2d25f218db4c900f048adcf32d005b6fe",
     "adobe-071-121-identity-cookie-not-found.test.js.json": "763d81e9dc9be8a80d3f13254383822e888302fdb51785028c0b86d79ee603e0",
     "adobe-071-122-corrupt-ecid-cookie.test.js.json": "4baba115efe0b925b63f0eea1826f6812c1d2ef2a994c3797cbfb4d319a9de56",
+    "adobe-071-123-id-sync-failure.test.js.json": "b2b8fcc60d05866bae14e4fdbd4c7b18065d7f97c5d09183f3e0ba4d8469c107",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
     "adobe-071-61-row-replays.test.js.json": "be311486e13f6023c5c5d4d9c46924186827f2cac1d997e6ac96ffa4cd1597c8",
@@ -56,14 +57,14 @@
     "adobe-071-97-config-overrides-requests.test.js.json": "dc065cb1542e3dd73ebb9153f1735678d5154f4f224d923f5bf3672410850a97",
     "adobe-071-98-id-migration.test.js.json": "fd91cb424d5502fa8b9fdf4111a2057258aa8e128dd370a031caf8cda0eac2e1",
     "adobe-071-99-debug-followups.test.js.json": "d8fd057a341a8d677d9ed236d64e2ab89c1fa3f1a8fa2429a89c8fd88b9be756",
-    "adobe-b1-replay.test.js.json": "59846b9aad531969d4adce1eaade944bbd37d9889994170d56c76b4ce2236584",
-    "adobe-b2-egress.test.js.json": "c9a6870c1576936d65aa9a7583f27777b82f82b2b53d969c4e2593256b840ca6",
-    "adobe-b3-commands.test.js.json": "8305eac54fc04d36d2cedc2a01d51d8a8d55f23ca512db8f1924bc771fbd1d54",
-    "adobe-b4-personalization.test.js.json": "52a0513b36a4f546e9afc96b0add8f50d2a734c4f0825f204d345f44e781ee28",
+    "adobe-b1-replay.test.js.json": "c263d9b132243a7a9468887e8f1fa2a90c36e043ccf581bc3eabde1d5c52f670",
+    "adobe-b2-egress.test.js.json": "a70712cb18adcf4eb5aa8fa4dd110e0a9bb4511f8ad2cd9d07601e2928792a98",
+    "adobe-b3-commands.test.js.json": "3b9727d0ad1503485caa7c79c108aa14a65e42e96a49b296a8c10ab28f2e1ef0",
+    "adobe-b4-personalization.test.js.json": "eca17fec8ca584052c717939cd4d5efc3abd0facf8fd8023c280e8d887a465f7",
     "adobe-b5-martech.test.js.json": "af8248620258e94a94090c08614745e17be6e40d6d7eb79a3443c44b13559f5d",
-    "adobe-b6-surface.test.js.json": "3da2a53f53c932e3a18ac1de369f037d0fe898ecf525bde4791b5da5e31ee71c",
-    "adobe-h1-host-command.test.js.json": "ac75fb8ef0f1d3350817dc7bd6e0a50c480e6bab92d61bc576ad3e97a6983666",
-    "adobe-storage-grant.test.js.json": "fb54beb78d4db517ead077dafb18699d4b6615c3fce762ce6eff32df6f223c62"
+    "adobe-b6-surface.test.js.json": "0bc24d136f0fbe803f07f1b23c78677fb5b38d976dd4441b9c6025a491aed339",
+    "adobe-h1-host-command.test.js.json": "0c6e6ea9b4eb11b395a9e6f8d126eea9f0d4fed4def57f9c409ce02091b7fa31",
+    "adobe-storage-grant.test.js.json": "4d48cf1320c208ecd9364413d3dfa83e2f3456e9c494a047e09c094c74349bf0"
   },
   "bindings": {
     "testFiles": {
@@ -89,6 +90,7 @@
       "test/adobe-071-120-get-identity-null-namespace.test.js": "cf4bae22fa89eb73b31b9ddcecd8848df866046657a94b9b09951986c8d4c566",
       "test/adobe-071-121-identity-cookie-not-found.test.js": "f54016cc27170a5daa658608399a1ea2e17724c05efcfc21494831f84642d855",
       "test/adobe-071-122-corrupt-ecid-cookie.test.js": "747a7fa111e3fafdede0e1a48f954e5d1e5ca6023bbc0c571447e95240bb376e",
+      "test/adobe-071-123-id-sync-failure.test.js": "af1bbcc3f0fd87ec363bf8343073c21c04c0990906d35122197a45f5c0bdd2e0",
       "test/adobe-071-56-offline-guard.test.js": "61e108bb55f22b73f8972144671b78d632ff9294256071913711c4d034bd5a42",
       "test/adobe-071-60-row-replays.test.js": "66b6deca3bde1472c1c13a2015fcc47c21cb8ad953054d03680c7383ca55711d",
       "test/adobe-071-61-row-replays.test.js": "58ff666704bdfc64e6b935fd6dfa52fa1b5c85442f6872e3844cd367c0695ab3",
@@ -122,11 +124,11 @@
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
     "fixturesSha256": "0006db55a3b1bd5807a56ebadc7be9041cff3c1bc6f84f17477c5c10d737af9c",
-    "guardSha256": "d52f060cb15712040087d213b655667602e59d08c05fdb9fdf25d61efa9fb439",
-    "productSha256": "616e04efb4ab87b003cfaf84084ffaf8312f70ccfce40ff1a1772f1acef5a4cd"
+    "guardSha256": "c2cbc20a0e9bcac8ece17ca7acbfa9d3a4f1189e64dc3df49648d5f6f5e83c33",
+    "productSha256": "032a40a01e9dd8d96524a23ec9e8b29f9274b78186acc5671c8b5043cfd89f85"
   },
   "totals": {
-    "passed": 413,
+    "passed": 418,
     "failed": 103,
     "skipped": 44
   },
@@ -935,6 +937,46 @@
       "file": "test/adobe-071-122-corrupt-ecid-cookie.test.js",
       "fullName": "071-122 a corrupt ECID cookie falls back to the server (real Chromium, sink-served) 071-122 E-39 contrast: a valid identity cookie answers from the cookie with no request on both arms",
       "title": "071-122 E-39 contrast: a valid identity cookie answers from the cookie with no request on both arms",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-123-id-sync-failure.test.js",
+      "fullName": "071-123 the sink's ID-sync failure opt-in is off by default and narrow 071-123 E-36.2 by default the recorded ID-sync hops are still refused, and the refusal is a violation",
+      "title": "071-123 E-36.2 by default the recorded ID-sync hops are still refused, and the refusal is a violation",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-123-id-sync-failure.test.js",
+      "fullName": "071-123 the sink's ID-sync failure opt-in is off by default and narrow 071-123 E-36.2 with the opt-in on, exactly the two recorded ID-sync hops are aborted and labelled constructed",
+      "title": "071-123 E-36.2 with the opt-in on, exactly the two recorded ID-sync hops are aborted and labelled constructed",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-123-id-sync-failure.test.js",
+      "fullName": "071-123 the sink's ID-sync failure opt-in is off by default and narrow 071-123 E-36.2 with the opt-in on, every other unmatched request is still refused and fails the run",
+      "title": "071-123 E-36.2 with the opt-in on, every other unmatched request is still refused and fails the run",
+      "status": "passed",
+      "nonFixtureRequests": 1,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-123-id-sync-failure.test.js",
+      "fullName": "071-123 the sink's ID-sync failure opt-in is off by default and narrow 071-123 E-36.2 the opt-in does not apply to an ID-sync hop the fixture did not record",
+      "title": "071-123 E-36.2 the opt-in does not apply to an ID-sync hop the fixture did not record",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-123-id-sync-failure.test.js",
+      "fullName": "071-123 E-36.2 ID-sync failure does not reject sendEvent: stock versus the real chamber (real Chromium, sink-served, failure built by the test) 071-123 E-36.2 sendEvent resolves on both arms while the recorded ID-sync hop is aborted (the failure is built by the test, not recorded)",
+      "title": "071-123 E-36.2 sendEvent resolves on both arms while the recorded ID-sync hop is aborted (the failure is built by the test, not recorded)",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
