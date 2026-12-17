@@ -176,3 +176,6 @@ Stop and return to the owner if: the first request batch accepts fewer than 3 of
 ## Open questions
 
 None blocks the design. The exact shape-class key may need one more field per endpoint when a batch finds two recorded requests that collide; the batch slice records it.
+
+**Tier A exception for S-04.3 (071-103).** The chamber's in-worker storage now lists its stored keys, so stock's namespace clear removes a stale consent hash and the consent is sent again. Granted for this row only by the batch-3 owner decision, OD-2 (sha256 e11d2cdb68ec7b7f10f862a6af97f2609fb3e06550a6ad3b85dc5188f810fc3a, the whole batch-3 file, OD-1 to OD-5): "OD-2 = per slice, all three approved: 071-101 (SR-04.4, SR-12.4), 071-102 (SR-30.6) and 071-103 (S-04.3). These are Tier A exceptions 6 to 9, each limited to its own rows." It leaves the ADR-0007 consent hold and the 071-94 seam as they are. Further Tier A rows still need an owner decision.
+
