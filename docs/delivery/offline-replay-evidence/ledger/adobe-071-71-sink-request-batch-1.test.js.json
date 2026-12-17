@@ -51,11 +51,11 @@
       "violations": [],
       "total": 0
     },
-    "071-71 sink request batch 1 (real Chromium, sink-served) > S-04: consent hash store > 071-71 S-04.3 (NOT accepted: the chamber keeps the stale hash) with both cookies missing stock clears the stored consent hash and sends the consent again; the chamber sends nothing": {
+    "071-71 sink request batch 1 (real Chromium, sink-served) > S-04: consent hash store > 071-71 S-04.3 with both cookies present the stored consent hash is kept and neither arm sends (the stale-hash clear is accepted by 071-103)": {
       "fulfils": {
-        "fixture": 2,
-        "static": 20,
-        "page": 8,
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
         "synthetic": 0
       },
       "violations": [],
