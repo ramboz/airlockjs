@@ -3015,6 +3015,12 @@ export async function bootAlloy(pageOpts = {}) {
     command: (name, options) => {
       // getIdentity is the one command that can park under the hold: say why, once, as `push` does.
       if (name === "getIdentity") warnNoConsentInput();
+      // 071-119 (SR-35.2, ADR-0071, OD-9): a per-call `edgeConfigOverrides` on getIdentity crosses only under the host's `allowEdgeConfigOverrides`, as setConsent's does.
+      if (name === "getIdentity" && options && typeof options === "object" && !Array.isArray(options) && "edgeConfigOverrides" in options) {
+        const { edgeConfigOverrides: given, ...rest } = options;
+        const carried = allowedEdgeConfigOverrides(given, "per-call getIdentity");
+        options = carried ? { ...rest, edgeConfigOverrides: carried } : rest;
+      }
       if (name === "getLibraryInfo") return commands.command(name, options).then(withPageFunctionConfigs);
       if (name !== "applyResponse") return commands.command(name, options);
       // `warmed` settles once the chamber answered and the view cache holds the response (or the apply failed). A push called after this
