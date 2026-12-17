@@ -46,6 +46,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-109-network-failure.test.js",
   "test/adobe-071-97-config-overrides-requests.test.js",
   "test/adobe-071-119-get-identity-overrides.test.js",
+  "test/adobe-071-120-get-identity-null-namespace.test.js",
   "test/adobe-071-98-id-migration.test.js",
   "test/adobe-071-110-subscribe-ruleset-items.test.js",
   "test/adobe-071-104-click-collection-storage.test.js",
