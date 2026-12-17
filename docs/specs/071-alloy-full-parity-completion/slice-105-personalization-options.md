@@ -29,3 +29,5 @@ Tests first (`test/adobe-071-105-personalization-options.test.js`): RED while th
 ### After 071-105
 
 100 of 304 accepted on head evidence (100 of 199 in scope), 99 open, 105 de-scoped. SR-06 is accepted: the body fed to `applyResponse` is the Adobe-sent s1-base `/v1/interact` response as recorded, and the fresh review ruled that this counts as recorded under ADR-0073 and OD-3 (b). SR-29.1 and SR-29.2 stay open and are pinned: stock applies prehiding only for a rendering request while the chamber applies it at boot, and only stock forwards the `mbox` cookie in `meta.state.entries` and the `/ee/t34/` path. No product change; both are Tier A questions.
+
+Superseded: SR-29.1 was accepted later by slice 071-116 (Tier A OD-6); the pin described above no longer applies to it.

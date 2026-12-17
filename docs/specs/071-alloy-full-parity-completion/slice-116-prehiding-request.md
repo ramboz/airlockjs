@@ -25,3 +25,9 @@ last_verified: 2026-12-16
 ### Development note
 
 Tests first (`test/adobe-071-116-prehiding-request.test.js`): RED against the boot-time behaviour, GREEN after the move.
+
+### After 071-116
+
+107 of 304 accepted on head evidence (107 of 199 in scope), 92 open, 105 de-scoped. SR-29.1 is accepted: the chamber applies `prehidingStyle` only while a request with `renderDecisions: true` is pending (`beginPrehiding` in `adapters/eds/index.js`), and nothing is hidden at boot; events that omit `renderDecisions` or set it false add no style, as stock. The 071-105 pin of the old boot-time behaviour was retired, and four other tests that relied on the boot-time hide now send a rendering event. SR-29.2 stays open.
+
+Differences from stock: (1) `defaultConsent: "out"` leaves the consent unset in the chamber, so the hide applies, as stock does for an unset consent; a page-set refusal (`analytics_storage: "denied"`) skips the hide, as stock's `showContainers` does (R116-d); (2) the hide gate is wider than stock's `shouldFetchData()`: a cold rendering event with `defaultPersonalizationEnabled: false` and no scopes still hides, as the base did. The gate is the event origin (automatic link clicks never hide), not the eventType.
