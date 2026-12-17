@@ -1,0 +1,8 @@
+# 071-119 guarded offline run record
+
+- Guarded run executed at commit `7216f5c078d267cdf190aca6ae25feaa9320a3ef` (on vendor-adobe `5ddc46aa3573b7dd4a8eee778c4ccf67ad0516c0`), tree `087f7d0a137cd423faec494376f26a3b0dfbedf4` (committed tree, no tracked changes at run time), with `AIRLOCK_MARTECH_DIR` unset and the gitignored rig/out/b5 martech cache moved aside, as in the base run.
+- Command: `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 AIRLOCK_ALLOY_BUNDLE=<pinned copy> node rig/offline-replay-run.mjs`. Bundle sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`.
+- Totals: 382 passed, 103 failed, 44 skipped. The failure set is identical to the base's (103) by test id; the passed set differs only by the 4 new 071-119 tests and the retitled 071-97 SR-35.2 pin (still passing).
+- Why rerun: the acceptance-checker pins and count docs for 071-119 sit before the run (commit 7216f5c0), and 071-119 added a replay test to the registered list (the hashed rig runner), changed `adapters/eds/index.js`, and rebased onto 071-118 (which changed the same runner list and `adapters/eds/link-click.js`), so the evidence hashes changed. `guardSha256` is unchanged (`d52f060c…`); `test/helpers/offline-guard.js` is untouched (blob `cead6249…`).
+- Outbound 0; no network, no downloads, no live capture. The sink served 8 requests, all recorded `s5-fresh` bytes, 0 refused. The 071-119 entries have no violations and syntheticFulfils 0. The runner wipes the evidence directory; the earlier `run-record-*.md` files were restored from git afterwards.
+- Tested at commit `7216f5c078d267cdf190aca6ae25feaa9320a3ef`; this record, the regenerated evidence and the Adobe-path record are the only later changes.
