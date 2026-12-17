@@ -1,0 +1,115 @@
+{
+  "file": "adobe-071-117-target-migration-cookies.test.js",
+  "tests": {
+    "071-117 the migration cookie grant is the narrowest that works > 071-117 SR-29.2 the default grant is the stock set, by reference, when the option is absent or not true": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-117 the migration cookie grant is the narrowest that works > 071-117 SR-29.2 the option adds exactly mbox and mboxEdgeCluster, each with the personalization purpose": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-117 the migration cookie grant is the narrowest that works > 071-117 SR-29.2 the manifest declares the migration cookies only when the connector config turns the option on": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-117 the demdex location-hint interact path is inside the ceiling > 071-117 SR-29.2 the t34 interact on the Adobe domain is allowed and nothing wider is (owner-decision-07117-demdex-ceiling.md sha256 70e566e1b0b68edffc675ffaced8b38fc26db21758294ff5dd642a655a16a884)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-117 the option reaches the chamber from the page > 071-117 SR-29.2 chamberConfig.targetMigrationEnabled folds into the page options and a conflicting value is refused": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-117 the option reaches the chamber from the page > 071-117 SR-29.2 the chamber file may repeat the page value and never change it": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-117 the option reaches the chamber from the page > 071-117 SR-29.2 the martech library carries targetMigrationEnabled to bootAlloy and does not call it inert": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-117 targetMigrationEnabled forwards the mbox cookies: stock recording versus the real chamber (real Chromium) > 071-117 SR-29.2 with the option on and the cookies present, both arms forward the mbox cookie and use the t34 path": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-117 targetMigrationEnabled forwards the mbox cookies: stock recording versus the real chamber (real Chromium) > 071-117 SR-29.2 with the option on and no Target cookies, both arms send the same target meta and no entries": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-117 targetMigrationEnabled forwards the mbox cookies: stock recording versus the real chamber (real Chromium) > 071-117 SR-29.2 with the option off and the cookies present, neither arm forwards them": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-117 targetMigrationEnabled forwards the mbox cookies: stock recording versus the real chamber (real Chromium) > 071-117 SR-29.2 a site that narrows the cookie grant still removes the migration cookies": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

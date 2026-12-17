@@ -21,16 +21,6 @@
       "violations": [],
       "total": 0
     },
-    "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) > 071-105 SR-29.2 PINNED OPEN: targetMigrationEnabled sets meta.target.migration on both arms, but only stock reads the mbox cookies": {
-      "fulfils": {
-        "fixture": 0,
-        "static": 24,
-        "page": 6,
-        "synthetic": 0
-      },
-      "violations": [],
-      "total": 0
-    },
     "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) > 071-105 SR-06 applyResponse processes the identity, personalization and state handles of the recorded body identically on both arms": {
       "fulfils": {
         "fixture": 0,
