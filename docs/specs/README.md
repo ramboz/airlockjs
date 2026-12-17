@@ -336,6 +336,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-104 — click-collection keys (SR-26.1 to SR-26.8, S-09): each key compared between a local stock recording (held request, 0 outbound) and the real chamber; no product change | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-99 — debug follow-ups: SR-41.6 and S-06 through the sink, no product change (95 of 304 accepted, 104 open in scope) | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-103 — a stale stored consent hash is cleared as stock does (chamber storage lists its keys); S-04.3 through the sink (96 of 304 accepted, 103 open in scope) | DONE |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-102 — one-time analytics referrer without `web` (SR-30.6): `oneTimeAnalyticsReferrer` alone carries the referrer, as stock does (owner decision OD-2, Tier A, row-only); 97 of 304 accepted, 102 open in scope | DONE |  |
 
 ## Deferred slices
 

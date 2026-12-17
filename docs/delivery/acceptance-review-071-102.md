@@ -2,8 +2,6 @@
 
 Review date: 2026-12-16
 
-> DRAFT: not yet reviewed. A row is accepted only with a reviewed `PASS` line and no unsupported claim; the review commit and the fresh review verdicts are stamped here by the coordinator.
-
 Per-ID review of the 1 row accepted by [slice 071-102](../specs/071-alloy-full-parity-completion/slice-102-one-time-referrer.md). The row replays the stock bundle and the airlock chamber in real Chromium on the recorded `s1-referrer` fixture, each arm served only the recorded bytes by the ADR-0073 sink, and compares the two arms. It rests on a row-only Tier A product change granted by owner decision OD-2, sha256 `e11d2cdb68ec7b7f10f862a6af97f2609fb3e06550a6ad3b85dc5188f810fc3a`; no new recording was made.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-102.md](offline-replay-evidence/run-record-071-102.md).
 
