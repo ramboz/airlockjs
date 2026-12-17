@@ -2715,8 +2715,8 @@ export async function bootAlloy(pageOpts = {}) {
     let failure;
     let driven;
     try {
-      // Stock hides only inside a personalization fetch: a warm cache sends no request, and an automatic link click (origin "click") never hides.
-      if (!notification && ctx && ctx.render && !ctx.warm && !ctx.click) beginPrehiding();
+      // Stock hides only inside a personalization fetch: a warm cache sends no request, an automatic link click (origin "click") never hides, and a page-set refusal skips the hide (stock showContainers).
+      if (!notification && ctx && ctx.render && !ctx.warm && !ctx.click && !(consentRef && consentRef.analytics_storage === "denied")) beginPrehiding();
       sendStockContext();
       // 071-32: only what was held before this call is attached; a display this call holds joins the store afterwards.
       if (ctx && ctx.attachHeld) { attached = heldDisplays; heldDisplays = []; }
