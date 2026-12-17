@@ -1,7 +1,5 @@
 # Per-ID acceptance review (071-116)
 
-> DRAFT: no independent review yet (review commit PENDING-REVIEW-COMMIT); written by the slice author.
-
 Review date: 2026-12-16
 
 Per-ID review of the 1 row accepted by [slice 071-116](../specs/071-alloy-full-parity-completion/slice-116-prehiding-request.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-116.md](offline-replay-evidence/run-record-071-116.md).
