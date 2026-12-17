@@ -1,0 +1,45 @@
+{
+  "file": "adobe-071-113-assurance-validation.test.js",
+  "tests": {
+    "071-113 Assurance validation token and stored client id (real Chromium) > 071-113 SR-37 each arm's interact query carries the page session id and the stored client id in adobeAepValidationToken, the same shape on both": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 20,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-113 Assurance validation token and stored client id (real Chromium) > 071-113 SR-37 the client id in the token equals the stored one on each arm": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-113 Assurance validation token and stored client id (real Chromium) > 071-113 S-07 the client id is persisted under the stock key on load 1 on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-113 Assurance validation token and stored client id (real Chromium) > 071-113 S-07 load 2 on the same storage keeps the stored id and sends it again on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
