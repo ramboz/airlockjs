@@ -1,0 +1,35 @@
+{
+  "file": "adobe-071-122-corrupt-ecid-cookie.test.js",
+  "tests": {
+    "071-122 a corrupt ECID cookie falls back to the server (real Chromium, sink-served) > 071-122 E-39 no ECID in the cookie: getIdentity does not throw and asks the server once, on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-122 a corrupt ECID cookie falls back to the server (real Chromium, sink-served) > 071-122 E-39 an unknown wire type: getIdentity does not throw and asks the server once, on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-122 a corrupt ECID cookie falls back to the server (real Chromium, sink-served) > 071-122 E-39 contrast: a valid identity cookie answers from the cookie with no request on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
