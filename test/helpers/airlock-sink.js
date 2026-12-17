@@ -26,6 +26,11 @@ const sha256 = (v) => createHash("sha256").update(v).digest("hex");
 
 // Transport framing is not part of the recorded answer the client acts on (same drop list as the 071-56 replay).
 const DROPPED_HEADERS = /^(content-encoding|content-length|set-cookie|date|server|via|strict-transport-security)$/i;
+// 071-123 (OD-14, E-36.2 only): the two recorded ID-sync image hops the sink can never answer. Used only when a test opts in.
+const ID_SYNC_HOPS = [
+  { origin: "https://cm.everesttech.net", path: /^\/cm\/dd$/ },
+  { origin: "https://dpm.demdex.net", path: /^\/ibs(?::|$)/ },
+];
 const BINARY_TYPE = /^(image|audio|video|font)\/|application\/(octet-stream|pdf|zip)/i;
 
 /** The endpoint kind from host and pathname; unknown endpoints are keyed by method, host and pathname alone. */
@@ -100,13 +105,24 @@ export function indexFixture(fixture) {
   return { entries, excluded, hosts: new Set(fixture.data.requests.filter((r) => new URL(r.url).host !== pageHost).map((r) => new URL(r.url).hostname)) };
 }
 
+/** The excluded (never servable) entry of the fixture that a live GET to an ID-sync hop corresponds to, or null. */
+function idSyncHop({ method, url }, index) {
+  if (String(method).toUpperCase() !== "GET") return null;
+  const u = new URL(url);
+  if (!ID_SYNC_HOPS.some((h) => h.origin === u.origin && h.path.test(u.pathname))) return null;
+  return index.excluded.find((e) => e.url === `${u.origin}${u.pathname}`) || null;
+}
+
 const configIdOf = (url) => { try { return new URL(url).searchParams.get("configId"); } catch { return null; } };
 
 /**
  * Start a sink for one named fixture. `await sink.close()` when done.
- * @param {{ fixture: string, arms?: string[], dir?: string }} opts
+ * `idSyncFailure: true` is an explicit, per-sink opt-in (default off) used by the 071-123 test only. With it, a GET to one of the two
+ * ID-sync image hops that THIS fixture recorded and the sink can never serve (`no-body`, `lossy-binary`) is aborted and kept in the ledger
+ * as `constructed-failure`: a failure the test builds, not one the recording contains. Every other unmatched request is still refused.
+ * @param {{ fixture: string, arms?: string[], dir?: string, idSyncFailure?: boolean }} opts
  */
-export async function createSink({ fixture: fixtureName, dir } = {}) {
+export async function createSink({ fixture: fixtureName, dir, idSyncFailure = false } = {}) {
   const fixture = loadFixtureFile(fixtureName, dir);
   assertValidRecording(fixture);
   const index = indexFixture(fixture);
@@ -120,6 +136,13 @@ export async function createSink({ fixture: fixtureName, dir } = {}) {
     const host = new URL(meta.url).hostname;
     const base = { n, arm: meta.arm, method: meta.method, intendedHost: host, intendedUrl: `${new URL(meta.url).origin}${new URL(meta.url).pathname}`, matchKey: key, liveConfigId: configIdOf(meta.url) };
     const hit = index.entries.find((e) => e.key === key && !served.has(`${meta.arm}:${e.seq}`));
+    if (!hit && idSyncFailure === true) {
+      const recordedHop = idSyncHop(meta, index);
+      if (recordedHop) {
+        records.push({ ...base, outcome: "constructed-failure", reason: "test-constructed-id-sync-failure", fixture: fixture.path, fixtureSha256: fixture.sha256, requestSeq: recordedHop.seq, unservable: recordedHop.reason, bodySha256: null });
+        return { outcome: "failure" };
+      }
+    }
     if (!hit) {
       records.push({ ...base, outcome: "refused", reason: "no-recorded-match" });
       return { outcome: "refused", reason: "no-recorded-match", key };
@@ -194,7 +217,7 @@ export async function createSink({ fixture: fixtureName, dir } = {}) {
     /**
      * Take one intercepted Edge-host request through the sink. Returns the sink's answer:
      * `{ outcome: "served", status, headers, body: Buffer }`, `{ outcome: "failure" }` (a recorded blocked request) or
-     * `{ outcome: "refused", reason: "no-recorded-match", key }`.
+     * `{ outcome: "refused", reason: "no-recorded-match", key }`. (`failure` also answers an opted-in, fixture-recorded ID-sync hop.)
      */
     async handle({ method, url, body = null, arm = "default" }) {
       intercepted += 1;
@@ -240,6 +263,7 @@ export async function createSink({ fixture: fixtureName, dir } = {}) {
         relayed: intercepted,
         served: records.filter((r) => r.outcome === "served").length,
         recordedFailures: records.filter((r) => r.outcome === "recorded-failure").length,
+        ...(idSyncFailure ? { constructedFailures: records.filter((r) => r.outcome === "constructed-failure").length } : {}),
         refused: records.filter((r) => r.outcome === "refused").length,
         recordedHosts: [...index.hosts].sort(),
         excluded: index.excluded,
