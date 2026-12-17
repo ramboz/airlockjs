@@ -79,7 +79,7 @@ self.defineChamberConfig({ ${/debugEnabled: false/.test(spec.top || "") ? "debug
     // E-35: stock reports the failure as an unhandled rejection that reaches the page, with the filter's message.
     expect(rec.pageRejections).toHaveLength(1);
     expect(rec.pageRejections[0]).toMatch(/An error occurred while executing the onClick lifecycle hook\.\nCaused by: filter boom/);
-    expect(stock(name).console.join("\n")).toMatch(/^pageerror: .*filter boom/m);
+    expect(stock(name).console.join("\n")).toMatch(/^pageerror: [\s\S]*filter boom/m);
     // E-35: the chamber reports a diagnostic and nothing reaches the page.
     expect(air.run.rejections).toEqual([]);
     expect(air.logs.filter((l) => /filter boom|onClick lifecycle/.test(l))).toEqual([]);
