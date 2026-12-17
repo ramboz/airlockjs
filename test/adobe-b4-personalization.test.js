@@ -53,9 +53,9 @@ const ZONE = '<div id="z"><p id="a">A</p><p id="b">B</p><p id="c">C</p><p id="d"
 const zoneDom = (page) => page.evaluate(() => document.getElementById("z").outerHTML);
 const PV_XDM = { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } };
 /** Stock vs airlock on the same SYNTHETIC answer; each returns what \`probe(page)\` reads afterwards. */
-const stockVsAirlock = async (browser, payload, { probe, head = "", stockConfig = {}, bootExtra = {}, after, renderDecisions = true } = {}) => {
+const stockVsAirlock = async (browser, payload, { probe, head = "", stockConfig = {}, bootExtra = {}, after, renderDecisions = true, pushExtra = {} } = {}) => {
   const stock = await replayFixture(browser, "s4-base", { event: null, boot: false, headHtml: head, bodyHtml: ZONE, respond: synthetic(payload), run: async (page) => { await runStock(page, { renderDecisions, xdm: PV_XDM }, stockConfig); await page.waitForTimeout(600); return probe(page); } });
-  const ours = await replayFixture(browser, "s4-base", { event: null, headHtml: head, bodyHtml: '<div id="v"></div>' + ZONE, bootOptions: { placements: [{ scope: "__view__", selector: "#v", minHeight: 0 }], ...bootExtra }, respond: synthetic(payload), run: async (page) => { await page.evaluate((x) => window.__handle.push({ event: "page_view", xdm: x }), PV_XDM); await page.waitForTimeout(900); if (after) await after(page); return probe(page); } });
+  const ours = await replayFixture(browser, "s4-base", { event: null, headHtml: head, bodyHtml: '<div id="v"></div>' + ZONE, bootOptions: { placements: [{ scope: "__view__", selector: "#v", minHeight: 0 }], ...bootExtra }, respond: synthetic(payload), run: async (page) => { await page.evaluate(({ x, pe }) => window.__handle.push({ event: "page_view", xdm: x, ...pe }), { x: PV_XDM, pe: pushExtra }); await page.waitForTimeout(900); if (after) await after(page); return probe(page); } });
   return { stock, ours };
 };
 
@@ -454,7 +454,7 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
       const payload = [proposition("p5", "__view__", [domAction("h1", "setHtml", "#a", "<b>x</b>")])];
       const css = "#z{visibility:hidden}";
       const probe = async (page) => ({ seen: await page.evaluate(() => window.__seen), left: await page.evaluate(() => !!document.getElementById("alloy-prehiding")) });
-      const { stock, ours } = await stockVsAirlock(browser, payload, { probe, head, stockConfig: { prehidingStyle: css }, bootExtra: { prehidingStyle: css } });
+      const { stock, ours } = await stockVsAirlock(browser, payload, { probe, head, stockConfig: { prehidingStyle: css }, bootExtra: { prehidingStyle: css }, pushExtra: { renderDecisions: true } });
       expect(stock.results.run.left).toBe(false);
       expect(ours.results.run.left).toBe(false);
       expect(ours.results.run.seen).toEqual(["on", "off"]);

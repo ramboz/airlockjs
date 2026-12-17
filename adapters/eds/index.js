@@ -2321,13 +2321,20 @@ export async function bootAlloy(pageOpts = {}) {
       },
     };
   }
-  // Stock prehiding: hide before the request, reveal after the first response (or on failure / backstop).
-  const removePrehiding = typeof document !== "undefined" ? applyPrehidingStyle(document, opts.prehidingStyle) : () => {};
+  // Stock prehiding (071-116): hide when a rendering event is sent (not at boot), reveal after the first response (or on failure / backstop).
+  let removePrehiding = null;
   let prehidingTimer = null;
-  if (typeof opts.prehidingStyle === "string" && opts.prehidingStyle) {
-    prehidingTimer = setTimeout(removePrehiding, Number.isFinite(opts.prehidingTimeoutMs) ? opts.prehidingTimeoutMs : 3000);
-  }
-  const endPrehiding = () => { if (prehidingTimer) { clearTimeout(prehidingTimer); prehidingTimer = null; } removePrehiding(); };
+  const beginPrehiding = () => {
+    if (removePrehiding || typeof document === "undefined") return;
+    removePrehiding = applyPrehidingStyle(document, opts.prehidingStyle);
+    if (typeof opts.prehidingStyle === "string" && opts.prehidingStyle) {
+      prehidingTimer = setTimeout(endPrehiding, Number.isFinite(opts.prehidingTimeoutMs) ? opts.prehidingTimeoutMs : 3000);
+    }
+  };
+  const endPrehiding = () => {
+    if (prehidingTimer) { clearTimeout(prehidingTimer); prehidingTimer = null; }
+    if (removePrehiding) { removePrehiding(); removePrehiding = null; }
+  };
 
   // 064-27: the stock storage set for this org (consent-hash keys carry the org id).
   const stockStorage = alloyStorageGrant(orgId);
@@ -2706,6 +2713,7 @@ export async function bootAlloy(pageOpts = {}) {
     let failure;
     let driven;
     try {
+      if (!notification && ctx && ctx.render) beginPrehiding();
       sendStockContext();
       // 071-32: only what was held before this call is attached; a display this call holds joins the store afterwards.
       if (ctx && ctx.attachHeld) { attached = heldDisplays; heldDisplays = []; }

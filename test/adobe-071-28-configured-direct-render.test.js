@@ -444,12 +444,19 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
     handle.dispose();
   });
 
-  it("G28-k: a flagless direct sendEvent still ends prehiding", async () => {
+  it("G28-k: a direct sendEvent that renders still ends prehiding (071-116: a flagless one never starts it)", async () => {
     const { handle, worker } = await boot1({ prehidingStyle: "body{opacity:0}" });
     worker.answers.push({ decisions: [] });
     const removed = vi.fn();
-    dom.document.getElementById = () => ({ remove: removed });
+    // The element exists only once a rendering event has hidden the page.
+    let hidden = false;
+    dom.document.createElement = () => { hidden = true; return {}; };
+    dom.document.getElementById = () => (hidden ? { remove: removed } : null);
     await handle.sendEvent({ xdm: {} });
+    await tick(60);
+    expect(removed).not.toHaveBeenCalled();
+    worker.answers.push({ decisions: [] });
+    await handle.sendEvent({ renderDecisions: true, xdm: {} });
     await tick(60);
     expect(removed).toHaveBeenCalled();
     handle.dispose();

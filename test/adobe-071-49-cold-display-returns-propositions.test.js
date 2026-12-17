@@ -155,7 +155,8 @@ describe("071-49 prehiding: stock's query handler shows the containers (createFe
   it("R49-h: a cold display notification that queries ends prehiding", async () => {
     const removed = withPrehiding();
     const { handle } = await boot({ prehidingStyle: "body{opacity:0}" });
-    await handle.sendEvent(note());
+    // 071-116: stock hides only for a rendering request, so the notification asks to render.
+    await handle.sendEvent(note("p1", { renderDecisions: true }));
     await tick(60);
     expect(removed).toHaveBeenCalled();
     handle.dispose();

@@ -79,15 +79,7 @@ describe.runIf(real)("071-105 prehidingStyle and targetMigrationEnabled: stock r
     expect(pre(unset.air)).toBeNull();
   }, T * 2);
 
-  it("071-105 SR-29.1 PINNED OPEN: stock prehides only a request that renders; the chamber prehides at boot whatever the event asks", async () => {
-    for (const name of ["prehiding-no-render-set", "prehiding-default-render-set"]) {
-      const { rec, air } = await both(name);
-      // SR-29.1 stays open: stock adds no style for an event that does not render decisions; the chamber has already applied it at boot.
-      expect(pre(rec), name).toBeNull();
-      expect(air.afterBoot, name).toEqual(STYLE);
-      expect(pre(air), name).toEqual(STYLE);
-    }
-  }, T * 2);
+  // The SR-29.1 boot-time pin that stood here is retired: 071-116 moved the style to the rendering request and asserts the converged behaviour.
 
   it("071-105 SR-29.2 PINNED OPEN: targetMigrationEnabled sets meta.target.migration on both arms, but only stock reads the mbox cookies", async () => {
     const on = await both("migration-on-cookies");

@@ -188,7 +188,7 @@ describe("069-01 settle: the sendEvent promise always settles", () => {
     const { handle, worker } = await boot({ consent: OPEN, prehidingStyle: "body{opacity:0}", prehidingTimeoutMs: 600000 });
     worker.answers.push({}, {});
     armed = true;
-    const err = await Promise.race([handle.sendEvent({ xdm: {} }).then(() => null, (e) => e), tick(1500).then(() => "hung")]);
+    const err = await Promise.race([handle.sendEvent({ xdm: {}, renderDecisions: true }).then(() => null, (e) => e), tick(1500).then(() => "hung")]);
     expect(err).toBeInstanceOf(Error);
     expect(err.message).toBe("settle boom");
     expect(await Promise.race([handle.sendEvent({ xdm: {} }).then(() => "settled", () => "settled"), tick(1500).then(() => "hung")])).toBe("settled");
