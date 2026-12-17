@@ -1,7 +1,5 @@
 # Per-ID acceptance review (071-123)
 
-> DRAFT: no independent review yet (review commit PENDING-REVIEW-COMMIT); written by the slice author.
-
 Review date: 2026-12-17
 
 Per-ID review of the 1 row accepted by [slice 071-123](../specs/071-alloy-full-parity-completion/slice-123-id-sync-failure.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-123.md](offline-replay-evidence/run-record-071-123.md).
