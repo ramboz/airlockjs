@@ -1,0 +1,55 @@
+{
+  "file": "adobe-071-101-per-call-fields.test.js",
+  "tests": {
+    "071-101 per-call mergeId and setConsent edgeConfigOverrides (real Chromium, sink-served) > 071-101 SR-04.4 sendEvent mergeId reaches the request as events[0].xdm.eventMergeId, the same as stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-101 per-call mergeId and setConsent edgeConfigOverrides (real Chromium, sink-served) > 071-101 SR-12.4 a local setConsent edgeConfigOverrides reaches meta.configOverrides, the same as stock, under the host opt-in": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-101 per-call mergeId and setConsent edgeConfigOverrides (real Chromium, sink-served) > 071-101 SR-12.4 without the host opt-in the setConsent edgeConfigOverrides is dropped (default unchanged)": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-101 per-call mergeId and setConsent edgeConfigOverrides (real Chromium, sink-served) > 071-101 SR-12.4 a host allow-list array carries only the listed keys and diagnoses the rest": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-101 per-call mergeId and setConsent edgeConfigOverrides (real Chromium, sink-served) > 071-101 SR-35.2 (precedence, as 071-97) a local setConsent override wins per top-level key over the global one on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
