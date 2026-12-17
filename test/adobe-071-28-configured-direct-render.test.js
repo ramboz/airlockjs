@@ -522,6 +522,16 @@ describe("071-28 GREEN guards: behavior kept before and after", () => {
     handle.dispose();
   });
 
+  it("R116-d: a rendering event never hides the page when the page set consent to denied (stock showContainers)", async () => {
+    const handle = await bootAlloy(entry({ consent: { analytics_storage: "denied", personalization: "denied" }, prehidingStyle: "body{opacity:0}", onDiagnostic: () => {}, onDecisions: () => {} }));
+    let created = 0;
+    dom.document.createElement = () => { created += 1; return { remove() {} }; };
+    await handle.sendEvent({ renderDecisions: true, xdm: { eventType: "web.webpagedetails.pageViews" } });
+    await tick(60);
+    expect(created).toBe(0);
+    handle.dispose();
+  });
+
   it("G28-l: a composite non-page_view push never reaches the alloy handle", async () => {
     await boot({ connectors: [entry({ consent: OPEN, onDecisions: () => {} })] }, { onDiagnostic: () => {} });
     const worker = Worker.last;
