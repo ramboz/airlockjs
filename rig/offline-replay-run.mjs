@@ -52,6 +52,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-102-referrer.test.js",
   "test/adobe-071-101-per-call-fields.test.js",
   "test/adobe-071-111-click-failure-logged.test.js",
+  "test/adobe-071-105-personalization-options.test.js",
 ];
 
 if (!process.env.AIRLOCK_ALLOY_BUNDLE) throw new Error("set AIRLOCK_ALLOY_BUNDLE to the pinned bundle on disk; the run never downloads");
