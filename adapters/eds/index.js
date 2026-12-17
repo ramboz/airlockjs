@@ -2591,10 +2591,12 @@ export async function bootAlloy(pageOpts = {}) {
     const xdm = prm.xdm || {};
     const name = xdm.web && xdm.web.webPageDetails && xdm.web.webPageDetails.viewName;
     const direct = origin === "direct";
+    const click = origin === "click";
     return {
       viewName: typeof name === "string" && name ? name : undefined,
       // 071-28: a direct call renders (and fills reserved boxes) only on an explicit per-call `true`; automatic capture keeps the boot default.
       direct,
+      click,
       render: direct ? prm.renderDecisions === true : typeof prm.renderDecisions === "boolean" ? prm.renderDecisions : opts.renderDecisions !== false,
       // A push that carries a personalization query fetches, and stock answers its named view from that fetch alone (064-29).
       warm: cacheWarm && !carriesQuery(prm),
@@ -2713,10 +2715,8 @@ export async function bootAlloy(pageOpts = {}) {
     let failure;
     let driven;
     try {
-      // Stock hides only inside a personalization fetch: a warm cache sends no request,, and link clicks never hide.
-      const eventType = event && event.params && event.params.xdm && event.params.xdm.eventType;
-      const isLinkClick = typeof eventType === "string" && eventType.toLowerCase() === "web.webinteraction.linkclicks";
-      if (!notification && ctx && ctx.render && !ctx.warm && !isLinkClick) beginPrehiding();
+      // Stock hides only inside a personalization fetch: a warm cache sends no request, and an automatic link click (origin "click") never hides.
+      if (!notification && ctx && ctx.render && !ctx.warm && !ctx.click) beginPrehiding();
       sendStockContext();
       // 071-32: only what was held before this call is attached; a display this call holds joins the store afterwards.
       if (ctx && ctx.attachHeld) { attached = heldDisplays; heldDisplays = []; }
@@ -2922,7 +2922,7 @@ export async function bootAlloy(pageOpts = {}) {
   uninstallClicks = typeof document !== "undefined"
     ? installLinkClickCollection({
       document,
-      enqueue: (evt) => { enqueue(toDescriptor(evt)); },
+      enqueue: (evt) => { enqueue(toDescriptor(evt), { origin: "click" }); },
       linkClicksEnabled: opts.clickCollectionEnabled !== false,
       config: { clickCollection: opts.clickCollection, downloadLinkQualifier: opts.downloadLinkQualifier, onBeforeLinkClickSend: opts.onBeforeLinkClickSend },
       onDiagnostic: typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : decisionDiagnostic,
