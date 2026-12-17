@@ -2,7 +2,7 @@
 
 Review date: 2026-12-16
 
-> Draft: written by the slice author; no independent review yet. A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
+> Reviewed by independent fresh reviews (review commit `45d25badffd29a94335bdb12cc41fe12f8a6ce81`; content reviews v3 PASS c677dc76…, v4 PASS 24cfbe94…). A row is accepted only with a reviewed `PASS` line and no unsuperseded `FAIL` (acceptance gate R55-8).
 
 Per-ID review of the 8 rows accepted by [slice 071-104](../specs/071-alloy-full-parity-completion/slice-104-click-collection-keys.md). Each row clicks real links in real Chromium on the stock bundle and on the airlock chamber, and compares the two arms, including the click request. Stock was recorded locally with no network (`test/fixtures/adobe-capture/local-recording-071-104.json`, 0 outbound, requests held and never answered) under owner decision OD-3 = (b) / OD-4 = (a), sha256 `e11d2cdb68ec7b7f10f862a6af97f2609fb3e06550a6ad3b85dc5188f810fc3a`. The rows are differential-owned, so they count only on the 071-56 replay conditions (pinned stock bundle, held real-tag request, zero outbound, no synthetic response). Asserted in `test/adobe-071-104-click-collection-storage.test.js`.
 Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-104.md](offline-replay-evidence/run-record-071-104.md).

@@ -333,7 +333,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-97 — global and local edgeConfigOverrides on events, getIdentity and setConsent through the ADR-0073 sink; SR-35.1 accepted, SR-35.2 open (local getIdentity override not forwarded) (80 of 304 accepted, 119 open in scope) | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-98 — idMigrationEnabled from the chamber config file (ADR-0074): SR-28.1 and SR-28.2 by stock-versus-chamber replays through the sink, no runtime change | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-110 — subscribeRulesetItems on recorded responses: SR-09.2, SR-09.4 and SR-09.6 accepted through the sink on s1-base (85 of 304 accepted, 114 open); SR-09.1, SR-09.3 and SR-09.5 stay open and pinned | DONE |  |
-| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-104 — click-collection keys (SR-26.1 to SR-26.8, S-09): each key compared between a local stock recording (held request, 0 outbound) and the real chamber; no product change | IN PROGRESS |  |
+| [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-104 — click-collection keys (SR-26.1 to SR-26.8, S-09): each key compared between a local stock recording (held request, 0 outbound) and the real chamber; no product change | DONE |  |
 
 ## Deferred slices
 
