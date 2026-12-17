@@ -51,7 +51,7 @@ describe.runIf(real)("071-114 apex-domain probe cleanup: stock versus the chambe
       mkdirSync(EVIDENCE_DIR, { recursive: true });
       writeSinkLedger("071-114", ledger, EVIDENCE_DIR);
     }
-  });
+  }, T);
   afterEach(async () => { for (const s of sinks) await s.sink.close().catch(() => {}); });
 
   // The sink serves the first interact request; later requests of the run are held, never refused or invented.
@@ -115,20 +115,22 @@ describe.runIf(real)("071-114 apex-domain probe cleanup: stock versus the chambe
     const { stock, chamber } = await arms("s1-base");
     for (const arm of [stock, chamber]) {
       // S-05: the probe is written at least once, every probe write is expired at its own scope or was refused by the browser, and no probe cookie is left.
-      expect(probeWrites(arm.writes).length).toBeGreaterThan(1);
+      expect(probeWrites(arm.writes).some((w) => !isExpiry(w))).toBe(true);
       expect(cleanedUp(arm.writes)).toBe(true);
       expect(arm.jar.some((c) => c.name === PROBE)).toBe(false);
     }
+    expect([settledOf(stock.writes), settledOf(chamber.writes)]).toEqual([HOST, HOST]);
   }, T * 2);
 
   it("071-114 S-05 s2-base both arms write the apex probe, expire it, and leave it out of the final jar", async () => {
     const { stock, chamber } = await arms("s2-base");
     for (const arm of [stock, chamber]) {
       // S-05 s2-base corroboration: the same cleanup holds with the identity cookies already in the jar.
-      expect(probeWrites(arm.writes).length).toBeGreaterThan(1);
+      expect(probeWrites(arm.writes).some((w) => !isExpiry(w))).toBe(true);
       expect(cleanedUp(arm.writes)).toBe(true);
       expect(arm.jar.some((c) => c.name === PROBE)).toBe(false);
     }
+    expect([settledOf(stock.writes), settledOf(chamber.writes)]).toEqual([HOST, HOST]);
   }, T * 2);
 
   // Not claimed by S-05 (the row is about cleanup): the scope of the surviving cookies differs. Stock writes them with the apex Domain
