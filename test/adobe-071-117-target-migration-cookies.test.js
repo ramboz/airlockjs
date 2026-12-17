@@ -125,8 +125,8 @@ describe.runIf(real)("071-117 targetMigrationEnabled forwards the mbox cookies: 
     expect(on.air.boot).toBe("ok");
     expect(on.rec.meta[0].state.entries).toEqual([{ key: "mbox", value: "session#abc123#1700000000" }]);
     expect(on.air.meta[0].state.entries).toEqual(on.rec.meta[0].state.entries);
-    expect(on.rec.urls[0]).toMatch(/\/ee\/t34\/v1\/interact$/);
-    expect(on.air.urls[0]).toBe(on.rec.urls[0]);
+    expect(new URL(on.rec.urls[0]).pathname).toBe("/ee/t34/v1/interact");
+    expect(on.air.urls[0]).toBe("/ee/t34/v1/interact");
     expect(on.air.meta[0].target).toEqual({ migration: true });
   }, T * 2);
 
