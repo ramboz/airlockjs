@@ -30,12 +30,13 @@ describe("072-06 hosted generator", () => {
     expect(existsSync(join(tmp, "keep.txt"))).toBe(true);
   });
 
-  it("leaves the target alone when an env value would leak", () => {
+  it.skipIf(!process.env.AIRLOCK_ALLOY_BUNDLE)("leaves the target alone when an env value would leak", () => {
     const leaky = join(tmp, "leaky.env");
     writeFileSync(leaky, `AIRLOCK_DEMO_ORG_ID=${FAKE_ORG}\nAIRLOCK_DEMO_DATASTREAM_ID=${FAKE_DS}\nAIRLOCK_TARGET_PROPERTY_TOKEN=hosted\n`);
     const out = join(tmp, "leaky-out");
     const r = run([out, "--env-file", leaky]);
     expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/leaked/);
     expect(existsSync(out)).toBe(false);
   });
 

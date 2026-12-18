@@ -79,6 +79,7 @@ function main() {
 
   // Build and check in a staging directory; the target is touched only after the leak check passes.
   const stage = mkdtempSync(join(tmpdir(), "airlock-hosted-stage-"));
+  process.on("exit", () => rmSync(stage, { recursive: true, force: true }));
   for (const n of COPY) cpSync(join(here, n), join(stage, n), { recursive: true });
 
   const cfgPath = join(stage, "scripts/demo-config.js");
