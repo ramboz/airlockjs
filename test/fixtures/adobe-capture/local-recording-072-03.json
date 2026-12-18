@@ -17,7 +17,7 @@
     },
     "harness": {
       "file": "rig/adobe-local-recording.mjs",
-      "commit": "044d2b9d543e40e882cfb1f44909942c99a61c01"
+      "commit": "13d3bc090c06f89848d31ae3ce961266fe1bfb7a"
     },
     "recorded": "2026-12-17",
     "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
@@ -76,7 +76,7 @@
               "hero": "<div id=\"hero\"><h2>New</h2><p>fresh copy</p></div>",
               "plain": "<div id=\"plain\"><b>old</b></div>",
               "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
               "notimg": "<div id=\"notimg\">box</div>"
             }
           }
@@ -85,7 +85,7 @@
           "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
           "plain": "<div id=\"plain\"><b>old</b></div>",
           "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
           "notimg": "<div id=\"notimg\">box</div>"
         },
         "configure": {
@@ -148,7 +148,7 @@
               "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
               "plain": "<div id=\"plain\">Plain &lt;b&gt;text&lt;/b&gt; only</div>",
               "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
               "notimg": "<div id=\"notimg\">box</div>"
             }
           }
@@ -157,7 +157,7 @@
           "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
           "plain": "<div id=\"plain\"><b>old</b></div>",
           "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
           "notimg": "<div id=\"notimg\">box</div>"
         },
         "configure": {
@@ -223,7 +223,7 @@
               "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
               "plain": "<div id=\"plain\"><b>old</b></div>",
               "tagged": "<div id=\"tagged\" class=\"c\" data-variant=\"b\" title=\"Variant B\"></div>",
-              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
               "notimg": "<div id=\"notimg\">box</div>"
             }
           }
@@ -232,7 +232,7 @@
           "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
           "plain": "<div id=\"plain\"><b>old</b></div>",
           "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
           "notimg": "<div id=\"notimg\">box</div>"
         },
         "configure": {
@@ -282,7 +282,7 @@
                         "data": {
                           "type": "setImageSource",
                           "selector": "#photo",
-                          "content": "/swapped.png"
+                          "content": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                         }
                       },
                       {
@@ -291,7 +291,7 @@
                         "data": {
                           "type": "setImageSource",
                           "selector": "#notimg",
-                          "content": "/swapped.png"
+                          "content": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                         }
                       }
                     ],
@@ -304,7 +304,7 @@
               "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
               "plain": "<div id=\"plain\"><b>old</b></div>",
               "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-              "photo": "<img id=\"photo\" src=\"/swapped.png\">",
+              "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\">",
               "notimg": "<div id=\"notimg\">box</div>"
             }
           }
@@ -313,7 +313,7 @@
           "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
           "plain": "<div id=\"plain\"><b>old</b></div>",
           "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
           "notimg": "<div id=\"notimg\">box</div>"
         },
         "configure": {
@@ -376,7 +376,7 @@
               "hero": "<div id=\"hero\"><p>render</p></div>",
               "plain": "<div id=\"plain\"><b>old</b></div>",
               "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
               "notimg": "<div id=\"notimg\">box</div>"
             }
           },
@@ -425,7 +425,7 @@
               "hero": "<div id=\"hero\"><p>render</p></div>",
               "plain": "<div id=\"plain\"><b>old</b></div>",
               "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
               "notimg": "<div id=\"notimg\">box</div>"
             }
           }
@@ -434,7 +434,7 @@
           "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
           "plain": "<div id=\"plain\"><b>old</b></div>",
           "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
           "notimg": "<div id=\"notimg\">box</div>"
         },
         "configure": {
@@ -497,7 +497,7 @@
               "hero": "<div id=\"hero\"><img src=\"https://images.example.invalid/hero.png\" alt=\"hero\"></div>",
               "plain": "<div id=\"plain\"><b>old</b></div>",
               "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
               "notimg": "<div id=\"notimg\">box</div>"
             }
           }
@@ -506,7 +506,7 @@
           "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
           "plain": "<div id=\"plain\"><b>old</b></div>",
           "tagged": "<div id=\"tagged\" class=\"c\"></div>",
-          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "photo": "<img id=\"photo\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">",
           "notimg": "<div id=\"notimg\">box</div>"
         },
         "configure": {
