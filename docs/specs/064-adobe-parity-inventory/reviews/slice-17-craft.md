@@ -20,7 +20,7 @@ files, and `.github/workflows/ci.yml`.
 ## What holds
 
 - **Public-repo hygiene.** No secrets, tokens or local paths. The only account IDs are the public
-  org `908936ED5D35CC220A495CD4@AdobeOrg` and datastream `23190fa7-…c297`
+  org `DEADBEEFDEADBEEFDEADBEEF@AdobeOrg` and datastream `23190fa7-…c297`
   (`rig/adobe-b1-replay.mjs:103-104`), which D9 allows. The bundle comes from the public CDN and is
   SHA-256 pinned (`:18-20`, `:42`). The cache dir `rig/out/` is git-ignored (`.gitignore:52`). Paths
   are built from `import.meta.url`.

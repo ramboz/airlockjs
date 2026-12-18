@@ -40,19 +40,19 @@
             "path": "/"
           },
           {
-            "name": "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster",
+            "name": "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster",
             "value": "or2",
             "domain": ".main--aem-eds-airlock-poc--adobe-rnd.aem.page",
             "path": "/"
           },
           {
-            "name": "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity",
+            "name": "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity",
             "value": "CiY3OTEwOTIyMDkzNjE0Njc4Mjk2NDMzODMxOTQwMDI0NTIwMTQ5OVISCN-ChqWfNBABGAEqA09SMjAA8AHfgoalnzQ=",
             "domain": ".main--aem-eds-airlock-poc--adobe-rnd.aem.page",
             "path": "/"
           },
           {
-            "name": "AMCV_908936ED5D35CC220A495CD4%40AdobeOrg",
+            "name": "AMCV_DEADBEEFDEADBEEFDEADBEEF%40AdobeOrg",
             "value": "MCMID|79109220936146782964338319400245201499",
             "domain": ".main--aem-eds-airlock-poc--adobe-rnd.aem.page",
             "path": "/"
@@ -107,7 +107,7 @@
         "at_ms": 1071,
         "ok": true,
         "result": {
-          "url": "https://destination.example/landing?adobe_mc=TS%3D1795105588%7CMCMID%3D79109220936146782964338319400245201499%7CMCORGID%3D908936ED5D35CC220A495CD4%2540AdobeOrg"
+          "url": "https://destination.example/landing?adobe_mc=TS%3D1795105588%7CMCMID%3D79109220936146782964338319400245201499%7CMCORGID%3DDEADBEEFDEADBEEFDEADBEEF%2540AdobeOrg"
         }
       }
     ]
@@ -217,7 +217,7 @@
         "x-request-id": "b6a275af-105b-4767-af39-4faf32db706e-970873ab85fd4ea1",
         "x-xss-protection": "1; mode=block"
       },
-      "response_body": "{\"requestId\":\"b6a275af-105b-4767-af39-4faf32db706e-970873ab85fd4ea1\",\"handle\":[{\"payload\":[{\"id\":\"79109220936146782964338319400245201499\",\"namespace\":{\"code\":\"ECID\"}},{\"id\":\"73109043416895009253785416203745349566\",\"namespace\":{\"code\":\"CORE\"}}],\"type\":\"identity:result\"},{\"payload\":[{\"scope\":\"Target\",\"hint\":\"35\",\"ttlSeconds\":1800},{\"scope\":\"AAM\",\"hint\":\"9\",\"ttlSeconds\":1800},{\"scope\":\"EdgeNetwork\",\"hint\":\"or2\",\"ttlSeconds\":1800}],\"type\":\"locationHint:result\"},{\"payload\":[{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster\",\"value\":\"or2\",\"maxAge\":1800,\"attrs\":{\"SameSite\":\"None\"}},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity\",\"value\":\"CiY3OTEwOTIyMDkzNjE0Njc4Mjk2NDMzODMxOTQwMDI0NTIwMTQ5OVISCN-ChqWfNBABGAEqA09SMjAA8AHfgoalnzQ=\",\"maxAge\":34128000,\"attrs\":{\"SameSite\":\"None\"}}],\"type\":\"state:store\"}]}",
+      "response_body": "{\"requestId\":\"b6a275af-105b-4767-af39-4faf32db706e-970873ab85fd4ea1\",\"handle\":[{\"payload\":[{\"id\":\"79109220936146782964338319400245201499\",\"namespace\":{\"code\":\"ECID\"}},{\"id\":\"73109043416895009253785416203745349566\",\"namespace\":{\"code\":\"CORE\"}}],\"type\":\"identity:result\"},{\"payload\":[{\"scope\":\"Target\",\"hint\":\"35\",\"ttlSeconds\":1800},{\"scope\":\"AAM\",\"hint\":\"9\",\"ttlSeconds\":1800},{\"scope\":\"EdgeNetwork\",\"hint\":\"or2\",\"ttlSeconds\":1800}],\"type\":\"locationHint:result\"},{\"payload\":[{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster\",\"value\":\"or2\",\"maxAge\":1800,\"attrs\":{\"SameSite\":\"None\"}},{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity\",\"value\":\"CiY3OTEwOTIyMDkzNjE0Njc4Mjk2NDMzODMxOTQwMDI0NTIwMTQ5OVISCN-ChqWfNBABGAEqA09SMjAA8AHfgoalnzQ=\",\"maxAge\":34128000,\"attrs\":{\"SameSite\":\"None\"}}],\"type\":\"state:store\"}]}",
       "response_body_bytes": 822,
       "response_body_truncated": false,
       "failure": null

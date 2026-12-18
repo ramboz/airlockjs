@@ -16,7 +16,7 @@ const T = 60000;
 const RECORDING = JSON.parse(readFileSync("test/fixtures/adobe-capture/local-recording-071-104.json", "utf8"));
 const stock = (name) => RECORDING.scenarios[name].result;
 const ORIGIN = "https://local-recording.test";
-const BASE = { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
+const BASE = { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
 const project = (e) => {
   const am = e?.data?.__adobe?.analytics?.contextData?.a?.activitymap;
   return { eventType: e?.xdm?.eventType, webInteraction: e?.xdm?.web?.webInteraction || null, activitymap: am ? { link: am.link, region: am.region } : null };
@@ -162,7 +162,7 @@ describe.runIf(real)("071-104 click-collection keys: stock recording versus the 
     expect(off.air.steps[0].stored).toEqual([]);
     expect(on.rec.steps[0].stored).toHaveLength(1);
     expect(storedData(on.air.steps[0].stored)).toEqual(storedData(on.rec.steps[0].stored));
-    expect(on.rec.steps[0].stored[0].key).toBe("com.adobe.alloy.908936ED5D35CC220A495CD4@AdobeOrgclickData");
+    expect(on.rec.steps[0].stored[0].key).toBe("com.adobe.alloy.DEADBEEFDEADBEEFDEADBEEF@AdobeOrgclickData");
     same("storage-off", off.rec, off.air);
   }, T * 2);
 

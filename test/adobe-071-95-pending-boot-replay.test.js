@@ -22,12 +22,12 @@ import { pendingHoldViolations } from "./helpers/pending-hold.js";
 const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const guarded = real && globalThis.__airlockOfflineGuard === true;
 const T = 30000;
-const ORG = "908936ED5D35CC220A495CD4_AdobeOrg";
+const ORG = "DEADBEEFDEADBEEFDEADBEEF_AdobeOrg";
 const COOKIE_KEY = (k) => `kndctr_${ORG}_${k}`;
 const WARM = [
   { name: COOKIE_KEY("cluster"), value: "or2" },
   { name: COOKIE_KEY("identity"), value: "redacted-identity-cookie" },
-  { name: "AMCV_908936ED5D35CC220A495CD4%40AdobeOrg", value: "MCMID|00000000000000000000000000000000000001" },
+  { name: "AMCV_DEADBEEFDEADBEEFDEADBEEF%40AdobeOrg", value: "MCMID|00000000000000000000000000000000000001" },
 ];
 const LIVE = "071-95-pending-in-flight";
 const STAND_IN = "071-93-or2-in-flight";
@@ -111,7 +111,7 @@ describe.runIf(real)("071-95 SR-12.5 both arms booted consent pending (real Chro
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = bundleSrc; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "pending", debugEnabled: false });
+    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "pending", debugEnabled: false });
     const settle = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r("__UNSETTLED__"), 6000))]).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) }));
     const A = [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }];
     const B = [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" }, metadata: { time: "2026-01-01T00:00:00.000Z" } } }];

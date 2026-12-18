@@ -21,7 +21,7 @@ let text = bytes.toString("utf8");
 const tokens = [];
 for (const m of text.matchAll(/\\?"eventToken\\?":\s*\\?"([^"\\]+)\\?"/g)) if (!tokens.includes(m[1])) tokens.push(m[1]);
 tokens.forEach((t, i) => { text = text.split(t).join(`redacted-event-token-${String(i + 1).padStart(2, "0")}`); });
-text = text.split("REDACTEDORGA").join("908936ED5D35CC220A495CD4");
+text = text.split("REDACTEDORGA").join("DEADBEEFDEADBEEFDEADBEEF");
 const data = JSON.parse(text);
 // The recorder keeps the Alloy bundle load of each page load (same-origin page requests are not recorded): the second one starts the phase.
 const loads = data.requests.map((r, i) => [r, i]).filter(([r]) => /\/alloy(\.min)?\.js$/.test(new URL(r.url).pathname));
@@ -43,7 +43,7 @@ data.capture.derivation = {
   requestSeqs: seqs,
   sourceSha256: sha256(bytes),
   tokenPolicy: `${tokens.length} distinct eventToken values replaced by redacted-event-token-NN (order of first appearance), consistently everywhere`,
-  orgLabel: "REDACTEDORGA mapped to the replay harness org id 908936ED5D35CC220A495CD4",
+  orgLabel: "REDACTEDORGA mapped to the replay harness org id DEADBEEFDEADBEEFDEADBEEF",
   script: "probes/derive-071-95-fixtures.mjs",
 };
 writeFileSync(join(ROOT, "test/fixtures/adobe-capture/071-95-pending-in-flight.json"), `${JSON.stringify(data, null, 2)}\n`);

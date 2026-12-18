@@ -45,7 +45,7 @@ const runStock = (page, sendOptions, extraConfig = {}) => page.evaluate(async ({
   window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
   window.stockAlloy.q = [];
   await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-  window.stockAlloy("configure", { datastreamId, orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...extraConfig });
+  window.stockAlloy("configure", { datastreamId, orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...extraConfig });
   return JSON.parse(JSON.stringify(await window.stockAlloy("sendEvent", sendOptions)));
 }, { sendOptions, datastreamId: DATASTREAM, extraConfig });
 
@@ -622,7 +622,7 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
   describe("064-24 redirect display notification vs pinned stock Alloy 2.31.1 (SYNTHETIC redirect answer, no capture)", () => {
     const URL_TO = "https://redirect.example/landing";
     // Stock sends a documentUnloading event as a beacon only once the identity cookie exists, so the answer stores a synthetic one.
-    const IDENTIFIED = (payload, hint) => JSON.stringify({ requestId: "00000000-0000-0000-0000-000000000064", handle: [{ type: "state:store", payload: [{ key: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity", value: "SYNTHETIC-064", maxAge: 34128000 }, ...(hint ? [{ key: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster", value: hint, maxAge: 1800 }] : [])] }, { type: "personalization:decisions", payload }] });
+    const IDENTIFIED = (payload, hint) => JSON.stringify({ requestId: "00000000-0000-0000-0000-000000000064", handle: [{ type: "state:store", payload: [{ key: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity", value: "SYNTHETIC-064", maxAge: 34128000 }, ...(hint ? [{ key: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster", value: hint, maxAge: 1800 }] : [])] }, { type: "personalization:decisions", payload }] });
     const REDIRECT = [proposition("rp", "__view__", [{ id: "rd", schema: `${NS}redirect-item`, data: { content: URL_TO } }])];
     // Records every edge send on the main thread (a beacon or a fetch) with the body visibility and keepalive flag it had at call time.
     const TRACE = `<script>(() => {
@@ -719,7 +719,7 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
       window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
       window.stockAlloy.q = [];
       await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-      window.stockAlloy("configure", { datastreamId, orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
+      window.stockAlloy("configure", { datastreamId, orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false });
       const dom = [];
       const returned = [];
       const applied = window.stockAlloy("applyResponse", options);
@@ -824,7 +824,7 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
             await page.evaluate(() => { window.__alloyNS = ["stockAlloy"]; window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); }; window.stockAlloy.q = []; });
             await page.evaluate(() => new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); }));
             return page.evaluate(async ({ first, next, steps, datastreamId }) => {
-              window.stockAlloy("configure", { datastreamId, orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
+              window.stockAlloy("configure", { datastreamId, orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false });
               await window.stockAlloy("applyResponse", first);
               await window.stockAlloy("applyResponse", next);
               const dom = [];
@@ -869,7 +869,7 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
         window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
         window.stockAlloy.q = [];
         await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-        window.stockAlloy("configure", { datastreamId, orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
+        window.stockAlloy("configure", { datastreamId, orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false });
         const applied = window.stockAlloy("applyResponse", options);
         if (awaitApply) await applied;
         const dom = [];
@@ -957,7 +957,7 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
         window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
         window.stockAlloy.q = [];
         await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-        window.stockAlloy("configure", { datastreamId, orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
+        window.stockAlloy("configure", { datastreamId, orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false });
         const CALL_SEND = (o) => window.stockAlloy("sendEvent", o);
         const CALL_APPLY = (o) => window.stockAlloy("applyResponse", o);
         return new Function("ops", "CALL_SEND", "CALL_APPLY", `return (async () => { ${exec} })();`)(ops, CALL_SEND, CALL_APPLY);
@@ -1089,7 +1089,7 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
             window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
             window.stockAlloy.q = [];
             await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-            window.stockAlloy("configure", { datastreamId, orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
+            window.stockAlloy("configure", { datastreamId, orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false });
             const applied = window.stockAlloy("applyResponse", options).catch(() => {});
             if (awaitApply) await applied;
             if (pushAfter) window.stockAlloy("sendEvent", { renderDecisions: false, xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "after" } } } }).catch(() => {});
@@ -1224,7 +1224,7 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
             window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
             window.stockAlloy.q = [];
             await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-            window.stockAlloy("configure", { datastreamId, orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
+            window.stockAlloy("configure", { datastreamId, orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false });
             await window.stockAlloy("applyResponse", options).catch(() => {});
             window.stockAlloy("sendEvent", push).catch(() => {});
           }, { options, push, datastreamId: DATASTREAM }).catch(() => {});
@@ -1270,7 +1270,7 @@ describe.runIf(real)("064-20 personalization and host DOM (real Chromium)", () =
 
   describe("064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses)", () => {
     const LINK = "web.webinteraction.linkClicks";
-    const IDENTITY_STORE = JSON.stringify({ requestId: "00000000-0000-0000-0000-000000000066", handle: [{ type: "state:store", payload: [{ key: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity", value: "SYNTHETIC-066", maxAge: 34128000 }] }, { type: "personalization:decisions", payload: [] }] });
+    const IDENTITY_STORE = JSON.stringify({ requestId: "00000000-0000-0000-0000-000000000066", handle: [{ type: "state:store", payload: [{ key: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity", value: "SYNTHETIC-066", maxAge: 34128000 }] }, { type: "personalization:decisions", payload: [] }] });
     const answer = (req) => (req.method() === "POST" ? { status: 200, headers: { "content-type": "application/json", ...cors(req) }, body: IDENTITY_STORE } : { status: 204, headers: cors(req), body: "" });
     const UNLOAD = { event: "unload", page_location: "https://site/p", documentUnloading: true, xdm: { eventType: LINK } };
 

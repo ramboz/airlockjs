@@ -17,7 +17,7 @@ const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const guarded = real && globalThis.__airlockOfflineGuard === true;
 const T = 60000;
 const PV = "web.webpagedetails.pageViews";
-const BARE_A = "908936ED5D35CC220A495CD4";
+const BARE_A = "DEADBEEFDEADBEEFDEADBEEF";
 const IDENTITY_A = "CiY1OTkzNjkyNDYzNjkyNDAwMTY3MzgzMzAzOTE2NTQzODA5Mzk0NVISCO_qhqWfNBABGAEqA09SMjAA8AHv6oalnzQ=";
 const name = (kind) => `kndctr_${BARE_A}_AdobeOrg_${kind}`;
 
@@ -64,7 +64,7 @@ describe.runIf(real)("071-121 identity cookie not found lets queued events throu
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", thirdPartyCookiesEnabled: false, debugEnabled: false });
+    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", thirdPartyCookiesEnabled: false, debugEnabled: false });
     const one = () => window.stockAlloy("sendEvent", { xdm: { eventType: pv } }).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) }));
     return Promise.all([one(), one()]);
   }, { pv: PV });

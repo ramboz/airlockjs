@@ -37,7 +37,7 @@ describe("071-85 setDebug is the sixth host command and the rest of the list is 
 });
 
 describe("071-85 the page never sets debugEnabled", () => {
-  const base = { bundleUrl: "/rig/alloy.min.js", datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg" };
+  const base = { bundleUrl: "/rig/alloy.min.js", datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg" };
   const pointer = /debugEnabled is set in the chamber config file airlock\/chambers\/alloy\.config\.js.*setDebug/;
 
   it("071-85 SR-02.2 a top-level debugEnabled is refused with a pointer to the chamber file and setDebug", async () => {
@@ -76,16 +76,16 @@ describe("071-85 the debug log is scrubbed on the main thread", () => {
 
   it("071-85 a kndctr identity cookie value is redacted", () => {
     const value = "CiYzODU1NzI5MDUxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ1Njc4UgcIlcGE";
-    const cookie = `kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity=${value}; kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster=or2`;
+    const cookie = `kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity=${value}; kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster=or2`;
     const out = scrubDebugLog({ level: "info", args: [cookie, { note: `kndctr_ABC_AdobeOrg_identity: ${value}` }.note] }).args.join(" ");
     expect(out).not.toContain(value);
-    expect(out).toContain("kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity");
+    expect(out).toContain("kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity");
   });
 
   it("071-85 a kndctr identity value in a state:store handle or meta.state.entries object is redacted, other cookies are kept", () => {
     const value = "CiY2MDI1MDE4NzE1Mjc5MTQ4MzExNDI4OTk3Njk5NjU3MTA1ODc4NFISCMeE_6SfNBABGAEqA09SMjAA8AHHhP-knzQ=";
-    const key = "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity";
-    const plain = `{"payload":[{"key":"${key}","value":"${value}","maxAge":34128000},{"key":"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster","value":"or2","maxAge":1800}]}`;
+    const key = "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity";
+    const plain = `{"payload":[{"key":"${key}","value":"${value}","maxAge":34128000},{"key":"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster","value":"or2","maxAge":1800}]}`;
     const entries = `{"meta":{"state":{"entries":[{"key":"${key}","value":"${value}"}]}}}`;
     const escaped = plain.replaceAll('"', '\\"');
     for (const line of [plain, entries, escaped]) {
@@ -118,7 +118,7 @@ describe("071-85 the debug log is scrubbed on the main thread", () => {
 
   it("071-85 the identity value is redacted in nested, reordered and cut state:store objects", () => {
     const v = "CiY2MDI1MDE4NzE1Mjc5MTQ4MzExNDI4OTk3Njk5NjU3MTA1ODc4NFISCMeE_6SfNBABGAEqA09SMjAA8AHHhP-knzQ=";
-    const K = "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity";
+    const K = "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity";
     // The entry copied verbatim from test/fixtures/adobe-capture/s0-headless.json (a state:store handle, escaped inside a JSON string).
     const fixtureEntry = '{\\"key\\":\\"' + K + '\\",\\"value\\":\\"' + v + '\\",\\"maxAge\\":34128000,\\"attrs\\":{\\"SameSite\\":\\"None\\"}}';
     const raw = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures/adobe-capture/s0-headless.json"), "utf8");
@@ -246,7 +246,7 @@ describe.runIf(real)("071-85 debug (real Chromium, sink-served)", () => {
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
+    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
     const out = [];
     for (const [cmd, opts] of calls) out.push(await window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) })));
     return out;

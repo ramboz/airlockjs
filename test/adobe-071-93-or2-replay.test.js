@@ -17,13 +17,13 @@ const guarded = real && globalThis.__airlockOfflineGuard === true;
 const T = 30000;
 const PV = "web.webpagedetails.pageViews";
 const IN = [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }];
-const ORG = "908936ED5D35CC220A495CD4_AdobeOrg";
+const ORG = "DEADBEEFDEADBEEFDEADBEEF_AdobeOrg";
 const COOKIE_KEY = (k) => `kndctr_${ORG}_${k}`;
 // The recorded warm profile of the capture: cluster, identity and AMCV cookies, no consent cookie yet.
 const WARM = [
   { name: COOKIE_KEY("cluster"), value: "or2" },
   { name: COOKIE_KEY("identity"), value: "redacted-identity-cookie" },
-  { name: "AMCV_908936ED5D35CC220A495CD4%40AdobeOrg", value: "MCMID|00000000000000000000000000000000000001" },
+  { name: "AMCV_DEADBEEFDEADBEEFDEADBEEF%40AdobeOrg", value: "MCMID|00000000000000000000000000000000000001" },
 ];
 
 describe.runIf(real)("071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture)", () => {
@@ -71,7 +71,7 @@ describe.runIf(real)("071-93 or2 consent and identity-failure replay (real Chrom
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
+    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
     const one = (cmd, opts) => {
       if (cmd === "__cookie") { document.cookie = `${opts.name}=${opts.value}; path=/; Secure`; return Promise.resolve({ ok: null }); }
       return Promise.race([window.stockAlloy(cmd, opts), new Promise((r) => setTimeout(() => r("__UNSETTLED__"), 6000))]).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) }));

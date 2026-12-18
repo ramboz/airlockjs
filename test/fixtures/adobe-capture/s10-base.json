@@ -34,26 +34,26 @@
       "storage_after": {
         "cookies": [
           {
-            "name": "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster",
+            "name": "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster",
             "value": "or2",
             "domain": ".main--aem-eds-airlock-poc--adobe-rnd.aem.page",
             "path": "/"
           },
           {
-            "name": "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity",
+            "name": "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity",
             "value": "CiYyOTgwMDM1NDU0NDE1NTU2NDMxMzI2OTgxOTU5NzYyNTM5MzgyMVISCKX_iqWfNBABGAEqA09SMjAA8AGl_4qlnzQ=",
             "domain": ".main--aem-eds-airlock-poc--adobe-rnd.aem.page",
             "path": "/"
           },
           {
-            "name": "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent",
+            "name": "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_consent",
             "value": "general=in",
             "domain": ".main--aem-eds-airlock-poc--adobe-rnd.aem.page",
             "path": "/"
           }
         ],
         "local_storage": {
-          "com.adobe.alloy.908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.2.0": "640d95a7"
+          "com.adobe.alloy.DEADBEEFDEADBEEFDEADBEEF_AdobeOrg.consentHashes.Adobe.2.0": "640d95a7"
         },
         "session_storage": {
           "fonts-loaded": "true"
@@ -189,7 +189,7 @@
         "x-request-id": "1204ec00-882c-4fec-b1ce-67917c8d9713-63a51ae42c41480c",
         "x-xss-protection": "1; mode=block"
       },
-      "response_body": "{\"requestId\":\"1204ec00-882c-4fec-b1ce-67917c8d9713-63a51ae42c41480c\",\"handle\":[{\"payload\":[{\"id\":\"29800354544155564313269819597625393821\",\"namespace\":{\"code\":\"ECID\"}}],\"type\":\"identity:result\"},{\"payload\":[{\"scope\":\"Target\",\"hint\":\"35\",\"ttlSeconds\":1800},{\"scope\":\"AAM\",\"hint\":\"9\",\"ttlSeconds\":1800},{\"scope\":\"EdgeNetwork\",\"hint\":\"or2\",\"ttlSeconds\":1800}],\"type\":\"locationHint:result\"},{\"payload\":[{\"collect\":{\"val\":\"y\"},\"share\":{\"val\":\"n\"},\"personalize\":{\"content\":{\"val\":\"y\"}},\"marketing\":{\"preferred\":\"email\",\"any\":{\"val\":\"n\"}}}],\"type\":\"consent:preferences\"},{\"payload\":[{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster\",\"value\":\"or2\",\"maxAge\":1800,\"attrs\":{\"SameSite\":\"None\"}},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity\",\"value\":\"CiYyOTgwMDM1NDU0NDE1NTU2NDMxMzI2OTgxOTU5NzYyNTM5MzgyMVISCKX_iqWfNBABGAEqA09SMjAA8AGl_4qlnzQ=\",\"maxAge\":34128000,\"attrs\":{\"SameSite\":\"None\"}},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent\",\"value\":\"general=in\",\"maxAge\":15552000,\"attrs\":{\"SameSite\":\"None\"}}],\"type\":\"state:store\"}]}",
+      "response_body": "{\"requestId\":\"1204ec00-882c-4fec-b1ce-67917c8d9713-63a51ae42c41480c\",\"handle\":[{\"payload\":[{\"id\":\"29800354544155564313269819597625393821\",\"namespace\":{\"code\":\"ECID\"}}],\"type\":\"identity:result\"},{\"payload\":[{\"scope\":\"Target\",\"hint\":\"35\",\"ttlSeconds\":1800},{\"scope\":\"AAM\",\"hint\":\"9\",\"ttlSeconds\":1800},{\"scope\":\"EdgeNetwork\",\"hint\":\"or2\",\"ttlSeconds\":1800}],\"type\":\"locationHint:result\"},{\"payload\":[{\"collect\":{\"val\":\"y\"},\"share\":{\"val\":\"n\"},\"personalize\":{\"content\":{\"val\":\"y\"}},\"marketing\":{\"preferred\":\"email\",\"any\":{\"val\":\"n\"}}}],\"type\":\"consent:preferences\"},{\"payload\":[{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster\",\"value\":\"or2\",\"maxAge\":1800,\"attrs\":{\"SameSite\":\"None\"}},{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity\",\"value\":\"CiYyOTgwMDM1NDU0NDE1NTU2NDMxMzI2OTgxOTU5NzYyNTM5MzgyMVISCKX_iqWfNBABGAEqA09SMjAA8AGl_4qlnzQ=\",\"maxAge\":34128000,\"attrs\":{\"SameSite\":\"None\"}},{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_consent\",\"value\":\"general=in\",\"maxAge\":15552000,\"attrs\":{\"SameSite\":\"None\"}}],\"type\":\"state:store\"}]}",
       "response_body_bytes": 1049,
       "response_body_truncated": false,
       "failure": null
@@ -223,7 +223,7 @@
         "sec-fetch-storage-access": "active",
         "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
       },
-      "request_body": "{\"events\":[{\"xdm\":{\"eventType\":\"decisioning.propositionFetch\",\"web\":{\"webPageDetails\":{\"URL\":\"https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/?airlock-stock=v1&case=no-offer&run=airlock05102-c19434f3bd208c0bd9c3706132f6a24b&consent=decline&google-ads=off&meta-pixel=off\",\"name\":\"airlock-stock-v1\"},\"webReferrer\":{\"URL\":\"\"}},\"device\":{\"screenHeight\":800,\"screenWidth\":1280,\"screenOrientation\":\"landscape\"},\"environment\":{\"type\":\"browser\",\"browserDetails\":{\"viewportWidth\":1265,\"viewportHeight\":800}},\"timestamp\":\"2026-11-19T16:27:49.069Z\",\"implementationDetails\":{\"name\":\"https://ns.adobe.com/experience/alloy\",\"version\":\"2.31.1\",\"environment\":\"browser\"}},\"query\":{\"personalization\":{\"schemas\":[\"https://ns.adobe.com/personalization/default-content-item\",\"https://ns.adobe.com/personalization/html-content-item\",\"https://ns.adobe.com/personalization/json-content-item\",\"https://ns.adobe.com/personalization/redirect-item\",\"https://ns.adobe.com/personalization/ruleset-item\",\"https://ns.adobe.com/personalization/message/in-app\",\"https://ns.adobe.com/personalization/message/content-card\"],\"decisionScopes\":[\"airlock.readiness.2e2319c8\"],\"surfaces\":[]}}}],\"query\":{\"identity\":{\"fetch\":[\"ECID\"]}},\"meta\":{\"queueTimeMillis\":3,\"state\":{\"domain\":\"main--aem-eds-airlock-poc--adobe-rnd.aem.page\",\"cookiesEnabled\":true,\"entries\":[{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster\",\"value\":\"or2\"},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity\",\"value\":\"CiYyOTgwMDM1NDU0NDE1NTU2NDMxMzI2OTgxOTU5NzYyNTM5MzgyMVISCKX_iqWfNBABGAEqA09SMjAA8AGl_4qlnzQ=\"},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent\",\"value\":\"general=in\"}]}}}",
+      "request_body": "{\"events\":[{\"xdm\":{\"eventType\":\"decisioning.propositionFetch\",\"web\":{\"webPageDetails\":{\"URL\":\"https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/?airlock-stock=v1&case=no-offer&run=airlock05102-c19434f3bd208c0bd9c3706132f6a24b&consent=decline&google-ads=off&meta-pixel=off\",\"name\":\"airlock-stock-v1\"},\"webReferrer\":{\"URL\":\"\"}},\"device\":{\"screenHeight\":800,\"screenWidth\":1280,\"screenOrientation\":\"landscape\"},\"environment\":{\"type\":\"browser\",\"browserDetails\":{\"viewportWidth\":1265,\"viewportHeight\":800}},\"timestamp\":\"2026-11-19T16:27:49.069Z\",\"implementationDetails\":{\"name\":\"https://ns.adobe.com/experience/alloy\",\"version\":\"2.31.1\",\"environment\":\"browser\"}},\"query\":{\"personalization\":{\"schemas\":[\"https://ns.adobe.com/personalization/default-content-item\",\"https://ns.adobe.com/personalization/html-content-item\",\"https://ns.adobe.com/personalization/json-content-item\",\"https://ns.adobe.com/personalization/redirect-item\",\"https://ns.adobe.com/personalization/ruleset-item\",\"https://ns.adobe.com/personalization/message/in-app\",\"https://ns.adobe.com/personalization/message/content-card\"],\"decisionScopes\":[\"airlock.readiness.2e2319c8\"],\"surfaces\":[]}}}],\"query\":{\"identity\":{\"fetch\":[\"ECID\"]}},\"meta\":{\"queueTimeMillis\":3,\"state\":{\"domain\":\"main--aem-eds-airlock-poc--adobe-rnd.aem.page\",\"cookiesEnabled\":true,\"entries\":[{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster\",\"value\":\"or2\"},{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity\",\"value\":\"CiYyOTgwMDM1NDU0NDE1NTU2NDMxMzI2OTgxOTU5NzYyNTM5MzgyMVISCKX_iqWfNBABGAEqA09SMjAA8AGl_4qlnzQ=\"},{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_consent\",\"value\":\"general=in\"}]}}}",
       "request_body_bytes": 1646,
       "request_body_truncated": false,
       "status": 200,
@@ -244,7 +244,7 @@
         "x-request-id": "73dddcda-8f37-49bb-9698-675334adce88-f0fa7c0902834ab2",
         "x-xss-protection": "1; mode=block"
       },
-      "response_body": "{\"requestId\":\"73dddcda-8f37-49bb-9698-675334adce88-f0fa7c0902834ab2\",\"handle\":[{\"payload\":[{\"id\":\"29800354544155564313269819597625393821\",\"namespace\":{\"code\":\"ECID\"}}],\"type\":\"identity:result\"},{\"payload\":[],\"type\":\"personalization:decisions\",\"eventIndex\":0},{\"payload\":[{\"scope\":\"Target\",\"hint\":\"35\",\"ttlSeconds\":1800},{\"scope\":\"AAM\",\"hint\":\"9\",\"ttlSeconds\":1800},{\"scope\":\"EdgeNetwork\",\"hint\":\"or2\",\"ttlSeconds\":1800}],\"type\":\"locationHint:result\"},{\"payload\":[{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster\",\"value\":\"or2\",\"maxAge\":1800,\"attrs\":{\"SameSite\":\"None\"}}],\"type\":\"state:store\"}]}",
+      "response_body": "{\"requestId\":\"73dddcda-8f37-49bb-9698-675334adce88-f0fa7c0902834ab2\",\"handle\":[{\"payload\":[{\"id\":\"29800354544155564313269819597625393821\",\"namespace\":{\"code\":\"ECID\"}}],\"type\":\"identity:result\"},{\"payload\":[],\"type\":\"personalization:decisions\",\"eventIndex\":0},{\"payload\":[{\"scope\":\"Target\",\"hint\":\"35\",\"ttlSeconds\":1800},{\"scope\":\"AAM\",\"hint\":\"9\",\"ttlSeconds\":1800},{\"scope\":\"EdgeNetwork\",\"hint\":\"or2\",\"ttlSeconds\":1800}],\"type\":\"locationHint:result\"},{\"payload\":[{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster\",\"value\":\"or2\",\"maxAge\":1800,\"attrs\":{\"SameSite\":\"None\"}}],\"type\":\"state:store\"}]}",
       "response_body_bytes": 602,
       "response_body_truncated": false,
       "failure": null

@@ -70,7 +70,7 @@ describe("identity-cookie echo: validated, then incomparable, never equal", () =
   });
 
   it("the rule needs the identity key on BOTH sides: a wrong key makes valid-looking values different", () => {
-    const wrong = bodyWith((e) => { e[idx].key = "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster"; e[idx].value = identity(ECID(1)); });
+    const wrong = bodyWith((e) => { e[idx].key = "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster"; e[idx].value = identity(ECID(1)); });
     const r = cmp(wrong, bodyWith((e) => { e[idx].value = identity(ECID(2)); }));
     expect(r.different.length).toBeGreaterThan(0);
   });
@@ -158,7 +158,7 @@ describe("consented stock baseline: pinned, verbatim, truthfully labelled", () =
   it("holds exactly one consent and one interact, with the historical S1 recording untouched", () => {
     expect(base.consented.consent.url).toMatch(/\/privacy\/set-consent\?/);
     expect(base.consented.interact.url).toMatch(/\/v1\/interact\?/);
-    expect(createHash("sha256").update(readFileSync(resolve(REPO, "test/fixtures/adobe-capture/s1-base.json"))).digest("hex")).toBe("e4da26251b69efe5fb72da4ba3ac5d8856701f8ab414c3a677c6a8c1a5515019");
+    expect(createHash("sha256").update(readFileSync(resolve(REPO, "test/fixtures/adobe-capture/s1-base.json"))).digest("hex")).toBe("02403e1ac7e3a8a9bceee359a00553d0bcea04e31bce6cf5ae36882d6cebc4dc");
   });
 
   it("the extractor refuses a run that is not an admissible clean stock capture", () => {

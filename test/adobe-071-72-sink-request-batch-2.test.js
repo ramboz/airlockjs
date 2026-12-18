@@ -67,7 +67,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
       window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
       window.stockAlloy.q = [];
       await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-      window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
+      window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
       const out = [];
       for (const [cmd, opts] of calls) out.push(await window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) })));
       return out;
@@ -170,7 +170,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
         window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
         window.stockAlloy.q = [];
         await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-        window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
+        window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false });
         return Promise.all(calls.map(([cmd, opts]) => window.stockAlloy(cmd, opts).then(() => "ok", (e) => String(e && e.message))));
       }, { calls })) });
       const chamber = await replayFixture(browser, "s6-in", { event: null, bootOptions: { consentHold: null }, respond: timed("chamber"), run: (page) => page.evaluate(async ({ consent }) => {
@@ -191,7 +191,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
 
     it("071-72 SR-12.6 (NOT accepted: no recording shows the queue-empty cookie re-read) with only the consent cookie both arms still send the consent request", async () => {
       const host = new URL(loadFixtureFile("s6-in").data.manifest.input_state.url).hostname;
-      const cookie = (k, value) => ({ name: `kndctr_908936ED5D35CC220A495CD4_AdobeOrg_${k}`, value, domain: host });
+      const cookie = (k, value) => ({ name: `kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_${k}`, value, domain: host });
       const { stock, chamber } = await pairOn("SR-12.6", "s6-in", { stockConfig: { defaultConsent: "pending" }, boot: { consentHold: null }, calls: [["setConsent", { consent: IN }]], extraCookies: [cookie("consent", "general=in")] });
       // SR-12.6: with only the consent cookie both arms still send the consent request (observed: a consent request is still sent); the re-read after an empty queue is not recorded, which is why the row stays open.
       expect(wire(stock, /\/privacy\/set-consent/)).toHaveLength(1);
@@ -200,7 +200,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
   });
 
   describe("S-04 consent hash store", () => {
-    const KEY = "com.adobe.alloy.908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.2.0";
+    const KEY = "com.adobe.alloy.DEADBEEFDEADBEEFDEADBEEF_AdobeOrg.consentHashes.Adobe.2.0";
     const readHash = (page) => page.evaluate((k) => localStorage.getItem(k), KEY);
     const withHash = (run) => async (page) => { const out = await run(page); return { out, hash: await readHash(page) }; };
 
@@ -248,7 +248,7 @@ describe.runIf(real)("071-72 sink request batch 2 (real Chromium, sink-served)",
   describe("SR-27 consent precedence", () => {
     it("071-72 SR-27.2 (NOT accepted: only the cookie-out direction is servable) a stored consent cookie of out beats defaultConsent in, so neither arm sends the event", async () => {
       const host = new URL(loadFixtureFile("s6-in").data.manifest.input_state.url).hostname;
-      const ck = (k, value) => ({ name: `kndctr_908936ED5D35CC220A495CD4_AdobeOrg_${k}`, value, domain: host });
+      const ck = (k, value) => ({ name: `kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_${k}`, value, domain: host });
       const idc = "CiY1OTkzNjkyNDYzNjkyNDAwMTY3MzgzMzAzOTE2NTQzODA5Mzk0NVISCO_qhqWfNBABGAEqA09SMjAA8AHv6oalnzQ=";
       const { stock, chamber } = await pairOn("SR-27.2", "s6-in", { stockConfig: { defaultConsent: "in" }, boot: { consentHold: null }, calls: [["sendEvent", { xdm: { eventType: PV } }]], extraCookies: [ck("identity", idc), ck("consent", "general=out")] });
       // SR-27.2: with the cookie out and the default in, both arms send no request; the opposite direction (cookie in, default out) needs a recorded consent exchange on the or2 host, which no recording has, so the row stays open.

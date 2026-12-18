@@ -588,7 +588,7 @@
             "events": [],
             "stored": [
               {
-                "key": "com.adobe.alloy.908936ED5D35CC220A495CD4@AdobeOrgclickData",
+                "key": "com.adobe.alloy.DEADBEEFDEADBEEFDEADBEEF@AdobeOrgclickData",
                 "value": "{\"pageName\":\"https://local-recording.test/\",\"linkName\":\"int\",\"linkRegion\":\"BODY\",\"linkType\":\"other\",\"linkUrl\":\"https://local-recording.test/internal\",\"pageIDType\":0}"
               }
             ]
@@ -620,7 +620,7 @@
             ],
             "stored": [
               {
-                "key": "com.adobe.alloy.908936ED5D35CC220A495CD4@AdobeOrgclickData",
+                "key": "com.adobe.alloy.DEADBEEFDEADBEEFDEADBEEF@AdobeOrgclickData",
                 "value": "{\"pageName\":\"next-page\",\"pageIDType\":1}"
               }
             ]

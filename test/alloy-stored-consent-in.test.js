@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { storedAlloyConsentIn } from "../connectors/alloy/consent.js";
 
 // 071-94 (SR-27.2): only a stored `general=in` consent cookie of the configured org counts.
-const ORG = "908936ED5D35CC220A495CD4@AdobeOrg";
-const KEY = "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent";
+const ORG = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
+const KEY = "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_consent";
 
 describe("storedAlloyConsentIn", () => {
   it("is true for general=in of the configured org, among other cookies", () => {

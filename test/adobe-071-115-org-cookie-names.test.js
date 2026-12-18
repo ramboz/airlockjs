@@ -15,7 +15,7 @@ const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const guarded = real && globalThis.__airlockOfflineGuard === true;
 const T = 60000;
 const PV = "web.webpagedetails.pageViews";
-const BARE_A = "908936ED5D35CC220A495CD4";
+const BARE_A = "DEADBEEFDEADBEEFDEADBEEF";
 const BARE_B = "BBBBBBBBBBBBBBBBBBBBBBBB";
 const ORG_B = `${BARE_B}@AdobeOrg`;
 const IDENTITY_A = "CiY1OTkzNjkyNDYzNjkyNDAwMTY3MzgzMzAzOTE2NTQzODA5Mzk0NVISCO_qhqWfNBABGAEqA09SMjAA8AHv6oalnzQ=";

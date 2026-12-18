@@ -14,7 +14,7 @@ const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const T = 60000;
 const MIGRATION_ON = fileURLToPath(new URL("../rig/alloy-target-migration-on-config.js", import.meta.url));
 const HOST = "main--aem-eds-airlock-poc--adobe-rnd.aem.page";
-const BASE = { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
+const BASE = { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
 const RECORDING = JSON.parse(readFileSync("test/fixtures/adobe-capture/local-recording-071-105.json", "utf8"));
 
 describe("071-105 the recording is local, held and answers nothing", () => {

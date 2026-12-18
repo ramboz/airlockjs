@@ -17,7 +17,7 @@ const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const guarded = real && globalThis.__airlockOfflineGuard === true;
 const T = 60000;
 const EDGE_DOMAIN = "adobedc.demdex.net";
-const IDENTITY_COOKIE = "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity";
+const IDENTITY_COOKIE = "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity";
 // A valid wire value (071-115); its ECID is not the recorded s5-fresh one.
 const IDENTITY_A = "CiY1OTkzNjkyNDYzNjkyNDAwMTY3MzgzMzAzOTE2NTQzODA5Mzk0NVISCO_qhqWfNBABGAEqA09SMjAA8AHv6oalnzQ=";
 const SERVER_IDENTITY = "CiY3OTEwOTIyMDkzNjE0Njc4Mjk2NDMzODMxOTQwMDI0NTIwMTQ5OVISCN-ChqWfNBABGAEqA09SMjAA8AHfgoalnzQ="; // s5-fresh identity/acquire state:store
@@ -61,7 +61,7 @@ describe.runIf(real)("071-122 a corrupt ECID cookie falls back to the server (re
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, edgeDomain });
+    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false, edgeDomain });
     return window.stockAlloy("getIdentity", { namespaces: ["ECID"] }).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) }));
   }, EDGE_DOMAIN);
   const chamberRun = async (page) => {

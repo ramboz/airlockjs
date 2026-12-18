@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SOURCE = "124-two-consent-standards.json";
 const OUT = "test/fixtures/adobe-capture/071-124-two-consent-standards.json";
-const ORG = "908936ED5D35CC220A495CD4";
+const ORG = "DEADBEEFDEADBEEFDEADBEEF";
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 const dir = process.argv[2];
 if (!dir) throw new Error("usage: node probes/derive-071-124-fixtures.mjs <staged dir>");

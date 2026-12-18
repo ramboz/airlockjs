@@ -12,7 +12,7 @@ const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const T = 60000;
 const RECORDING = JSON.parse(readFileSync("test/fixtures/adobe-capture/local-recording-071-104.json", "utf8"));
 const ORIGIN = "https://local-recording.test";
-const BASE = { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
+const BASE = { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
 const storedData = (stored) => stored.map((s) => ({ key: s.key, value: JSON.parse(s.value.split(ORIGIN).join(ORIGIN)) }));
 
 describe.runIf(real)("071-118 S-09 the stored click is overwritten with the page name (real Chromium)", () => {

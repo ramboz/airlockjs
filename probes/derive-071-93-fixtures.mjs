@@ -30,7 +30,7 @@ for (const [src, dst, seqs, phase] of SOURCES) {
   const tokens = [];
   for (const m of text.matchAll(/\\?"eventToken\\?":\s*\\?"([^"\\]+)\\?"/g)) if (!tokens.includes(m[1])) tokens.push(m[1]);
   tokens.forEach((t, i) => { text = text.split(t).join(`redacted-event-token-${String(i + 1).padStart(2, "0")}`); });
-  text = text.split("REDACTEDORGA").join("908936ED5D35CC220A495CD4");
+  text = text.split("REDACTEDORGA").join("DEADBEEFDEADBEEFDEADBEEF");
   const data = JSON.parse(text);
   data.requests = data.requests.filter((r) => seqs.includes(Number(r.seq)));
   if (phase) {
@@ -49,7 +49,7 @@ for (const [src, dst, seqs, phase] of SOURCES) {
     requestSeqs: seqs,
     sourceSha256: sha256(bytes),
     tokenPolicy: `${tokens.length} distinct eventToken values replaced by redacted-event-token-NN (order of first appearance), consistently everywhere`,
-    orgLabel: "REDACTEDORGA mapped to the replay harness org id 908936ED5D35CC220A495CD4",
+    orgLabel: "REDACTEDORGA mapped to the replay harness org id DEADBEEFDEADBEEFDEADBEEF",
     script: "probes/derive-071-93-fixtures.mjs",
   };
   writeFileSync(join(OUT, `${dst}.json`), `${JSON.stringify(data, null, 2)}\n`);

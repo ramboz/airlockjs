@@ -24,7 +24,7 @@ export const PINS = Object.freeze({
 export const ALLOWED_REQUEST_HEADERS = Object.freeze(["content-type"]);
 export const VIEW_SCOPE = "__view__";
 export const SYNTHETIC_REQUEST_ID = "airlock-070-synthetic-request";
-const CONSENT_COOKIE = "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent";
+const CONSENT_COOKIE = "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_consent";
 const ARM_LOADS = 5;
 
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
@@ -370,11 +370,11 @@ export const launchBrowser = async (token, { launcher } = {}) => {
 
 export const DEFAULT_ORIGIN = "http://127.0.0.1:4173";
 export const OWNED_SCOPE = "airlock.readiness.2e2319c8";
-export const ORG_ID = "908936ED5D35CC220A495CD4@AdobeOrg";
+export const ORG_ID = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
 export const DATASTREAM_ID = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
 export const EXPECTED_OFFER_TEXT = "airlock-070-offer";
 export const LIBRARY_ENTRY = Object.freeze({ bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" });
-export const FIXTURE_SHA256 = "344fb5517e3a5a371e15598c5821b76ff1f67c8b33f7c60bca2c75df9b15a12d";
+export const FIXTURE_SHA256 = "e32526b9fb8b5382a5ed93db66a108af9213b07f10ff0eff26f4c1281de0d557";
 export const DELAYED_MS = 3000;
 export const QUIET_MS = 1000;
 export const SYNTHETIC_MARKERS = Object.freeze({

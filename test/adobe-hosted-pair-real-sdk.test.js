@@ -12,7 +12,7 @@ const FILES = process.env.AIRLOCK_D20_FILES ?? resolve(import.meta.dirname, "../
 const BUILD = process.env.AIRLOCK_D20_BUILD ?? resolve(import.meta.dirname, "../../d20-build");
 const ALLOY = `${FILES}/vendor/aem-martech/alloy.min.js`;
 const ORIGIN = "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page";
-const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297", ORG = "908936ED5D35CC220A495CD4@AdobeOrg";
+const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297", ORG = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
 const SCOPE = GUARD_DEFINITION.journey_scope, SLOT = GUARD_DEFINITION.journey_slot;
 const OFFER = '<span data-airlock-readiness="true">Airlock inactive comparison offer</span>';
 const HASH = createHash("sha256").update(OFFER).digest("hex");
@@ -40,7 +40,7 @@ async function run(arm) {
       const kind = /set-consent/.test(u.pathname) ? "set-consent" : "interact";
       const entry = { target: "page", method: req.method(), url: req.url(), body, status: 200 };
       const answer = kind === "interact" && !display && /decisionScopes/.test(body)
-        ? { requestId: crypto.randomUUID(), handle: [{ type: "personalization:decisions", payload: [PROP] }] } : { requestId: crypto.randomUUID(), handle: kind === "set-consent" ? [{ type: "consent:preferences", payload: [{ collect: { val: "y" } }] }, { type: "identity:result", payload: [{ id: "12345678901234567890123456789012345678", namespace: { code: "ECID" } }] }, { type: "state:store", payload: [{ key: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity", value: "CiYxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3OFIPCNKVs50dEAAYASgBMAHwAdKVs50d", maxAge: 34128000, attrs: { SameSite: "None" } }, { key: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent", value: "general=in", maxAge: 15552000, attrs: { SameSite: "None" } }, { key: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster", value: "or2", maxAge: 1800, attrs: { SameSite: "None" } }] }] : [] };
+        ? { requestId: crypto.randomUUID(), handle: [{ type: "personalization:decisions", payload: [PROP] }] } : { requestId: crypto.randomUUID(), handle: kind === "set-consent" ? [{ type: "consent:preferences", payload: [{ collect: { val: "y" } }] }, { type: "identity:result", payload: [{ id: "12345678901234567890123456789012345678", namespace: { code: "ECID" } }] }, { type: "state:store", payload: [{ key: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity", value: "CiYxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3OFIPCNKVs50dEAAYASgBMAHwAdKVs50d", maxAge: 34128000, attrs: { SameSite: "None" } }, { key: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_consent", value: "general=in", maxAge: 15552000, attrs: { SameSite: "None" } }, { key: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster", value: "or2", maxAge: 1800, attrs: { SameSite: "None" } }] }] : [] };
       entry.responseBody = JSON.stringify(answer);
       wire.push(entry);
       return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: entry.responseBody });

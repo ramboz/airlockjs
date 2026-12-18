@@ -38,7 +38,7 @@ export const FIXTURE_72 = "test/fixtures/adobe-capture/local-recording-072-03.js
 const HARNESS = "rig/adobe-local-recording.mjs";
 const ORIGIN = "https://local-recording.test";
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
-const ORG = "908936ED5D35CC220A495CD4@AdobeOrg";
+const ORG = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
 const BASE = { datastreamId: DS, orgId: ORG, defaultConsent: "in" };
 
 const LAUNCH_ARGS = [

@@ -111,7 +111,7 @@
       ],
       "sourceSha256": "ebff5c285d91a98cf16b8d133b7478e8263ec4d38fc01e8eb0dabb6f81ea995a",
       "tokenPolicy": "0 distinct eventToken values replaced by redacted-event-token-NN (order of first appearance), consistently everywhere",
-      "orgLabel": "REDACTEDORGA mapped to the replay harness org id 908936ED5D35CC220A495CD4",
+      "orgLabel": "REDACTEDORGA mapped to the replay harness org id DEADBEEFDEADBEEFDEADBEEF",
       "script": "probes/derive-071-93-fixtures.mjs"
     }
   },

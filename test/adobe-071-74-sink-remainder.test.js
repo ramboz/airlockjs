@@ -16,7 +16,7 @@ const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const guarded = real && globalThis.__airlockOfflineGuard === true;
 const T = 60000;
 const PV = "web.webpagedetails.pageViews";
-const ORG = "908936ED5D35CC220A495CD4_AdobeOrg";
+const ORG = "DEADBEEFDEADBEEFDEADBEEF_AdobeOrg";
 const IDC = "CiY1OTkzNjkyNDYzNjkyNDAwMTY3MzgzMzAzOTE2NTQzODA5Mzk0NVISCO_qhqWfNBABGAEqA09SMjAA8AHv6oalnzQ=";
 
 describe("071-74 the sink is bound into the guard evidence hash", () => {
@@ -70,9 +70,9 @@ describe.runIf(real)("071-74 sink remainder (real Chromium, sink-served)", () =>
       window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
       window.stockAlloy.q = [];
       await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-      window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
+      window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
       const out = [];
-      for (const [cmd, opts] of calls) out.push(cmd === "__jar" ? { ok: document.cookie.split("; ").filter((c) => c.startsWith("kndctr_908936ED5D35CC220A495CD4_AdobeOrg_")).map((c) => c.slice("kndctr_908936ED5D35CC220A495CD4_AdobeOrg_".length)).sort() } : await window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) })));
+      for (const [cmd, opts] of calls) out.push(cmd === "__jar" ? { ok: document.cookie.split("; ").filter((c) => c.startsWith("kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_")).map((c) => c.slice("kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_".length)).sort() } : await window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) })));
       return out;
   }, { config, calls });
   const chamberRun = async (page, calls) => {
@@ -80,7 +80,7 @@ describe.runIf(real)("071-74 sink remainder (real Chromium, sink-served)", () =>
     for (const [cmd, opts] of calls) {
       out.push(await page.evaluate(async ({ cmd, opts }) => {
         try {
-          if (cmd === "__jar") return { ok: document.cookie.split("; ").filter((c) => c.startsWith("kndctr_908936ED5D35CC220A495CD4_AdobeOrg_")).map((c) => c.slice("kndctr_908936ED5D35CC220A495CD4_AdobeOrg_".length)).sort() };
+          if (cmd === "__jar") return { ok: document.cookie.split("; ").filter((c) => c.startsWith("kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_")).map((c) => c.slice("kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_".length)).sort() };
           const h = window.__handle;
           const v = cmd === "sendEvent" ? await h.sendEvent(opts) : await h.command(cmd, opts);
           return { ok: JSON.parse(JSON.stringify(v ?? null)) };

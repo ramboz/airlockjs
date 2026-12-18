@@ -19,7 +19,7 @@ import { createMartech } from "../adapters/eds/martech.js";
 const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const T = 60000;
 const HOST = "main--aem-eds-airlock-poc--adobe-rnd.aem.page";
-const BASE = { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
+const BASE = { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
 const RECORDING = JSON.parse(readFileSync("test/fixtures/adobe-capture/local-recording-071-105.json", "utf8"));
 
 describe("071-117 the migration cookie grant is the narrowest that works", () => {

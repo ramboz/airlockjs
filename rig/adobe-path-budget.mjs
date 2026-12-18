@@ -24,7 +24,7 @@ import { ARMS, INP_CEILING_MS, MIN_EDGE_CALLS, median, sourceIdentity, summarise
 export { ARMS, median, summarise };
 export const SCHEMA = "airlock.adobe-path-budget.v2";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const ORG = "908936ED5D35CC220A495CD4@AdobeOrg";
+const ORG = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
 const DATASTREAM = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
 const SCOPE = "airlock.readiness.2e2319c8";
 const LINK = "web.webinteraction.linkClicks";

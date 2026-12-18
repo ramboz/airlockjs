@@ -14,7 +14,7 @@ const ORIGIN = "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page";
 const ready = existsSync(`${POC}/tools/airlock-stock/vendor/airlock/eds.js`);
 const OFFER = '<span data-airlock-readiness="true">Airlock inactive comparison offer</span>';
 const MIME = { ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html" };
-const STATE = [{ type: "state:store", payload: [{ key: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity", value: "CiYxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3OFIPCNKVs50dEAAYASgBMAHwAdKVs50d", maxAge: 34128000, attrs: { SameSite: "None" } }, { key: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent", value: "general=in", maxAge: 15552000, attrs: { SameSite: "None" } }, { key: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster", value: "or2", maxAge: 1800, attrs: { SameSite: "None" } }] }];
+const STATE = [{ type: "state:store", payload: [{ key: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity", value: "CiYxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3OFIPCNKVs50dEAAYASgBMAHwAdKVs50d", maxAge: 34128000, attrs: { SameSite: "None" } }, { key: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_consent", value: "general=in", maxAge: 15552000, attrs: { SameSite: "None" } }, { key: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster", value: "or2", maxAge: 1800, attrs: { SameSite: "None" } }] }];
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 
 let ctx, scope, slot;

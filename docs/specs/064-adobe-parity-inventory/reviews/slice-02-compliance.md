@@ -20,7 +20,7 @@ Scope: spec 064 sections 4.2, 5, 6.1-6.5, 9, 10, 11 (D9), 12; slice-02 file.
 | 3. Out-of-inventory rate vs 10% | Met | 6.5 and section 10: 7/36 = 19.4%, kill criterion 6 trips, scope unchanged |
 | DoD: table in section 6, no production probe | Met | No probe run; section 9 now holds the owner-stated POC site and the allowed datastream ID |
 | D1-D8 untouched; D9 recorded | Met | Diff adds D9 only; 4.2 restated to match D9 |
-| D9: only org ID 908936ED5D35CC220A495CD4@AdobeOrg and datastream ID 23190fa7-9e6b-4250-b87b-abcdc8ebc297 | Met in working tree and index | Scan of docs/ (UUIDs, @AdobeOrg, and the withheld values) finds no other tenant ID in the working tree or the staged index, including the round 1 review files |
+| D9: only org ID DEADBEEFDEADBEEFDEADBEEF@AdobeOrg and datastream ID 23190fa7-9e6b-4250-b87b-abcdc8ebc297 | Met in working tree and index | Scan of docs/ (UUIDs, @AdobeOrg, and the withheld values) finds no other tenant ID in the working tree or the staged index, including the round 1 review files |
 
 ## Round 1 findings and resolution
 

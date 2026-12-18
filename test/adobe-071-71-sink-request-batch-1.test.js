@@ -67,7 +67,7 @@ describe.runIf(real)("071-71 sink request batch 1 (real Chromium, sink-served)",
       window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
       window.stockAlloy.q = [];
       await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-      window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
+      window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
       const out = [];
       for (const [cmd, opts] of calls) out.push(await window.stockAlloy(cmd, opts).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) })));
       return out;
@@ -152,10 +152,10 @@ describe.runIf(real)("071-71 sink request batch 1 (real Chromium, sink-served)",
   });
 
   describe("S-04: consent hash store", () => {
-    const KEY = "com.adobe.alloy.908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.2.0";
+    const KEY = "com.adobe.alloy.DEADBEEFDEADBEEFDEADBEEF_AdobeOrg.consentHashes.Adobe.2.0";
     const HASH = "eddc028c"; // what stock stores for the Adobe 2.0 `collect: y` consent used below
     const seed = `<script>localStorage.setItem(${JSON.stringify(KEY)}, ${JSON.stringify(HASH)});</script>`;
-    const COOKIES = (host) => ["identity", "consent"].map((k) => ({ name: `kndctr_908936ED5D35CC220A495CD4_AdobeOrg_${k}`, value: k === "identity" ? "CiY1OTkzNjkyNDYzNjkyNDAwMTY3MzgzMzAzOTE2NTQzODA5Mzk0NVISCO_qhqWfNBABGAEqA09SMjAA8AHv6oalnzQ=" : "general=in", domain: host }));
+    const COOKIES = (host) => ["identity", "consent"].map((k) => ({ name: `kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_${k}`, value: k === "identity" ? "CiY1OTkzNjkyNDYzNjkyNDAwMTY3MzgzMzAzOTE2NTQzODA5Mzk0NVISCO_qhqWfNBABGAEqA09SMjAA8AHv6oalnzQ=" : "general=in", domain: host }));
     const consentRequests = async (extraCookies) => {
       const sink = await open("S-04.3", "s6-in");
       const host = new URL(loadFixtureFile("s6-in").data.manifest.input_state.url).hostname;

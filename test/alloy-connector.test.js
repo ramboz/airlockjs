@@ -405,7 +405,7 @@ describe("alloy connector (spec 035-01 AC3): ALLOY_COOKIE_NAMES is the manifest'
 // from the pinned Alloy 2.31.1 (`com.adobe.alloy.` namespace, `utils/injectStorage.js`) except the
 // consentHashes key, which the CAP corpus also shows.
 describe("alloy connector (064-27): the stock storage grant", () => {
-  const ORG = "908936ED5D35CC220A495CD4@AdobeOrg";
+  const ORG = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
   const NS = "com.adobe.alloy.";
 
   it("org-independent base: Assurance clientId (localStorage) and the debug flag (sessionStorage)", () => {
@@ -421,8 +421,8 @@ describe("alloy connector (064-27): the stock storage grant", () => {
     const { names } = alloyStorageGrant(ORG);
     expect(names.localStorage).toEqual([
       `${NS}validation.clientId`,
-      `${NS}908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.2.0`,
-      `${NS}908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.1.0`,
+      `${NS}DEADBEEFDEADBEEFDEADBEEF_AdobeOrg.consentHashes.Adobe.2.0`,
+      `${NS}DEADBEEFDEADBEEFDEADBEEF_AdobeOrg.consentHashes.Adobe.1.0`,
     ]);
     expect(names.sessionStorage).toEqual([`${NS}instance.alloy.debug`]);
   });
@@ -435,8 +435,8 @@ describe("alloy connector (064-27): the stock storage grant", () => {
 
   it("071-50 AC7: the seal grants the Adobe 2.0 consent-hash key but not the IAB TCF.2.0 one (a returning EU visitor re-sends and gets a verdict)", () => {
     const { names } = alloyStorageGrant(ORG);
-    expect(names.localStorage).toContain(`${NS}908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.2.0`);
-    expect(names.localStorage).not.toContain(`${NS}908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.IAB TCF.2.0`);
+    expect(names.localStorage).toContain(`${NS}DEADBEEFDEADBEEFDEADBEEF_AdobeOrg.consentHashes.Adobe.2.0`);
+    expect(names.localStorage).not.toContain(`${NS}DEADBEEFDEADBEEFDEADBEEF_AdobeOrg.consentHashes.IAB TCF.2.0`);
   });
 
   it("grants nothing stock does not write: no click data, decisioning events or push keys (flag off, absent or not true; 071-130 narrowed this)", () => {
@@ -446,7 +446,7 @@ describe("alloy connector (064-27): the stock storage grant", () => {
   });
 
   it("071-130 (OD-C57-2): personalizationStorageEnabled true grants exactly the decisioning events key, with the personalization purpose only", () => {
-    const key = `${NS}908936ED5D35CC220A495CD4_AdobeOrg.decisioning.events`;
+    const key = `${NS}DEADBEEFDEADBEEFDEADBEEF_AdobeOrg.decisioning.events`;
     const { names, purposes } = alloyStorageGrant(ORG, { personalizationStorageEnabled: true });
     expect(names.localStorage).toContain(key);
     expect(names.localStorage.filter((k) => /decisioning/.test(k))).toEqual([key]);

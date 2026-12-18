@@ -10,9 +10,9 @@ import { loadFixture, replayFixture } from "../rig/adobe-b1-replay.mjs";
 
 const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const T = 90000;
-const ORG = "908936ED5D35CC220A495CD4@AdobeOrg";
+const ORG = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
 const DATASTREAM = "12345678-1234-1234-1234-123456789012";
-const HASH_KEY = "com.adobe.alloy.908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.2.0";
+const HASH_KEY = "com.adobe.alloy.DEADBEEFDEADBEEFDEADBEEF_AdobeOrg.consentHashes.Adobe.2.0";
 const CLIENT_KEY = "com.adobe.alloy.validation.clientId";
 const FAKE_SESSION = "00000000-fake-0000-0000-sessionid000";
 const CONSENT = { consent: [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }] };
@@ -50,7 +50,7 @@ const alloyKeys = (page) => page.evaluate(() => Object.fromEntries(Object.keys(l
 const twoLoads = async (browser, fixture, { arm, steps, match, waitFirst = true, expectSecond = false, opts = {} }) => {
   // Stock clears its hashes at startup unless both the identity and the consent cookie exist (components/Consent/createComponent.js).
   const host = new URL((typeof fixture === "string" ? await loadFixture(fixture) : fixture).manifest.input_state.url).hostname;
-  const cookies = ["identity", "consent"].map((n) => ({ name: `kndctr_908936ED5D35CC220A495CD4_AdobeOrg_${n}`, value: n === "consent" ? "general=in" : "fake-identity", domain: host }));
+  const cookies = ["identity", "consent"].map((n) => ({ name: `kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_${n}`, value: n === "consent" ? "general=in" : "fake-identity", domain: host }));
   const load = (page) => (arm === "stock" ? loadStock(page, steps) : loadAirlock(page, steps));
   const r = await replayFixture(browser, fixture, {
     seed: false, event: null, boot: arm !== "stock", respond: answer, extraCookies: cookies, ...opts,

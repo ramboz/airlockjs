@@ -26,12 +26,12 @@ import { pageUrlInfo, compareBodies, compareRequest, compareResponse, compareToB
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../../..");
 const BASELINE = "test/fixtures/adobe-capture/s1-base.json";
-const BASELINE_SHA = "e4da26251b69efe5fb72da4ba3ac5d8856701f8ab414c3a677c6a8c1a5515019";
+const BASELINE_SHA = "02403e1ac7e3a8a9bceee359a00553d0bcea04e31bce6cf5ae36882d6cebc4dc";
 const CONSENT_FIXTURE = "test/fixtures/adobe-capture/s6-in.json";
 // The governed, consented stock baseline: a verbatim actual stock-arm capture (consent, then interact) made by this harness.
 // It is NOT an SDK recording; its provenance block says which run it came from. Pinned so it can never be swapped silently.
 const CONSENTED_BASELINE = "test/fixtures/adobe-capture/consented-stock-attempt3.json";
-export const CONSENTED_BASELINE_SHA = "f568f1c81cac3c3154e1937a92041df983cb02dcbf96e36ad4bd9f9c4d04dcd2";
+export const CONSENTED_BASELINE_SHA = "e34d77de8248a2d0963092ac7d8ca9bfc9e4e52143394c0afe0cb1f6130f79c5";
 export const PV = { xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } } };
 export const STOCK_CONSENT = { consent: [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }] };
 // The one query the stock arm sends: the owned scope only, no SDK render, and no default (__view__/surface) personalization,
@@ -74,11 +74,16 @@ export function loadBaseline(repo = REPO) {
   const consentedFixture = JSON.parse(consentedBytes.toString("utf8"));
   const consented = { consent: consentedFixture.consent, interact: consentedFixture.interact, provenance: consentedFixture.provenance, sha256: CONSENTED_BASELINE_SHA };
   return {
-    fixture, recorded, input, consented, baselineConfigs: libInfo?.configs ?? null, pageUrl: pageUrl.toString(), frozenConsent,
+    fixture, recorded, input, consented, baselineConfigs: libInfo?.configs ? withOrg(libInfo.configs) : null, pageUrl: pageUrl.toString(), frozenConsent,
     datastreamId: new URL(recorded.url).searchParams.get("configId"),
-    orgId: "908936ED5D35CC220A495CD4@AdobeOrg",
+    orgId: liveOrgId() ?? PLACEHOLDER_ORG,
   };
 }
+
+// Committed fixtures carry a placeholder org ID; live runs read the real one from the environment.
+const PLACEHOLDER_ORG = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
+const liveOrgId = () => process.env.AIRLOCK_DEMO_ORG_ID || null;
+const withOrg = (v) => { const o = liveOrgId(); return o ? JSON.parse(JSON.stringify(v).split(PLACEHOLDER_ORG).join(o)) : v; };
 
 export const regionOf = (url) => { const m = /^\/ee\/(?:([^/]+)\/)?v1\//.exec(new URL(url).pathname); return m ? (m[1] ?? "") : null; };
 const interactOf = (wire) => wire.filter((w) => w.method === "POST" && /\/v1\/interact$/.test(new URL(w.url).pathname));
@@ -175,6 +180,7 @@ export function preVendorGate({ arm, base, evidence, bundleSha, native = false }
 // ---- the real browser driver (Playwright launches the headed browser; every observation is passive) ----
 export async function playwrightDriver({ arm, base, pageUrl, profile, gate, onVendor, deadline, signal, journey = "proxy" }, deps = {}) {
   if (!JOURNEYS.includes(journey)) throw new Error("unknown journey mode");
+  if (!deps.chromium && !liveOrgId()) throw new Error("AIRLOCK_DEMO_ORG_ID is not set; run with node --env-file=<private env file>");
   const native = journey === "native";
   const chromium = deps.chromium ?? (await import("playwright")).chromium;
   const connectCollector = deps.connectCollector ?? (await import("./cdp.mjs")).connectCollector;

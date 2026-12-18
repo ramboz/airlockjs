@@ -12,7 +12,7 @@ const kinds = (r, kind) => r.diagnostics.filter((d) => d.kind === kind);
 const SCOPE = "airlock.readiness.2e2319c8";
 const PV = { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } };
 const posts = (fixture) => fixture.requests.filter((r) => r.method === "POST");
-const consentCookie = { name: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent", value: "general=in", domain: "main--aem-eds-airlock-poc--adobe-rnd.aem.page" };
+const consentCookie = { name: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_consent", value: "general=in", domain: "main--aem-eds-airlock-poc--adobe-rnd.aem.page" };
 
 /** Every observed chamber request against its recorded request: same URL (minus requestId) and body. */
 const byKey = (a, b) => (a.key < b.key ? -1 : 1);
@@ -133,7 +133,7 @@ describe.runIf(real)("064-19 command coverage (real Chromium)", () => {
       expect(url.origin + url.pathname).toBe("https://destination.example/landing");
       const mc = { get: (k) => Object.fromEntries(url.searchParams.get("adobe_mc").split("|").map((p) => p.split("="))) [k] };
       expect(mc.get("MCMID")).toBe(r.results.getIdentity.result.identity.ECID);
-      expect(mc.get("MCORGID")).toBe("908936ED5D35CC220A495CD4%40AdobeOrg");
+      expect(mc.get("MCORGID")).toBe("DEADBEEFDEADBEEFDEADBEEF%40AdobeOrg");
       expect(Number(mc.get("TS"))).toBeGreaterThan(1.7e9);
       expect(r.network.filter((n) => /adobedc|edge\./.test(n.url)).map((n) => new URL(n.url).pathname)).toEqual(["/ee/v1/identity/acquire"]);
     }, T);

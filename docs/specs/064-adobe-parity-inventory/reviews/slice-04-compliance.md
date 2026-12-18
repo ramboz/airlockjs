@@ -23,7 +23,7 @@ slice-04 file (AC1-5, DoD, notes); 46 fixtures under `test/fixtures/adobe-captur
 | AC4. S12 compared field by field, differences to owner | Not met | Header comparison is wrong and a fixed-rule-related difference was not sent to the owner (C1). |
 | AC5. 48 planned, attempts within 60 | Met | 46 files = 48 minus S9-07/S9-08 skipped per 6.3; attempts 48 of 60 (29 Phase A + 2 S4 active + S12 + 10 S9 + restore + 2 S11 + 3 S13). |
 | DoD: corpus committed, freeze note lists live-only rows and gaps | Partly met | Freeze note at slice lines 109-119 omits the S9-06 and S9-11 trigger gaps (C2). |
-| DoD: credential check | Met | `node rig/fixture-credentials.mjs test/fixtures/adobe-capture` exits 0. Only org `908936ED5D35CC220A495CD4@AdobeOrg` and datastream `23190fa7-9e6b-4250-b87b-abcdc8ebc297` appear as account IDs (plus the test-made placeholder datastream in `s8-non200`). |
+| DoD: credential check | Met | `node rig/fixture-credentials.mjs test/fixtures/adobe-capture` exits 0. Only org `DEADBEEFDEADBEEFDEADBEEF@AdobeOrg` and datastream `23190fa7-9e6b-4250-b87b-abcdc8ebc297` appear as account IDs (plus the test-made placeholder datastream in `s8-non200`). |
 | DoD: tests | Met | `test/adobe-capture-recorder.test.js` and `rig/fixture-checks.test.mjs` pass. `test/adobe-stock-wire-recorder.test.js` passes on Node 22 (CI pin); one test fails on local Node 24 (pre-existing, not this slice). |
 
 ## Findings

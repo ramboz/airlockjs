@@ -19,7 +19,7 @@ const stock = (scenario) => fixture("local-recording-071-75.json", scenario);
 const stock84 = (scenario) => fixture("local-recording-071-84.json", scenario);
 const SPECS = { ...CLICKS_75, ...CLICKS_84 };
 
-const BASE = { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
+const BASE = { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", consentHold: false, bundleUrl: "/rig/alloy.min.js", workerUrl: "/rig/chamber.js" };
 // The chamber retries an aborted request with the same body, so distinct bodies are the distinct events sent.
 const interacts = (r) => [...new Set(r.network.filter((n) => n.method === "POST" && /\/v1\/interact\?/.test(n.url)).map((n) => n.body))].map((b) => JSON.parse(b));
 const withoutPage = (data) => JSON.parse(JSON.stringify(data, (k, v) => (k === "page" ? undefined : v)));

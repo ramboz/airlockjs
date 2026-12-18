@@ -24,7 +24,7 @@ const BASE_PATH = "custom-ee";
 const OVERRIDES = { unknownKey: { nested: true }, another: 1 };
 const recorded = (scenario) => JSON.parse(readFileSync("test/fixtures/adobe-capture/local-recording-071-87.json", "utf8")).scenarios[scenario].result;
 const recordedRequests = (scenario) => JSON.parse(readFileSync("test/fixtures/adobe-capture/local-recording-071-87.json", "utf8")).scenarios[scenario].requested;
-const boot = { bundleUrl: "/rig/alloy.min.js", datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg" };
+const boot = { bundleUrl: "/rig/alloy.min.js", datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg" };
 
 describe("071-87 the egress ceiling follows edgeBasePath", () => {
   it("071-87 the stock endpoints and the edge-domain endpoints are built on the configured base path, and the default is unchanged", () => {
@@ -136,7 +136,7 @@ describe.runIf(real)("071-87 edgeBasePath and edgeConfigOverrides (real Chromium
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
+    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
     const send = await window.stockAlloy("sendEvent", { xdm: { eventType: pv } }).then((v) => ({ ok: JSON.parse(JSON.stringify(v ?? null)) }), (e) => ({ err: String(e && e.message) }));
     const info = await window.stockAlloy("getLibraryInfo");
     return { send, configs: JSON.parse(JSON.stringify(info.libraryInfo.configs)) };
@@ -179,7 +179,7 @@ describe.runIf(real)("071-87 edgeBasePath and edgeConfigOverrides (real Chromium
           window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
           window.stockAlloy.q = [];
           await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-          window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
+          window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
           window.stockAlloy("sendEvent", { xdm: { eventType: pv } }).catch(() => {});
           const info = await window.stockAlloy("getLibraryInfo");
           return JSON.parse(JSON.stringify(info.libraryInfo.configs));

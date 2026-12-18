@@ -40,19 +40,19 @@
             "path": "/"
           },
           {
-            "name": "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster",
+            "name": "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster",
             "value": "or2",
             "domain": ".main--aem-eds-airlock-poc--adobe-rnd.aem.page",
             "path": "/"
           },
           {
-            "name": "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity",
+            "name": "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity",
             "value": "CiY0Njc3MTI0ODI1MjgyMjAzMzA4MjQyMjkxMzk3NzA0NjI3ODgxM1ISCNHtiKWfNBABGAEqA09SMjAA8AHR7YilnzQ=",
             "domain": ".main--aem-eds-airlock-poc--adobe-rnd.aem.page",
             "path": "/"
           },
           {
-            "name": "AMCV_908936ED5D35CC220A495CD4%40AdobeOrg",
+            "name": "AMCV_DEADBEEFDEADBEEFDEADBEEF%40AdobeOrg",
             "value": "MCMID|46771248252822033082422913977046278813",
             "domain": ".main--aem-eds-airlock-poc--adobe-rnd.aem.page",
             "path": "/"
@@ -206,7 +206,7 @@
         "x-request-id": "57429593-b8c0-4552-8826-9c5a7a8ec657-9749a1b715a54cc7",
         "x-xss-protection": "1; mode=block"
       },
-      "response_body": "{\"requestId\":\"57429593-b8c0-4552-8826-9c5a7a8ec657-9749a1b715a54cc7\",\"handle\":[{\"payload\":[{\"id\":\"46771248252822033082422913977046278813\",\"namespace\":{\"code\":\"ECID\"}},{\"id\":\"52120163731967537372964312028830689144\",\"namespace\":{\"code\":\"CORE\"}}],\"type\":\"identity:result\"},{\"payload\":[{\"scope\":\"Target\",\"hint\":\"35\",\"ttlSeconds\":1800},{\"scope\":\"AAM\",\"hint\":\"9\",\"ttlSeconds\":1800},{\"scope\":\"EdgeNetwork\",\"hint\":\"or2\",\"ttlSeconds\":1800}],\"type\":\"locationHint:result\"},{\"payload\":[{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster\",\"value\":\"or2\",\"maxAge\":1800,\"attrs\":{\"SameSite\":\"None\"}},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity\",\"value\":\"CiY0Njc3MTI0ODI1MjgyMjAzMzA4MjQyMjkxMzk3NzA0NjI3ODgxM1ISCNHtiKWfNBABGAEqA09SMjAA8AHR7YilnzQ=\",\"maxAge\":34128000,\"attrs\":{\"SameSite\":\"None\"}}],\"type\":\"state:store\"}]}",
+      "response_body": "{\"requestId\":\"57429593-b8c0-4552-8826-9c5a7a8ec657-9749a1b715a54cc7\",\"handle\":[{\"payload\":[{\"id\":\"46771248252822033082422913977046278813\",\"namespace\":{\"code\":\"ECID\"}},{\"id\":\"52120163731967537372964312028830689144\",\"namespace\":{\"code\":\"CORE\"}}],\"type\":\"identity:result\"},{\"payload\":[{\"scope\":\"Target\",\"hint\":\"35\",\"ttlSeconds\":1800},{\"scope\":\"AAM\",\"hint\":\"9\",\"ttlSeconds\":1800},{\"scope\":\"EdgeNetwork\",\"hint\":\"or2\",\"ttlSeconds\":1800}],\"type\":\"locationHint:result\"},{\"payload\":[{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_cluster\",\"value\":\"or2\",\"maxAge\":1800,\"attrs\":{\"SameSite\":\"None\"}},{\"key\":\"kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity\",\"value\":\"CiY0Njc3MTI0ODI1MjgyMjAzMzA4MjQyMjkxMzk3NzA0NjI3ODgxM1ISCNHtiKWfNBABGAEqA09SMjAA8AHR7YilnzQ=\",\"maxAge\":34128000,\"attrs\":{\"SameSite\":\"None\"}}],\"type\":\"state:store\"}]}",
       "response_body_bytes": 822,
       "response_body_truncated": false,
       "failure": null

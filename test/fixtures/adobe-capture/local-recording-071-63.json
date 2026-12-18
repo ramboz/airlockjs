@@ -267,7 +267,7 @@
           "ok": {}
         },
         "second": {
-          "err": "[alloyB] Resolve these configuration problems:\n\t - Error: 'datastreamId': Expected a unique value across instances, but got \"23190fa7-9e6b-4250-b87b-abcdc8ebc297\".\n\t - 'orgId': Expected a unique value across instances, but got \"908936ED5D35CC220A495CD4@AdobeOrg\".\nFor configuration documentation see: https://adobe.ly/3sHh553",
+          "err": "[alloyB] Resolve these configuration problems:\n\t - Error: 'datastreamId': Expected a unique value across instances, but got \"23190fa7-9e6b-4250-b87b-abcdc8ebc297\".\n\t - 'orgId': Expected a unique value across instances, but got \"DEADBEEFDEADBEEFDEADBEEF@AdobeOrg\".\nFor configuration documentation see: https://adobe.ly/3sHh553",
           "name": "Error"
         }
       },

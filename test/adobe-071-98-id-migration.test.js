@@ -19,7 +19,7 @@ const guarded = real && globalThis.__airlockOfflineGuard === true;
 const T = 90000;
 const ROOT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FILE = { true: join(ROOT_DIR, "rig/alloy-id-migration-on-config.js"), false: join(ROOT_DIR, "rig/alloy-id-migration-off-config.js") };
-const ORG = "908936ED5D35CC220A495CD4@AdobeOrg";
+const ORG = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
 const COOKIE_NAME = `AMCV_${encodeURIComponent(ORG)}`;
 const SEED_ECID = "11112222333344445555666677778888999900";
 const SEED_VALUE = `MCMID|${SEED_ECID}`;
@@ -75,7 +75,7 @@ describe.runIf(real)("071-98 idMigrationEnabled against the legacy AMCV cookie (
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
+    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false, ...config });
     window.stockAlloy("sendEvent", { xdm: { eventType: pv } }).catch(() => {});
     await new Promise((r) => setTimeout(r, 2000));
   }, { config, pv: PV });

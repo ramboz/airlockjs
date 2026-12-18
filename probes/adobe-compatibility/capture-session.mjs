@@ -16,7 +16,8 @@ import { buildManifest, finishFixture } from "./capture-fixture.mjs";
 // (outside the repo) and scrubbed to labels; nothing about that file is stored.
 
 const ORIGIN = "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page";
-const ORG = "908936ED5D35CC220A495CD4@AdobeOrg";
+const ORG = process.env.AIRLOCK_DEMO_ORG_ID;
+if (!ORG) throw new Error("AIRLOCK_DEMO_ORG_ID is not set; run with node --env-file=<private env file>");
 const DATASTREAM = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
 const SCOPE = "airlock.readiness.2e2319c8";
 const BOGUS_DATASTREAM = "00000000-0000-4000-8000-000000000064";

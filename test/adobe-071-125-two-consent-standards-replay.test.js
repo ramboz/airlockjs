@@ -15,7 +15,7 @@ const real = process.env.AIRLOCK_REAL_CHROMIUM === "1";
 const guarded = real && globalThis.__airlockOfflineGuard === true;
 const T = 30000;
 const FIXTURE = "071-124-two-consent-standards";
-const ORG = "908936ED5D35CC220A495CD4_AdobeOrg";
+const ORG = "DEADBEEFDEADBEEFDEADBEEF_AdobeOrg";
 const KEY = (std) => `com.adobe.alloy.${ORG}.consentHashes.${std}`;
 const A2 = [{ standard: "Adobe", version: "2.0", value: { collect: { val: "y" } } }];
 const A1 = [{ standard: "Adobe", version: "1.0", value: { general: "in" } }];
@@ -47,7 +47,7 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "pending", thirdPartyCookiesEnabled: false, debugEnabled: false });
+    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "pending", thirdPartyCookiesEnabled: false, debugEnabled: false });
   });
   const stockCall = (page, consent) => page.evaluate(async (c) => {
     const v = await Promise.race([window.stockAlloy("setConsent", { consent: c }), new Promise((r) => setTimeout(() => r("__UNSETTLED__"), 6000))]);

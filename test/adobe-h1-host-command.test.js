@@ -268,7 +268,7 @@ describe.runIf(real)("064-26 the five commands through the real chamber (real Ch
         window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
         window.stockAlloy.q = [];
         await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-        window.stockAlloy("configure", { datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
+        window.stockAlloy("configure", { datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false });
         return JSON.parse(JSON.stringify({ lib: await window.stockAlloy("getLibraryInfo"), merge: await window.stockAlloy("createEventMergeId") }));
       }),
     });
@@ -346,7 +346,7 @@ describe.runIf(real)("064-26 the five commands through the real chamber (real Ch
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent, debugEnabled: false });
+    window.stockAlloy("configure", { datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent, debugEnabled: false });
     if (consent) window.stockAlloy("setConsent", { consent: [{ standard: "Adobe", version: "2.0", value: { general: consent } }] }).catch(() => {});
     return (0, eval)(status)((n, o) => window.stockAlloy(n, o), 1500, body);
   }, { defaultConsent, consent, status: STATUS, body });
@@ -366,7 +366,7 @@ describe.runIf(real)("064-26 the five commands through the real chamber (real Ch
   };
 
   const s3Body = async () => JSON.parse(posts(await loadFixture("s3-base"))[0].response_body);
-  const staleCookie = async () => ({ name: "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent", value: "general=in", domain: new URL((await loadFixture("s5-fresh")).manifest.input_state.url).hostname });
+  const staleCookie = async () => ({ name: "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_consent", value: "general=in", domain: new URL((await loadFixture("s5-fresh")).manifest.input_state.url).hostname });
 
   const SAME_AS_STOCK = [
     { state: "pending", stock: { defaultConsent: "pending" }, boot: { consent: { analytics_storage: "pending", personalization: "pending" } }, parked: true, requests: 0 },
@@ -453,7 +453,7 @@ describe.runIf(real)("064-26 the five commands through the real chamber (real Ch
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
+    window.stockAlloy("configure", { datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false });
     const result = await window.stockAlloy("applyResponse", options);
     await new Promise((r) => setTimeout(r, 800));
     return { shape: (0, eval)(shape)(result), renderAttempted: result.propositions.map((p) => p.renderAttempted), dom: document.getElementById("z26")?.innerHTML ?? null };
@@ -554,7 +554,7 @@ describe.runIf(real)("064-26 the five commands through the real chamber (real Ch
         window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
         window.stockAlloy.q = [];
         await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-        window.stockAlloy("configure", { datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "908936ED5D35CC220A495CD4@AdobeOrg", defaultConsent: "in", debugEnabled: false });
+        window.stockAlloy("configure", { datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", debugEnabled: false });
         return window.stockAlloy("appendIdentityToUrl", { url: 5 }).then(() => null, (e) => ({ name: e.name, message: e.message, code: e.code }));
       }),
     });

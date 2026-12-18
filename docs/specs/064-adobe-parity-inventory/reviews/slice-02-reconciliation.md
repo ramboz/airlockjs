@@ -22,7 +22,7 @@ prompt_source: round 2 review prompt, slice 064-02
 | Section 5, section 10, slice log agree | Pass | 61 recordings, 13 states, 7/36 = 19.4%, 35-minute cap |
 | Deviation log and reconciliation sweep in slice file | Pass | Both present and consistent with the spec |
 | D1-D8 untouched, D9 added, 4.2 aligned | Pass | Section 11 diff adds D9 only |
-| D9 allowed IDs only | Pass | Only 908936ED5D35CC220A495CD4@AdobeOrg and 23190fa7-9e6b-4250-b87b-abcdc8ebc297 appear in docs/ for this spec (working tree and index) |
+| D9 allowed IDs only | Pass | Only DEADBEEFDEADBEEFDEADBEEF@AdobeOrg and 23190fa7-9e6b-4250-b87b-abcdc8ebc297 appear in docs/ for this spec (working tree and index) |
 
 ## Round 1 findings and resolution
 

@@ -51,7 +51,7 @@ describe.skipIf(!have)("default personalization surface: real chamber path vs st
 
     const win = { location: new URL(pageUrl), document: { referrer: "", title: "t" }, screen: {}, navigator: {} };
     send({ type: "stock-context", context: collectStockContext({ win, groups }) });
-    send({ type: "init", cookie: "", bundleUrl: "pinned", config: { datastreamId: DATASTREAM, orgId: "908936ED5D35CC220A495CD4@AdobeOrg", context: groups }, consent: null, storage: null, apex: "" });
+    send({ type: "init", cookie: "", bundleUrl: "pinned", config: { datastreamId: DATASTREAM, orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", context: groups }, consent: null, storage: null, apex: "" });
     await new Promise((r) => setTimeout(r, 200));
     send({ type: "event", event: { type: "page_view", params: { xdm: { eventType: "web.webpagedetails.pageViews" } } } });
     const deadline = Date.now() + 5000;

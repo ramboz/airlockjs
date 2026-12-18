@@ -39,7 +39,7 @@ export const GUARD_DEFINITION = Object.freeze({
   // v4: the gating baseline is the pinned consented stock capture; the identity-cookie echo is validated then incomparable.
   comparison_policy: "consented-stock-baseline/1+identity-echo-incomparable/1+state-entries-by-governed-key/1",
   display_marker: "propositionEventType={display:1}/1; passive marker + per-arm notifier source + harnessExplicit=0; not proof against explicit product/page notification",
-  consented_baseline_sha256: "f568f1c81cac3c3154e1937a92041df983cb02dcbf96e36ad4bd9f9c4d04dcd2",
+  consented_baseline_sha256: "e34d77de8248a2d0963092ac7d8ca9bfc9e4e52143394c0afe0cb1f6130f79c5",
   attribution: "agent interpretation of the existing one-stock-run/one-Airlock-run grant relayed by the coordinator; not a fresh owner human_response",
 });
 
