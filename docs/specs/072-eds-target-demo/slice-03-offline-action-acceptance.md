@@ -1,10 +1,12 @@
 ---
-status: done
+status: blocked
 dependencies: [072-01]
 last_verified:
 ---
 
 ## Slice 072-03 — Offline acceptance of the demo's actions
+
+**Blocked (owner decision, 2026-12-17).** The five row flips (SR-05.1, SR-05.3, SR-05.4, SR-05.5, SR-07) were reverted: the map is back to 112 accepted, 87 open in scope. The replay tests stay in `test/adobe-072-03-action-replays.test.js` as regression coverage only. Their propositions are test-built, not Adobe-sent, so the rows need recorded real-tag propositions under OD-3 (b). That recording is deferred until after the live run (072-05). AC1, AC4 and AC5 are therefore not met; AC2 and AC3 hold for the regression tests only.
 
 **Goal:** Recorded-fixture real-Chromium replays close the acceptance-map rows for the actions the demo uses, so they stop being `open/differential` (071-56 rule: compared-clean is not acceptance).
 

@@ -20,7 +20,7 @@ export const REVIEW_66 = "docs/delivery/acceptance-review-071-66.md";
 export const REVIEW_71 = "docs/delivery/acceptance-review-071-71.md";
 export const REVIEW_72 = "docs/delivery/acceptance-review-071-72.md";
 export const REVIEW_74 = "docs/delivery/acceptance-review-071-74.md";
-export const EVIDENCE_SLICES = new Set(["071-56", "071-57", "071-60", "071-61", "071-62", "071-63", "071-64", "071-65", "071-66", "071-71", "071-72", "071-74", "071-84", "071-85", "071-86", "071-87", "071-100", "071-97", "071-98", "071-110", "071-104", "071-83", "071-90", "071-93", "071-94", "071-95", "071-99", "071-103", "071-102", "071-101", "071-105", "071-118", "071-119", "071-114", "071-113", "071-115", "071-116", "071-117", "071-120", "071-121", "071-122", "071-123", "072-03"]);
+export const EVIDENCE_SLICES = new Set(["071-56", "071-57", "071-60", "071-61", "071-62", "071-63", "071-64", "071-65", "071-66", "071-71", "071-72", "071-74", "071-84", "071-85", "071-86", "071-87", "071-100", "071-97", "071-98", "071-110", "071-104", "071-83", "071-90", "071-93", "071-94", "071-95", "071-99", "071-103", "071-102", "071-101", "071-105", "071-118", "071-119", "071-114", "071-113", "071-115", "071-116", "071-117", "071-120", "071-121", "071-122", "071-123"]);
 export const REVIEW_84 = "docs/delivery/acceptance-review-071-84.md";
 export const REVIEW_85 = "docs/delivery/acceptance-review-071-85.md";
 export const REVIEW_86 = "docs/delivery/acceptance-review-071-86.md";
@@ -42,7 +42,6 @@ export const REVIEW_120 = "docs/delivery/acceptance-review-071-120.md";
 export const REVIEW_121 = "docs/delivery/acceptance-review-071-121.md";
 export const REVIEW_122 = "docs/delivery/acceptance-review-071-122.md";
 export const REVIEW_123 = "docs/delivery/acceptance-review-071-123.md";
-export const REVIEW_072_03 = "docs/delivery/acceptance-review-072-03.md";
 export const REVIEW_110 = "docs/delivery/acceptance-review-071-110.md";
 export const REVIEW_102 = "docs/delivery/acceptance-review-071-102.md";
 export const REVIEW_103 = "docs/delivery/acceptance-review-071-103.md";
@@ -245,16 +244,16 @@ export function checkAcceptance(ctx) {
         if (!ok) bad("R55-3", `test "${r.name}" sits inside a skipped or gated describe in ${r.file} with no passed, executed, fully offline evidence entry`);
       }
     }
-    const sm = /^(071|072)-(\d\d\d?)$/.exec(r.slice);
-    if (!sm) bad("R55-4", `slice ${r.slice} is not a 071 or 072 slice`);
+    const sm = /^071-(\d\d\d?)$/.exec(r.slice);
+    if (!sm) bad("R55-4", `slice ${r.slice} is not a 071 slice`);
     else {
-      const dir = sm[1] === "072" ? "docs/specs/072-eds-target-demo" : "docs/specs/071-alloy-full-parity-completion";
-      const sliceFile = ctx.sliceFile?.(sm[2], sm[1]);
+      const dir = "docs/specs/071-alloy-full-parity-completion";
+      const sliceFile = ctx.sliceFile?.(sm[1]);
       const fm = sliceFile ? /^---\n([\s\S]*?)\n---/.exec(ctx.readFile(sliceFile))?.[1] ?? "" : "";
       const deferred = EVIDENCE_SLICES.has(r.slice) && !/^status:\s*done\s*$/m.test(fm);
       if (deferred) notes.push(`${r.id}: ${r.slice} done-flip and Jig-Review commit deferred to the coordinator`);
       else if (!/^status:\s*done\s*$/m.test(fm)) bad("R55-4", `${r.slice} slice file is not status: done`);
-      if (!deferred && sm[1] === "071" && !new RegExp(`^- \\[${esc(r.slice)} [^\\n]*— DONE\\s*$`, "m").test(ctx.specMd)) bad("R55-4", `${r.slice} row in ${dir}/spec.md is not DONE`);
+      if (!deferred && !new RegExp(`^- \\[${esc(r.slice)} [^\\n]*— DONE\\s*$`, "m").test(ctx.specMd)) bad("R55-4", `${r.slice} row in ${dir}/spec.md is not DONE`);
       if (deferred) { /* review commit is stamped when the coordinator closes the slice */ }
       else if (!/^[0-9a-f]{7,40}$/.test(r.commit)) bad("R55-4", `review commit ${r.commit} is not a sha`);
       else {
@@ -399,7 +398,7 @@ export function diskCtx(root) {
     register: read("docs/delivery/gap-register.md"),
     map: read(MAP),
     status: read("docs/delivery/status.md"),
-    reviewFiles: [REVIEW_072_03, REVIEW, REVIEW_56, REVIEW_60, REVIEW_61, REVIEW_62, REVIEW_63, REVIEW_64, REVIEW_65, REVIEW_66, REVIEW_71, REVIEW_72, REVIEW_74, REVIEW_83, REVIEW_84, REVIEW_85, REVIEW_86, REVIEW_87, REVIEW_100, REVIEW_104, REVIEW_97, REVIEW_98, REVIEW_90, REVIEW_93, REVIEW_94, REVIEW_95, REVIEW_110, REVIEW_99, REVIEW_103, REVIEW_102, REVIEW_101, REVIEW_105, REVIEW_118, REVIEW_119, REVIEW_114, REVIEW_113, REVIEW_115, REVIEW_116, REVIEW_117, REVIEW_120, REVIEW_121, REVIEW_122, REVIEW_123].filter((f) => f === REVIEW || fs.existsSync(path.join(root, f))).map((f) => ({ name: f, text: read(f) })),
+    reviewFiles: [REVIEW, REVIEW_56, REVIEW_60, REVIEW_61, REVIEW_62, REVIEW_63, REVIEW_64, REVIEW_65, REVIEW_66, REVIEW_71, REVIEW_72, REVIEW_74, REVIEW_83, REVIEW_84, REVIEW_85, REVIEW_86, REVIEW_87, REVIEW_100, REVIEW_104, REVIEW_97, REVIEW_98, REVIEW_90, REVIEW_93, REVIEW_94, REVIEW_95, REVIEW_110, REVIEW_99, REVIEW_103, REVIEW_102, REVIEW_101, REVIEW_105, REVIEW_118, REVIEW_119, REVIEW_114, REVIEW_113, REVIEW_115, REVIEW_116, REVIEW_117, REVIEW_120, REVIEW_121, REVIEW_122, REVIEW_123].filter((f) => f === REVIEW || fs.existsSync(path.join(root, f))).map((f) => ({ name: f, text: read(f) })),
     decisionSha: fs.existsSync(path.join(root, DECISION)) ? sha256(fs.readFileSync(path.join(root, DECISION))) : null,
     evidence: fs.existsSync(path.join(root, EVIDENCE)) ? JSON.parse(read(EVIDENCE)) : null,
     evidenceErrors: evidenceErrors(root),
@@ -407,7 +406,7 @@ export function diskCtx(root) {
     readme: read("docs/specs/README.md"),
     readFile: read,
     exists: (p) => fs.existsSync(path.join(root, p)),
-    sliceFile: (nn, series = "071") => { const dir = series === "072" ? "docs/specs/072-eds-target-demo" : SPEC_DIR; return fs.readdirSync(path.join(root, dir)).filter((f) => f.startsWith(`slice-${nn}-`)).map((f) => `${dir}/${f}`)[0]; },
+    sliceFile: (nn) => fs.readdirSync(path.join(root, SPEC_DIR)).filter((f) => f.startsWith(`slice-${nn}-`)).map((f) => `${SPEC_DIR}/${f}`)[0],
     covers(sha, slice) {
       const r = spawnSync("git", ["log", "-1", "--format=%B", sha], { cwd: root, encoding: "utf8" });
       if (r.status !== 0) return null;

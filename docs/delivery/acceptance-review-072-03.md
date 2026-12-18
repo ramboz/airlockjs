@@ -1,4 +1,6 @@
-# Per-ID acceptance review (072-03)
+# Per-ID acceptance review (072-03) — REVERTED
+
+**Reverted by owner decision on 2026-12-17.** The five flips below (SR-05.1, SR-05.3, SR-05.4, SR-05.5, SR-07) were taken back out of the acceptance map: the count is 112 of 304 accepted (87 open in scope). The rows need recorded real-tag propositions under OD-3 (b), deferred until after the live run. The verdicts below are the historical review of the reverted state and do not describe the committed map. The replay tests remain as regression coverage only.
 
 Review date: 2026-12-18
 
@@ -22,4 +24,4 @@ Notes for the owner:
 - SR-05.1/.3/.4/.5 and SR-07 are differential-owned rows (PERS-01, CMD-10) accepted with no request at all; flagged for the owner.
 - Two guarded reruns were disclosed in the run record (synthetic same-origin image fulfils replaced by data URIs; the SR-05.19 pin corrected).
 
-Count: **117 of 304** accepted; 82 open, 105 de-scoped (117 of 199 in scope); release closeout blockers 3 and 4 remain open.
+Count at the time of this review: **117 of 304** accepted (reverted to 112 of 304; 87 open, 105 de-scoped, 112 of 199 in scope); release closeout blockers 3 and 4 remain open.
