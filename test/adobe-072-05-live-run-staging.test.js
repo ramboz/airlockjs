@@ -2,10 +2,11 @@
 // bundle is named and real Chromium is on. No network, no env file.
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { liveHost, makeRedactor, leakFindings, coverage, targetLoadPath, missingEnvNames, REQUIRED_ENV, MAX_TARGET_LOADS, MAX_OPTEL_LOADS, MAX_EDGE_REQUESTS } from "../probes/eds-target-live-072.mjs";
+import { liveHost, makeRedactor, leakFindings, coverage, targetLoadPath, missingEnvNames, edgeStatusOk, spentReasons, ATTEMPTS, REQUIRED_ENV, MAX_TARGET_LOADS, MAX_OPTEL_LOADS, MAX_EDGE_REQUESTS } from "../probes/eds-target-live-072.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../probes/eds-target-live-072.mjs", import.meta.url));
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -80,6 +81,31 @@ describe("072-05 live run staging", () => {
     expect(src).toMatch(/writeFileSync\(SHARED_MARKER/);
   });
 
+  it("accepts 204 only on Edge /v1/collect; set-consent and interact still need 200", () => {
+    expect(edgeStatusOk("/ee/or2/v1/collect", 204)).toBe(true);
+    expect(edgeStatusOk("/ee/v1/collect", 204)).toBe(true);
+    expect(edgeStatusOk("/ee/or2/v1/collect", 200)).toBe(true);
+    expect(edgeStatusOk("/ee/or2/v1/interact", 204)).toBe(false);
+    expect(edgeStatusOk("/ee/v1/privacy/set-consent", 204)).toBe(false);
+    expect(edgeStatusOk("/ee/or2/v1/collect", 207)).toBe(false);
+    expect(edgeStatusOk("/ee/or2/v1/interact", 207)).toBe(false);
+    expect(edgeStatusOk("/ee/or2/v1/interact", 200)).toBe(true);
+  });
+
+  it("grants two attempts with separate markers and no third", () => {
+    const root = mkdtempSync(join(tmpdir(), "airlock-072-05-"));
+    const shared = (n) => join(root, `shared-${n}`);
+    expect(spentReasons(root, 1, shared(1))).toEqual([]);
+    expect(spentReasons(root, 3, shared(3))).toEqual(["no attempt 3 granted"]);
+    mkdirSync(join(root, ATTEMPTS[1].liveDir), { recursive: true });
+    writeFileSync(join(root, ATTEMPTS[1].liveDir, "started.marker"), "x");
+    expect(spentReasons(root, 1, shared(1))).toEqual(["worktree marker"]);
+    expect(spentReasons(root, 2, shared(2))).toEqual([]);
+    writeFileSync(shared(2), "x");
+    expect(spentReasons(root, 2, shared(2))).toEqual(["shared marker"]);
+    expect(new Set(Object.values(ATTEMPTS).map((a) => a.shared)).size).toBe(2);
+  });
+
   it.runIf(process.env.AIRLOCK_ALLOY_BUNDLE && process.env.AIRLOCK_REAL_CHROMIUM)("dry run: zero outbound, both audience cases, clean redaction", () => {
     const r = spawnSync("node", [SCRIPT, "--dry-run"], { cwd: ROOT, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, AIRLOCK_ALLOY_BUNDLE: process.env.AIRLOCK_ALLOY_BUNDLE } });
     expect(r.status, r.stderr).toBe(0);
@@ -91,5 +117,7 @@ describe("072-05 live run staging", () => {
     const vip = summary.loads.find((l) => l.audience === "vip" && l.kind === "target");
     expect(vip.dom.offerFilled).toBe(true);
     expect(vip.events.map((e) => e.eventType)).toContain("web.webinteraction.linkClicks");
+    // The dry run answers /v1/collect with the real Edge's 204, so the run must not halt on it.
+    expect(vip.requests.filter((q) => q.path.endsWith("/v1/collect")).map((q) => q.status)).toContain(204);
   }, 240000);
 });

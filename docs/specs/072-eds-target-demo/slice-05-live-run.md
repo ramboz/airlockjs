@@ -17,7 +17,7 @@ last_verified:
 **Acceptance Criteria:**
 
 1. Before any live call, the grant text, window and budget are recorded and the run stays inside them.
-2. Both hero arms and the XT block (matching and non-matching audience) are captured with HAR and screenshots; each arm shows one display and the expected interact counts, all HTTP 200. IDs are redacted from anything committed.
+2. Both hero arms and the XT block (matching and non-matching audience) are captured with HAR and screenshots; each arm shows one display and the expected interact counts; set-consent and interact answer HTTP 200 with an empty `errors[]`, and `/v1/collect` answers 204 No Content (the Edge's normal reply). IDs are redacted from anything committed.
 3. Analytics page view and a link click leave the browser correctly; OpTel hits reach `ot.aem.live` for the chosen variant.
 4. No `customCode` modification is used; a VEC edit-code activity would silently show control and is out of scope.
 5. Cleanup: activities deactivated (an owner or coordinator action), the local server stopped, and the grant closed in the record. Nothing is deployed, so there is no preview to roll back.

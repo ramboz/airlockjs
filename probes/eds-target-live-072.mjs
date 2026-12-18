@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Slice 072-05: the ONE live run of the EDS Target demo (plan: docs/specs/072-eds-target-demo/slice-05-live-run-plan.md).
 //
-//   node --env-file="$HOME/.airlock/demo-072.env" probes/eds-target-live-072.mjs --run   the single live run (only after RUN GO)
+//   node --env-file="$HOME/.airlock/demo-072.env" probes/eds-target-live-072.mjs --run   run 1 (spent; halted on the collect 204)
+//   ... --run --attempt=2                                                                  the owner-granted rerun (only after its GO)
 //   node probes/eds-target-live-072.mjs --dry-run                                         zero outbound: vendor hosts from fixtures
 //   node probes/eds-target-live-072.mjs --preflight                                       env NAMES, markers, bundle, build; no network
 //
@@ -30,14 +31,23 @@ export const REQUIRED_ENV = ["AIRLOCK_DEMO_ORG_ID", "AIRLOCK_DEMO_DATASTREAM_ID"
 export const NEEDLE_ENV = ["AIRLOCK_DEMO_SANDBOX", "AIRLOCK_DEMO_REPORT_SUITE", "AIRLOCK_TARGET_PROPERTY_TOKEN"];
 const PLACEHOLDER_ORG = "DEMOPLACEHOLDER000000000@AdobeOrg";
 const PLACEHOLDER_DS = "00000000-0000-0000-0000-000000000000";
-const LIVE_DIR = "rig/out/eds-target-live-072";
 const DRY_DIR = "rig/out/eds-target-live-072-dry";
-const TOMBSTONE = "docs/delivery/live-run-072-05/run-record.md"; // committed record: its presence means the run is spent
-export const SHARED_MARKER = process.env.AIRLOCK_072_SHARED_MARKER
-  || "/Users/ramboz/.copilot/session-state/a1783db1-da98-4a3a-ac85-320e8cfb0544/files/live-run-072-05.started";
+// The owner granted exactly two attempts: run 1 (spent, halted on the collect 204) and one rerun. Each attempt has its own
+// worktree marker, shared marker and committed record; there is no attempt 3.
+const SHARED_DIR = "/Users/ramboz/.copilot/session-state/a1783db1-da98-4a3a-ac85-320e8cfb0544/files";
+export const ATTEMPTS = {
+  1: { liveDir: "rig/out/eds-target-live-072", tombstone: "docs/delivery/live-run-072-05/run-record.md", shared: `${SHARED_DIR}/live-run-072-05.started` },
+  2: { liveDir: "rig/out/eds-target-live-072-run2", tombstone: "docs/delivery/live-run-072-05/run-2/run-record.md", shared: `${SHARED_DIR}/live-run-072-05-run2.started` },
+};
 
-const args = new Set(process.argv.slice(2));
+const argv = process.argv.slice(2);
+const args = new Set(argv);
 const MODE = args.has("--run") ? "run" : args.has("--dry-run") ? "dry" : args.has("--preflight") ? "preflight" : null;
+const attemptArg = argv.find((a) => a.startsWith("--attempt="));
+const ATTEMPT = attemptArg ? Number(attemptArg.slice("--attempt=".length)) : 1;
+const A = ATTEMPTS[ATTEMPT];
+const LIVE_DIR = A?.liveDir;
+export const SHARED_MARKER = process.env.AIRLOCK_072_SHARED_MARKER || A?.shared;
 
 // ---- guards ---------------------------------------------------------------------------------------------------
 export const stop = { reason: null };
@@ -74,12 +84,19 @@ function guardNode() {
 
 const isSet = (env, n) => typeof env[n] === "string" && env[n].trim() !== "";
 export const missingEnvNames = (env = process.env) => REQUIRED_ENV.filter((n) => !isSet(env, n));
-export function spentReasons(root = ROOT) {
+export function spentReasons(root = ROOT, attempt = ATTEMPT, sharedMarker = SHARED_MARKER) {
+  const a = ATTEMPTS[attempt];
+  if (!a) return [`no attempt ${attempt} granted`];
   const r = [];
-  if (existsSync(join(root, TOMBSTONE))) r.push("run record committed");
-  if (existsSync(join(root, LIVE_DIR, "started.marker"))) r.push("worktree marker");
-  if (existsSync(SHARED_MARKER)) r.push("shared marker");
+  if (existsSync(join(root, a.tombstone))) r.push("run record committed");
+  if (existsSync(join(root, a.liveDir, "started.marker"))) r.push("worktree marker");
+  if (existsSync(sharedMarker ?? a.shared)) r.push("shared marker");
   return r;
+}
+// Edge /v1/collect is fire-and-forget and answers 204 No Content by design; every other Edge call (set-consent, interact)
+// must answer 200 (its errors[] is checked separately).
+export function edgeStatusOk(pathname, status) {
+  return status === 200 || (status === 204 && /^\/ee\/(?:[a-z0-9]+\/)?v1\/collect$/.test(pathname));
 }
 
 // ---- redaction ------------------------------------------------------------------------------------------------
@@ -173,15 +190,26 @@ export function stripNonJson(har) {
   }
   return har;
 }
+// The real set-consent (run 1 HAR) also stores the identity and cluster cookies; with them Alloy sends later display
+// notifications to /v1/collect (204), as live. The shared fixture stores consent only, so the dry run adds both here.
+function dryConsent() {
+  const f = fixture("set-consent");
+  const prefix = `kndctr_${PLACEHOLDER_ORG.replace("@", "_")}_`;
+  const store = { type: "state:store", payload: [
+    { key: `${prefix}cluster`, value: "or2", maxAge: 1800 },
+    { key: `${prefix}identity`, value: "dry-run-identity", maxAge: 34128000 },
+  ] };
+  return { ...f, handle: [...f.handle, store] };
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
-  if (!MODE) { console.error("usage: --preflight | --dry-run | --run"); process.exit(2); }
+  if (!MODE || !A) { console.error("usage: --preflight | --dry-run | --run [--attempt=2]"); process.exit(2); }
   guardNode();
   const live = MODE === "run";
   const missing = missingEnvNames();
   const spent = spentReasons();
-  console.log(`072-05 ${MODE}: required env ${REQUIRED_ENV.map((n) => `${n}=${missing.includes(n) ? "MISSING" : "set"}`).join(" ")}; needles ${NEEDLE_ENV.map((n) => `${n}=${isSet(process.env, n) ? "set" : "unset"}`).join(" ")}; spent: ${spent.join(", ") || "no"}`);
+  console.log(`072-05 ${MODE} attempt ${ATTEMPT}: required env ${REQUIRED_ENV.map((n) => `${n}=${missing.includes(n) ? "MISSING" : "set"}`).join(" ")}; needles ${NEEDLE_ENV.map((n) => `${n}=${isSet(process.env, n) ? "set" : "unset"}`).join(" ")}; spent: ${spent.join(", ") || "no"}`);
   const bundle = isSet(process.env, "AIRLOCK_ALLOY_BUNDLE") && existsSync(process.env.AIRLOCK_ALLOY_BUNDLE);
   console.log(`072-05 ${MODE}: AIRLOCK_ALLOY_BUNDLE=${bundle ? "found" : "MISSING"}`);
   if (!bundle) process.exit(1);
@@ -235,8 +263,9 @@ async function main() {
       const rec = reqs.find((r) => r.req === res.request());
       if (rec) rec.status = res.status();
       if (res.request().method() === "OPTIONS") return;
-      // The Edge answers 207 with errors[] when Target or Analytics fails upstream: that is a stop, like any non-200.
-      if (which === "edge" ? res.status() !== 200 : res.status() < 200 || res.status() > 299) halt(`HTTP ${res.status()} from ${which}`);
+      // The Edge answers 207 with errors[] when Target or Analytics fails upstream: that is a stop, like any status but
+      // 200 (or 204 on /v1/collect).
+      if (which === "edge" ? !edgeStatusOk(new URL(res.url()).pathname, res.status()) : res.status() < 200 || res.status() > 299) halt(`HTTP ${res.status()} from ${which}`);
     });
     await ctx.route("**/*", async (route) => {
       const req = route.request();
@@ -262,8 +291,9 @@ async function main() {
       }
       if (live) return route.continue();
       // Dry run: the same flow answered locally (zero outbound).
-      if (which === "optel" || req.method() !== "POST") return route.fulfill({ status: 204, headers: cors(req), body: "" });
-      let answer = url.pathname.includes("set-consent") ? fixture("set-consent") : fixture("interact-offers-recorded-shape");
+      // Real Edge: /v1/collect answers 204 with no body.
+      if (which === "optel" || req.method() !== "POST" || /\/v1\/collect$/.test(url.pathname)) return route.fulfill({ status: 204, headers: cors(req), body: "" });
+      let answer = url.pathname.includes("set-consent") ? dryConsent() : fixture("interact-offers-recorded-shape");
       if (!url.pathname.includes("set-consent") && !path.includes("audience=vip")) answer = { ...answer, handle: answer.handle.map((h) => ({ ...h, payload: h.payload.filter((p) => p.scope !== "demo-xt-offer") })) };
       return route.fulfill({ status: 200, headers: { "content-type": "application/json", ...cors(req) }, body: JSON.stringify(answer) });
     });
@@ -341,7 +371,7 @@ async function main() {
   const staged = join(outDir, "staged");
   rmSync(staged, { recursive: true, force: true });
   mkdirSync(staged, { recursive: true });
-  const summary = red.object({ mode: MODE, head, edgeErrors, started, ended: new Date().toISOString(), stop: stop.reason, violations, counts, coverage: coverage(loads.filter((l) => l.kind === "target")), loads });
+  const summary = red.object({ mode: MODE, attempt: ATTEMPT, head, edgeErrors, started, ended: new Date().toISOString(), stop: stop.reason, violations, counts, coverage: coverage(loads.filter((l) => l.kind === "target")), loads });
   writeFileSync(join(staged, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
   for (const f of readdirSync(join(outDir, "raw"))) {
     if (f.endsWith(".har")) writeFileSync(join(staged, f), JSON.stringify(red.object(stripNonJson(JSON.parse(readFileSync(join(outDir, "raw", f), "utf8")))), null, 1) + "\n");
@@ -351,7 +381,7 @@ async function main() {
   let gitleaks = "not-run";
   try { execFileSync("gitleaks", ["dir", "--no-banner", "--redact", staged], { stdio: "pipe" }); gitleaks = "clean"; } catch (err) { gitleaks = err.code === "ENOENT" ? "not-installed" : "FINDINGS"; }
   const cov = coverage(loads.filter((l) => l.kind === "target"));
-  console.log(JSON.stringify({ mode: MODE, stop: stop.reason, violations: violations.length, counts, loads: loads.length, coverage: cov, leaks, gitleaks, staged: staged.replace(ROOT + "/", "") }));
+  console.log(JSON.stringify({ mode: MODE, attempt: ATTEMPT, stop: stop.reason, violations: violations.length, counts, loads: loads.length, coverage: cov, leaks, gitleaks, staged: staged.replace(ROOT + "/", "") }));
   process.exit(stop.reason || violations.length || leaks.length || gitleaks === "FINDINGS" ? 1 : 0);
 }
 

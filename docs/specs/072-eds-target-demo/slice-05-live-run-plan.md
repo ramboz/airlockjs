@@ -1,6 +1,6 @@
 # 072-05 live-run plan
 
-**In short:** one scripted run, from this machine, of the EDS Target demo against the owner's development sandbox. It loads the demo page up to 9 times in fresh browser contexts. That captures both hero A/B arms, the XT offer with and without the `audience=vip` match, an Analytics page view and link click, and OpTel hits. The browser may reach only the Adobe Edge and the OpTel collector. Real IDs come from the owner's env file at run time and never touch the repo or the logs. The run happens once; a failure is reported, not rerun.
+**In short:** one scripted run, from this machine, of the EDS Target demo against the owner's development sandbox. It loads the demo page up to 9 times in fresh browser contexts. That captures both hero A/B arms, the XT offer with and without the `audience=vip` match, an Analytics page view and link click, and OpTel hits. The browser may reach only the Adobe Edge and the OpTel collector. Real IDs come from the owner's env file at run time and never touch the repo or the logs. The owner granted one run plus, after run 1 halted on a wrong stop rule, exactly one rerun ([Run 2](#run-2-the-one-rerun)); a failure is reported, not rerun again.
 
 Slice: [slice-05-live-run.md](slice-05-live-run.md). Harness: [`probes/eds-target-live-072.mjs`](../../../probes/eds-target-live-072.mjs). Staging tests: [`test/adobe-072-05-live-run-staging.test.js`](../../../test/adobe-072-05-live-run-staging.test.js). Acceptance boundary: [ADR-0039](../../decisions/adr-0039-airlock-boundary-acceptance.md).
 
@@ -50,7 +50,7 @@ The datastream shouldn't need an approved origin: datastreams don't restrict ori
 - Only `AIRLOCK_DEMO_ORG_ID` and `AIRLOCK_DEMO_DATASTREAM_ID` are used in the page. The harness substitutes the repo placeholders in `scripts/demo-config.js` **in memory**, in the response that serves that file to the browser. The file on disk keeps its placeholders.
 - `AIRLOCK_DEMO_SANDBOX`, `AIRLOCK_DEMO_REPORT_SUITE` and `AIRLOCK_TARGET_PROPERTY_TOKEN` aren't sent; the datastream carries them. They're only used as redaction needles in case the Edge echoes them.
 - Console output prints env **names** and set/missing only. Error messages are cut and long tokens masked.
-- Raw captures (unredacted HARs and screenshots) go to `rig/out/eds-target-live-072/raw/`, which is git-ignored, and are deleted after the evidence review.
+- Raw captures (unredacted HARs and screenshots) go to `rig/out/eds-target-live-072/raw/` (run 2: `rig/out/eds-target-live-072-run2/raw/`), which is git-ignored, and are deleted after the evidence review.
 
 Full command, run from the worktree root:
 
@@ -69,7 +69,7 @@ Before it: `node --env-file=... probes/eds-target-live-072.mjs --preflight` (no 
 | Target load 1 | `/?audience=vip` | plus one Analytics link click (`web.webinteraction.linkClicks`, sent through `martech.sendAnalyticsEvent`, because the demo has click collection off) |
 | OpTel load | `/` | OpTel sampling forced on through the same `Math.random` seam as the 072-04 offline test; the OpTel hits to `ot.aem.live`, plus the same Target captures (not counted in the arm matrix) |
 
-Expected per case: the VIP case renders the XT HTML offer in the reserved `main .offer` box and displays both `demo-hero` and `demo-xt-offer`. The non-VIP case gets no XT decision, keeps the control offer visible and displays `demo-hero` only. Each arm shows one page view with one display, and all responses are 2xx.
+Expected per case: the VIP case renders the XT HTML offer in the reserved `main .offer` box and displays both `demo-hero` and `demo-xt-offer`. The non-VIP case gets no XT decision, keeps the control offer visible and displays `demo-hero` only. Each arm shows one page view with one display. Set-consent and interact answer 200 with an empty `errors[]`; `/v1/collect` answers 204 No Content (no body).
 
 ## Redaction
 
@@ -88,7 +88,7 @@ The leak check fails on any secret value, activity id, org-shaped id, unredacted
 The harness stops at the first of these: no more loads, and the evidence so far is staged and recorded.
 
 - a browser request to any host or path outside the allowlist, or a Node request outside loopback
-- any Edge response other than 200 (a 207 with upstream `errors[]` included), any non-2xx OpTel response, or a non-empty Edge `errors[]` (an origin rejection included)
+- any Edge response other than 200, except 204 on `/v1/collect` (the fire-and-forget endpoint the Edge answers with no content), so set-consent and interact still need 200 (a 207 with upstream `errors[]` included); any non-2xx OpTel response; or a non-empty Edge `errors[]` (an origin rejection included)
 - the Edge (48) or OpTel (20) request cap reached
 - a `customCode` item in any proposition
 - no `demo-hero` decision on two loads in a row
@@ -104,5 +104,14 @@ The run is marked spent after the env, bundle, build and browser launch checks p
 2. Delete `raw/` and confirm it's gone.
 3. Cleanup, listed for the owner or coordinator (I can't do these myself): **deactivate "airlock-072 hero A/B" and "airlock-072 offer XT"** in Target. Optionally disable the datastream if no later slice needs it.
 4. Close the grant in the run record: one run used, the window closed, no rerun.
+
+## Run 2: the one rerun
+
+Run 1 ([record](../../delivery/live-run-072-05/run-record.md)) halted after load 1 because the stop rule above required 200 from every Edge call, and the Edge answers `/v1/collect` with 204 by design. The owner granted exactly one more run ("rerun", 2026-12-18, relayed by coordinator29 and recorded by the vendor-adobe single writer). The only rule change is the `/v1/collect` 204 exception above; every other stop condition, the hosts, the redaction, the budget (9 loads, 48 Edge and 20 OpTel requests) and the capture matrix are unchanged. Run 2 aims at run 1's gaps: hero arm B, the non-VIP XT case, the link click, OpTel and screenshots. Arm A and the VIP case may repeat.
+
+- Offline proof: the dry run now answers set-consent with the identity and cluster cookies the real Edge stores (from the run 1 HAR), so Alloy sends the page view and link click to `/v1/collect` and gets 204, as live. With the old rule that dry run halts after 3 Edge requests, exactly like run 1; with the new rule it completes.
+- Gate: a new go-ahead from the vendor-adobe single writer naming the head SHA, co-signed by coordinator29.
+- Command: the one above plus `--attempt=2`. Attempt 2 has its own worktree marker (`rig/out/eds-target-live-072-run2/started.marker`), its own shared marker and its own committed record (`docs/delivery/live-run-072-05/run-2/run-record.md`). Run 1's markers stay. The harness knows only attempts 1 and 2, so once attempt 2 is marked, no third run can start.
+- Run 1's record stays unchanged; run 2's redacted evidence goes to `docs/delivery/live-run-072-05/run-2/`, with the same leak checks and an independent evidence review before commit.
 
 The record proves Analytics hit emission and Target decisioning and display notifications only. Target and Analytics reporting, A4T and count parity stay in the [reporting follow-up](../../releases/adobe-reporting-follow-up.md); the harness doesn't read any report.
