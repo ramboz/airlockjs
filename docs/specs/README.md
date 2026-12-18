@@ -352,7 +352,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-120 — getIdentity returns null for a namespace the server did not return (SR-10.1): recorded s2-base holds only ECID; test-side only, no Tier A | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-122 — a corrupt ECID cookie falls back to the server (E-39): compared with stock on the recorded s5-fresh identity/acquire; edgeDomain is a disclosed test config (OD-13); no product change; 111 of 304 accepted on head evidence, 111 of 199 in scope, 88 open | DONE |  |
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-113 — Assurance validation token and stored client id (SR-37, S-07): stock and the real chamber compared, answered only by the ADR-0073 sink from the recorded s1-base body; no product change | DONE |  |
-| [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-01 — Demo site on the martech library path | ready |  |
+| [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-01 — Demo site on the martech library path | done |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-02 — Martech library hero reserve pass-through | done |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-03 — Offline acceptance of the demo's actions | DRAFT |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-04 — OpTel variant switch and checkpoint assertion | DRAFT |  |

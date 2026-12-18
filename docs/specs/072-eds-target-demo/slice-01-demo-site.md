@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 dependencies: [072-02]
 last_verified:
 ---
