@@ -149,12 +149,21 @@ describe.runIf(real)("072-04 AC2/AC3: checkpoints in real Chromium (fixtures onl
       expect(r.rum.every((h) => new URL(h.url).pathname === "/.rum/100")).toBe(true);
       expect(r.other).toEqual([]);
 
-      // an explicit measurement deny holds new checkpoints at the seal
+      // an explicit measurement deny holds new checkpoints at the seal. Each error is thrown from its own script
+      // (distinct sourceURL), so no source-based deduplication can hide a leak, and a final grant proves the error path was live.
+      const throwAt = (name) => r.page.addScriptTag({ content: `setTimeout(() => { throw new Error("${name}"); }, 0);\n//# sourceURL=${name}.js` });
       const before = r.rum.length;
       await r.page.evaluate(() => window.__demo.rum.setConsent({ measurement: "denied" }));
-      await r.page.evaluate(() => setTimeout(() => { throw new Error("demo-optel-denied"); }, 0));
+      await throwAt("deny-one");
+      await throwAt("deny-two");
       await r.page.waitForTimeout(2000);
       expect(r.rum.length).toBe(before);
+      expect(r.other).toEqual([]);
+      await r.page.evaluate(() => window.__demo.rum.setConsent({ measurement: "granted" }));
+      await throwAt("granted-one");
+      await r.page.waitForTimeout(2000);
+      const afterGrant = r.rum.slice(before).filter((h) => h.body && h.body.checkpoint === "error");
+      expect(afterGrant.length, "the error path is live again after the grant").toBeGreaterThan(0);
       expect(r.other).toEqual([]);
     } finally { await r.ctx.close(); }
   }, 90000);

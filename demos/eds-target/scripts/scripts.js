@@ -66,7 +66,6 @@ async function bootOptel() {
     rec('airlock:rum');
   } catch (e) {
     window.__demo.rumFailed = String(e);
-    // eslint-disable-next-line no-console
     console.warn('airlock RUM boot failed (page unaffected):', e);
   }
 }
@@ -84,7 +83,6 @@ async function loadEager(doc) {
     window.__demo.martech = martech;
   } catch (e) {
     window.__demo.martechFailed = String(e);
-    // eslint-disable-next-line no-console
     console.warn('martech failed (page unaffected):', e);
   }
   doc.body.classList.add('appear');
@@ -112,7 +110,6 @@ function loadDelayed(martech) {
   if (window.__demoRumVariant === 'stock' && window.hlx.rum && window.hlx.rum.sampleRUM) {
     window.hlx.rum.sampleRUM.enhance();
   }
-  // eslint-disable-next-line import/no-cycle
   if (martech) setTimeout(() => martech.martechDelayed(), 3000);
 }
 

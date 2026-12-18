@@ -25,7 +25,8 @@ export default [
     ignores: [
       "node_modules/**",
       ".claude/**", // stale nested worktree(s) — full repo copies, not source-of-truth
-      "demos/**", // demo sites: vendored EDS boilerplate plus generated bundles
+      "demos/eds-target/scripts/aem.js", // vendored EDS boilerplate
+      "demos/eds-target/scripts/airlock/**", // generated bundles (gitignored)
       "probes/**", // vendored EDS boilerplate (its own Airbnb .eslintrc heritage)
       "docs/**",
       "rig/out/**", // esbuild build output (bundled classic-worker IIFEs)
@@ -62,6 +63,22 @@ export default [
       sourceType: "module",
       globals: { ...globals.worker },
     },
+  },
+
+  // EDS Target demo site (spec 072): page code runs in the browser, the chamber config is evaluated inside the
+  // chamber worker (which provides defineChamberConfig), build.mjs is Node. The vendored aem.js and the generated
+  // scripts/airlock/ bundles are ignored above.
+  {
+    files: ["demos/eds-target/blocks/**/*.js", "demos/eds-target/scripts/**/*.js", "demos/eds-target/fixtures/**/*.js"],
+    languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: { ...globals.browser } },
+  },
+  {
+    files: ["demos/eds-target/airlock/chambers/*.js"],
+    languageOptions: { ecmaVersion: "latest", sourceType: "script", globals: { ...globals.worker, defineChamberConfig: "readonly" } },
+  },
+  {
+    files: ["demos/eds-target/**/*.mjs"],
+    languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: { ...globals.node } },
   },
 
   // Node tooling: rig harnesses (.mjs), contracts validation scripts (.mjs),

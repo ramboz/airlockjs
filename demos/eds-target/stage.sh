@@ -4,6 +4,12 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 stage="${1:-${TMPDIR:-/tmp}/airlock-eds-target-demo}"
+# The stage directory is deleted below, so only a path that is clearly a demo scratch directory is accepted.
+case "$(basename "$stage")" in
+  *airlock-eds-target-demo*) ;;
+  *) echo "refusing to delete $stage: its name must contain airlock-eds-target-demo" >&2; exit 1 ;;
+esac
+if [ "$(cd "$(dirname "$stage")" 2>/dev/null && pwd)/$(basename "$stage")" = "$here" ]; then echo "refusing to stage over the demo directory" >&2; exit 1; fi
 rm -rf "$stage"
 mkdir -p "$stage"
 # Copy everything except local build tooling noise; scripts/airlock/ must already be built.
