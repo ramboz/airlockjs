@@ -2,11 +2,11 @@
 
 Review date: 2026-12-18
 
-DRAFT, awaiting independent review. Per-ID review of the 1 row accepted by [slice 071-125](../specs/071-alloy-full-parity-completion/slice-125-s-04-4-replay.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-125.md](offline-replay-evidence/run-record-071-125.md)
+PASS. Per-ID review of the 1 row accepted by [slice 071-125](../specs/071-alloy-full-parity-completion/slice-125-s-04-4-replay.md). Evidence: [offline-replay-evidence/evidence.json](offline-replay-evidence/evidence.json); run record: [run-record-071-125.md](offline-replay-evidence/run-record-071-125.md)
 
 | ID | Verdict | Evidence entry | Row text checked against the test body |
 |---|---|---|---|
-| S-04.4 | PENDING | "071-125 S-04.4 both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; each writes a hash key per standard.version" | on the redacted derivation of the 071-124 live capture, stock and the real chamber send Adobe 2.0 to `/ee/v1/privacy/set-consent` then Adobe 1.0 on `/ee/or2/v1/` (no-recorded-match 0); after the first success only the Adobe.2.0 hash key exists, after the second both Adobe.1.0 and Adobe.2.0, with the recorded hashes, and the chamber drops nothing |
+| S-04.4 | PASS | "071-125 S-04.4 both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; each writes a hash key per standard.version" | supersedes acceptance-review-071-62: on the redacted derivation of the 071-124 live capture, stock and the real chamber send Adobe 2.0 to `/ee/v1/privacy/set-consent` then Adobe 1.0 on `/ee/or2/v1/` (no-recorded-match 0); after the first success only the Adobe.2.0 hash key exists, after the second both Adobe.1.0 and Adobe.2.0, with the recorded hashes, and the chamber drops nothing |
 
 **Disclosure (OD-C57-7, Tier A):** the chamber's storage grant (`alloyStorageGrant`) now lists the Adobe 1.0 consent-hash key beside Adobe 2.0 (one-line product change, nothing else widened). Before it the chamber's seal dropped the Adobe 1.0 write-back (pinned by `fa164eec`). Decision file sha256 1c783f6a32eea5008924846ee2b1e958a6d6aef4a5a8ee623a1975c4332a9851.
 
