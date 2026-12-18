@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   allowedUrl, admit, plannedPair, plannedStatus, sequenceFindings, missingEnvNames, makeRedactor, leakFindings, stop, hostCap,
@@ -347,21 +347,45 @@ describe("071-126 live run staging (REC-3 and REC-4, offline)", () => {
     const env = { ALLOY_ORG_ID: "x", ALLOY_DATASTREAM_ID: "y", AIRLOCK_ALLOY_BUNDLE: "b", AIRLOCK_OFFLINE: "1" };
     const records = ownerRecords("rec4", dir);
     writeFileSync(records.ready, "ready\n"); writeFileSync(records.idSyncOff, "off\n"); writeFileSync(records.aam, "AAM absent\n");
-    const tomb = join(ROOT, "docs/delivery/live-capture-126/rec4-run-record.md");
-    const marker = join(ROOT, "rig/out/live-capture-126/rec4/started.marker");
-    try {
-      expect(preflightProblems("rec4", { env, sharedDir: dir })).toEqual([]);
-      writeFileSync(tomb, "x");
-      expect(preflightProblems("rec4", { env, sharedDir: dir }).join("|")).toContain("committed rec4 run record");
-      expect(preflightProblems("rec3", { env, sharedDir: dir }).join("|")).not.toContain("run record");
-      unlinkSync(tomb);
-      mkdirSync(join(ROOT, "rig/out/live-capture-126/rec4"), { recursive: true });
-      writeFileSync(marker, "");
-      expect(preflightProblems("rec4", { env, sharedDir: dir }).join("|")).toContain("marker present");
-    } finally {
-      if (existsSync(tomb)) unlinkSync(tomb);
-      if (existsSync(marker)) unlinkSync(marker);
-    }
+    const root = mkdtempSync(join(tmpdir(), "airlock-126r-"));
+    const tomb = join(root, "docs/delivery/live-capture-126/rec4-run-record.md");
+    const marker = join(root, "rig/out/live-capture-126/rec4/started.marker");
+    expect(preflightProblems("rec4", { env, sharedDir: dir, root })).toEqual([]);
+    mkdirSync(dirname(tomb), { recursive: true });
+    writeFileSync(tomb, "x");
+    expect(preflightProblems("rec4", { env, sharedDir: dir, root }).join("|")).toContain("committed rec4 run record");
+    expect(preflightProblems("rec3", { env, sharedDir: dir, root }).join("|")).not.toContain("run record");
+    unlinkSync(tomb);
+    mkdirSync(dirname(marker), { recursive: true });
+    writeFileSync(marker, "");
+    expect(preflightProblems("rec4", { env, sharedDir: dir, root }).join("|")).toContain("marker present");
+  });
+
+  it("redacts the Edge identity cookie inside parsed bodies (state:store entry, meta.state.entries) and leakFindings sees it, also two levels deep", () => {
+    const cookie = Buffer.concat([Buffer.from([0x0a, 0x26]), Buffer.from("59936924636924001673833039165438093945")]).toString("base64");
+    const key = `kndctr_${ORG.replace("@", "_")}_identity`;
+    const doc = { requests: [
+      { request_body: JSON.stringify({ meta: { state: { entries: [{ key, value: cookie }] } } }), response_body: JSON.stringify({ handle: [{ type: "state:store", payload: [{ key, value: cookie, maxAge: 1 }] }] }) },
+    ] };
+    const secrets = { orgs: [ORG], datastreams: [DS] };
+    const out = makeRedactor(secrets).object(doc);
+    const text = JSON.stringify(out);
+    expect(text).not.toContain(cookie);
+    expect(JSON.parse(out.requests[0].response_body).handle[0].payload[0].value).toBe("redacted-identity-cookie");
+    expect(JSON.parse(out.requests[0].request_body).meta.state.entries[0].value).toBe("redacted-identity-cookie");
+    expect(leakFindings(text, secrets)).toEqual([]);
+    expect(leakFindings(JSON.stringify(doc), secrets)).toContain("identity-cookie");
+    const nested = JSON.stringify({ requests: [{ response_body: JSON.stringify({ handle: [{ payload: [{ data: { content: JSON.stringify({ characteristics: { eventToken: "DEEP-TOKEN-1" } }) } }] }] }) }] });
+    expect(leakFindings(nested, secrets)).toContain("event-token");
+  });
+
+  it("fails closed with unparsed-body when a body that looks like JSON does not parse or is truncated", () => {
+    const secrets = { orgs: [ORG], datastreams: [DS] };
+    expect(leakFindings(JSON.stringify({ requests: [{ response_body: '{"handle":[{"id":"act-1' }] }), secrets)).toContain("unparsed-body");
+    expect(leakFindings(JSON.stringify({ requests: [{ response_body: "\ufeff{bad" }] }), secrets)).toContain("unparsed-body");
+    expect(leakFindings(JSON.stringify({ requests: [{ response_body: "{}", response_body_truncated: true }] }), secrets)).toContain("unparsed-body");
+    expect(leakFindings(JSON.stringify({ requests: [{ response_body: "{}", request_body: null, response_body_truncated: false }] }), secrets)).not.toContain("unparsed-body");
+    expect(leakFindings(JSON.stringify({ requests: [{ response_body: "plain text" }] }), secrets)).not.toContain("unparsed-body");
   });
 
   it("keeps the base discipline: org, datastream, ECID, identity cookie and JWT are redacted", () => {
@@ -393,7 +417,7 @@ describe("071-126 live run staging (REC-3 and REC-4, offline)", () => {
       const stagedDir = join(ROOT, `rig/out/live-capture-126-dry/${rec}/staged`);
       const staged = readdirSync(stagedDir).map((f) => readFileSync(join(stagedDir, f), "utf8")).join("\n");
       expect(staged.length).toBeGreaterThan(0);
-      for (const raw of ["act-1234567890abcdef", "treat-1234567890", "corr-abcdef012345", "prop-abcdef0123456789", "cons-0123456789abcdef", "dry-run-event-token", "11111111-2222-4333-8444-555555555555"]) expect(staged, raw).not.toContain(raw);
+      for (const raw of ["act-1234567890abcdef", "treat-1234567890", "corr-abcdef012345", "prop-abcdef0123456789", "cons-0123456789abcdef", "dry-run-event-token", Buffer.concat([Buffer.from([0x0a, 0x26]), Buffer.from("12345678901234567890123456789012345678")]).toString("base64"), "11111111-2222-4333-8444-555555555555"]) expect(staged, raw).not.toContain(raw);
     }, 90000);
   }
 });
