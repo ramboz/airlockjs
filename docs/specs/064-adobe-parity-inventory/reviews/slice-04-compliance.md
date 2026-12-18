@@ -89,3 +89,5 @@ Blocking findings fixed in the follow-up commit (see slice-04 notes, "Review" li
 ### Resolution (owner, 2026-11-20)
 
 C1: the owner accepted the S12 header differences as capture setup (`cache-control`/`pragma: no-cache` match DevTools "Disable cache"; UA, `sec-ch-ua` and `accept-language` are browser-set, not Alloy). AC4 is met by this decision.
+
+> Redacted, see bug 013 (`docs/bugs/013-org-id-in-tracked-files.md`): the real org ID this record originally cited was replaced with a placeholder under the owner decision "redact".

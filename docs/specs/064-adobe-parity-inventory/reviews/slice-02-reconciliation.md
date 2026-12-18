@@ -38,3 +38,5 @@ prompt_source: round 2 review prompt, slice 064-02
 - N3 — non-blocking — a local Copilot checkpoint ref outside the branch still holds the pre-D9 values; delete it and do not push refs/copilot/*.
 
 No arithmetic errors found.
+
+> Redacted, see bug 013 (`docs/bugs/013-org-id-in-tracked-files.md`): the real org ID this record originally cited was replaced with a placeholder under the owner decision "redact".

@@ -148,7 +148,7 @@ Served-script drift probe (ADR-0061 point 10): not applicable to the script, bec
 
 ### 4.2 Test identities and profile (point 5)
 
-- Only two owned test-account IDs are committed: the Adobe org ID (`DEADBEEFDEADBEEFDEADBEEF@AdobeOrg`) and the datastream ID (`23190fa7-9e6b-4250-b87b-abcdc8ebc297`). Both are visible in every Edge request. The Analytics report suite, Target property token, Target environment ID and Launch property stay out of the public repo and are written as labels (D9). Nothing from a customer or production tenant.
+- Only two owned test-account IDs are committed: the Adobe org ID (`DEADBEEFDEADBEEFDEADBEEF@AdobeOrg`) and the datastream ID (`23190fa7-9e6b-4250-b87b-abcdc8ebc297`). Both are visible in every Edge request. The Analytics report suite, Target property token, Target environment ID and Launch property stay out of the public repo and are written as labels (D9). Nothing from a customer or production tenant. Redacted, see bug 013: the owner decision "redact" supersedes the commitment of the real org ID; the value shown is a placeholder.
 - Reference site: the owned EDS test site and local harness only.
 - Fresh Chromium profile created for this session, never logged in to any vendor, separate from the owner's console session. One new profile per "fresh" recording; one reused profile per "returning" recording.
 - Pre-commit check, added before the first capture is stored: it rejects vendor login or session cookies, bearer and API tokens, Adobe IMS tokens, and VPN or proxy credentials in any staged fixture. It is a test in the repo, runs in `npm test`, and has its own positive and negative cases. It scans request headers, response headers, bodies, and stored cookie and storage dumps.

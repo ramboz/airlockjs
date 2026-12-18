@@ -32,7 +32,7 @@ describe.runIf(real)("071-126 REC-4 chamber query parity on s1-base (real Chromi
     window.stockAlloy = function () { const a = arguments; return new Promise((res, rej) => window.stockAlloy.q.push([res, rej, a])); };
     window.stockAlloy.q = [];
     await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/rig/alloy.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "0000000000000000000000AA@AdobeOrg", defaultConsent: "in", ...cfg });
+    window.stockAlloy("configure", { datastreamId: "23190fa7-9e6b-4250-b87b-abcdc8ebc297", orgId: "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", defaultConsent: "in", ...cfg });
     return window.stockAlloy("sendEvent", opts).then((v) => ({ ok: Object.keys(v ?? {}).sort() }), (e) => ({ err: String(e && e.message).slice(0, 80) }));
   }, { opts: REC4, cfg });
   const chamberRun = async (page) => page.evaluate(async (opts) => {

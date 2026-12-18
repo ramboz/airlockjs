@@ -38,3 +38,5 @@ Scope: spec 064 sections 4.2, 5, 6.1-6.5, 9, 10, 11 (D9), 12; slice-02 file.
 ## Not verified
 
 Alloy source line refs in 6.4 and the 35-minute propagation figure (no local Alloy/docs checkout, no web calls).
+
+> Redacted, see bug 013 (`docs/bugs/013-org-id-in-tracked-files.md`): the real org ID this record originally cited was replaced with a placeholder under the owner decision "redact".
