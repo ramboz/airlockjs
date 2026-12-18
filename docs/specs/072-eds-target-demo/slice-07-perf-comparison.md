@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 dependencies: [072-06]
 last_verified: 2026-12-19
 ---
@@ -49,6 +49,10 @@ Both arms share `demo-config.js` (same WebSDK config, martech config, datastream
 - **Scope:** one page, two profiles, one machine (Apple M2 Max), cold loads only. No claim about other pages, devices or warm loads.
 
 **Offline dry run (Edge stubbed, nothing leaves the machine).** `node rig/perf-072.mjs --mode offline --runs 3` serves `demos/eds-target` gzipped (as the CDN does) at a fake host and answers Edge and OpTel from the recorded-shape fixtures with 150 ms delay. 12 of 12 loads completed, both arms filled the hero and the offer every time, and every metric was populated. It is a harness check, not a result.
+
+### Result
+
+One live attempt on 2026-12-18 (airlockjs `98a26b41`, hosted `9373f891`): 102 loads (2 smoke, 100 measured), no stop, 0 leak findings, gitleaks clean. Direct alloy showed the personalized hero sooner by about 1.0 s on mobile and 0.3 s on desktop, with the same main-thread busy time and no long tasks or blocking time in either arm. See [the report](../../delivery/perf-072-07/report.md).
 
 ### Live run (gated)
 

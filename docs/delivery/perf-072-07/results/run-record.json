@@ -1,0 +1,41 @@
+{
+  "slice": "072-07",
+  "mode": "live",
+  "airlockjsHead": "98a26b41a139a7ba2b42281bd38e3be049d4d745",
+  "hostedCommit": "9373f891868f2784efafc3d6a098e3db0abcf2e4",
+  "ownerGrantSha256": "ccb4bf9fcc3b6fe0a9dec1ebdaeac1f1083cc137cde66639c9e7ae8f0c98e1a8",
+  "startedAt": "2026-12-18T23:19:16.976Z",
+  "chrome": "Google Chrome 159.0.8154.110",
+  "plannedLoads": 102,
+  "cap": 200,
+  "loads": {
+    "smoke": 2,
+    "measured": 100,
+    "total": 102
+  },
+  "smokePassed": true,
+  "measuredByArm": {
+    "mobile|direct": 25,
+    "mobile|airlock": 25,
+    "desktop|direct": 25,
+    "desktop|airlock": 25
+  },
+  "completedByArm": {
+    "mobile|direct": 25,
+    "mobile|airlock": 25,
+    "desktop|direct": 22,
+    "desktop|airlock": 21
+  },
+  "notDone": 6,
+  "martechFailed": 1,
+  "edgeErrorLoads": 1,
+  "stopRuleFired": false,
+  "refusedConnects": {
+    "min": 9,
+    "max": 13
+  },
+  "leakCheck": {
+    "findings": 0,
+    "gitleaks": "clean"
+  }
+}
