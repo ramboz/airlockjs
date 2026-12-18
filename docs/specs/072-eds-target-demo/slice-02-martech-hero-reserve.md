@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 dependencies: []
 last_verified:
 arch_review: true
