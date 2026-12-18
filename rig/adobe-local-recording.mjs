@@ -10,6 +10,7 @@
 // 071-104 adds an eighth (SCENARIOS_104, fixture local-recording-071-104.json): one held-request scenario per click-collection key; keyScenario is reusable.
 // 071-111 adds a ninth (SCENARIOS_111, fixture local-recording-071-111.json): a throwing link filter, request held; records what stock logs and what reaches the page.
 // 071-105 adds a tenth (SCENARIOS_105, fixture local-recording-071-105.json): held-request scenarios for prehidingStyle and targetMigrationEnabled.
+// 072-03 adds an eleventh (SCENARIOS_72, fixture local-recording-072-03.json): stock `applyPropositions` over dom-action propositions held in the page, request held.
 // 071-65 adds a second scenario set (SCENARIOS_65) with its own fixture; the 071-63 set and fixture are unchanged.
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs                       # write the 071-63 fixture
 //   AIRLOCK_ALLOY_BUNDLE=<pinned bundle> node rig/adobe-local-recording.mjs --slice=071-65        # write the 071-65 fixture
@@ -33,6 +34,7 @@ export const FIXTURE_100 = "test/fixtures/adobe-capture/local-recording-071-100.
 export const FIXTURE_104 = "test/fixtures/adobe-capture/local-recording-071-104.json";
 export const FIXTURE_111 = "test/fixtures/adobe-capture/local-recording-071-111.json";
 export const FIXTURE_105 = "test/fixtures/adobe-capture/local-recording-071-105.json";
+export const FIXTURE_72 = "test/fixtures/adobe-capture/local-recording-072-03.json";
 const HARNESS = "rig/adobe-local-recording.mjs";
 const ORIGIN = "https://local-recording.test";
 const DS = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
@@ -536,6 +538,51 @@ const PERSONALIZATION_KEYS_105 = {
 export const PERSONALIZATION_KEYS_105_SPECS = PERSONALIZATION_KEYS_105;
 export const SCENARIOS_105 = Object.fromEntries(Object.entries(PERSONALIZATION_KEYS_105).map(([k, v]) => [k, personalizationKeyScenario(v.rows, v)]));
 
+/**
+ * 072-03 (SR-05.1, .3, .4, .5, .17, .19 and SR-07): stock `applyPropositions` over caller-supplied dom-action propositions, rendered into a fixed
+ * page. Same rules as 071-105: fetch and sendBeacon are stubbed before stock loads, so the display notification is recorded in the page, never
+ * answered and never sent; no response is served or invented (the propositions are command arguments, not Adobe answers). A scenario is plain data
+ * ({ body, propositions, applies, wait }); the run builds the page, applies the propositions `applies` times and records the DOM of every id in
+ * `snap` after each apply, the settled result, and the request bodies. The image preload scenario holds its one image request (never answered).
+ */
+const DOM_ACTION = "https://ns.adobe.com/personalization/dom-action";
+const proposition = (id, scope, items) => ({
+  id, scope,
+  scopeDetails: { decisionProvider: "TGT", activity: { id: "airlock-fixture-activity" }, experience: { id: "0" }, strategies: [{ algorithmID: "0", trafficType: "0" }], characteristics: { eventToken: "airlock-fixture-token" } },
+  items: items.map(([itemId, type, selector, content]) => ({ id: itemId, schema: DOM_ACTION, data: { type, selector, content } })),
+});
+export const domActionScenario = (rows, spec) => ({
+  rows, wire: true, ...(spec.hold ? { hold: spec.hold } : {}),
+  run: `async (a, settle, mark, cfg) => {
+    const spec = ${JSON.stringify(spec)};
+    const out = { applies: [] };
+    const bodies = () => ${WIRE_BODIES};
+    document.body.innerHTML = spec.body;
+    const snap = () => Object.fromEntries(spec.snap.map((id) => [id, document.getElementById(id) ? document.getElementById(id).outerHTML : null]));
+    out.before = snap();
+    out.configure = await settle(a("configure", cfg));
+    for (let i = 0; i < spec.applies; i++) {
+      if (spec.mutate && spec.mutate[i]) { const m = spec.mutate[i]; document.getElementById(m.id).insertAdjacentHTML("beforeend", m.html); }
+      const r = await settle(a("applyPropositions", { propositions: spec.propositions }), spec.wait || 1500);
+      out.applies.push({ result: r, after: snap() });
+    }
+    out.requests = bodies().length;
+    out.notes = bodies().map((b) => b.events.map((e) => ({ eventType: e.xdm && e.xdm.eventType, propositionEventType: e.xdm && e.xdm._experience && e.xdm._experience.decisioning && e.xdm._experience.decisioning.propositionEventType, propositions: e.xdm && e.xdm._experience && e.xdm._experience.decisioning && e.xdm._experience.decisioning.propositions, query: e.query || null })));
+    return out;
+  }`,
+});
+const PAGE_72 = '<div id="hero"><p>old copy</p>loose text<span>old span</span></div><div id="plain"><b>old</b></div><div id="tagged" class="c"></div><img id="photo" src="/original.png"><div id="notimg">box</div>';
+const SNAP_72 = ["hero", "plain", "tagged", "photo", "notimg"];
+export const DOM_ACTIONS_72 = {
+  "set-html": { rows: ["SR-05.1"], body: PAGE_72, snap: SNAP_72, applies: 1, propositions: [proposition("p-html", "airlock.fixture.html", [["i-html", "setHtml", "#hero", "<h2>New</h2><p>fresh copy</p>"]])] },
+  "set-text": { rows: ["SR-05.3"], body: PAGE_72, snap: SNAP_72, applies: 1, propositions: [proposition("p-text", "airlock.fixture.text", [["i-text", "setText", "#plain", "Plain <b>text</b> only"]])] },
+  "set-attribute": { rows: ["SR-05.4"], body: PAGE_72, snap: SNAP_72, applies: 1, propositions: [proposition("p-attr", "airlock.fixture.attr", [["i-attr", "setAttribute", "#tagged", { "data-variant": "b", title: "Variant B" }]])] },
+  "set-image-source": { rows: ["SR-05.5"], body: PAGE_72, snap: SNAP_72, applies: 1, propositions: [proposition("p-img", "airlock.fixture.img", [["i-img", "setImageSource", "#photo", "/swapped.png"], ["i-box", "setImageSource", "#notimg", "/swapped.png"]])] },
+  "reapply": { rows: ["SR-05.17"], body: PAGE_72, snap: SNAP_72, applies: 2, mutate: { 1: { id: "hero", html: "<i>added after first apply</i>" } }, propositions: [proposition("p-re", "airlock.fixture.reapply", [["i-re", "setHtml", "#hero", "<p>render</p>"]])] },
+  "preload": { rows: ["SR-05.19"], body: PAGE_72, snap: SNAP_72, applies: 1, hold: { host: "images.example.invalid" }, wait: 1500, propositions: [proposition("p-pre", "airlock.fixture.preload", [["i-pre", "setHtml", "#hero", '<img src="https://images.example.invalid/hero.png" alt="hero">'], ])] },
+};
+export const SCENARIOS_72 = Object.fromEntries(Object.entries(DOM_ACTIONS_72).map(([k, v]) => [k, domActionScenario(v.rows, v)]));
+
 export const SLICES = {
   "071-63": { scenarios: SCENARIOS, fixture: FIXTURE },
   "071-65": { scenarios: SCENARIOS_65, fixture: FIXTURE_65 },
@@ -547,8 +594,10 @@ export const SLICES = {
   "071-104": { scenarios: SCENARIOS_104, fixture: FIXTURE_104 },
   "071-111": { scenarios: SCENARIOS_111, fixture: FIXTURE_111 },
   "071-105": { scenarios: SCENARIOS_105, fixture: FIXTURE_105 },
+  "072-03": { scenarios: SCENARIOS_72, fixture: FIXTURE_72 },
 };
 
+const PNG_1X1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 const sha256 = (v) => createHash("sha256").update(v).digest("hex");
 
 async function runScenario(browser, bundle, scenario) {
@@ -571,6 +620,7 @@ async function runScenario(browser, bundle, scenario) {
       return;
     }
     if (url.origin !== ORIGIN) { outbound.push(`${route.request().method()} ${route.request().url()}`); return route.abort("blockedbyclient"); }
+    if (url.pathname.endsWith(".png")) return route.fulfill({ contentType: "image/png", body: PNG_1X1 });
     if (url.pathname === "/alloy.js") return route.fulfill({ contentType: "text/javascript", body: bundle });
     return route.fulfill({ contentType: "text/html", body: "<!doctype html><html><head><meta charset=\"utf-8\"><title>recording</title></head><body></body></html>" });
   });
