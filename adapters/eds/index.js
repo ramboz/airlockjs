@@ -2471,13 +2471,22 @@ export async function bootAlloy(pageOpts = {}) {
     for (const b of new TextEncoder().encode(canon(rest))) { t ^= b; t = Math.imul(t, 16777619); }
     return (t >>> 0).toString(16).padStart(8, "0");
   };
+  // OD-C57-9 (allowlist, review v3 B3): an entry is an explicit grant only as Adobe 1.0 `general: "in"` or Adobe 2.0 whose every `val` is "y".
+  const isExplicitGrant = (c) => {
+    if (!c || typeof c !== "object" || !c.value || typeof c.value !== "object") return false;
+    if (c.standard === "Adobe" && c.version === "1.0") return c.value.general === "in";
+    if (c.standard === "Adobe" && c.version === "2.0") {
+      const vals = Object.values(c.value);
+      return vals.length > 0 && vals.every((v) => v && v.val === "y");
+    }
+    return false;
+  };
   const adoptStoredHashes = (array) => {
+    // The saved hashes and cookies are chamber-writable, so they only ever skip a call made wholly of explicit grants. Any other entry
+    // (a refusal, pending, another standard) sends the whole call down the normal path to the seal, adopting nothing.
+    if (!Array.isArray(array) || !array.every(isExplicitGrant)) return;
     for (const c of array) {
-      if (!c || typeof c !== "object") continue;
       const k = `${c.standard}.${c.version}`;
-      // OD-C57-9 (option b): the saved hashes and cookies are chamber-writable, so they only ever skip an identical grant. A refusal
-      // (`general: "out"`) is never short-circuited: it always reaches the seal, which leaves granted until the Edge answers.
-      if (c.value && c.value.general === "out") continue;
       if (sentHashes.has(k) || storedConsentHashes.get(k) !== stockConsentHash(c)) continue;
       sentHashes.set(k, canon(c));
       savedHashes.set(k, canon(c));
