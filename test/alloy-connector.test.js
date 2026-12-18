@@ -438,9 +438,20 @@ describe("alloy connector (064-27): the stock storage grant", () => {
     expect(names.localStorage).not.toContain(`${NS}908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.IAB TCF.2.0`);
   });
 
-  it("grants nothing stock does not write: no click data, decisioning events or push keys", () => {
-    const all = Object.values(alloyStorageGrant(ORG).names).flat().join("\n");
-    expect(all).not.toMatch(/clickData|decisioning|pushNotifications/);
+  it("grants nothing stock does not write: no click data, decisioning events or push keys (flag off, absent or not true; 071-130 narrowed this)", () => {
+    for (const grant of [alloyStorageGrant(ORG), alloyStorageGrant(ORG, {}), alloyStorageGrant(ORG, { personalizationStorageEnabled: false }), alloyStorageGrant(ORG, { personalizationStorageEnabled: "true" })]) {
+      expect(Object.values(grant.names).flat().join("\n")).not.toMatch(/clickData|decisioning|pushNotifications/);
+    }
+  });
+
+  it("071-130 (OD-C57-2): personalizationStorageEnabled true grants exactly the decisioning events key, with the personalization purpose only", () => {
+    const key = `${NS}908936ED5D35CC220A495CD4_AdobeOrg.decisioning.events`;
+    const { names, purposes } = alloyStorageGrant(ORG, { personalizationStorageEnabled: true });
+    expect(names.localStorage).toContain(key);
+    expect(names.localStorage.filter((k) => /decisioning/.test(k))).toEqual([key]);
+    expect(purposes.localStorage[key]).toEqual(["personalization"]);
+    expect(names.sessionStorage).toEqual([`${NS}instance.alloy.debug`]);
+    expect(Object.values(names).flat().join("\n")).not.toMatch(/clickData|pushNotifications/);
   });
 
   it("071-10: the click-data key is a separate opt-in helper: org prefix with no separator, analytics_storage, never in the default grant", () => {

@@ -3,7 +3,8 @@
 // synchronous storage shim (connectors/alloy/sync-storage.js). The test vendor fixture below
 // stands in for a real vendor set (real sets arrive with 064/065/066).
 import { describe, it, expect } from "vitest";
-import { resolveStorageGrant, scopeSeedStorage } from "../core/storage-scope.js";
+import { resolveStorageGrant, scopeSeedStorage, storageKeyGranted } from "../core/storage-scope.js";
+import { alloyStorageGrant } from "../connectors/alloy/connector.js";
 import { createSyncStorage } from "../connectors/alloy/sync-storage.js";
 
 const STOCK = { localStorage: ["vendor_", "vtld"], sessionStorage: ["vsid"] };
@@ -99,5 +100,23 @@ describe("createSyncStorage (chamber shim)", () => {
     s.setItem("k", "v");
     expect(s.getItem("k")).toBe("v");
     expect(s.key(0)).toBe("k");
+  });
+});
+
+describe("071-130 (OD-C57-2): the decisioning events key is grantable only with personalizationStorageEnabled", () => {
+  const ORG = "ORG@AdobeOrg";
+  const KEY = "com.adobe.alloy.ORG_AdobeOrg.decisioning.events";
+
+  it("flag on: a narrowing to the decisioning key resolves to that key", () => {
+    const g = resolveStorageGrant(alloyStorageGrant(ORG, { personalizationStorageEnabled: true }).names, { localStorage: [KEY] });
+    expect(g.areas.localStorage).toEqual([KEY]);
+    expect(storageKeyGranted(g.areas, "localStorage", KEY)).toBe(true);
+  });
+
+  it("flag off or absent: the same narrowing throws and the key is not granted", () => {
+    for (const grant of [alloyStorageGrant(ORG), alloyStorageGrant(ORG, { personalizationStorageEnabled: false })]) {
+      expect(() => resolveStorageGrant(grant.names, { localStorage: [KEY] })).toThrow(/outside the connector's stock/);
+      expect(storageKeyGranted(resolveStorageGrant(grant.names, undefined).areas, "localStorage", KEY)).toBe(false);
+    }
   });
 });

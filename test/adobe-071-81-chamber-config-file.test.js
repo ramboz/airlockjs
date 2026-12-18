@@ -233,6 +233,28 @@ describe("071-81 A: the chamber loads the config file in the fixed order", () =>
       expect(b.detail.message).toContain('"OTHER@AdobeOrg"');
     });
 
+    it("071-130: a page personalizationStorageEnabled true is mirrored into configure; false or a non-boolean is not set", async () => {
+      const on = await captureInit({ personalizationStorageEnabled: true });
+      expect(on.config.personalizationStorageEnabled).toBe(true);
+      await run((s) => s.defineChamberConfig({}), { init: on });
+      expect(fatal()).toBeUndefined();
+      expect(alloy.mock.calls.find((c) => c[0] === "configure")[1].personalizationStorageEnabled).toBe(true);
+      for (const value of [false, "true", 1]) {
+        const init = await captureInit({ personalizationStorageEnabled: value });
+        expect(init.config).not.toHaveProperty("personalizationStorageEnabled");
+      }
+    });
+
+    it("071-130 (new, pinned): a file-only personalizationStorageEnabled, and a file false against a page false, are chamber-config-conflict", async () => {
+      const a = await failure((s) => s.defineChamberConfig({ personalizationStorageEnabled: true }));
+      expect(a.detail.code).toBe("chamber-config-conflict");
+      expect(a.detail.message).toBe(`airlock bootAlloy: personalizationStorageEnabled is set in chamber config ${FILE} but not on the page; the host enforces it from the page, set it there`);
+      const init = await captureInit({ personalizationStorageEnabled: false });
+      await run((s) => s.defineChamberConfig({ personalizationStorageEnabled: false }), { init });
+      expect(fatal().detail.code).toBe("chamber-config-conflict");
+      expect(alloy.mock.calls.length).toBe(0);
+    });
+
     it("mode 6 accepts the same value on both sides and a file option the page does not carry", async () => {
       await run((s) => s.defineChamberConfig({ orgId: "ORG@AdobeOrg", debugEnabled: false }));
       expect(fatal()).toBeUndefined();

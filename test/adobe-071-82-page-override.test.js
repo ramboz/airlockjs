@@ -65,6 +65,16 @@ describe("071-82 AC1: override keys", () => {
     }
   });
 
+  it("071-130: chamberConfig.personalizationStorageEnabled true boots and reaches the worker; a top-level false against it is chamber-config-conflict", async () => {
+    await bootAlloy(base({ chamberConfig: { datastreamId: DS, personalizationStorageEnabled: true } }));
+    expect(initOf().config.personalizationStorageEnabled).toBe(true);
+    RecordingWorker.instances = [];
+    const err = await bootAlloy(base({ datastreamId: DS, personalizationStorageEnabled: false, chamberConfig: { personalizationStorageEnabled: true } })).catch((e) => e);
+    expect(err.code).toBe("chamber-config-conflict");
+    expect(err.message).toContain("personalizationStorageEnabled");
+    expect(RecordingWorker.instances).toHaveLength(0);
+  });
+
   it("rejects an unknown key, a non-object chamberConfig and an unknown clickCollection entry with the allowed keys, before any worker starts", async () => {
     const errors = [];
     for (const chamberConfig of [{ datastreamId: DS, bogus: 1 }, "x", [1], { datastreamId: DS, clickCollection: { nope: true } }]) {
