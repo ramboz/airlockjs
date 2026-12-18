@@ -318,3 +318,9 @@ fields), so the documented shape and the helper output agree.
 **Scope:** E-36.2 only. Test sink only; no product-code or Tier A change. The reviewer must check that the ADR-0073 (b) rule still holds everywhere else (`test/adobe-071-123-id-sync-failure.test.js` proves the default and the narrow scope).
 
 **Owner confirmation:** Owner decision OD-14, sha256 e620e6494dbafe31ab2340b7334a1aa64599a3e5a4fea8ffb54f54af5670deef, granted against the coordinator's recommendation.
+
+## 2026-12-18 — OD-C57-1 premise was wrong: `advertising` already reaches the connector (071-129)
+
+**Decision:** OD-C57-1 granted 2026-12-17. Its premise (option dropped) was wrong: the 071-129 pin shows the option reaches the connector's Alloy `sendEvent` call via `unknownOptions`. That pinned 2.31.1 accepts it is a source reading, not a run. The grant is not used.
+
+**Scope:** `test/adobe-071-129-advertising-forward.test.js` only. No product change, no validation added, `STOCK_OPTION_KEYS` unchanged, no row and no count change.
