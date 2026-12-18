@@ -105,7 +105,7 @@ export const ownerRecords = (rec, dir = sharedDirFromEnv()) => ({
   idSyncOff: join(dir, "owner-id-sync-off-126"),
   aam: join(dir, "owner-aam-status-126"),
 });
-export function preflightProblems(rec, { env = process.env, sharedDir = sharedDirFromEnv(env) } = {}) {
+export function preflightProblems(rec, { env = process.env, sharedDir = sharedDirFromEnv(env), root = ROOT } = {}) {
   const problems = [];
   const missing = missingEnvNames(env);
   if (missing.length) problems.push(`missing env var names: ${missing.join(", ")}`);
@@ -119,8 +119,8 @@ export function preflightProblems(rec, { env = process.env, sharedDir = sharedDi
   if (!existsSync(rec_.aam)) problems.push("owner AAM status record is missing");
   else if (/still present/i.test(readFileSync(rec_.aam, "utf8"))) problems.push("AAM still present: the owner must remove it first");
   if (existsSync(sharedMarker(rec, sharedDir))) problems.push(`the shared one-run marker for ${rec} exists: its one granted run is spent`);
-  if (existsSync(join(ROOT, LIVE_ROOT, rec, MARKER))) problems.push(`a ${rec} live run already started (marker present): its one granted run is spent`);
-  const tomb = join(ROOT, TOMBSTONE_DIR);
+  if (existsSync(join(root, LIVE_ROOT, rec, MARKER))) problems.push(`a ${rec} live run already started (marker present): its one granted run is spent`);
+  const tomb = join(root, TOMBSTONE_DIR);
   if (existsSync(tomb) && readdirSync(tomb).some((f) => f.startsWith(rec) && /-run-record\.md$/.test(f))) problems.push(`a committed ${rec} run record exists under ${TOMBSTONE_DIR}: its one granted run is spent`);
   return problems;
 }
@@ -241,7 +241,7 @@ export function makeRedactor({ orgs = [], datastreams = [] }) {
       const own = typeof v.type === "string" && /^activation:(pull|push)$/.test(v.type) ? v.type.slice("activation:".length) : ctx;
       const o = {};
       for (const [k, val] of Object.entries(v)) o[text(k)] = field(k, val, v, own, parentKey);
-      if (typeof o.name === "string" && /_identity$/.test(o.name) && typeof o.value === "string") o.value = "redacted-identity-cookie";
+      if ((/_identity$/.test(String(o.name ?? "")) || /_identity$/.test(String(o.key ?? ""))) && typeof o.value === "string") o.value = "redacted-identity-cookie";
       return o;
     }
     if (typeof v === "string" && /^\s*[{[]/.test(v)) {
@@ -277,6 +277,24 @@ export function makeRedactor({ orgs = [], datastreams = [] }) {
   };
   return { text, object: (v) => walk(v) };
 }
+// A *_body string that looks like JSON but does not parse, or a body the recorder truncated, cannot be redacted by key: stage nothing.
+function unparsedBody(serialized) {
+  let doc;
+  try { doc = JSON.parse(serialized); } catch { return false; }
+  const bad = (v) => {
+    if (Array.isArray(v)) return v.some(bad);
+    if (!v || typeof v !== "object") return false;
+    return Object.entries(v).some(([k, x]) => {
+      if (/_body_truncated$/.test(k) && x === true) return true;
+      if (/_body$/.test(k) && typeof x === "string" && /^\ufeff?\s*[{[]/.test(x)) {
+        try { JSON.parse(x.replace(/^\ufeff/, "")); } catch { return true; }
+        if (x.startsWith("\ufeff")) return true;
+      }
+      return bad(x);
+    });
+  };
+  return bad(doc);
+}
 export function leakFindings(serialized, { orgs = [], datastreams = [] }) {
   const found = [];
   const secrets = [...orgs, ...orgs.map((o) => o.replace("@", "_")), ...orgs.map((o) => o.split("@")[0]), ...datastreams]
@@ -285,13 +303,16 @@ export function leakFindings(serialized, { orgs = [], datastreams = [] }) {
   if (/\b[0-9A-F]{24}@AdobeOrg\b/i.test(serialized) && !/REDACTEDORG[A-Z]@AdobeOrg/.test(serialized)) found.push("org-shape");
   if (/\b\d{38}\b/.test(serialized.replace(/\b0{0,37}\d{1,3}\b/g, ""))) found.push("ecid-shape");
   if (/\beyJ[A-Za-z0-9_-]{8,}\.eyJ/.test(serialized)) found.push("jwt");
-  if (/_identity(?:=|","value":")(?!redacted-identity-cookie)[^;\s"]{8,}/.test(serialized)) found.push("identity-cookie");
   if ((serialized.match(UUID) ?? []).some((u) => !PLACEHOLDER_UUID.test(u))) found.push("uuid");
-  // Bodies are JSON strings inside the document, so the same patterns must also hold on the unescaped text.
-  const flat = serialized.replace(/\\"/g, '"');
-  if (/activation:/.test(flat) && /"id"\s*:\s*"?\d{6,19}"?\s*[,}]/.test(flat)) found.push("activation-numeric-id");
-  if (/"(?:id5|ramp|surfer|advIds)"\s*:\s*(?!"redacted-|\["redacted-|null)\S/.test(flat)) found.push("third-party-id");
-  if (/"eventToken"\s*:\s*"(?!redacted-event-token-)/.test(flat)) found.push("event-token");
+  // Bodies are JSON strings (possibly nested), so every check also runs on up to four unescaped views of the text.
+  const views = [serialized];
+  for (let i = 0; i < 4; i++) views.push(views[i].replace(/\\(["\\])/g, "$1"));
+  const any = (re) => views.some((v) => re.test(v));
+  if (any(/_identity(?:=|","value":")(?!redacted-identity-cookie)[^;\s"]{8,}/)) found.push("identity-cookie");
+  if (views.some((v) => /activation:/.test(v) && /"id"\s*:\s*"?\d{6,19}"?\s*[,}]/.test(v))) found.push("activation-numeric-id");
+  if (any(/"(?:id5|ramp|surfer|advIds)"\s*:\s*(?!"redacted-|\["redacted-|null)\S/)) found.push("third-party-id");
+  if (any(/"eventToken"\s*:\s*"(?!redacted-event-token-)/)) found.push("event-token");
+  if (unparsedBody(serialized)) found.push("unparsed-body");
   return found;
 }
 
