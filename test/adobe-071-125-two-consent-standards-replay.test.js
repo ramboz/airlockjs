@@ -136,8 +136,8 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
   }, T);
 
   // OD-C57-9 (option b): a refusal is never short-circuited by a seeded hash. The hash keys and cookies are chamber-writable, so a planted
-  // matching hash (here the stock hash of {general:"out"}) must not swallow the page's Adobe 1.0 refusal: it reaches the seal, which leaves
-  // granted (pending until an Edge answer) and no event is released.
+  // matching hash (here the stock hash of {general:"out"}) must not swallow the page's Adobe 1.0 refusal: the call goes to the seal, which is
+  // left pending (the refusal is not sent here) and no event is released: held, fail-safe, not denied.
   it("071-125 a planted hash matching an Adobe 1.0 general:out refusal does not swallow it: the seal leaves granted and events are held (OD-C57-9)", async () => {
     const fx = await loadFixture(FIXTURE);
     const after = fx.manifest.input_state.storage_after;
@@ -195,5 +195,9 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
   it("071-125 a planted hash matching an Adobe 2.0 collect pending entry is not short-circuited (review v3 N-c)", async () => {
     const a2p = { standard: "Adobe", version: "2.0", value: { collect: { val: "pending" } } };
     heldNotReleased(await seededCall({ [KEY("Adobe.2.0")]: fnv(a2p) }, [a2p]));
+  }, T);
+  it("071-125 a planted hash matching an Adobe 1.0 general:pending entry is not short-circuited: only an explicit grant skips (review v4 item 6)", async () => {
+    const a1p = { standard: "Adobe", version: "1.0", value: { general: "pending" } };
+    heldNotReleased(await seededCall({ [KEY("Adobe.1.0")]: fnv(a1p) }, [a1p]));
   }, T);
 });
