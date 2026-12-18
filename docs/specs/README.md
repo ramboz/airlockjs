@@ -355,7 +355,7 @@ do not grant live authority.
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-01 — Demo site on the martech library path | done |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-02 — Martech library hero reserve pass-through | done |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-03 — Offline acceptance of the demo's actions | done |  |
-| [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-04 — OpTel variant switch and checkpoint assertion | ready |  |
+| [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-04 — OpTel variant switch and checkpoint assertion | done |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-05 — Grant-bound live run and cleanup (blocked on owner) | DRAFT |  |
 
 ## Deferred slices
