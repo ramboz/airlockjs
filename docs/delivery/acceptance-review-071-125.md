@@ -10,6 +10,8 @@ DRAFT, awaiting independent review. Per-ID review of the 1 row accepted by [slic
 
 **Disclosure (OD-C57-7, Tier A):** the chamber's storage grant (`alloyStorageGrant`) now lists the Adobe 1.0 consent-hash key beside Adobe 2.0 (one-line product change, nothing else widened). Before it the chamber's seal dropped the Adobe 1.0 write-back (pinned by `afda35a5`). Decision file sha256 1c783f6a32eea5008924846ee2b1e958a6d6aef4a5a8ee623a1975c4332a9851.
 
+**Disclosure (OD-C57-8, Tier A, within 071-125 only):** persisting the Adobe 1.0 hash (OD-C57-7) interacts with ADR-0070 point 7: without boot seeding, a returning visitor's identical Adobe 1.0-only `setConsent` sent nothing (stock) but left the chamber's seal pending, so events stayed held. The one added product change is in `adapters/eds/index.js`: at boot the adapter seeds its in-memory hash copy from the saved `consentHashes` keys (and only with stock's identity and consent cookies present, as stock clears its store otherwise), so an identical repeat resolves `{}` without a pending reset. TCF stays ungranted. Pinned by the returning-visitor test (RED `d7bfd851`'s successor commit, GREEN after it). ADR-0070 carries a dated amendment. Decision file sha256 3307f38aefc2a215559cc97f9d4e4137ad25c076634415419aef12db5545a92c.
+
 **Reviewer must check:** TCF and every other standard stay ungranted (the 071-50 and G50-b tests), and the replay fixture is redacted (placeholders only, the two consent-hash values kept).
 
 Count: **113 of 304** accepted; 86 open, 105 de-scoped (113 of 199 in scope); release closeout blockers 3 and 4 remain open.
