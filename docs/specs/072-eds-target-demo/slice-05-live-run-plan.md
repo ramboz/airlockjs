@@ -12,7 +12,7 @@ Slice: [slice-05-live-run.md](slice-05-live-run.md). Harness: [`probes/eds-targe
 
 ## Scope
 
-In scope: the demo page as built from this branch (`demos/eds-target`, airlock OpTel variant by default, the pinned Alloy 2.31.1 bundle). The owner's setup in org Sites Internal, sandbox `aem-forms-experimentation`:
+In scope: the demo page as built from this branch (`demos/eds-target`, airlock OpTel variant by default, the pinned Alloy 2.31.1 bundle). The owner's setup in org Sites Internal, sandbox `<AIRLOCK_DEMO_SANDBOX>` (real name only in the env file):
 
 - datastream `airlock-072-demo` (Target + Analytics, property token set)
 - report suite `airlock-072-demo-dev`
