@@ -1,4 +1,4 @@
-# Per-ID acceptance review (072-03) — DRAFT
+# Per-ID acceptance review (072-03)
 
 Review date: 2026-12-18
 
