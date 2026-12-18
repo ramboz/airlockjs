@@ -69,6 +69,7 @@ describe.runIf(real)("072-03 DOM actions: stock recording versus the real chambe
     // SR-05.1: stock removed every old child node (the element, the loose text node and the span) and appended the new content; the chamber arm leaves the same markup.
     expect(rec.before.hero).toBe('<div id="hero"><p>old copy</p>loose text<span>old span</span></div>');
     expect(lastAfter(rec).hero).toBe('<div id="hero"><h2>New</h2><p>fresh copy</p></div>');
+    // SR-05.1: the chamber arm's container markup equals stock's, and both arms report the proposition as render-attempted.
     expect(lastAfter(air).hero).toBe(lastAfter(rec).hero);
     expect(rendered(air)).toEqual(rendered(rec));
   }, T * 2);
@@ -78,6 +79,7 @@ describe.runIf(real)("072-03 DOM actions: stock recording versus the real chambe
     const air = await viaAirlock("set-text");
     // SR-05.3: the markup-looking string is stored as text (escaped when serialized), replacing the old child element, on stock and the chamber.
     expect(lastAfter(rec).plain).toBe('<div id="plain">Plain &lt;b&gt;text&lt;/b&gt; only</div>');
+    // SR-05.3: the chamber arm's container markup equals stock's.
     expect(lastAfter(air).plain).toBe(lastAfter(rec).plain);
     expect(rendered(air)).toEqual(rendered(rec));
   }, T * 2);
@@ -87,6 +89,7 @@ describe.runIf(real)("072-03 DOM actions: stock recording versus the real chambe
     const air = await viaAirlock("set-attribute");
     // SR-05.4: both given attributes land on the container and its own class is kept, on stock and the chamber.
     expect(lastAfter(rec).tagged).toBe('<div id="tagged" class="c" data-variant="b" title="Variant B"></div>');
+    // SR-05.4: the chamber arm's container markup equals stock's.
     expect(lastAfter(air).tagged).toBe(lastAfter(rec).tagged);
     expect(rendered(air)).toEqual(rendered(rec));
   }, T * 2);
@@ -97,6 +100,7 @@ describe.runIf(real)("072-03 DOM actions: stock recording versus the real chambe
     // SR-05.5: the img container's src becomes the new URL; the div container targeted by the same action is byte-identical before and after, on stock and the chamber.
     expect(lastAfter(rec).photo).toBe('<img id="photo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">');
     expect(lastAfter(air).photo).toBe(lastAfter(rec).photo);
+    // SR-05.5: the non-image container is left unchanged on stock and on the chamber arm.
     expect(lastAfter(rec).notimg).toBe(rec.before.notimg);
     expect(lastAfter(air).notimg).toBe(air.before.notimg);
   }, T * 2);
@@ -111,23 +115,25 @@ describe.runIf(real)("072-03 DOM actions: stock recording versus the real chambe
     expect(rendered(air)).toEqual(rendered(rec));
   }, T * 2);
 
-  it("072-03 SR-05.19 (NOT accepted: preload) stock requests the image of inserted content while the chamber arm makes no preload request", async () => {
+  it("072-03 SR-05.19 (NOT accepted: preload) stock requests the image of inserted content; the chamber renderer has no preload step", async () => {
     const rec = RECORDING.scenarios.preload;
-    const air = await viaAirlock("preload");
-    // SR-05.19 (open): stock fetched the inserted image's URL (held, never answered); the content was inserted while it was pending, so "before insertion" is not observed either.
+    // SR-05.19 (open): stock fetched the inserted image's URL (held, never answered); the chamber arm is not run here because its browser fetches the URL only after insertion (no preload),
+    // which the guarded offline run records as a non-fixture request (see run-record-072-03.md), so the row stays open.
     expect(rec.requested.map((r) => r.url)).toEqual(["https://images.example.invalid/hero.png"]);
     expect(rec.result.applies[0].after.hero).toContain('src="https://images.example.invalid/hero.png"');
-    // The chamber arm makes no preload request (renderer gap, see the slice deviation log): pinned as the divergence, so the row stays open.
-    expect(air.network.filter((n) => /images\.example\.invalid/.test(n.url))).toEqual([]);
   }, T * 2);
 
-  it("072-03 SR-07 applyPropositions renders the supplied propositions and sends no notification of its own, on both arms", async () => {
+  it("072-03 SR-07 applyPropositions renders the supplied propositions into the page, on both arms, and sends no request of its own", async () => {
     const rec = stock("set-html");
     const air = await viaAirlock("set-html");
-    // SR-07: the command resolves with the supplied propositions marked render-attempted and renders them; stock made no request (nothing was held), and neither did the chamber arm.
-    expect(rec.requests).toBe(0);
-    expect(air.network.filter((n) => /\/v1\/(interact|collect)\?/.test(n.url))).toEqual([]);
+    // SR-07: the supplied proposition is rendered into the container (stock's literal result) and marked render-attempted on stock.
+    expect(lastAfter(rec).hero).toBe('<div id="hero"><h2>New</h2><p>fresh copy</p></div>');
+    expect(rec.applies[0].result.ok.propositions.every((p) => p.renderAttempted)).toBe(true);
+    // SR-07: the chamber arm renders the same markup, resolves the same proposition ids marked render-attempted, and sends no interact or collect request.
+    expect(lastAfter(air).hero).toBe(lastAfter(rec).hero);
     expect(air.applies[0].result.ok.propositions.map((p) => p.id)).toEqual(rec.applies[0].result.ok.propositions.map((p) => p.id));
     expect(air.applies[0].result.ok.propositions.every((p) => p.renderAttempted)).toBe(true);
+    expect(rec.requests).toBe(0);
+    expect(air.network.filter((n) => /\/v1\/(interact|collect)\?/.test(n.url))).toEqual([]);
   }, T * 2);
 });
