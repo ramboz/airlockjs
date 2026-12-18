@@ -52,6 +52,7 @@ describe("072-06 hosted generator", () => {
     expect(readFileSync(join(out, "index.html"), "utf8")).toMatch(/noindex/);
     expect(existsSync(join(out, "scripts/airlock/alloy.min.js"))).toBe(true);
     expect(existsSync(join(out, "fixtures"))).toBe(false);
+    expect(existsSync(join(out, "fstab.yaml"))).toBe(false);
     expect(readFileSync(join(out, "scripts/demo-config.js"), "utf8")).not.toMatch(/Placeholder configuration/);
     const walk = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
     const files = walk(out);

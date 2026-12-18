@@ -1,0 +1,1 @@
+Opus (claude-opus-5.5) delta review of e81b9974..b21279b8 (host moves to adobe-rnd via Config Service; fstab and --mount removed): PASS. Two wording nits (spec.md repo name, "mount" wording) and a fstab-absent test assertion were applied after review.
