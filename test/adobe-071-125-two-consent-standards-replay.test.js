@@ -134,4 +134,26 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
     });
     expect(r.network.filter((n) => /privacy\/set-consent/.test(n.url)).length).toBeGreaterThan(0);
   }, T);
+
+  // OD-C57-9 (option b): a refusal is never short-circuited by a seeded hash. The hash keys and cookies are chamber-writable, so a planted
+  // matching hash (here the stock hash of {general:"out"}) must not swallow the page's Adobe 1.0 refusal: it reaches the seal, which leaves
+  // granted (pending until an Edge answer) and no event is released.
+  it("071-125 a planted hash matching an Adobe 1.0 general:out refusal does not swallow it: the seal leaves granted and events are held (OD-C57-9)", async () => {
+    const fx = await loadFixture(FIXTURE);
+    const after = fx.manifest.input_state.storage_after;
+    const ls = { ...after.local_storage, [KEY("Adobe.1.0")]: "c9b8d236" };
+    const returning = { ...fx, manifest: { ...fx.manifest, input_state: { ...fx.manifest.input_state, storage_before: { ...after, local_storage: ls } } } };
+    const r = await replayFixture(browser, returning, {
+      seed: true, event: null, skipSteps: true, bootOptions: { consentHold: null, thirdPartyCookiesEnabled: false },
+      respond: async () => "abort",
+      run: async (page) => {
+        const call = await chamberCall(page, [{ standard: "Adobe", version: "1.0", value: { general: "out" } }]).catch((e) => ({ error: String(e) }));
+        await page.evaluate(() => window.__handle.push({ event: "page_view", xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } } }));
+        await page.waitForTimeout(2500);
+        return { call };
+      },
+    });
+    expect(r.network.filter((n) => n.method === "POST" && /\/ee\/.*\/interact/.test(n.url))).toEqual([]);
+    expect(r.diagnostics.filter((d) => d.kind === "consent" && d.disposition === "held").length).toBeGreaterThan(0);
+  }, T);
 });
