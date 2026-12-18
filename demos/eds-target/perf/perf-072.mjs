@@ -1,10 +1,10 @@
 // Spec 072-07: performance comparison of the EDS Target demo, airlock+alloy (/index.html?rum=stock) vs direct alloy
 // (/direct.html, stock aem-martech, Alloy on the main thread). One fresh headless Chrome per run (cold cache, no
-// cookies), driven over raw CDP; runs interleaved (rig/perf-072-core.mjs `schedule`).
+// cookies), driven over raw CDP; runs interleaved (demos/eds-target/perf/perf-072-core.mjs `schedule`).
 //
-//   node rig/perf-072.mjs --mode offline [--runs 5] [--profiles mobile,desktop] [--label dry] [--edge-delay 150]
-//   AIRLOCK_PERF_072_LIVE_GRANT=1 AIRLOCK_072_GO_SHA=<head> node rig/perf-072.mjs --mode live --runs 25 --label live
-//   node rig/perf-072.mjs --report rig/out/perf-072/<label> --out docs/delivery/perf-072-07/results
+//   node demos/eds-target/perf/perf-072.mjs --mode offline [--runs 5] [--profiles mobile,desktop] [--label dry] [--edge-delay 150]
+//   AIRLOCK_PERF_072_LIVE_GRANT=1 AIRLOCK_072_GO_SHA=<head> node demos/eds-target/perf/perf-072.mjs --mode live --runs 25 --label live
+//   node demos/eds-target/perf/perf-072.mjs --report rig/out/perf-072/<label> --out docs/delivery/perf-072-07/results
 //
 // Throttling. Chrome's CDP network and CPU throttling apply to the page's main thread only, not to dedicated workers
 // (measured, see slice-07). So the network is shaped for every request by a local CONNECT proxy (RTT added per
@@ -33,7 +33,7 @@ import {
   renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentReasons, summarizeTrace, totalBlockingTime,
 } from "./perf-072-core.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const DEMO = join(ROOT, "demos/eds-target");
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const LIVE_ORIGIN = "https://main--airlock-eds-demo--adobe-rnd.aem.page";

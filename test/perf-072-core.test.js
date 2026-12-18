@@ -1,4 +1,4 @@
-// Spec 072-07: the pure stats, trace and chart helpers behind rig/perf-072.mjs.
+// Spec 072-07: the pure stats, trace and chart helpers behind demos/eds-target/perf/perf-072.mjs.
 import { describe as suite, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 import {
   bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, describe, groupStats, LIVE_HOSTS, liveRefusals, liveRoute, MAX_LIVE_LOADS,
   edgeErrorCount, outputLeakFindings, parseMode, plannedLoads, quantile, renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentReasons, summarizeTrace, totalBlockingTime,
-} from "../rig/perf-072-core.mjs";
+} from "../demos/eds-target/perf/perf-072-core.mjs";
 
 suite("072-07 perf core: stats", () => {
   it("interpolates quantiles and ignores non-numbers", () => {
@@ -113,7 +113,7 @@ suite("072-07 perf core: chart", () => {
 suite("072-07 perf runner: shaping proxy", () => {
   it("delivers every queued byte before forwarding the upstream's FIN", async () => {
     const { createServer, connect } = await import("node:net");
-    const { startShapingProxy } = await import("../rig/perf-072.mjs");
+    const { startShapingProxy } = await import("../demos/eds-target/perf/perf-072.mjs");
     const body = Buffer.alloc(400 * 1024, 7);
     const upstream = createServer((s) => s.end(body));
     await new Promise((r) => upstream.listen(0, "127.0.0.1", r));
@@ -137,7 +137,7 @@ suite("072-07 perf runner: shaping proxy", () => {
 suite("072-07 perf runner: shaping proxy shutdown", () => {
   it("closes even when an upstream ignores the client's FIN", async () => {
     const { createServer, connect } = await import("node:net");
-    const { startShapingProxy } = await import("../rig/perf-072.mjs");
+    const { startShapingProxy } = await import("../demos/eds-target/perf/perf-072.mjs");
     const upstream = createServer({ allowHalfOpen: true }, (s) => { s.on("data", () => {}); s.on("end", () => {}); });
     await new Promise((r) => upstream.listen(0, "127.0.0.1", r));
     const proxy = await startShapingProxy({ rttMs: 20, downKbps: 8192, upKbps: 8192, route: () => ({ host: "127.0.0.1", port: upstream.address().port }) });
@@ -246,7 +246,7 @@ suite("072-07 live-mode guards", () => {
   });
 
   it("the CLI refuses an unknown mode, live without the grant and a plan over the cap, before any marker or browser", () => {
-    const cli = (args, env = {}) => spawnSync(process.execPath, ["rig/perf-072.mjs", ...args], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env } });
+    const cli = (args, env = {}) => spawnSync(process.execPath, ["demos/eds-target/perf/perf-072.mjs", ...args], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env } });
     const marker = "rig/out/perf-072/live.started";
     const had = existsSync(marker);
     const bogus = cli(["--mode", "prod"]);

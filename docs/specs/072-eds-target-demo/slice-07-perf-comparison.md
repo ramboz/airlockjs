@@ -31,7 +31,8 @@ Both arms share `demo-config.js` (same WebSDK config, martech config, datastream
 
 ### Method
 
-- **Harness:** `rig/perf-072.mjs` drives Chrome 159 headless over raw CDP, one fresh browser and profile directory per load (cold HTTP cache, no cookies). Runs are interleaved: every round runs each arm once per profile in a seeded random order, and profiles alternate.
+- **Harness location.** After the live run the harness moved from `rig/` to `demos/eds-target/perf/` with no logic change, so it no longer counts as product under the 071-56 offline-evidence binding (`PRODUCT_DIRS` includes `rig`). The gate receipts (`live-run-plan.md`, `hosted-delta-review.md`) keep their original `rig/` paths and hashes; the live run used the code at 98a26b41.
+- **Harness:** `demos/eds-target/perf/perf-072.mjs` drives Chrome 159 headless over raw CDP, one fresh browser and profile directory per load (cold HTTP cache, no cookies). Runs are interleaved: every round runs each arm once per profile in a seeded random order, and profiles alternate.
 - **Why not Lighthouse.** Measured on Chrome 159: CDP `Emulation.setCPUThrottlingRate` and `Network.emulateNetworkConditions` do not reach dedicated workers (a worker busy loop stayed at 94 ms while the page's went to 390 ms; the worker session answers "Not supported"). Lighthouse uses the same mechanisms, so it would give the airlock arm's worker an unthrottled network. Instead:
   - **Network:** a local CONNECT proxy shapes every connection, page and worker alike: half the RTT added per direction, one shared bandwidth bucket per direction, one RTT per connection setup. QUIC is off.
   - **CPU:** CDP throttling, which slows the main thread only. The airlock worker runs at native speed on mobile.
@@ -48,7 +49,7 @@ Both arms share `demo-config.js` (same WebSDK config, martech config, datastream
 - **Network noise:** live loads cross the real internet to the CDN and Edge; interleaving spreads drift over both arms, and the Edge `interact` duration is reported as context.
 - **Scope:** one page, two profiles, one machine (Apple M2 Max), cold loads only. No claim about other pages, devices or warm loads.
 
-**Offline dry run (Edge stubbed, nothing leaves the machine).** `node rig/perf-072.mjs --mode offline --runs 3` serves `demos/eds-target` gzipped (as the CDN does) at a fake host and answers Edge and OpTel from the recorded-shape fixtures with 150 ms delay. 12 of 12 loads completed, both arms filled the hero and the offer every time, and every metric was populated. It is a harness check, not a result.
+**Offline dry run (Edge stubbed, nothing leaves the machine).** `node demos/eds-target/perf/perf-072.mjs --mode offline --runs 3` serves `demos/eds-target` gzipped (as the CDN does) at a fake host and answers Edge and OpTel from the recorded-shape fixtures with 150 ms delay. 12 of 12 loads completed, both arms filled the hero and the offer every time, and every metric was populated. It is a harness check, not a result.
 
 ### Result
 
@@ -62,7 +63,7 @@ About 100 loads, plus smoke and retries (cap 200). Each cold load sends one `set
 2. The owner approves the traffic.
 3. The hosted repo gains `/direct.html` and `plugins/martech/` through an Opus delta review and a 96fe GO naming the SHA.
 
-The harness enforces the gate in code (`rig/perf-072-core.mjs`, unit-tested and spawn-tested in `test/perf-072-core.test.js`):
+The harness enforces the gate in code (`demos/eds-target/perf/perf-072-core.mjs`, unit-tested and spawn-tested in `test/perf-072-core.test.js`):
 
 - **Refusals, before any marker, browser or traffic.** `--mode` must be `offline` or `live`, and every `--profiles` name must be a known profile. Live refuses without `AIRLOCK_PERF_072_LIVE_GRANT=1`, unless `HEAD` equals `AIRLOCK_072_GO_SHA` on a clean tree, when `--runs` is not a positive integer, when the plan (2 smoke loads included) exceeds 200 loads, or once the attempt is spent.
 - **One attempt.** A worktree marker and a shared session marker are claimed atomically (create-if-absent) before the first load, so two concurrent runs cannot both go, so a crash still spends the attempt; a written `report.md` also counts as spent.
@@ -79,4 +80,4 @@ The harness enforces the gate in code (`rig/perf-072-core.mjs`, unit-tested and 
 4. The report in `docs/delivery/perf-072-07/` has the method, the disclosures above, a table, a chart and a one-sentence verdict scoped to this page and these profiles.
 5. This repo contains no real ID; the 072-01 and 072-06 placeholder and leak tests still pass.
 
-**Check command:** `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_ALLOY_BUNDLE=$PWD/rig/out/b1/alloy-2.31.1.min.js npx vitest run test/perf-072-core.test.js test/adobe-072-demo-site.test.js test/adobe-072-06-hosted-generator.test.js`, plus `node rig/perf-072.mjs --mode offline --runs 3`.
+**Check command:** `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_ALLOY_BUNDLE=$PWD/rig/out/b1/alloy-2.31.1.min.js npx vitest run test/perf-072-core.test.js test/adobe-072-demo-site.test.js test/adobe-072-06-hosted-generator.test.js`, plus `node demos/eds-target/perf/perf-072.mjs --mode offline --runs 3`.

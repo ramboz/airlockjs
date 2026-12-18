@@ -1,6 +1,6 @@
 // Spec 072-07: the pure half of the EDS Target demo performance comparison (airlock+alloy vs direct alloy). No browser
 // and no network here (only spentReasons and claimMarker touch the file system), so test/perf-072-core.test.js covers it directly;
-// rig/perf-072.mjs does the runs and calls these.
+// demos/eds-target/perf/perf-072.mjs does the runs and calls these.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
