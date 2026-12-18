@@ -2475,6 +2475,9 @@ export async function bootAlloy(pageOpts = {}) {
     for (const c of array) {
       if (!c || typeof c !== "object") continue;
       const k = `${c.standard}.${c.version}`;
+      // OD-C57-9 (option b): the saved hashes and cookies are chamber-writable, so they only ever skip an identical grant. A refusal
+      // (`general: "out"`) is never short-circuited: it always reaches the seal, which leaves granted until the Edge answers.
+      if (c.value && c.value.general === "out") continue;
       if (sentHashes.has(k) || storedConsentHashes.get(k) !== stockConsentHash(c)) continue;
       sentHashes.set(k, canon(c));
       savedHashes.set(k, canon(c));
