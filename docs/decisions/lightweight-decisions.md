@@ -334,3 +334,13 @@ fields), so the documented shape and the helper output agree.
 **Scope:** reason text in the acceptance map and gap register, the status note, spec 073 stub. No row status, category or count changes (112 of 304 stays); no product code.
 
 **Owner confirmation:** 2026-12-17 owner answers (owner-decision-c57-ext-ods.md, sha256 1c783f6a32eea5008924846ee2b1e958a6d6aef4a5a8ee623a1975c4332a9851): "3 no", "od5=no", "od6=planned_gap".
+
+## 2026-12-18 — 072-05 demo skips A4T
+
+**Decision:** The 072 EDS Target demo and its live run (072-05) skip A4T. The live record claims only Analytics hit emission and Target decisioning and display notifications. A4T, Target and Analytics reporting, and count parity stay in the [reporting follow-up](../releases/adobe-reporting-follow-up.md). The live-run plan doesn't include A4T.
+
+**Context:** The development tenant isn't provisioned for Analytics for Target: Target's Administration > Reporting offers only Adobe Target.
+
+**Scope:** slice 072-05 text and AC6, the live-run plan. No product code.
+
+**Owner confirmation:** 2026-12-18, relayed by the 072 coordinator: "ok, let's skip it then".

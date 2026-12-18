@@ -3,7 +3,7 @@
 //
 //   node --env-file="$HOME/.airlock/demo-072.env" probes/eds-target-live-072.mjs --run   the single live run (only after RUN GO)
 //   node probes/eds-target-live-072.mjs --dry-run                                         zero outbound: vendor hosts from fixtures
-//   node probes/eds-target-live-072.mjs --preflight                                       env NAMES, markers, build; no network
+//   node probes/eds-target-live-072.mjs --preflight                                       env NAMES, markers, bundle, build; no network
 //
 // Needs AIRLOCK_ALLOY_BUNDLE (the pinned alloy-2.31.1.min.js) for the demo build. Real IDs come only from process.env
 // (loaded by `node --env-file`); this file never opens or prints the env file and prints env NAMES only. The real org and
@@ -85,6 +85,7 @@ export function spentReasons(root = ROOT) {
 // ---- redaction ------------------------------------------------------------------------------------------------
 // Real values from the env (org, datastream and the three needles), Target activity ids, proposition ids, event tokens,
 // ECIDs, identity cookies and JWT-shaped strings are replaced by stable labels. Experience ids (0/1) stay: they name the arm.
+const ADOBE_COOKIE = /^(kndctr_|AMCVS?_|s_|mbox|at_)/;
 export function makeRedactor({ secrets = [], activityIds = [] }) {
   const pairs = [];
   const add = (real, label) => { if (typeof real === "string" && real.length >= 4) pairs.push([real, label]); };
@@ -105,7 +106,7 @@ export function makeRedactor({ secrets = [], activityIds = [] }) {
     let out = s;
     for (const [real, label] of pairs) out = out.split(real).join(label);
     out = out.replace(/AT:[A-Za-z0-9+/=]{8,}/g, "AT:redacted-proposition");
-    out = out.replace(/("eventToken"\s*:\s*\\?")[^"\\]+/g, "$1redacted-event-token");
+    out = out.replace(/(\\?"eventToken\\?"\s*:\s*\\?")[^"\\]+/g, "$1redacted-event-token");
     out = out.replace(/(kndctr_[A-Za-z0-9_.-]*_(?:identity|cluster|consent)(?:=|","value":"|\\",\\"value\\":\\"))[^;\s"\\]+/g, "$1redacted-cookie");
     out = out.replace(/\b\d{38}\b/g, fakeEcid);
     out = out.replace(/\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "redacted-jwt");
@@ -116,9 +117,15 @@ export function makeRedactor({ secrets = [], activityIds = [] }) {
     if (Array.isArray(v)) return v.map(object);
     if (v && typeof v === "object") {
       const o = {};
-      for (const [k, val] of Object.entries(v)) o[text(k)] = object(val);
-      // HAR headers/cookies: the value of a cookie header is dropped whole.
+      for (const [k, val] of Object.entries(v)) {
+        // HAR request.cookies[] / response.cookies[]: name and value are separate strings, so every value is dropped.
+        o[text(k)] = k === "cookies" && Array.isArray(val)
+          ? val.map((c) => (c && typeof c === "object" ? { ...object(c), value: "redacted-cookie" } : object(c)))
+          : object(val);
+      }
+      // HAR headers: the value of a cookie header is dropped whole; so is any {name, value} pair naming an Adobe cookie.
       if (typeof o.name === "string" && /^(cookie|set-cookie)$/i.test(o.name) && typeof o.value === "string") o.value = "redacted-cookie-header";
+      if (typeof o.name === "string" && ADOBE_COOKIE.test(o.name) && typeof o.value === "string") o.value = "redacted-cookie";
       return o;
     }
     return typeof v === "string" ? text(v) : v;
@@ -132,10 +139,12 @@ export function leakFindings(serialized, { secrets = [], activityIds = [] }) {
   if (activityIds.filter(Boolean).some((a) => new RegExp(`\\b${a}\\b`).test(serialized))) found.push("activity-id");
   if (/\b[0-9A-F]{24}@AdobeOrg\b/i.test(serialized)) found.push("org-shape");
   if (/AT:(?!redacted-proposition)[A-Za-z0-9+/=]{8,}/.test(serialized)) found.push("proposition-id");
-  if (/"eventToken"\s*:\s*\\?"(?!redacted-event-token)/.test(serialized)) found.push("event-token");
+  // Every quote may be backslash-escaped: HAR bodies keep the Edge JSON as an escaped string.
+  if (/\\?"eventToken\\?"\s*:\s*\\?"(?!redacted-event-token)/.test(serialized)) found.push("event-token");
   if (/\b(?!0{30})\d{38}\b/.test(serialized)) found.push("ecid-shape");
   if (/\beyJ[A-Za-z0-9_-]{8,}\.eyJ/.test(serialized)) found.push("jwt");
-  if (/kndctr_[A-Za-z0-9_.-]*_identity(?:=|","value":")(?!redacted-cookie)[^;\s"]{8,}/.test(serialized)) found.push("identity-cookie");
+  if (/kndctr_[A-Za-z0-9_.-]*_identity(?:=|\\?",\s*\\?"value\\?":\s*\\?")(?!redacted-cookie)[^;\s"\\]{8,}/.test(serialized)) found.push("identity-cookie");
+  if (/"name":\s*"(?:kndctr_|AMCVS?_|s_|mbox|at_)[^"]*",\s*"value":\s*"(?!redacted-cookie)[^"]+"/.test(serialized)) found.push("adobe-cookie");
   return found;
 }
 
@@ -173,19 +182,25 @@ async function main() {
   const missing = missingEnvNames();
   const spent = spentReasons();
   console.log(`072-05 ${MODE}: required env ${REQUIRED_ENV.map((n) => `${n}=${missing.includes(n) ? "MISSING" : "set"}`).join(" ")}; needles ${NEEDLE_ENV.map((n) => `${n}=${isSet(process.env, n) ? "set" : "unset"}`).join(" ")}; spent: ${spent.join(", ") || "no"}`);
+  const bundle = isSet(process.env, "AIRLOCK_ALLOY_BUNDLE") && existsSync(process.env.AIRLOCK_ALLOY_BUNDLE);
+  console.log(`072-05 ${MODE}: AIRLOCK_ALLOY_BUNDLE=${bundle ? "found" : "MISSING"}`);
+  if (!bundle) process.exit(1);
+  // Everything that can fail without traffic happens BEFORE the run is marked spent: env, bundle, build, browser.
+  execFileSync("node", [join(DEMO, "build.mjs")], { cwd: ROOT, stdio: "pipe", env: process.env });
   if (MODE === "preflight") { process.exit(missing.length || spent.length ? 1 : 0); }
   if (live && (missing.length || spent.length)) { console.error("refusing --run: env missing or run already spent"); process.exit(1); }
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch();
 
   const outDir = join(ROOT, live ? LIVE_DIR : DRY_DIR);
   if (!live) rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, "raw"), { recursive: true });
   if (live) {
-    // One-run markers BEFORE any browser starts: a crash mid-run still spends the run.
+    // One-run markers BEFORE the first page load: a crash mid-run still spends the run.
     writeFileSync(join(outDir, "started.marker"), new Date().toISOString());
     mkdirSync(dirname(SHARED_MARKER), { recursive: true });
     writeFileSync(SHARED_MARKER, new Date().toISOString());
   }
-  execFileSync("node", [join(DEMO, "build.mjs")], { cwd: ROOT, stdio: "pipe", env: process.env });
 
   const secrets = live ? [...REQUIRED_ENV, ...NEEDLE_ENV].filter((n) => isSet(process.env, n)).map((n) => process.env[n].trim()) : [];
   const configJs = readFileSync(join(DEMO, "scripts/demo-config.js"), "utf8");
@@ -193,8 +208,6 @@ async function main() {
     ? configJs.split(PLACEHOLDER_ORG).join(process.env.AIRLOCK_DEMO_ORG_ID.trim()).split(PLACEHOLDER_DS).join(process.env.AIRLOCK_DEMO_DATASTREAM_ID.trim())
     : configJs;
 
-  const { chromium } = await import("playwright");
-  const browser = await chromium.launch();
   const counts = { edge: 0, optel: 0, aborted: 0 };
   const activityIds = new Set();
   const loads = [];

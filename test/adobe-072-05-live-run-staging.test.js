@@ -53,6 +53,26 @@ describe("072-05 live run staging", () => {
     expect(red).not.toContain("CiYxMjM0NTY3ODkw");
   });
 
+  it("redacts a Playwright-shaped HAR: cookie arrays, Set-Cookie headers and the escaped Edge JSON in bodies", () => {
+    const secrets = [ORG, DS];
+    const orgU = ORG.replace("@", "_");
+    const edgeBody = JSON.stringify({ handle: [
+      { type: "state:store", payload: [{ key: `kndctr_${orgU}_identity`, value: "CiYxMjM0NTY3ODkwYWJjZGVm" }] },
+      { type: "personalization:decisions", payload: [{ id: "AT:FAKEPROPOSITIONID00", scopeDetails: { activity: { id: "7654321" }, experience: { id: "0" }, characteristics: { eventToken: "fake-event-token" } } }] },
+    ] });
+    const har = { log: { entries: [{
+      request: { url: `https://edge.adobedc.net/ee/v1/interact?configId=${DS}`, cookies: [{ name: `kndctr_${orgU}_identity`, value: "CiYxMjM0NTY3ODkwYWJjZGVm" }], headers: [{ name: "cookie", value: `kndctr_${orgU}_identity=CiYxMjM0NTY3ODkwYWJjZGVm` }] },
+      response: { cookies: [{ name: `kndctr_${orgU}_cluster`, value: "or2" }], headers: [{ name: "set-cookie", value: "x=y" }], content: { mimeType: "application/json", text: edgeBody } },
+    }] } };
+    const opts = { secrets, activityIds: ["7654321"] };
+    expect(leakFindings(JSON.stringify(har, null, 1), opts)).toEqual(expect.arrayContaining(["identity-cookie", "event-token", "adobe-cookie", "secret-value", "activity-id", "proposition-id"]));
+    const red = JSON.stringify(makeRedactor(opts).object(har), null, 1);
+    expect(leakFindings(red, opts)).toEqual([]);
+    expect(red).not.toContain("CiYxMjM0NTY3ODkwYWJjZGVm");
+    expect(red).not.toContain("fake-event-token");
+    expect(red).toContain('\\"experience\\":{\\"id\\":\\"0\\"}');
+  });
+
   it("serves the real ids only in memory and never reads the env file itself", () => {
     const src = readFileSync(SCRIPT, "utf8");
     expect(src).not.toMatch(/demo-072\.env["'`]\s*[,)]/);

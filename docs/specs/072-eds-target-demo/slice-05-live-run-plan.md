@@ -59,7 +59,7 @@ AIRLOCK_ALLOY_BUNDLE=<pinned alloy-2.31.1.min.js> \
   node --env-file="$HOME/.airlock/demo-072.env" probes/eds-target-live-072.mjs --run
 ```
 
-Before it: `node --env-file=... probes/eds-target-live-072.mjs --preflight` (no network; checks env names and that the run isn't spent) and a `--dry-run` (zero outbound; the same flow answered from fixtures).
+Before it: `node --env-file=... probes/eds-target-live-072.mjs --preflight` (no network; checks env names, the bundle, the build and that the run isn't spent) and a `--dry-run` (zero outbound; the same flow answered from fixtures).
 
 ## Capture matrix
 
@@ -77,11 +77,11 @@ Everything staged for commit goes through the harness redactor, then a leak chec
 
 - the org id (with `@`, with `_`, and its bare form), the datastream id, and the three needles become `REDACTEDA`, `REDACTEDB` and so on (URL-encoded forms too)
 - Target activity ids become `ACTA`/`ACTB`; proposition ids become `AT:redacted-proposition`; event tokens become `redacted-event-token`. Experience ids (0/1) stay, because they name the arm.
-- ECIDs (38 digits) become stable fake values; `kndctr_*` identity, cluster and consent cookie values, whole `Cookie`/`Set-Cookie` header values and JWT-shaped strings are replaced
+- ECIDs (38 digits) become stable fake values. Every value in the HAR `request.cookies[]`/`response.cookies[]` arrays, any `{name, value}` pair naming an Adobe cookie (`kndctr_*`, `AMCV_*`, `mbox`, `at_*`, `s_*`), `kndctr_*` values inside strings (including the escaped Edge JSON in HAR bodies), whole `Cookie`/`Set-Cookie` header values and JWT-shaped strings are replaced
 - non-JSON response bodies (the OpTel enhancer script) are dropped from the HARs
 - screenshots: the page shows no IDs. The harness checks the page text for every secret before it takes a screenshot, and a hit stops the run without a screenshot.
 
-The leak check fails on any secret value, activity id, org-shaped id, unredacted proposition id, event token, ECID or identity cookie. Any finding, from the leak check or gitleaks, means nothing is committed. The redacted evidence and a run record go to `docs/delivery/live-run-072-05/`. The run record's presence makes `--run` refuse to start again.
+The leak check fails on any secret value, activity id, org-shaped id, unredacted proposition id, event token, ECID, identity cookie or Adobe cookie value, in plain or backslash-escaped JSON. Any finding, from the leak check or gitleaks, means nothing is committed. The redacted evidence and a run record go to `docs/delivery/live-run-072-05/`. The run record's presence makes `--run` refuse to start again.
 
 ## Stop conditions
 
@@ -96,7 +96,7 @@ The harness stops at the first of these: no more loads, and the evidence so far 
 - a secret visible in the page text
 - after the run: any leak-check or gitleaks finding (blocks commit)
 
-The run is marked spent before the browser starts, with one marker in the worktree and one outside it. A crash therefore can't lead to a second run.
+The run is marked spent after the env, bundle, build and browser launch checks pass and before the first page load, with one marker in the worktree and one outside it. A crash mid-run therefore can't lead to a second run, and a setup failure doesn't spend it.
 
 ## After the run
 
@@ -105,4 +105,4 @@ The run is marked spent before the browser starts, with one marker in the worktr
 3. Cleanup, listed for the owner or coordinator (I can't do these myself): **deactivate "airlock-072 hero A/B" and "airlock-072 offer XT"** in Target. Optionally disable the datastream if no later slice needs it.
 4. Close the grant in the run record: one run used, the window closed, no rerun.
 
-The record proves Analytics hit emission and Target's own decisions and reporting only. A4T stays in the [reporting follow-up](../../releases/adobe-reporting-follow-up.md).
+The record proves Analytics hit emission and Target decisioning and display notifications only. Target and Analytics reporting, A4T and count parity stay in the [reporting follow-up](../../releases/adobe-reporting-follow-up.md); the harness doesn't read any report.
