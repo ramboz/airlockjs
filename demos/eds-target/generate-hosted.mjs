@@ -17,6 +17,7 @@ const PLACEHOLDER_DS = "00000000-0000-0000-0000-000000000000";
 const COPY = ["404.html", "head.html", "airlock", "blocks", "media", "styles", "scripts"];
 // Page variants served at /<dest>. A later variant (for example a direct-Alloy page for the 072-07 comparison) is one more
 // entry here plus a source file; each page gets the same hosted edits.
+const FSTAB_MOUNT = "https://drive.google.com/drive/folders/1jNysDPBUkGQCwJTIePED4aldJ8Wwhn6x";
 const PAGES = [{ src: "index.html", dest: "index.html" }];
 
 const fail = (m) => { console.error(`generate-hosted: ${m}`); process.exit(1); };
@@ -93,6 +94,9 @@ function main() {
     writeFileSync(join(stage, dest), hostPage(readFileSync(join(here, src), "utf8"), origin, dest));
   }
 
+  // Legacy content mount (the ramboz org has no Config Service entry). The pages are served from the code bus at /index.html;
+  // "/" resolves through this mount to the owner's existing demo Drive folder, so share the /index.html URL.
+  writeFileSync(join(stage, "fstab.yaml"), `mountpoints:\n  /: ${FSTAB_MOUNT}\n`);
   writeFileSync(join(stage, ".gitignore"), "node_modules\n.DS_Store\n");
   writeFileSync(join(stage, "README.md"), readme(origin));
   writeFileSync(join(stage, "NOTICE.md"), noticeMd());
