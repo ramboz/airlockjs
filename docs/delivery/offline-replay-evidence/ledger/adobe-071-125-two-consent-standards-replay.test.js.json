@@ -70,6 +70,16 @@
       },
       "violations": [],
       "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 a planted hash matching an Adobe 1.0 general:pending entry is not short-circuited: only an explicit grant skips (review v4 item 6)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
     }
   }
 }
