@@ -55,6 +55,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-101-per-call-fields.test.js",
   "test/adobe-071-111-click-failure-logged.test.js",
   "test/adobe-071-105-personalization-options.test.js",
+  "test/adobe-072-03-action-replays.test.js",
   "test/adobe-071-118-stored-click-page-name.test.js",
   "test/adobe-071-114-apex-probe.test.js",
   "test/adobe-071-113-assurance-validation.test.js",

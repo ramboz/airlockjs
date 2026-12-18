@@ -1,0 +1,529 @@
+{
+  "schema": "airlock.local-recording",
+  "capture": {
+    "alloy_loads": [
+      {
+        "name": "alloy-2.31.1.min.js",
+        "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      }
+    ]
+  },
+  "provenance": {
+    "slice": "072-03",
+    "bundle": {
+      "name": "alloy-2.31.1.min.js",
+      "version": "2.31.1",
+      "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+    },
+    "harness": {
+      "file": "rig/adobe-local-recording.mjs",
+      "commit": "044d2b9d543e40e882cfb1f44909942c99a61c01"
+    },
+    "recorded": "2026-12-17",
+    "mode": "stock bundle, real Chromium, boot:false, instance name alloy",
+    "outbound_requests": 0,
+    "zero_outbound_asserted": true
+  },
+  "scenarios": {
+    "set-html": {
+      "rows": [
+        "SR-05.1"
+      ],
+      "result": {
+        "applies": [
+          {
+            "result": {
+              "ok": {
+                "propositions": [
+                  {
+                    "id": "p-html",
+                    "scope": "airlock.fixture.html",
+                    "scopeDetails": {
+                      "decisionProvider": "TGT",
+                      "activity": {
+                        "id": "airlock-fixture-activity"
+                      },
+                      "experience": {
+                        "id": "0"
+                      },
+                      "strategies": [
+                        {
+                          "algorithmID": "0",
+                          "trafficType": "0"
+                        }
+                      ],
+                      "characteristics": {
+                        "eventToken": "airlock-fixture-token"
+                      }
+                    },
+                    "items": [
+                      {
+                        "id": "i-html",
+                        "schema": "https://ns.adobe.com/personalization/dom-action",
+                        "data": {
+                          "type": "setHtml",
+                          "selector": "#hero",
+                          "content": "<h2>New</h2><p>fresh copy</p>"
+                        }
+                      }
+                    ],
+                    "renderAttempted": true
+                  }
+                ]
+              }
+            },
+            "after": {
+              "hero": "<div id=\"hero\"><h2>New</h2><p>fresh copy</p></div>",
+              "plain": "<div id=\"plain\"><b>old</b></div>",
+              "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "notimg": "<div id=\"notimg\">box</div>"
+            }
+          }
+        ],
+        "before": {
+          "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
+          "plain": "<div id=\"plain\"><b>old</b></div>",
+          "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "notimg": "<div id=\"notimg\">box</div>"
+        },
+        "configure": {
+          "ok": {}
+        },
+        "requests": 0,
+        "notes": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "set-text": {
+      "rows": [
+        "SR-05.3"
+      ],
+      "result": {
+        "applies": [
+          {
+            "result": {
+              "ok": {
+                "propositions": [
+                  {
+                    "id": "p-text",
+                    "scope": "airlock.fixture.text",
+                    "scopeDetails": {
+                      "decisionProvider": "TGT",
+                      "activity": {
+                        "id": "airlock-fixture-activity"
+                      },
+                      "experience": {
+                        "id": "0"
+                      },
+                      "strategies": [
+                        {
+                          "algorithmID": "0",
+                          "trafficType": "0"
+                        }
+                      ],
+                      "characteristics": {
+                        "eventToken": "airlock-fixture-token"
+                      }
+                    },
+                    "items": [
+                      {
+                        "id": "i-text",
+                        "schema": "https://ns.adobe.com/personalization/dom-action",
+                        "data": {
+                          "type": "setText",
+                          "selector": "#plain",
+                          "content": "Plain <b>text</b> only"
+                        }
+                      }
+                    ],
+                    "renderAttempted": true
+                  }
+                ]
+              }
+            },
+            "after": {
+              "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
+              "plain": "<div id=\"plain\">Plain &lt;b&gt;text&lt;/b&gt; only</div>",
+              "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "notimg": "<div id=\"notimg\">box</div>"
+            }
+          }
+        ],
+        "before": {
+          "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
+          "plain": "<div id=\"plain\"><b>old</b></div>",
+          "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "notimg": "<div id=\"notimg\">box</div>"
+        },
+        "configure": {
+          "ok": {}
+        },
+        "requests": 0,
+        "notes": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "set-attribute": {
+      "rows": [
+        "SR-05.4"
+      ],
+      "result": {
+        "applies": [
+          {
+            "result": {
+              "ok": {
+                "propositions": [
+                  {
+                    "id": "p-attr",
+                    "scope": "airlock.fixture.attr",
+                    "scopeDetails": {
+                      "decisionProvider": "TGT",
+                      "activity": {
+                        "id": "airlock-fixture-activity"
+                      },
+                      "experience": {
+                        "id": "0"
+                      },
+                      "strategies": [
+                        {
+                          "algorithmID": "0",
+                          "trafficType": "0"
+                        }
+                      ],
+                      "characteristics": {
+                        "eventToken": "airlock-fixture-token"
+                      }
+                    },
+                    "items": [
+                      {
+                        "id": "i-attr",
+                        "schema": "https://ns.adobe.com/personalization/dom-action",
+                        "data": {
+                          "type": "setAttribute",
+                          "selector": "#tagged",
+                          "content": {
+                            "data-variant": "b",
+                            "title": "Variant B"
+                          }
+                        }
+                      }
+                    ],
+                    "renderAttempted": true
+                  }
+                ]
+              }
+            },
+            "after": {
+              "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
+              "plain": "<div id=\"plain\"><b>old</b></div>",
+              "tagged": "<div id=\"tagged\" class=\"c\" data-variant=\"b\" title=\"Variant B\"></div>",
+              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "notimg": "<div id=\"notimg\">box</div>"
+            }
+          }
+        ],
+        "before": {
+          "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
+          "plain": "<div id=\"plain\"><b>old</b></div>",
+          "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "notimg": "<div id=\"notimg\">box</div>"
+        },
+        "configure": {
+          "ok": {}
+        },
+        "requests": 0,
+        "notes": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "set-image-source": {
+      "rows": [
+        "SR-05.5"
+      ],
+      "result": {
+        "applies": [
+          {
+            "result": {
+              "ok": {
+                "propositions": [
+                  {
+                    "id": "p-img",
+                    "scope": "airlock.fixture.img",
+                    "scopeDetails": {
+                      "decisionProvider": "TGT",
+                      "activity": {
+                        "id": "airlock-fixture-activity"
+                      },
+                      "experience": {
+                        "id": "0"
+                      },
+                      "strategies": [
+                        {
+                          "algorithmID": "0",
+                          "trafficType": "0"
+                        }
+                      ],
+                      "characteristics": {
+                        "eventToken": "airlock-fixture-token"
+                      }
+                    },
+                    "items": [
+                      {
+                        "id": "i-img",
+                        "schema": "https://ns.adobe.com/personalization/dom-action",
+                        "data": {
+                          "type": "setImageSource",
+                          "selector": "#photo",
+                          "content": "/swapped.png"
+                        }
+                      },
+                      {
+                        "id": "i-box",
+                        "schema": "https://ns.adobe.com/personalization/dom-action",
+                        "data": {
+                          "type": "setImageSource",
+                          "selector": "#notimg",
+                          "content": "/swapped.png"
+                        }
+                      }
+                    ],
+                    "renderAttempted": true
+                  }
+                ]
+              }
+            },
+            "after": {
+              "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
+              "plain": "<div id=\"plain\"><b>old</b></div>",
+              "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+              "photo": "<img id=\"photo\" src=\"/swapped.png\">",
+              "notimg": "<div id=\"notimg\">box</div>"
+            }
+          }
+        ],
+        "before": {
+          "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
+          "plain": "<div id=\"plain\"><b>old</b></div>",
+          "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "notimg": "<div id=\"notimg\">box</div>"
+        },
+        "configure": {
+          "ok": {}
+        },
+        "requests": 0,
+        "notes": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "reapply": {
+      "rows": [
+        "SR-05.17"
+      ],
+      "result": {
+        "applies": [
+          {
+            "result": {
+              "ok": {
+                "propositions": [
+                  {
+                    "id": "p-re",
+                    "scope": "airlock.fixture.reapply",
+                    "scopeDetails": {
+                      "decisionProvider": "TGT",
+                      "activity": {
+                        "id": "airlock-fixture-activity"
+                      },
+                      "experience": {
+                        "id": "0"
+                      },
+                      "strategies": [
+                        {
+                          "algorithmID": "0",
+                          "trafficType": "0"
+                        }
+                      ],
+                      "characteristics": {
+                        "eventToken": "airlock-fixture-token"
+                      }
+                    },
+                    "items": [
+                      {
+                        "id": "i-re",
+                        "schema": "https://ns.adobe.com/personalization/dom-action",
+                        "data": {
+                          "type": "setHtml",
+                          "selector": "#hero",
+                          "content": "<p>render</p>"
+                        }
+                      }
+                    ],
+                    "renderAttempted": true
+                  }
+                ]
+              }
+            },
+            "after": {
+              "hero": "<div id=\"hero\"><p>render</p></div>",
+              "plain": "<div id=\"plain\"><b>old</b></div>",
+              "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "notimg": "<div id=\"notimg\">box</div>"
+            }
+          },
+          {
+            "result": {
+              "ok": {
+                "propositions": [
+                  {
+                    "id": "p-re",
+                    "scope": "airlock.fixture.reapply",
+                    "scopeDetails": {
+                      "decisionProvider": "TGT",
+                      "activity": {
+                        "id": "airlock-fixture-activity"
+                      },
+                      "experience": {
+                        "id": "0"
+                      },
+                      "strategies": [
+                        {
+                          "algorithmID": "0",
+                          "trafficType": "0"
+                        }
+                      ],
+                      "characteristics": {
+                        "eventToken": "airlock-fixture-token"
+                      }
+                    },
+                    "items": [
+                      {
+                        "id": "i-re",
+                        "schema": "https://ns.adobe.com/personalization/dom-action",
+                        "data": {
+                          "type": "setHtml",
+                          "selector": "#hero",
+                          "content": "<p>render</p>"
+                        }
+                      }
+                    ],
+                    "renderAttempted": true
+                  }
+                ]
+              }
+            },
+            "after": {
+              "hero": "<div id=\"hero\"><p>render</p></div>",
+              "plain": "<div id=\"plain\"><b>old</b></div>",
+              "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "notimg": "<div id=\"notimg\">box</div>"
+            }
+          }
+        ],
+        "before": {
+          "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
+          "plain": "<div id=\"plain\"><b>old</b></div>",
+          "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "notimg": "<div id=\"notimg\">box</div>"
+        },
+        "configure": {
+          "ok": {}
+        },
+        "requests": 0,
+        "notes": []
+      },
+      "console": [],
+      "outbound": []
+    },
+    "preload": {
+      "rows": [
+        "SR-05.19"
+      ],
+      "result": {
+        "applies": [
+          {
+            "result": {
+              "ok": {
+                "propositions": [
+                  {
+                    "id": "p-pre",
+                    "scope": "airlock.fixture.preload",
+                    "scopeDetails": {
+                      "decisionProvider": "TGT",
+                      "activity": {
+                        "id": "airlock-fixture-activity"
+                      },
+                      "experience": {
+                        "id": "0"
+                      },
+                      "strategies": [
+                        {
+                          "algorithmID": "0",
+                          "trafficType": "0"
+                        }
+                      ],
+                      "characteristics": {
+                        "eventToken": "airlock-fixture-token"
+                      }
+                    },
+                    "items": [
+                      {
+                        "id": "i-pre",
+                        "schema": "https://ns.adobe.com/personalization/dom-action",
+                        "data": {
+                          "type": "setHtml",
+                          "selector": "#hero",
+                          "content": "<img src=\"https://images.example.invalid/hero.png\" alt=\"hero\">"
+                        }
+                      }
+                    ],
+                    "renderAttempted": true
+                  }
+                ]
+              }
+            },
+            "after": {
+              "hero": "<div id=\"hero\"><img src=\"https://images.example.invalid/hero.png\" alt=\"hero\"></div>",
+              "plain": "<div id=\"plain\"><b>old</b></div>",
+              "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+              "photo": "<img id=\"photo\" src=\"/original.png\">",
+              "notimg": "<div id=\"notimg\">box</div>"
+            }
+          }
+        ],
+        "before": {
+          "hero": "<div id=\"hero\"><p>old copy</p>loose text<span>old span</span></div>",
+          "plain": "<div id=\"plain\"><b>old</b></div>",
+          "tagged": "<div id=\"tagged\" class=\"c\"></div>",
+          "photo": "<img id=\"photo\" src=\"/original.png\">",
+          "notimg": "<div id=\"notimg\">box</div>"
+        },
+        "configure": {
+          "ok": {}
+        },
+        "requests": 0,
+        "notes": []
+      },
+      "console": [],
+      "outbound": [],
+      "requested": [
+        {
+          "method": "GET",
+          "url": "https://images.example.invalid/hero.png",
+          "request_body": null
+        }
+      ]
+    }
+  }
+}
