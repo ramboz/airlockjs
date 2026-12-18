@@ -1,8 +1,0 @@
-# 071-123 guarded offline run record
-
-- Guarded run executed at commit `0f97a81d9aefffde052c3767f6bc2394c668d32d`, tree `9fe8454cd56152f6b002eb92b3a7d978f6ea8077` (committed tree, no tracked changes at run time), rebased onto the published 071-122 tip `41883f08`.
-- Command: `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 AIRLOCK_ALLOY_BUNDLE=<pinned copy> node rig/offline-replay-run.mjs`, with `AIRLOCK_MARTECH_DIR` unset. Bundle sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`.
-- Totals: 418 passed, 103 failed, 44 skipped. The failure set is identical to the base's (103) by test id (base 413 passed, plus the 5 new 071-123 tests, all passed).
-- Why rerun: 071-123 added a replay test, an off-by-default sink opt-in and registered the test in the hashed runner. `guardSha256` changed (`d52f060c…` to `c2cbc20a…`) only because `test/helpers/airlock-sink.js` is one of its inputs; `test/helpers/offline-guard.js` is untouched (blob `cead6249`).
-- Outbound 0; no network, no downloads, no live capture; the sink ledger shows 0 refused, 2 served, 2 constructed failures. The runner wipes the evidence directory; earlier `run-record-*.md` files were restored from git afterwards.
-- E-36.2: the ID-sync failure is BUILT BY THE TEST through the sink's `idSyncFailure` opt-in (owner decision OD-14, sha256 `e620e6494dbafe31ab2340b7334a1aa64599a3e5a4fea8ffb54f54af5670deef`); it is not recorded behaviour. The opt-in is off by default and aborts only the recorded ID-sync hops (`cm.everesttech.net/cm/dd`, `dpm.demdex.net/ibs`); in s9-05 only cm/dd is requested, so exactly that one hop fails per arm and its ibs redirect is never issued; every other unmatched request still fails the run (ADR-0073 (b)). Test sink only; no product-code or Tier A change.

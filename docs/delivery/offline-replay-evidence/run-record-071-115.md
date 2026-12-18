@@ -1,9 +1,0 @@
-# 071-115 guarded offline run record
-
-- Guarded run executed at commit `e919e2e0a54d159fbf39e96a99fb69ae23cf1aec` (on vendor-adobe `bb470d8989c31655df7e53cd188c9bee83a78934`), tree `cb50dd453edef8d09e354449a25be48fd833a424` (committed tree, no tracked changes at run time), with `AIRLOCK_MARTECH_DIR` unset and the gitignored rig/out/b5 martech cache absent, as in the base run.
-- Command: `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 AIRLOCK_ALLOY_BUNDLE=<pinned copy> node rig/offline-replay-run.mjs`. Bundle sha256 `7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8`.
-- Totals: 394 passed, 103 failed, 44 skipped. The failure set is identical to the base's (103) by test id; the passed set differs only by the 4 new 071-115 tests (390 to 394).
-- Why rerun: 071-115 added a replay test to the registered list (the hashed rig runner), so the evidence hashes changed. `guardSha256` is unchanged (`d52f060c…`); `test/helpers/offline-guard.js` is untouched (blob `cead6249`).
-- Outbound 0; no network, no downloads, no live capture, no new recording, no product change. Every request is answered by the ADR-0073 local sink from the committed s1-base and s2-base recordings (ledger `sink-ledger-071-115.json`: 8 received, 8 served, 0 refused, host resolver blocking all but localhost). The runner wipes the evidence directory; the earlier `run-record-*.md` files were restored from git afterwards.
-- Tested at commit `e919e2e0a54d159fbf39e96a99fb69ae23cf1aec`; the evidence commit is the only later change (any review-record or stamp commit that follows is docs and records only).
-- Scope: the client-side reads, the consent clear and the state-entry filter (pinned 2.31.1: identity, cluster and consent names are derived by `K(e,t)` at byte 6348 only to read and clear; Advertising and Brand Concierge also use `K`, outside this row); the names written after an answer are the Edge state:store keys, not client-derived.
