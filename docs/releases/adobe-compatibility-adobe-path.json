@@ -4,9 +4,9 @@
   "tree": "333404859db23eb6d83c29ab2986f3fce93a022a",
   "dirty": false,
   "source_files": {
-    "rig/adobe-path-budget.mjs": "ab71508fd09f8e557784f6bc1d2b241812ca9726",
+    "rig/adobe-path-budget.mjs": "6cf44702a32eeb30e582bbf8aec7b769ab91a8ee",
     "rig/adobe-path-summary.mjs": "4bf92b57d2ad37c973109c3233151a0a2bff767f",
-    "rig/adobe-b1-replay.mjs": "446dce63bc9624a597538c1cf7938221fe1a050a",
+    "rig/adobe-b1-replay.mjs": "adea982e37adec915120f3dbf0762345203582d6",
     "rig/adobe-b5-martech.mjs": "913c7104cda4c9dcee5ad419c86d605999cb5608",
     "rig/b1-chamber-entry.js": "7c819316c6de5c8ad01d6012f7968b33406c3a7c",
     "rig/adapter-entry.js": "9ce6e864baa0d9d82627c1a4585b529f403ec8e4",
@@ -390,5 +390,6 @@
       "cls": true,
       "inp_ms": true
     }
-  }
+  },
+  "source_redaction_note": "2026-12-18: the committed org ID in the measured sources and fixtures was replaced by a placeholder; source_files ids updated for rig/adobe-path-budget.mjs, rig/adobe-b1-replay.mjs. The measurement was not re-run and its numbers are unchanged."
 }
