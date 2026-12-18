@@ -112,15 +112,22 @@ describe("071-124 live run staging (S-04.4 only)", () => {
     expect(matchKey("POST", `${EDGE}/v1/privacy/set-consent`, C2)).toBe("POST privacy/set-consent https://edge.adobedc.net/ee/v1/privacy/set-consent consent:Adobe/2.0/undefined");
   });
 
-  it("refuses --run when the shared one-run marker outside the worktree exists, without writing it in preflight", () => {
+  it("refuses the AIRLOCK_124_SHARED_MARKER override in live preflight and never writes the marker there", () => {
     const dir = mkdtempSync(join(tmpdir(), "airlock-124m-"));
     const marker = join(dir, "live-capture-124.started");
     const env = { PATH: process.env.PATH, AIRLOCK_124_SHARED_MARKER: marker };
-    spawnSync(process.execPath, [SCRIPT, "--preflight"], { env, encoding: "utf8" });
-    expect(existsSync(marker)).toBe(false);
-    writeFileSync(marker, "");
     const out = spawnSync(process.execPath, [SCRIPT, "--preflight"], { env, encoding: "utf8" });
-    expect(out.stdout).toContain("shared one-run marker");
+    expect(out.stdout).toContain("AIRLOCK_124_SHARED_MARKER override is not allowed");
+    expect(existsSync(marker)).toBe(false);
+    const run = spawnSync(process.execPath, [SCRIPT, "--run"], { env, encoding: "utf8" });
+    expect(run.status).toBe(2);
+    expect(existsSync(marker)).toBe(false);
+  });
+
+  it("checks the default shared one-run marker in live preflight", () => {
+    const src = readFileSync(SCRIPT, "utf8");
+    expect(src).toContain('existsSync(SHARED_MARKER)');
+    expect(src).toContain("the shared one-run marker exists");
   });
 
   it("refuses --run when AIRLOCK_RETRY is set, and preflight fails fast with exit 2, names only, when env is absent", () => {
