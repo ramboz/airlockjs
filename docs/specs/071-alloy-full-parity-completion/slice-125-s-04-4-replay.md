@@ -20,5 +20,7 @@ last_verified: 2026-12-17
 
 ### Outcome
 
-AC2 holds on both arms. AC3 holds on stock only: the chamber's storage grant (`connectors/alloy/connector.js` `alloyStorageGrant`) names only `consentHashes.Adobe.2.0`, so the seal drops the Adobe 1.0 write-back (`storage-scope` diagnostic) and the chamber ends with one hash key. The replay test pins this as a gap, not acceptance. **S-04.4 stays open (112 of 304).** Closing it needs a product change in the chamber's storage grant, which is outside this slice (no Tier A).
+First pass: AC2 held on both arms, AC3 on stock only. The chamber's storage grant (`connectors/alloy/connector.js` `alloyStorageGrant`) named only `consentHashes.Adobe.2.0`, so the seal dropped the Adobe 1.0 write-back (`storage-scope` diagnostic); the first commits pinned that gap and S-04.4 stayed open.
+
+The owner granted OD-C57-7 (Tier A, decision file `owner-decision-c57-ext-ods.md`, sha256 `1c783f6a32eea5008924846ee2b1e958a6d6aef4a5a8ee623a1975c4332a9851`) for exactly one change: add the stock key `com.adobe.alloy.<org>.consentHashes.Adobe.1.0` to `alloyStorageGrant`, beside Adobe.2.0. No other standard (TCF) is granted. With it both arms write `{Adobe.2.0}` then `{Adobe.1.0, Adobe.2.0}` with the recorded hashes and the chamber drops nothing. **S-04.4 flips to accepted (113 of 304)**, review commit PENDING-REVIEW-COMMIT. Guarded evidence run: [run-record-071-125.md](../../delivery/offline-replay-evidence/run-record-071-125.md).
 5. **Run.** `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 npx vitest run test/adobe-071-125-two-consent-standards-replay.test.js --config vitest.offline.config.js`. No live traffic.

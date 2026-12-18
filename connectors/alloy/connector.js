@@ -187,9 +187,9 @@ export const ALLOY_STORAGE_PURPOSES = Object.freeze({
 
 /**
  * The full stock storage grant for one org: `ALLOY_STORAGE_NAMES` plus the consent-hash keys
- * `com.adobe.alloy.<org>.consentHashes.Adobe.2.0` (org `@` becomes `_`, as stock's
- * `sanitizeOrgIdForCookieName`), the one standard the chamber's consent driver sends (CAP-corpus-verified).
- * Other standards (e.g. TCF) are not granted until a consent path sends them. Consent hashes are functional:
+ * `com.adobe.alloy.<org>.consentHashes.Adobe.2.0` and `...Adobe.1.0` (org `@` becomes `_`, as stock's
+ * `sanitizeOrgIdForCookieName`): stock writes one key per `standard.version` it sends, and the live capture (071-124) shows
+ * Adobe 2.0 then Adobe 1.0 in one session (OD-C57-7, owner-decision-c57-ext-ods.md, sha256 1c783f6a…9851). Other standards (e.g. TCF) are not granted until a consent path sends them. Consent hashes are functional:
  * stock writes them under any consent state, they only record what was sent.
  * 071-130 (OD-C57-2): with `personalizationStorageEnabled === true` it also grants `com.adobe.alloy.<org>.decisioning.events`
  * (stock's rules-engine history, `personalization` purpose); otherwise that key is not granted.
@@ -199,7 +199,7 @@ export const ALLOY_STORAGE_PURPOSES = Object.freeze({
  */
 export function alloyStorageGrant(orgId, { personalizationStorageEnabled } = {}) {
   if (typeof orgId !== "string" || !orgId) return { names: ALLOY_STORAGE_NAMES, purposes: ALLOY_STORAGE_PURPOSES };
-  const local = [...ALLOY_STORAGE_NAMES.localStorage, `${ALLOY_STORAGE_NAMESPACE}${orgId.replace("@", "_")}.consentHashes.Adobe.2.0`];
+  const local = [...ALLOY_STORAGE_NAMES.localStorage, `${ALLOY_STORAGE_NAMESPACE}${orgId.replace("@", "_")}.consentHashes.Adobe.2.0`, `${ALLOY_STORAGE_NAMESPACE}${orgId.replace("@", "_")}.consentHashes.Adobe.1.0`];
   const decisioningKey = `${ALLOY_STORAGE_NAMESPACE}${orgId.replace("@", "_")}.decisioning.events`;
   if (personalizationStorageEnabled === true) local.push(decisioningKey);
   return {
