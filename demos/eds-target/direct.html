@@ -16,9 +16,9 @@
     <script nonce="aem" src="/scripts/aem.js" type="module"></script>
     <script nonce="aem" src="/scripts/scripts-direct.js" type="module"></script>
     <link rel="stylesheet" href="/styles/styles.css"/>
-    <!-- Stock aem-martech README step 1 (preload hints), verbatim. -->
-    <link rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/index.js"/>
-    <link rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/alloy.min.js"/>
+    <!-- Stock aem-martech README step 1 (preload hints), plus the nonce this page's strict-dynamic CSP requires. -->
+    <link nonce="aem" rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/index.js"/>
+    <link nonce="aem" rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/alloy.min.js"/>
     <link rel="preconnect" href="https://edge.adobedc.net"/>
   </head>
   <body>

@@ -94,11 +94,11 @@ describe("072-07: the direct-Alloy baseline page", () => {
   it("is index.html with only the title, canonical, RUM variant, entry script and preload hints changed", () => {
     const strip = (h) => h.replace(/<title>[^<]*<\/title>/, "").replace(/<link rel="canonical"[^>]*>/, "")
       .replace(/<!--[\s\S]*?-->\s*<script nonce="aem">[\s\S]*?<\/script>/, "").replace(/scripts-direct\.js|scripts\.js/, "")
-      .replace(/<!--[^>]*-->\s*(<link rel="(?:preload|modulepreload|preconnect)"[^>]*>\s*)+(?=<\/head>)/, "");
+      .replace(/<!--[^>]*-->\s*(<link (?:nonce="aem" )?rel="(?:preload|modulepreload|preconnect)"[^>]*>\s*)+(?=<\/head>)/, "");
     expect(strip(direct)).toBe(strip(read("index.html")));
-    // Stock README step 1 verbatim on the direct arm; the Airlock arm gets the page-side equivalent and the same preconnect.
-    expect(direct).toContain('<link rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/index.js"/>');
-    expect(direct).toContain('<link rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/alloy.min.js"/>');
+    // Stock README step 1 on the direct arm, with the nonce the strict-dynamic CSP needs (else the preload is refused); the Airlock arm gets the page-side equivalent and the same preconnect.
+    expect(direct).toContain('<link nonce="aem" rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/index.js"/>');
+    expect(direct).toContain('<link nonce="aem" rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/alloy.min.js"/>');
     for (const h of [direct, read("index.html")]) expect(h).toContain('<link rel="preconnect" href="https://edge.adobedc.net"/>');
     expect(read("index.html")).toContain('<link rel="modulepreload" href="/scripts/airlock/martech.js"/>');
     expect(direct).toContain("window.__demoRumVariant = 'stock'");
@@ -164,6 +164,8 @@ describe.runIf(real)("072-01 AC6: smoke in real Chromium (fixtures only)", () =>
     const other = [];
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
+    const csp = [];
+    page.on("console", (m) => { if (/Content Security Policy/.test(m.text())) csp.push(m.text().slice(0, 120)); });
     await page.route("**/*", async (route) => {
       const req = route.request();
       const url = new URL(req.url());
@@ -191,7 +193,7 @@ describe.runIf(real)("072-01 AC6: smoke in real Chromium (fixtures only)", () =>
     await page.goto(`${ORIGIN}${path}`);
     await page.waitForFunction(() => window.__demo && window.__demo.done, null, { timeout: 30000 });
     await page.waitForTimeout(1500);
-    return { page, ctx, vendor, other, errors };
+    return { page, ctx, vendor, other, errors, csp };
   }
 
   const interacts = (r) => r.vendor.filter((v) => v.method === "POST" && !v.consent && v.body);
@@ -279,6 +281,8 @@ describe.runIf(real)("072-01 AC6: smoke in real Chromium (fixtures only)", () =>
       expect(shownScopes(r)).toEqual(["demo-hero", "demo-xt-offer"]);
       expect(r.other).toEqual([]);
       expect(r.errors).toEqual([]);
+      // The README preload hints must not be refused by the page CSP (strict-dynamic needs their nonce).
+      expect(r.csp).toEqual([]);
     } finally { await r.ctx.close(); }
   }, 90000);
 
