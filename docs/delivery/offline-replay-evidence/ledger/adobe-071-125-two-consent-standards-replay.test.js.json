@@ -1,0 +1,15 @@
+{
+  "file": "adobe-071-125-two-consent-standards-replay.test.js",
+  "tests": {
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 S-04.4 (NOT accepted: the chamber arm drops the Adobe 1.0 hash key) both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; stock writes a hash key per standard.version, the chamber only the Adobe 2.0 key": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
