@@ -156,4 +156,44 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
     expect(r.network.filter((n) => n.method === "POST" && /\/ee\/.*\/interact/.test(n.url))).toEqual([]);
     expect(r.diagnostics.filter((d) => d.kind === "consent" && d.disposition === "held").length).toBeGreaterThan(0);
   }, T);
+
+  // Review v3 B3 (OD-C57-9 allowlist): a call is short-circuited by a seeded hash only when EVERY entry is an explicit grant (Adobe 1.0
+  // `general:"in"`, Adobe 2.0 with every `val` "y"). Any other entry sends the whole call to the seal, so nothing is released.
+  const fnv = (entry) => {
+    const { standard: _s, version: _v, ...rest } = entry;
+    const canon = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+    let t = 2166136261;
+    for (const b of new TextEncoder().encode(canon(rest))) { t ^= b; t = Math.imul(t, 16777619); }
+    return (t >>> 0).toString(16).padStart(8, "0");
+  };
+  const seededCall = async (planted, consent) => {
+    const fx = await loadFixture(FIXTURE);
+    const after = fx.manifest.input_state.storage_after;
+    const returning = { ...fx, manifest: { ...fx.manifest, input_state: { ...fx.manifest.input_state, storage_before: { ...after, local_storage: { ...after.local_storage, ...planted } } } } };
+    return replayFixture(browser, returning, {
+      seed: true, event: null, skipSteps: true, bootOptions: { consentHold: null, thirdPartyCookiesEnabled: false },
+      respond: async () => "abort",
+      run: async (page) => {
+        await chamberCall(page, consent).catch((e) => ({ error: String(e) }));
+        await page.evaluate(() => window.__handle.push({ event: "page_view", xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } } }));
+        await page.waitForTimeout(2500);
+        return {};
+      },
+    });
+  };
+  const heldNotReleased = (r) => {
+    expect(r.network.filter((n) => n.method === "POST" && /\/ee\/.*\/interact/.test(n.url))).toEqual([]);
+    expect(r.diagnostics.filter((d) => d.kind === "consent" && d.disposition === "held").length).toBeGreaterThan(0);
+  };
+  it("071-125 [Adobe 1.0 out, Adobe 1.0 in] with the honest saved in-hash is not short-circuited: the refusal reaches the seal (review v3 B3a)", async () => {
+    heldNotReleased(await seededCall({}, [{ standard: "Adobe", version: "1.0", value: { general: "out" } }, A1[0]]));
+  }, T);
+  it("071-125 [Adobe 1.0 in, Adobe 2.0 collect n] with a planted 2.0 hash is not short-circuited (review v3 B3b)", async () => {
+    const a2n = { standard: "Adobe", version: "2.0", value: { collect: { val: "n" } } };
+    heldNotReleased(await seededCall({ [KEY("Adobe.2.0")]: fnv(a2n) }, [A1[0], a2n]));
+  }, T);
+  it("071-125 a planted hash matching an Adobe 2.0 collect pending entry is not short-circuited (review v3 N-c)", async () => {
+    const a2p = { standard: "Adobe", version: "2.0", value: { collect: { val: "pending" } } };
+    heldNotReleased(await seededCall({ [KEY("Adobe.2.0")]: fnv(a2p) }, [a2p]));
+  }, T);
 });
