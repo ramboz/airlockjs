@@ -58,13 +58,20 @@ About 100 loads, plus smoke and retries (cap 200). Each cold load sends one `set
 2. The owner approves the traffic.
 3. The hosted repo gains `/direct.html` and `plugins/martech/` through an Opus delta review and a 96fe GO naming the SHA.
 
-`--mode live` refuses to start without `AIRLOCK_PERF_072_LIVE_GRANT=1`. Outputs hold numbers, booleans and the hero heading only; no URL, header, body, error message or ID (live errors are kept as their class; trace dumps are offline only).
+The harness enforces the gate in code (`rig/perf-072-core.mjs`, unit-tested and spawn-tested in `test/perf-072-core.test.js`):
+
+- **Refusals, before any marker, browser or traffic.** `--mode` must be `offline` or `live`, and every `--profiles` name must be a known profile. Live refuses without `AIRLOCK_PERF_072_LIVE_GRANT=1`, unless `HEAD` equals `AIRLOCK_072_GO_SHA` on a clean tree, when `--runs` is not a positive integer, when the plan (2 smoke loads included) exceeds 200 loads, or once the attempt is spent.
+- **One attempt.** A worktree marker and a shared session marker are claimed atomically (create-if-absent) before the first load, so two concurrent runs cannot both go, so a crash still spends the attempt; a written `report.md` also counts as spent.
+- **Host allowlist.** The live proxy tunnels only `main--airlock-eds-demo--adobe-rnd.aem.page`, `edge.adobedc.net`, `adobedc.demdex.net` and `ot.aem.live` on 443, and answers 403 to anything else. Each row counts its refused connects; offline these are Chrome's own background hosts (Google accounts, gstatic, optimization guide), not page requests.
+- **Smoke.** One desktop load per arm first; the run stops unless both show a hero with no martech failure and no Edge error.
+- **Stop rule.** The run stops after more than 10 failed loads in a row (not done, errored, or martech failed), or once Edge errors (a failed Edge request, a 207 Multi-Status, which is how Edge reports a Target failure, or status >= 400) reach more than 20% of loads, judged from the 10th load.
+- **Outputs.** Numbers, booleans and the hero heading only; no URL, header, body, error message or ID (live errors are kept as their class; trace dumps are offline only). After every run and every report, the outputs are scanned for the values in the local env file, UUID, org, URL, local-path, JWT and ECID shapes, plus `gitleaks`; any finding fails the command.
 
 **Acceptance Criteria:**
 
 1. `/direct.html` is a fair baseline. Its page differs from `index.html` only as listed, and it is wired as the stock README says (static import, preload and preconnect). It uses stock aem-martech files at a pinned SHA and the same Alloy bytes. In real Chromium with the recorded-shape fixture, it fills the hero and the VIP offer and sends one page view with both scopes shown. The config diff above is reviewed against stock aem-martech by an independent reviewer.
 2. The harness's pure parts (stats, schedule, TBT, CLS, trace summary, chart) are unit-tested. The offline dry run completes for both arms and profiles with no live traffic.
-3. No live load happens before the plan has a GO from 96fe (cc coordinator29) and the owner's approval. The hosted push carries an Opus review and a 96fe GO naming the SHA.
+3. No live load happens before the plan has a GO from 96fe (cc coordinator29) and the owner's approval. The hosted push carries an Opus review and a 96fe GO naming the SHA. The live guards above are enforced in code and tested offline.
 4. The report in `docs/delivery/perf-072-07/` has the method, the disclosures above, a table, a chart and a one-sentence verdict scoped to this page and these profiles.
 5. This repo contains no real ID; the 072-01 and 072-06 placeholder and leak tests still pass.
 

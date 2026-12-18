@@ -1,7 +1,12 @@
 // Spec 072-07: the pure stats, trace and chart helpers behind rig/perf-072.mjs.
 import { describe as suite, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
-  bootstrapMedianDiff, cumulativeLayoutShift, describe, groupStats, quantile, renderChartSvg, schedule, summarizeTrace, totalBlockingTime,
+  bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, describe, groupStats, LIVE_HOSTS, liveRefusals, liveRoute, MAX_LIVE_LOADS,
+  edgeErrorCount, outputLeakFindings, parseMode, plannedLoads, quantile, renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentReasons, summarizeTrace, totalBlockingTime,
 } from "../rig/perf-072-core.mjs";
 
 suite("072-07 perf core: stats", () => {
@@ -145,4 +150,126 @@ suite("072-07 perf runner: shaping proxy shutdown", () => {
     upstream.close();
     expect(closed).toBe(true);
   }, 10000);
+});
+
+suite("072-07 live-mode guards", () => {
+  const ok = { env: { AIRLOCK_PERF_072_LIVE_GRANT: "1", AIRLOCK_072_GO_SHA: "abc123" }, head: "abc123", dirty: false, spent: [], loads: 102 };
+
+  it("accepts only offline or live as the mode", () => {
+    expect(parseMode("offline")).toBe("offline");
+    expect(parseMode("live")).toBe("live");
+    for (const m of ["Live", "prod", "", undefined, "--runs"]) expect(parseMode(m)).toBeNull();
+  });
+
+  it("routes only the four allowlisted hosts on 443 and refuses everything else", () => {
+    expect(LIVE_HOSTS).toEqual(["main--airlock-eds-demo--adobe-rnd.aem.page", "edge.adobedc.net", "adobedc.demdex.net", "ot.aem.live"]);
+    for (const h of LIVE_HOSTS) expect(liveRoute(h, 443)).toEqual({ host: h, port: 443 });
+    expect(liveRoute("EDGE.ADOBEDC.NET", 443)).toEqual({ host: "edge.adobedc.net", port: 443 });
+    expect(liveRoute("edge.adobedc.net", 80)).toBeNull();
+    for (const h of ["main--other--adobe-rnd.aem.page", "assets.adobedtm.com", "edge.adobedc.net.evil.test", "127.0.0.1", "rum.hlx.page"]) expect(liveRoute(h, 443)).toBeNull();
+  });
+
+  it("counts the smoke loads into the plan and caps it at 200", () => {
+    expect(SMOKE_LOADS).toBe(2);
+    expect(MAX_LIVE_LOADS).toBe(200);
+    expect(plannedLoads({ runs: 25, variants: 2, profiles: 2 })).toBe(102);
+    expect(liveRefusals({ ...ok, loads: 200 })).toEqual([]);
+    expect(liveRefusals({ ...ok, loads: 201 })).toEqual(["plan of 201 loads exceeds the 200-load cap"]);
+    expect(liveRefusals({ ...ok, runs: 0 })).toEqual(["--runs must be a positive integer"]);
+    expect(liveRefusals({ ...ok, runs: 2.5 })).toEqual(["--runs must be a positive integer"]);
+  });
+
+  it("refuses without the grant, off the GO SHA, on a dirty tree or once spent", () => {
+    expect(liveRefusals(ok)).toEqual([]);
+    expect(liveRefusals({ ...ok, env: { AIRLOCK_072_GO_SHA: "abc123" } })).toEqual(["no owner grant (AIRLOCK_PERF_072_LIVE_GRANT=1)"]);
+    expect(liveRefusals({ ...ok, env: { AIRLOCK_PERF_072_LIVE_GRANT: "1" } })).toEqual(["HEAD is not AIRLOCK_072_GO_SHA"]);
+    expect(liveRefusals({ ...ok, head: "def456" })).toEqual(["HEAD is not AIRLOCK_072_GO_SHA"]);
+    expect(liveRefusals({ ...ok, dirty: true })).toEqual(["dirty worktree"]);
+    expect(liveRefusals({ ...ok, spent: ["worktree marker"] })).toEqual(["run already spent: worktree marker"]);
+  });
+
+  it("finds every spent marker", () => {
+    const d = mkdtempSync(join(tmpdir(), "perf072-"));
+    const markers = { "worktree marker": join(d, "a"), "shared marker": join(d, "b"), "report written": join(d, "c") };
+    expect(spentReasons(markers)).toEqual([]);
+    writeFileSync(markers["shared marker"], "x");
+    writeFileSync(markers["report written"], "x");
+    expect(spentReasons(markers)).toEqual(["shared marker", "report written"]);
+  });
+
+  it("stops after more than 10 consecutive failed loads", () => {
+    const rule = createStopRule();
+    for (let i = 0; i < 10; i++) expect(rule.record({ done: false })).toBeNull();
+    expect(rule.record({ done: false, error: "Error" })).toBe("more than 10 consecutive failed loads");
+    const reset = createStopRule();
+    for (let i = 0; i < 10; i++) reset.record({ done: false });
+    expect(reset.record({ done: true, edgeErrors: 0 })).toBeNull();
+    for (let i = 0; i < 10; i++) expect(reset.record({ done: false })).toBeNull();
+  });
+
+  it("counts a load where martech failed as a failed load", () => {
+    const rule = createStopRule();
+    for (let i = 0; i < 10; i++) expect(rule.record({ done: true, failed: true, edgeErrors: 0 })).toBeNull();
+    expect(rule.record({ done: true, failed: true, edgeErrors: 0 })).toBe("more than 10 consecutive failed loads");
+  });
+
+  it("treats a failed Edge call, a status >= 400 and a 207 (an upstream such as Target failed) as Edge errors", () => {
+    const edge = (o) => ({ edge: true, ...o });
+    expect(edgeErrorCount([edge({ status: 200 }), edge({ status: 204 }), { edge: false, status: 500 }])).toBe(0);
+    expect(edgeErrorCount([edge({ status: 207 }), edge({ status: 404 }), edge({ failed: true }), edge({ status: 503 })])).toBe(4);
+  });
+
+  it("passes a smoke load only with a hero, no martech failure and no Edge error", () => {
+    const good = { done: true, heroShown: 900, failed: false, edgeErrors: 0 };
+    expect(smokeOk(good)).toBe(true);
+    for (const bad of [{ done: false }, { heroShown: null }, { failed: true }, { edgeErrors: 1 }, { error: "Error" }]) expect(smokeOk({ ...good, ...bad })).toBe(false);
+  });
+
+  it("stops once Edge errors hit more than 20% of loads, from the 10th load on", () => {
+    const rule = createStopRule();
+    for (let i = 0; i < 3; i++) expect(rule.record({ done: true, edgeErrors: 1 })).toBeNull();
+    for (let i = 0; i < 6; i++) expect(rule.record({ done: true, edgeErrors: 0 })).toBeNull();
+    expect(rule.record({ done: true, edgeErrors: 0 })).toBe("Edge errors on more than 20% of loads");
+    const under = createStopRule();
+    for (let i = 0; i < 2; i++) under.record({ done: true, edgeErrors: 2 });
+    for (let i = 0; i < 20; i++) expect(under.record({ done: true, edgeErrors: 0 })).toBeNull();
+  });
+
+  it("flags secrets, IDs, URLs and local paths in outputs, and passes numbers-only output", () => {
+    expect(outputLeakFindings('{"lcp":2664,"arm":"Challenger hero","chrome":"Google Chrome 140"}', { secrets: ["s3cr3t-value"] })).toEqual([]);
+    expect(outputLeakFindings('<svg xmlns="http://www.w3.org/2000/svg"></svg>', { secrets: [] })).toEqual([]);
+    expect(outputLeakFindings("x s3cr3t-value y", { secrets: ["s3cr3t-value"] })).toContain("secret-value");
+    expect(outputLeakFindings("ds 0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0", { secrets: [] })).toContain("uuid");
+    expect(outputLeakFindings("see https://edge.adobedc.net/ee/v1/interact", { secrets: [] })).toContain("url");
+    expect(outputLeakFindings("/Users/someone/x", { secrets: [] })).toContain("local-path");
+    expect(outputLeakFindings("0123456789ABCDEF01234567@AdobeOrg", { secrets: [] })).toContain("org-shape");
+  });
+
+  it("the CLI refuses an unknown mode, live without the grant and a plan over the cap, before any marker or browser", () => {
+    const cli = (args, env = {}) => spawnSync(process.execPath, ["rig/perf-072.mjs", ...args], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env } });
+    const marker = "rig/out/perf-072/live.started";
+    const had = existsSync(marker);
+    const bogus = cli(["--mode", "prod"]);
+    expect(bogus.status).toBe(1);
+    expect(bogus.stderr).toMatch(/--mode must be offline or live/);
+    const noGrant = cli(["--mode", "live", "--runs", "1"]);
+    expect(noGrant.status).toBe(1);
+    expect(noGrant.stderr).toMatch(/no owner grant/);
+    const over = cli(["--mode", "live", "--runs", "50"], { AIRLOCK_PERF_072_LIVE_GRANT: "1" });
+    expect(over.status).toBe(1);
+    expect(over.stderr).toMatch(/plan of 202 loads exceeds the 200-load cap/);
+    expect(over.stdout).not.toMatch(/loads \(/);
+    const typo = cli(["--mode", "live", "--runs", "1", "--profiles", "mobile,dekstop"], { AIRLOCK_PERF_072_LIVE_GRANT: "1" });
+    expect(typo.status).toBe(1);
+    expect(typo.stderr).toMatch(/unknown profile "dekstop"/);
+    expect(existsSync(marker)).toBe(had);
+  });
+
+  it("claims a spent marker atomically: the second claim on the same path fails", () => {
+    const dir = mkdtempSync(join(tmpdir(), "perf-072-marker-"));
+    const p = join(dir, "nested", "live.started");
+    expect(claimMarker(p, "first")).toBe(true);
+    expect(claimMarker(p, "second")).toBe(false);
+    expect(readFileSync(p, "utf8")).toBe("first");
+  });
 });

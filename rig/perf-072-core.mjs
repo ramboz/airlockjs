@@ -1,5 +1,8 @@
-// Spec 072-07: the pure half of the EDS Target demo performance comparison (airlock+alloy vs direct alloy). No I/O and
-// no browser here, so test/perf-072-core.test.js covers it directly; rig/perf-072.mjs does the runs and calls these.
+// Spec 072-07: the pure half of the EDS Target demo performance comparison (airlock+alloy vs direct alloy). No browser
+// and no network here (only spentReasons and claimMarker touch the file system), so test/perf-072-core.test.js covers it directly;
+// rig/perf-072.mjs does the runs and calls these.
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 
 /** Linear-interpolated quantile (q in [0,1]) of the finite numbers in xs; null when there are none. */
 export function quantile(xs, q) {
@@ -212,4 +215,85 @@ export function renderChartSvg(stats, { metrics, profiles, variants, title }) {
   });
   parts.push(`<text x="20" y="${height - 10}" fill="#555">Bar: median. Line: p25 to p75.</text>`, "</svg>");
   return parts.join("\n");
+}
+
+// ------------------------------------------------------------------------------------------------- live guards
+// The owner's grant covers at most 200 loads of the hosted demo, smoke included, to the airlock-072-demo datastream.
+
+export const LIVE_HOSTS = Object.freeze(["main--airlock-eds-demo--adobe-rnd.aem.page", "edge.adobedc.net", "adobedc.demdex.net", "ot.aem.live"]);
+export const MAX_LIVE_LOADS = 200;
+export const SMOKE_LOADS = 2;
+
+export const parseMode = (m) => (m === "offline" || m === "live" ? m : null);
+
+/** The live proxy route: allowlisted hosts on 443 only; null makes the proxy answer 403. */
+export function liveRoute(host, port) {
+  const h = String(host).toLowerCase();
+  return LIVE_HOSTS.includes(h) && port === 443 ? { host: h, port } : null;
+}
+
+export const plannedLoads = ({ runs, variants, profiles, smoke = SMOKE_LOADS }) => runs * variants * profiles + smoke;
+
+export function liveRefusals({ env, head, dirty, spent = [], loads, runs = 1 }) {
+  const r = [];
+  if (env.AIRLOCK_PERF_072_LIVE_GRANT !== "1") r.push("no owner grant (AIRLOCK_PERF_072_LIVE_GRANT=1)");
+  if (!Number.isInteger(runs) || runs < 1) r.push("--runs must be a positive integer");
+  else if (!(loads <= MAX_LIVE_LOADS)) r.push(`plan of ${loads} loads exceeds the ${MAX_LIVE_LOADS}-load cap`);
+  const go = typeof env.AIRLOCK_072_GO_SHA === "string" ? env.AIRLOCK_072_GO_SHA.trim() : "";
+  if (!go || go !== head) r.push("HEAD is not AIRLOCK_072_GO_SHA");
+  if (dirty) r.push("dirty worktree");
+  for (const s of spent) r.push(`run already spent: ${s}`);
+  return r;
+}
+
+/** Creates a marker only if it does not exist yet (O_EXCL), so two concurrent runs cannot both claim it. */
+export function claimMarker(path, text) {
+  mkdirSync(dirname(path), { recursive: true });
+  try {
+    writeFileSync(path, text, { flag: "wx" });
+    return true;
+  } catch (e) {
+    if (e.code === "EEXIST") return false;
+    throw e;
+  }
+}
+
+/** markers: { reason: path }; a run is spent once any of them exists. */
+export const spentReasons = (markers) => Object.entries(markers).filter(([, p]) => existsSync(p)).map(([k]) => k);
+
+/** Edge reports an upstream (Target) failure as 207 Multi-Status, so that counts as an error with failures and >= 400. */
+export const edgeErrorCount = (requests) => requests.filter((r) => r.edge && (r.failed || r.status === 207 || r.status >= 400)).length;
+
+/** A smoke load passes only if it ran, showed a hero, martech did not fail and no Edge call errored. */
+export const smokeOk = (row) => row.done === true && !row.error && !row.failed && row.edgeErrors === 0 && row.heroShown !== null && row.heroShown !== undefined;
+
+/** Stop rule: more than 10 failed loads (not done, errored or martech failed) in a row, or Edge errors on more than 20% of loads (judged from the 10th load). */
+export function createStopRule({ maxConsecutiveFailures = 10, maxEdgeErrorShare = 0.2, minLoads = 10 } = {}) {
+  let consecutive = 0;
+  let loads = 0;
+  let edgeErrorLoads = 0;
+  return {
+    record(row) {
+      loads += 1;
+      consecutive = row.done === true && !row.error && !row.failed ? 0 : consecutive + 1;
+      if (row.edgeErrors > 0) edgeErrorLoads += 1;
+      if (consecutive > maxConsecutiveFailures) return `more than ${maxConsecutiveFailures} consecutive failed loads`;
+      if (loads >= minLoads && edgeErrorLoads / loads > maxEdgeErrorShare) return `Edge errors on more than ${Math.round(maxEdgeErrorShare * 100)}% of loads`;
+      return null;
+    },
+  };
+}
+
+/** Outputs are numbers, booleans and the hero heading: anything ID-, URL- or path-shaped is a leak. */
+export function outputLeakFindings(text, { secrets = [] }) {
+  const found = [];
+  const needles = secrets.flatMap((s) => [s, encodeURIComponent(s), ...(s.includes("@") ? [s.split("@")[0]] : [])]).filter((s) => s && s.length >= 4);
+  if (needles.some((s) => text.includes(s))) found.push("secret-value");
+  if (/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i.test(text)) found.push("uuid");
+  if (/\b[0-9A-F]{24}@AdobeOrg\b/i.test(text)) found.push("org-shape");
+  if (/https?:\/\/(?!www\.w3\.org\/)/.test(text)) found.push("url");
+  if (/\/(?:Users|home|private\/var|var\/folders)\//.test(text)) found.push("local-path");
+  if (/\beyJ[A-Za-z0-9_-]{8,}\.eyJ/.test(text)) found.push("jwt");
+  if (/\b\d{38}\b/.test(text)) found.push("ecid-shape");
+  return found;
 }

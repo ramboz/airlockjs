@@ -3,8 +3,8 @@
 // cookies), driven over raw CDP; runs interleaved (rig/perf-072-core.mjs `schedule`).
 //
 //   node rig/perf-072.mjs --mode offline [--runs 5] [--profiles mobile,desktop] [--label dry] [--edge-delay 150]
-//   AIRLOCK_PERF_072_LIVE_GRANT=1 node rig/perf-072.mjs --mode live --runs 25 --label live
-//   node rig/perf-072.mjs --report rig/out/perf-072/<label> --out docs/delivery/perf-072-07
+//   AIRLOCK_PERF_072_LIVE_GRANT=1 AIRLOCK_072_GO_SHA=<head> node rig/perf-072.mjs --mode live --runs 25 --label live
+//   node rig/perf-072.mjs --report rig/out/perf-072/<label> --out docs/delivery/perf-072-07/results
 //
 // Throttling. Chrome's CDP network and CPU throttling apply to the page's main thread only, not to dedicated workers
 // (measured, see slice-07). So the network is shaped for every request by a local CONNECT proxy (RTT added per
@@ -13,18 +13,25 @@
 //
 // Offline mode serves demos/eds-target (run build.mjs first) at https://airlock-perf.test and answers the Adobe and
 // OpTel hosts from demos/eds-target/fixtures with a fixed Edge delay; nothing leaves the machine. Live mode loads the
-// hosted demo; it refuses to start without AIRLOCK_PERF_072_LIVE_GRANT=1. No URL, header or body is written out in
-// either mode: the outputs are numbers and the hero's heading text.
+// hosted demo, once. Before any marker, browser or traffic it refuses: without AIRLOCK_PERF_072_LIVE_GRANT=1, unless
+// HEAD is AIRLOCK_072_GO_SHA on a clean tree, when the attempt is already spent, or when the plan (2 smoke loads
+// included) exceeds 200 loads. It then marks the attempt spent, proxies only the allowlisted hosts (LIVE_HOSTS; the
+// proxy answers 403 to the rest), runs one smoke load per arm, and stops on the stop rule (more than 10 failed loads
+// in a row, or Edge errors, 207 included, on more than 20% of loads). No URL, header or body is written out in either mode: the
+// outputs are numbers and the hero's heading text, leak-checked (plus gitleaks) after every run and report.
 import { execFileSync, spawn } from "node:child_process";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { connect } from "node:net";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { gzipSync } from "node:zlib";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { bootstrapMedianDiff, cumulativeLayoutShift, groupStats, renderChartSvg, schedule, summarizeTrace, totalBlockingTime } from "./perf-072-core.mjs";
+import {
+  bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, edgeErrorCount, groupStats, liveRefusals, liveRoute, outputLeakFindings, parseMode, plannedLoads,
+  renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentReasons, summarizeTrace, totalBlockingTime,
+} from "./perf-072-core.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEMO = join(ROOT, "demos/eds-target");
@@ -32,6 +39,12 @@ const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Conte
 const LIVE_ORIGIN = "https://main--airlock-eds-demo--adobe-rnd.aem.page";
 const OFFLINE_HOST = "airlock-perf.test";
 const VARIANTS = { airlock: "/index.html?rum=stock", direct: "/direct.html" };
+// One live attempt: any of these existing means the owner's grant has been used.
+const SPENT_MARKERS = {
+  "worktree marker": join(ROOT, "rig/out/perf-072/live.started"),
+  "shared marker": join(homedir(), ".copilot/session-state/a3589e8f-6eed-4603-be0b-9bff5a202069/files/perf-072-07-live.started"),
+  "report written": join(ROOT, "docs/delivery/perf-072-07/report.md"),
+};
 const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$/;
 
 // Lighthouse's mobile (moto g power, slow 4G) and desktop constants, as packet-level shaping.
@@ -71,12 +84,13 @@ export function startShapingProxy({ rttMs, downKbps, upKbps, route }) {
   const server = createHttpServer((req, res) => { res.writeHead(405); res.end(); });
   // Node stops tracking a socket once it becomes a CONNECT tunnel, so closeAllConnections() cannot reach it.
   const tunnels = new Set();
+  let refused = 0;
   server.on("clientError", (_e, sock) => sock.destroy());
   server.on("connect", (req, client, head) => {
     client.on("error", () => {});
     const [host, port] = req.url.split(":");
     const target = route(host, Number(port) || 443);
-    if (!target) { client.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
+    if (!target) { refused += 1; client.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
     const upstream = connect(target.port, target.host);
     let open = true;
     const close = () => { if (!open) return; open = false; tunnels.delete(close); client.destroy(); upstream.destroy(); };
@@ -108,7 +122,7 @@ export function startShapingProxy({ rttMs, downKbps, upKbps, route }) {
       }, rttMs);
     });
   });
-  return new Promise((r) => server.listen(0, "127.0.0.1", () => r({ port: server.address().port, close: () => new Promise((c) => { for (const t of [...tunnels]) t(); server.closeAllConnections?.(); server.close(() => c()); }) })));
+  return new Promise((r) => server.listen(0, "127.0.0.1", () => r({ port: server.address().port, refused: () => refused, close: () => new Promise((c) => { for (const t of [...tunnels]) t(); server.closeAllConnections?.(); server.close(() => c()); }) })));
 }
 
 // ------------------------------------------------------------------------------------------------ offline servers
@@ -263,7 +277,11 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline }) 
         reqs.set(`${m.sessionId}:${m.params.requestId}`, {
           path: u.pathname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
           workerScript: /\.worker\.js$/.test(u.pathname), interact: /\/ee\/(.*\/)?v1\/interact$/.test(u.pathname),
+          edge: /(^|\.)adobedc\.net$|(^|\.)demdex\.net$/.test(u.hostname),
         });
+      } else if (m.method === "Network.responseReceived") {
+        const r = reqs.get(`${m.sessionId}:${m.params.requestId}`) || [...reqs.entries()].find(([k, v]) => k.endsWith(`:${m.params.requestId}`) && v.status === undefined)?.[1];
+        if (r) r.status = m.params.response.status;
       } else if (m.method === "Network.loadingFinished" || m.method === "Network.loadingFailed") {
         // A worker's own script is requested by the page session but may finish on the worker's session.
         const r = reqs.get(`${m.sessionId}:${m.params.requestId}`) || [...reqs.entries()].find(([k, v]) => k.endsWith(`:${m.params.requestId}`) && v.end === undefined)?.[1];
@@ -340,6 +358,8 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline }) 
       heroFilled: p.heroFilled, heroShown: p.heroShown, heroPersonalized: p.heroPersonalized, heroTimedOut: p.heroPersonalized === null,
       mainJsBytes: jsBytes((r) => r.who === "page" && !r.workerScript), workerJsBytes: jsBytes((r) => r.who === "worker" || r.workerScript),
       requests: all.length, failedRequests: all.filter((r) => r.failed).length,
+      // Edge calls that failed, answered 207 (an upstream failed) or >= 400 (collect's 204 is success); feeds the stop rule.
+      edgeErrors: edgeErrorCount(all),
       edgeInteractMs: interact ? (interact.end - interact.start) * 1000 : null,
       mainBusyMs: trace.main.busyMs, mainParseCompileMs: trace.main.parseCompileMs, mainScriptEvalMs: trace.main.scriptEvalMs,
       mainBusyToHeroMs: toHero && toHero.main.busyMs, workerBusyToHeroMs: toHero && toHero.worker.busyMs,
@@ -416,57 +436,116 @@ async function main() {
     writeFileSync(join(out, "chart.svg"), r.svg);
     writeFileSync(join(out, "tables.md"), r.markdown);
     writeFileSync(join(out, "summary.json"), JSON.stringify({ meta, stats: r.stats, armStats: r.armStats, fill: r.fill, excluded: r.excluded }, null, 2));
-    console.log(`report -> ${out}`);
+    const check = leakCheck(out);
+    console.log(`report -> ${out}; leak check: ${check.leaks.length} findings (${check.leaks.join(", ")}), gitleaks ${check.gitleaks}`);
+    if (check.leaks.length || check.gitleaks !== "clean") process.exit(1);
     return;
   }
-  const mode = arg("mode", "offline");
-  if (mode !== "offline" && mode !== "live") {
-    console.error(`perf-072: --mode must be offline or live, got ${JSON.stringify(mode)}.`);
+  const mode = parseMode(arg("mode", "offline"));
+  if (!mode) {
+    console.error(`perf-072: --mode must be offline or live, got ${JSON.stringify(arg("mode"))}.`);
     process.exit(1);
   }
-  if (mode !== "offline" && process.env.AIRLOCK_PERF_072_LIVE_GRANT !== "1") {
-    console.error("perf-072: live mode sends real Target and Analytics hits; it needs the owner's grant (AIRLOCK_PERF_072_LIVE_GRANT=1).");
-    process.exit(1);
-  }
-  const runs = Number(arg("runs", mode === "live" ? 25 : 3));
+  const live = mode === "live";
+  const runs = Number(arg("runs", live ? 25 : 3));
   const profiles = arg("profiles", "mobile,desktop").split(",");
+  const unknownProfile = profiles.find((p) => !Object.hasOwn(PROFILES, p));
+  if (unknownProfile !== undefined) {
+    console.error(`perf-072: unknown profile ${JSON.stringify(unknownProfile)}; use ${Object.keys(PROFILES).join(", ")}.`);
+    process.exit(1);
+  }
   const variants = Object.keys(VARIANTS);
+  const loads = plannedLoads({ runs, variants: variants.length, profiles: profiles.length });
+  const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+  if (live) {
+    // Every refusal happens before the spent markers, the browser and the first byte of traffic.
+    const dirty = execFileSync("git", ["status", "--porcelain"], { cwd: ROOT, encoding: "utf8" }).trim() !== "";
+    const refusals = liveRefusals({ env: process.env, head, dirty, spent: spentReasons(SPENT_MARKERS), loads, runs });
+    if (refusals.length) {
+      console.error(`perf-072: refusing live run: ${refusals.join("; ")}.`);
+      process.exit(1);
+    }
+  }
   const label = arg("label", mode);
   const out = join(ROOT, "rig/out/perf-072", label);
   mkdirSync(out, { recursive: true });
-  const meta = { label, mode, runs, profiles, variants, chrome: execFileSync(CHROME, ["--version"], { encoding: "utf8" }).trim(), startedAt: new Date().toISOString(), profilesSpec: PROFILES, edgeDelayMs: mode === "offline" ? Number(arg("edge-delay", 150)) : null };
+  const meta = { label, mode, head, runs, plannedLoads: loads, profiles, variants, chrome: execFileSync(CHROME, ["--version"], { encoding: "utf8" }).trim(), startedAt: new Date().toISOString(), profilesSpec: PROFILES, edgeDelayMs: mode === "offline" ? Number(arg("edge-delay", 150)) : null };
+  for (const f of ["runs.jsonl", "smoke.jsonl", "stop.json", "leaks.json"]) rmSync(join(out, f), { force: true });
   writeFileSync(join(out, "meta.json"), JSON.stringify(meta, null, 2));
   const runsFile = join(out, "runs.jsonl");
-  if (existsSync(runsFile)) rmSync(runsFile);
 
   const offline = mode === "offline" ? await startOfflineServers({ edgeDelayMs: meta.edgeDelayMs }) : null;
   const origin = offline ? offline.origin : LIVE_ORIGIN;
-  const route = mode === "offline" ? offline.route : (host, port) => ({ host, port });
+  const route = offline ? offline.route : liveRoute;
+  if (live) {
+    // Spent before the first load: a crash mid-run still uses up the single granted attempt.
+    // The shared marker is claimed atomically, so a concurrent second run stops here.
+    const stamp = `${new Date().toISOString()} ${head}\n`;
+    if (!claimMarker(SPENT_MARKERS["shared marker"], stamp) || !claimMarker(SPENT_MARKERS["worktree marker"], stamp)) {
+      console.error("perf-072: refusing live run: run already spent (marker claimed by another attempt).");
+      await offline?.close?.();
+      process.exit(1);
+    }
+  }
   const plan = schedule({ runs, variants, profiles, seed: Number(arg("seed", 72)) });
-  console.log(`perf-072 ${mode}: ${plan.length} loads (${runs} per variant per profile), out ${out}`);
+  const smoke = variants.slice(0, SMOKE_LOADS).map((variant) => ({ variant, profile: "desktop" }));
+  console.log(`perf-072 ${mode}: ${loads} loads (${smoke.length} smoke + ${runs} per variant per profile), out ${out}`);
+  const once = async (step) => {
+    const proxy = await startShapingProxy({ ...PROFILES[step.profile], route });
+    let row;
+    try {
+      row = await runOnce({ origin, variant: step.variant, profile: step.profile, proxyPort: proxy.port, offline: !!offline });
+    } catch (e) {
+      // Live: only the error class, since Alloy/Edge messages can carry request URLs.
+      row = { profile: step.profile, variant: step.variant, done: false, error: offline ? String(e.message || e).slice(0, 200) : (e && e.name) || "Error" };
+    } finally { await proxy.close(); }
+    row.refusedConnects = proxy.refused();
+    return row;
+  };
+  const stopRule = createStopRule();
+  let stop = null;
   try {
-    for (const [i, step] of plan.entries()) {
-      const prof = PROFILES[step.profile];
-      const proxy = await startShapingProxy({ ...prof, route });
-      let row;
-      try {
-        row = await runOnce({ origin, variant: step.variant, profile: step.profile, proxyPort: proxy.port, offline: !!offline });
-      } catch (e) {
-        // Live: only the error class, since Alloy/Edge messages can carry request URLs.
-        row = { profile: step.profile, variant: step.variant, done: false, error: offline ? String(e.message || e).slice(0, 200) : (e && e.name) || "Error" };
-      } finally { await proxy.close(); }
+    for (const step of smoke) {
+      const row = await once(step);
+      appendFileSync(join(out, "smoke.jsonl"), `${JSON.stringify(row)}\n`);
+      console.log(`smoke ${step.variant.padEnd(7)} done=${row.done} hero=${fmt(row.heroShown)} edgeErrors=${row.edgeErrors ?? "-"} refused=${row.refusedConnects}`);
+      if (!smokeOk(row)) { stop = `smoke failed on ${step.variant}`; break; }
+    }
+    for (const [i, step] of (stop ? [] : plan).entries()) {
+      const row = await once(step);
       row.round = step.round;
       row.seq = i;
       appendFileSync(runsFile, `${JSON.stringify(row)}\n`);
-      console.log(`${String(i + 1).padStart(3)}/${plan.length} ${step.profile.padEnd(7)} ${step.variant.padEnd(7)} done=${row.done} lcp=${fmt(row.lcp)} hero=${fmt(row.heroPersonalized)} tbt=${fmt(row.tbt)} click=${fmt(row.inpProxy)} arm=${JSON.stringify(row.arm || "")}${row.error ? ` error=${row.error}` : ""}`);
+      console.log(`${String(i + 1).padStart(3)}/${plan.length} ${step.profile.padEnd(7)} ${step.variant.padEnd(7)} done=${row.done} lcp=${fmt(row.lcp)} hero=${fmt(row.heroPersonalized)} tbt=${fmt(row.tbt)} click=${fmt(row.inpProxy)} edgeErr=${row.edgeErrors ?? "-"} refused=${row.refusedConnects} arm=${JSON.stringify(row.arm || "")}${row.error ? ` error=${row.error}` : ""}`);
+      if ((stop = stopRule.record(row))) break;
     }
   } finally {
     if (offline) await offline.close();
   }
-  const r = buildReport(readFileSync(runsFile, "utf8").trim().split("\n").map((l) => JSON.parse(l)), meta);
-  writeFileSync(join(out, "chart.svg"), r.svg);
-  writeFileSync(join(out, "tables.md"), r.markdown);
-  console.log(r.markdown);
+  if (stop) {
+    writeFileSync(join(out, "stop.json"), JSON.stringify({ stop }, null, 2));
+    console.error(`perf-072: stopped: ${stop}.`);
+  } else {
+    const r = buildReport(readFileSync(runsFile, "utf8").trim().split("\n").map((l) => JSON.parse(l)), meta);
+    writeFileSync(join(out, "chart.svg"), r.svg);
+    writeFileSync(join(out, "tables.md"), r.markdown);
+    console.log(r.markdown);
+  }
+  const check = leakCheck(out);
+  writeFileSync(join(out, "leaks.json"), JSON.stringify(check, null, 2));
+  console.log(`leak check: ${check.leaks.length} findings, gitleaks ${check.gitleaks}`);
+  if (stop || check.leaks.length || check.gitleaks !== "clean") process.exit(1);
+}
+
+/** Scans every text output in dir for leaks (values from ~/.airlock/demo-072.env, never printed) and runs gitleaks. */
+function leakCheck(dir) {
+  const envFile = join(homedir(), ".airlock/demo-072.env");
+  const secrets = existsSync(envFile) ? readFileSync(envFile, "utf8").split("\n").map((l) => l.replace(/^\s*(export\s+)?[A-Z0-9_]+\s*=\s*/, "").replace(/^["']|["']\s*$/g, "").trim()).filter((v) => v.length >= 6 && !v.startsWith("#")) : [];
+  const leaks = readdirSync(dir).filter((f) => /\.(json|jsonl|md|svg|txt)$/.test(f) && f !== "leaks.json")
+    .flatMap((f) => outputLeakFindings(readFileSync(join(dir, f), "utf8"), { secrets }).map((k) => `${f}:${k}`));
+  let gitleaks;
+  try { execFileSync("gitleaks", ["dir", "--no-banner", "--redact", dir], { stdio: "pipe" }); gitleaks = "clean"; } catch (err) { gitleaks = err.code === "ENOENT" ? "not-installed" : "FINDINGS"; }
+  return { leaks, gitleaks };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e); process.exit(1); });
