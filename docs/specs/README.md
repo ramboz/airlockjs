@@ -354,7 +354,7 @@ do not grant live authority.
 | [071-alloy-full-parity-completion](071-alloy-full-parity-completion/spec.md) | 071-113 — Assurance validation token and stored client id (SR-37, S-07): stock and the real chamber compared, answered only by the ADR-0073 sink from the recorded s1-base body; no product change | DONE |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-01 — Demo site on the martech library path | done |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-02 — Martech library hero reserve pass-through | done |  |
-| [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-03 — Offline acceptance of the demo's actions | DRAFT |  |
+| [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-03 — Offline acceptance of the demo's actions | ready |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-04 — OpTel variant switch and checkpoint assertion | DRAFT |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-05 — Grant-bound live run and cleanup (blocked on owner) | DRAFT |  |
 

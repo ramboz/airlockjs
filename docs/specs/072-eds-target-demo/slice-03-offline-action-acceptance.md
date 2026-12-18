@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: ready
 dependencies: [072-01]
 last_verified:
 ---
@@ -9,7 +9,7 @@ last_verified:
 **Goal:** Recorded-fixture real-Chromium replays close the acceptance-map rows for the actions the demo uses, so they stop being `open/differential` (071-56 rule: compared-clean is not acceptance).
 
 **DoR:**
-- ⬜ Coordination: the coordinator is checking with the 071 coordinator for row overlap. Before starting, re-read [acceptance-map.md](../../delivery/acceptance-map.md) and claim only rows still `open`; record any dropped row in the deviation log.
+- ✅ Coordination: checked at start (`origin/vendor-adobe` @ 7dedcaa7, no new commits; none of the targeted rows accepted or claimed in the map, remaining-frontier or campaign-manifest). Before starting, re-read [acceptance-map.md](../../delivery/acceptance-map.md) and claim only rows still `open`; record any dropped row in the deviation log.
 
 **Rows targeted** (ids per the [gap register](../../delivery/gap-register.md)):
 
