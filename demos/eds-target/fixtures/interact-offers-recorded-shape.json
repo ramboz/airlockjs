@@ -1,0 +1,97 @@
+{
+  "_comment": "Synthetic Edge Network interact response in the RECORDED shape of a form-based Target offer (copied field-for-field from test/fixtures/adobe-capture/s4-active-base.json: named scope, html-content-item, entry/display/conversion strategies, eventToken, correlationID; placeholder IDs only). Hero A/B challenger plus the XT offer for the matching (?audience=vip) audience; the 072-05 offline twin of real delivery. The non-matching audience is this file without the demo-xt-offer proposition.",
+  "requestId": "00000000-0000-0000-0000-000000000002",
+  "handle": [
+    {
+      "type": "personalization:decisions",
+      "payload": [
+        {
+          "id": "AT:eyJhY3Rpdml0eUlkIjoiMTAwMDAxIiwiZXhwZXJpZW5jZUlkIjoiMSJ9",
+          "scope": "demo-hero",
+          "scopeDetails": {
+            "decisionProvider": "TGT",
+            "activity": {
+              "id": "100001"
+            },
+            "experience": {
+              "id": "1"
+            },
+            "strategies": [
+              {
+                "step": "entry",
+                "trafficType": "0"
+              },
+              {
+                "step": "display",
+                "trafficType": "0"
+              },
+              {
+                "step": "conversion",
+                "trafficType": "0"
+              }
+            ],
+            "characteristics": {
+              "eventToken": "DEMO-EVENT-TOKEN-PLACEHOLDER-100001-1"
+            },
+            "correlationID": "100001:1:0"
+          },
+          "items": [
+            {
+              "id": "100001-1",
+              "schema": "https://ns.adobe.com/personalization/html-content-item",
+              "meta": {},
+              "data": {
+                "id": "100001-1",
+                "format": "text/html",
+                "content": "<h1 id=\"hero-heading\">Challenger hero: personalized by Target</h1><p>Served from a recorded-shape fixture.</p>"
+              }
+            }
+          ]
+        },
+        {
+          "id": "AT:eyJhY3Rpdml0eUlkIjoiMTAwMDAyIiwiZXhwZXJpZW5jZUlkIjoiMCJ9",
+          "scope": "demo-xt-offer",
+          "scopeDetails": {
+            "decisionProvider": "TGT",
+            "activity": {
+              "id": "100002"
+            },
+            "experience": {
+              "id": "0"
+            },
+            "strategies": [
+              {
+                "step": "entry",
+                "trafficType": "0"
+              },
+              {
+                "step": "display",
+                "trafficType": "0"
+              },
+              {
+                "step": "conversion",
+                "trafficType": "0"
+              }
+            ],
+            "characteristics": {
+              "eventToken": "DEMO-EVENT-TOKEN-PLACEHOLDER-100002-0"
+            },
+            "correlationID": "100002:0:0"
+          },
+          "items": [
+            {
+              "id": "100002-0",
+              "schema": "https://ns.adobe.com/personalization/html-content-item",
+              "meta": {},
+              "data": {
+                "id": "100002-0",
+                "format": "text/html",
+                "content": "<div class=\"offer\"><h2 class=\"offer-title\">VIP offer: 20% off</h2><p class=\"offer-text\">Members only, from a recorded-shape fixture.</p></div>"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

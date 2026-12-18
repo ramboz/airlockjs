@@ -30,7 +30,12 @@ and the page shows its control content. If you need no outbound traffic, block t
   `martechConfig.airlock = { bundleUrl, workerUrl, reservedPlacements }` -> `updateUserConsent` ->
   `martechEager`; `martechLazy` in `loadLazy`; `martechDelayed` in `loadDelayed`. No handle, no `AIRLOCK_BOOT`.
 - Hero (`demo-hero` scope): an `html-content-item` filled into the reserved box.
-- XT block (`demo-xt-offer` scope): `setText`, `setHtml`, `setAttribute`, `setImageSource` dom-actions.
+- XT block (`demo-xt-offer` scope): reserved like the hero (`main .offer`), because real form-based Target delivers
+  the offer as an `html-content-item` under the named scope and the library renders html only on a reserved scope
+  (`fixtures/interact-offers-recorded-shape.json`). Without a matching decision the control offer is revealed by the
+  prehide backstop (3 s).
+- Page-scope (`__view__`) dom-actions on the offer block: `setText`, `setHtml`, `setAttribute`, `setImageSource`
+  (`fixtures/interact-offers.json`).
 - `fixtures/interact-customcode.json`: negative case; `customCode` must render nothing.
 - Placeholders live in `scripts/demo-config.js`. The consent object stands in for a real consent banner.
 
@@ -52,4 +57,5 @@ It adds no allowlist of its own: the RUM connector's ceiling is the only OpTel e
 `viewblock`, `enter`, `navigate`, `formsubmit`, experiment checkpoints and so on; spec 030 bounds). A site that
 needs them uses `?rum=stock`. The live `ot.aem.live` wire shape stays unchecked until the owner grants a live run.
 
-Not here: live runs (072-05), acceptance-map rows (072-03).
+Not here: acceptance-map rows (072-03). The one live run is planned in
+[slice 072-05's live-run plan](../../docs/specs/072-eds-target-demo/slice-05-live-run-plan.md).

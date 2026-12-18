@@ -1,5 +1,5 @@
 {
-  "_comment": "Synthetic Edge Network interact response (recorded-shape, no real IDs): one A/B hero offer and one XT activity using the four allowed dom-action types.",
+  "_comment": "Synthetic Edge Network interact response (recorded-shape, no real IDs): one A/B hero offer and one page-scope (__view__) activity using the four allowed dom-action types on the offer block, as VEC-style dom-actions arrive. Real form-based delivery for the reserved XT scope (html-content) is interact-offers-recorded-shape.json (072-05).",
   "requestId": "00000000-0000-0000-0000-000000000001",
   "handle": [
     {
@@ -18,8 +18,8 @@
           ]
         },
         {
-          "id": "AT:demo-xt-proposition",
-          "scope": "demo-xt-offer",
+          "id": "AT:demo-view-proposition",
+          "scope": "__view__",
           "scopeDetails": { "decisionProvider": "TGT", "activity": { "id": "100002" }, "experience": { "id": "2" }, "strategies": [{ "algorithmID": "0", "trafficType": "0" }] },
           "items": [
             { "id": "100002-a", "schema": "https://ns.adobe.com/personalization/dom-action", "data": { "type": "setText", "selector": ".offer .offer-title", "content": "XT offer: 20% off" } },

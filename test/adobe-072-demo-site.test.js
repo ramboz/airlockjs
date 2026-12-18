@@ -60,8 +60,31 @@ describe("072-01 AC3: hero and XT block", () => {
     expect(src.indexOf("reservePersonalization(")).toBeGreaterThan(-1);
     expect(src.indexOf("reservePersonalization(")).toBeLessThan(src.indexOf("body.classList.add('appear')"));
     const scopes = items(fixture("interact-offers")).map((i) => i.scope);
-    expect(new Set(scopes)).toEqual(new Set(["demo-hero", "demo-xt-offer"]));
+    expect(new Set(scopes)).toEqual(new Set(["demo-hero", "__view__"]));
+    expect(new Set(items(fixture("interact-offers-recorded-shape")).map((i) => i.scope))).toEqual(new Set(["demo-hero", "demo-xt-offer"]));
     expect(read("scripts/demo-config.js")).toContain("decisionScopes: [HERO_SCOPE, XT_SCOPE]");
+  });
+});
+
+describe("072-05: the reserved XT placement (real form-based delivery)", () => {
+  it("reserves the XT box on the offer block next to the hero", async () => {
+    const { RESERVE_CONFIG, HERO_SCOPE, XT_SCOPE } = await import(join(DEMO, "scripts/demo-config.js"));
+    const placements = RESERVE_CONFIG.connectors[0].placements;
+    expect(placements.map((p) => [p.scope, p.selector])).toEqual([[HERO_SCOPE, "main .hero"], [XT_SCOPE, "main .offer"]]);
+    expect(read("index.html")).toMatch(/<main>[\s\S]*class="offer"/);
+  });
+  it("the recorded-shape fixture has the field shape of a recorded named-scope html offer", () => {
+    const keys = (o) => Object.keys(o).sort();
+    const recorded = JSON.parse(readFileSync(join(ROOT, "test/fixtures/adobe-capture/s4-active-base.json"), "utf8"));
+    const find = (o) => (o && typeof o === "object" ? (o.scope && o.scope !== "__view__" && Array.isArray(o.items) ? o : Object.values(o).map(find).find(Boolean)) : undefined);
+    const ref = find(recorded);
+    const { renderAttempted, ...refProp } = ref;
+    for (const p of fixture("interact-offers-recorded-shape").handle[0].payload) {
+      expect(keys(p)).toEqual(keys(refProp));
+      expect(keys(p.scopeDetails)).toEqual(keys(ref.scopeDetails));
+      expect(p.scopeDetails.strategies).toEqual(ref.scopeDetails.strategies);
+      expect(p.items.map((i) => [keys(i), keys(i.data), i.schema])).toEqual(ref.items.map((i) => [keys(i), keys(i.data), i.schema]));
+    }
   });
 });
 
@@ -108,7 +131,7 @@ describe.runIf(real)("072-01 AC6: smoke in real Chromium (fixtures only)", () =>
 
   const cors = (req) => ({ "access-control-allow-origin": req.headers().origin || "*", "access-control-allow-credentials": "true", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, GET, OPTIONS" });
 
-  async function run(interact) {
+  async function run(interact, path = "/") {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     const vendor = [];
@@ -139,7 +162,7 @@ describe.runIf(real)("072-01 AC6: smoke in real Chromium (fixtures only)", () =>
       other.push(req.url());
       return route.abort();
     });
-    await page.goto(`${ORIGIN}/`);
+    await page.goto(`${ORIGIN}${path}`);
     await page.waitForFunction(() => window.__demo && window.__demo.done, null, { timeout: 30000 });
     await page.waitForTimeout(1500);
     return { page, ctx, vendor, other, errors };
@@ -160,10 +183,60 @@ describe.runIf(real)("072-01 AC6: smoke in real Chromium (fixtures only)", () =>
       const types = eventTypes(r);
       expect(types.filter((t) => t === "web.webpagedetails.pageViews")).toHaveLength(1);
       const shown = interacts(r).flatMap((v) => v.body.events || []).flatMap((e) => ((e.xdm._experience || {}).decisioning || {}).propositions || []).map((p) => p.scope);
-      expect(shown.sort()).toEqual(["demo-hero", "demo-xt-offer"]);
+      expect(shown.sort()).toEqual(["__view__", "demo-hero"]);
       expect(types.filter((t) => t === "decisioning.propositionDisplay")).toHaveLength(1);
       expect(r.other).toEqual([]);
       expect(r.errors).toEqual([]);
+    } finally { await r.ctx.close(); }
+  }, 90000);
+
+  const shownScopes = (r) => interacts(r).flatMap((v) => v.body.events || []).flatMap((e) => ((e.xdm._experience || {}).decisioning || {}).propositions || []).map((p) => p.scope).sort();
+  const withoutXt = () => {
+    const f = fixture("interact-offers-recorded-shape");
+    f.handle[0].payload = f.handle[0].payload.filter((p) => p.scope !== "demo-xt-offer");
+    return f;
+  };
+
+  it("072-05: a recorded-shape html XT offer fills the reserved offer box (matching audience)", async () => {
+    const r = await run(fixture("interact-offers-recorded-shape"), "/?audience=vip");
+    try {
+      expect(await r.page.evaluate(() => window.__demo.martechFailed)).toBeUndefined();
+      expect(await r.page.locator("main .hero h1").textContent()).toContain("Challenger hero");
+      expect(await r.page.locator("main .offer .offer-title").textContent()).toBe("VIP offer: 20% off");
+      expect(await r.page.locator("main .offer[data-airlock-filled=\"1\"]").count()).toBe(1);
+      expect(await r.page.locator("main .offer-cta").count()).toBe(0);
+      expect(eventTypes(r).filter((t) => t === "web.webpagedetails.pageViews")).toHaveLength(1);
+      expect(shownScopes(r)).toEqual(["demo-hero", "demo-xt-offer"]);
+      expect(r.other).toEqual([]);
+      expect(r.errors).toEqual([]);
+    } finally { await r.ctx.close(); }
+  }, 90000);
+
+  it("072-05: with no XT decision (other audience) the control offer is revealed unclipped and not reported", async () => {
+    const r = await run(withoutXt());
+    try {
+      await r.page.waitForFunction(() => document.querySelector("main .offer").style.visibility === "visible", null, { timeout: 10000 });
+      expect(await r.page.locator("main .offer .offer-title").textContent()).toBe("Control offer");
+      const fits = await r.page.evaluate(() => { const b = document.querySelector("main .offer"); return b.scrollHeight <= b.clientHeight; });
+      expect(fits).toBe(true);
+      expect(shownScopes(r)).toEqual(["demo-hero"]);
+      expect(r.errors).toEqual([]);
+    } finally { await r.ctx.close(); }
+  }, 90000);
+
+  // 072-05 AC3 rehearsal: the live run sends its link click through the library's documented manual path.
+  it("072-05: a link click sent with sendAnalyticsEvent leaves the browser once", async () => {
+    const r = await run(fixture("interact-offers-recorded-shape"));
+    try {
+      await r.page.evaluate(() => window.__demo.martech.sendAnalyticsEvent({
+        eventType: "web.webinteraction.linkClicks",
+        web: { webInteraction: { name: "offer-cta", type: "other", URL: `${location.origin}/pricing`, linkClicks: { value: 1 } } },
+      }));
+      await r.page.waitForTimeout(500);
+      const clicks = interacts(r).filter((v) => (v.body.events || []).some((e) => e.xdm.eventType === "web.webinteraction.linkClicks"));
+      expect(clicks).toHaveLength(1);
+      expect(clicks[0].body.events[0].xdm.web.webInteraction.linkClicks.value).toBe(1);
+      expect(r.other).toEqual([]);
     } finally { await r.ctx.close(); }
   }, 90000);
 

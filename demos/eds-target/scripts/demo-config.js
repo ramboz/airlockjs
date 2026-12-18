@@ -33,11 +33,17 @@ export const AIRLOCK_URLS = {
   workerUrl: '/scripts/airlock/alloy-chamber.worker.js',
 };
 
-// The hero box is reserved before paint (spec 033-03 / 072-02) so the A/B hero swaps without layout shift.
+// The hero box is reserved before paint (spec 033-03 / 072-02) so the A/B hero swaps without layout shift. The XT
+// offer box is reserved too (072-05): real form-based Target delivers its offer as an html-content-item under the
+// named scope, and the library renders html-content only on a reserved scope. minHeight fits the control offer, so a
+// visitor outside the audience sees it unclipped once the prehide backstop reveals the box.
 export const RESERVE_CONFIG = {
   connectors: [{
     type: 'alloy',
-    placements: [{ scope: HERO_SCOPE, selector: 'main .hero', minHeight: 320 }],
+    placements: [
+      { scope: HERO_SCOPE, selector: 'main .hero', minHeight: 320 },
+      { scope: XT_SCOPE, selector: 'main .offer', minHeight: 240 },
+    ],
   }],
 };
 
