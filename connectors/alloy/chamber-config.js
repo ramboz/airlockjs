@@ -38,7 +38,7 @@ const BLOCKED = new Map([
 
 // Mirrored keys: the file may repeat the page value, never change it. alias -> canonical page key.
 const ALIASES = new Map([["edgeConfigId", "datastreamId"], ["datastream", "datastreamId"]]);
-const MIRRORED = new Set(["datastreamId", "orgId", "edgeDomain", "edgeBasePath", "defaultConsent", "edgeConfigOverrides", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "downloadLinkQualifier", "context", "targetMigrationEnabled"]);
+const MIRRORED = new Set(["datastreamId", "orgId", "edgeDomain", "edgeBasePath", "defaultConsent", "edgeConfigOverrides", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "downloadLinkQualifier", "context", "targetMigrationEnabled", "personalizationStorageEnabled"]);
 const MIRRORED_CLICK = ["internalLinkEnabled", "externalLinkEnabled", "downloadLinkEnabled", "eventGroupingEnabled", "sessionStorageEnabled"];
 
 // The functions below run with file-controlled values (a function-form config, a Proxy) on the stack, and the built

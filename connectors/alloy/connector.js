@@ -166,14 +166,15 @@ export const alloyCookiePurposes = (targetMigrationEnabled) => (targetMigrationE
  *  - sessionStorage `instance.alloy.debug`: the debug flag, written when the `alloy_debug` URL parameter is
  *    present (`core/createLogController.js`; the bundle's default instance name is `alloy`). Source-derived.
  *  - the org-scoped localStorage consent hashes: see `alloyStorageGrant`.
- * Not granted because the stock default never writes them: `<org>.decisioning.events` (needs
- * `personalizationStorageEnabled`, not exposed), `<org>clickData` (needs `clickCollection.sessionStorageEnabled`,
+ * Not granted because the stock default never writes them: `<org>clickData` (needs `clickCollection.sessionStorageEnabled`,
  * and clicks are collected on the main thread, never in the chamber) and `<org>.pushNotifications.*`
  * (push is incompatible, 064-22). `ALLOY_STORAGE_PURPOSES` is the matching
- * `{ [area]: { [entry]: purposes } }` table for the consent write denial.
+ * `{ [area]: { [entry]: purposes } }` table for the consent write denial. 071-130 (OD-C57-2): `<org>.decisioning.events` is
+ * granted only by `alloyStorageGrant(org, { personalizationStorageEnabled: true })` (see there).
  */
 const ALLOY_STORAGE_NAMESPACE = "com.adobe.alloy.";
 const FUNCTIONAL = Object.freeze(["functional"]);
+const DECISIONING_PURPOSES = Object.freeze(["personalization"]);
 export const ALLOY_STORAGE_NAMES = Object.freeze({
   localStorage: Object.freeze([`${ALLOY_STORAGE_NAMESPACE}validation.clientId`]),
   sessionStorage: Object.freeze([`${ALLOY_STORAGE_NAMESPACE}instance.alloy.debug`]),
@@ -190,16 +191,21 @@ export const ALLOY_STORAGE_PURPOSES = Object.freeze({
  * `sanitizeOrgIdForCookieName`), the one standard the chamber's consent driver sends (CAP-corpus-verified).
  * Other standards (e.g. TCF) are not granted until a consent path sends them. Consent hashes are functional:
  * stock writes them under any consent state, they only record what was sent.
+ * 071-130 (OD-C57-2): with `personalizationStorageEnabled === true` it also grants `com.adobe.alloy.<org>.decisioning.events`
+ * (stock's rules-engine history, `personalization` purpose); otherwise that key is not granted.
  * @param {string} [orgId]
+ * @param {{ personalizationStorageEnabled?: boolean }} [options]
  * @returns {{ names: object, purposes: object }}
  */
-export function alloyStorageGrant(orgId) {
+export function alloyStorageGrant(orgId, { personalizationStorageEnabled } = {}) {
   if (typeof orgId !== "string" || !orgId) return { names: ALLOY_STORAGE_NAMES, purposes: ALLOY_STORAGE_PURPOSES };
   const local = [...ALLOY_STORAGE_NAMES.localStorage, `${ALLOY_STORAGE_NAMESPACE}${orgId.replace("@", "_")}.consentHashes.Adobe.2.0`];
+  const decisioningKey = `${ALLOY_STORAGE_NAMESPACE}${orgId.replace("@", "_")}.decisioning.events`;
+  if (personalizationStorageEnabled === true) local.push(decisioningKey);
   return {
     names: Object.freeze({ localStorage: Object.freeze(local), sessionStorage: ALLOY_STORAGE_NAMES.sessionStorage }),
     purposes: Object.freeze({
-      localStorage: Object.freeze(Object.fromEntries(local.map((k) => [k, ALLOY_STORAGE_PURPOSES.localStorage[k] || FUNCTIONAL]))),
+      localStorage: Object.freeze(Object.fromEntries(local.map((k) => [k, k === decisioningKey ? DECISIONING_PURPOSES : ALLOY_STORAGE_PURPOSES.localStorage[k] || FUNCTIONAL]))),
       sessionStorage: ALLOY_STORAGE_PURPOSES.sessionStorage,
     }),
   };

@@ -1894,7 +1894,7 @@ export async function bootAlloy(pageOpts = {}) {
   // 071-85 (ADR-0074 D1): debugging is a chamber-file setting; a page value is refused rather than ignored.
   if (pageOpts.debugEnabled !== undefined) throw debugEnabledError();
   const { options: opts, environment: chamberEnvironment } = resolvePageOptions(pageOpts);
-  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, targetMigrationEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent, edgeConfigOverrides } = opts;
+  const { bundleUrl, datastreamId, orgId, datastream, edgeConfigId, consent, consentHold, minimalXdm, payloadDenylist, payloadDenylistOverride, cookieGrantNarrowing, storageGrantNarrowing, workerUrl, reservedPlacements, compositeEmit, edgeDomain, thirdPartyCookiesEnabled, targetMigrationEnabled, personalizationStorageEnabled, clickCollectionEnabled, allowEdgeConfigOverrides, defaultConsent, edgeConfigOverrides } = opts;
   // Stock treats a null `edgeBasePath` as unset (the library reports "ee"), so it is dropped here rather than rejected.
   const edgeBasePath = opts.edgeBasePath ?? undefined;
 
@@ -2339,7 +2339,7 @@ export async function bootAlloy(pageOpts = {}) {
   };
 
   // 064-27: the stock storage set for this org (consent-hash keys carry the org id).
-  const stockStorage = alloyStorageGrant(orgId);
+  const stockStorage = alloyStorageGrant(orgId, { personalizationStorageEnabled });
   // 071-10: the click collector's own opt-in key. The chamber grant, seed and write-back never see it, so it is split out of the narrowing.
   const clickKey = opts.clickCollection && opts.clickCollection.sessionStorageEnabled === true && opts.clickCollection.eventGroupingEnabled === true ? alloyClickDataKey(orgId) : null;
   let chamberNarrowing = storageGrantNarrowing;
@@ -2415,7 +2415,7 @@ export async function bootAlloy(pageOpts = {}) {
   // crosses into the untrusted chamber — so createSyncCookieCache is seeded with
   // nothing the connector didn't declare, and a chamber read can never surface a
   // foreign cookie (closes the live whole-jar READ leak).
-  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(edgeBasePath !== undefined ? { edgeBasePath } : {}), ...(defaultConsent !== undefined ? { defaultConsent } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(targetMigrationEnabled === true ? { targetMigrationEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(typeof opts.downloadLinkQualifier === "string" ? { downloadLinkQualifier: opts.downloadLinkQualifier } : {}), ...pageClickData(opts.clickCollection), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
+  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(edgeBasePath !== undefined ? { edgeBasePath } : {}), ...(defaultConsent !== undefined ? { defaultConsent } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(targetMigrationEnabled === true ? { targetMigrationEnabled } : {}), ...(personalizationStorageEnabled === true ? { personalizationStorageEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(typeof opts.downloadLinkQualifier === "string" ? { downloadLinkQualifier: opts.downloadLinkQualifier } : {}), ...pageClickData(opts.clickCollection), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
   // ADR-0074: the page values exactly as set, for the file-vs-page equality check (the config above carries the normalised edgeDomain).
   const pageRaw = {
     ...(edgeDomain == null ? {} : { edgeDomain: String(edgeDomain) }),

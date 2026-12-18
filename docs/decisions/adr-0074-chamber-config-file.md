@@ -82,7 +82,7 @@ What the rule yields, by reading the code once:
 | `edgeDomain`, `edgeBasePath` | Page | Feed the egress ceiling (`index.js:2348`). | Mirrored: only an equal value. |
 | `defaultConsent` | Page, `"out"` or `"pending"` | Seal posture; `"in"` and anything else is refused (D2). | Mirrored: only an equal value. |
 | `edgeConfigOverrides` (configuration level) | Page | Vetted under ADR-0071 `allowEdgeConfigOverrides`. | Mirrored: only an equal value. |
-| `thirdPartyCookiesEnabled`, `clickCollectionEnabled`, `downloadLinkQualifier`, `context`, `clickCollection.{internalLinkEnabled, externalLinkEnabled, downloadLinkEnabled, eventGroupingEnabled, sessionStorageEnabled}` | Page | The main thread reads them (listener, grouping memory, stock context). The two filter functions are not data and are file keys. | Mirrored: only an equal value. |
+| `thirdPartyCookiesEnabled`, `clickCollectionEnabled`, `downloadLinkQualifier`, `context`, `personalizationStorageEnabled` (071-130, OD-C57-2: boolean, mirrored only when `true`; it also grants the decisioning events storage key), `clickCollection.{internalLinkEnabled, externalLinkEnabled, downloadLinkEnabled, eventGroupingEnabled, sessionStorageEnabled}` | Page | The main thread reads them (listener, grouping memory, stock context). The two filter functions are not data and are file keys. | Mirrored: only an equal value. |
 | `placements` | Page | The host derives decision scopes and reserves boxes. | No: failure mode 5. |
 | `prehidingStyle` | Page | Applied to the page `document` (`index.js:2305`). | No: failure mode 5. |
 | `autoCollectPropositionInteractions`, `environment` | Page (`environment` selects the override and is `ctx.environment`) | Not forwarded to Alloy (D2 declined the first). | No: failure mode 5. |
