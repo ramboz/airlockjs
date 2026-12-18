@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: ready
 dependencies: []
 last_verified:
 arch_review: true
