@@ -1,7 +1,7 @@
 {
   "schema": "airlock-sink-ledger/1",
   "boundAddress": "127.0.0.1",
-  "port": 51274,
+  "port": 53407,
   "received": 4,
   "relayed": 4,
   "served": 4,
@@ -28,7 +28,7 @@
       "bundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
       "recordedConfigId": "00000000-0000-4000-8000-0000000000a1",
       "outcome": "served",
-      "bodySha256": "5410809d44c64d5424926e9c11a117cd47ab287325545f16c41cb74d078ae331"
+      "bodySha256": "8c4b3e312c9c435dd3426bd105509c580d066f30afaf11cecb671794badcd3be"
     },
     {
       "row": "S-04.4",
@@ -46,7 +46,7 @@
       "bundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
       "recordedConfigId": "00000000-0000-4000-8000-0000000000a1",
       "outcome": "served",
-      "bodySha256": "6fee7cbea80c122ba955eaf489009913fa8e2c26d168d31ed1bb3f3f4f0e4438"
+      "bodySha256": "a32906ccd974f5f18b6770a7875e296c0077a6927e50c959fb6753b2a48b7772"
     },
     {
       "row": "S-04.4",
@@ -64,7 +64,7 @@
       "bundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
       "recordedConfigId": "00000000-0000-4000-8000-0000000000a1",
       "outcome": "served",
-      "bodySha256": "5410809d44c64d5424926e9c11a117cd47ab287325545f16c41cb74d078ae331"
+      "bodySha256": "8c4b3e312c9c435dd3426bd105509c580d066f30afaf11cecb671794badcd3be"
     },
     {
       "row": "S-04.4",
@@ -82,7 +82,7 @@
       "bundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
       "recordedConfigId": "00000000-0000-4000-8000-0000000000a1",
       "outcome": "served",
-      "bodySha256": "6fee7cbea80c122ba955eaf489009913fa8e2c26d168d31ed1bb3f3f4f0e4438"
+      "bodySha256": "a32906ccd974f5f18b6770a7875e296c0077a6927e50c959fb6753b2a48b7772"
     }
   ],
   "launchArgs": [

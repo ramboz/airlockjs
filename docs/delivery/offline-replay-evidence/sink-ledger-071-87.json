@@ -31,7 +31,7 @@
       "bundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
       "recordedConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
       "outcome": "served",
-      "bodySha256": "dcf5b11bcc3bca38ec77dc9479a2af9a3d345f3feaefead162d4eaf01f774156"
+      "bodySha256": "f3f3b70e5947a6024efecd5789f052afed86c4ce4b80765ae72f9d53edc83d44"
     },
     {
       "row": "SR-35.3",
@@ -49,7 +49,7 @@
       "bundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
       "recordedConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
       "outcome": "served",
-      "bodySha256": "dcf5b11bcc3bca38ec77dc9479a2af9a3d345f3feaefead162d4eaf01f774156"
+      "bodySha256": "f3f3b70e5947a6024efecd5789f052afed86c4ce4b80765ae72f9d53edc83d44"
     }
   ]
 }
