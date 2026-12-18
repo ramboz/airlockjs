@@ -1,5 +1,5 @@
 ---
-status: DRAFT
+status: ready
 dependencies: [072-02]
 last_verified:
 ---
@@ -10,7 +10,7 @@ last_verified:
 
 **DoR:**
 - ✅ 069-03 and 069-05 DONE (library exists).
-- ⬜ 072-02 DONE (hero reserve pass-through). Until then the site may stub the hero.
+- ✅ 072-02 DONE (hero reserve pass-through).
 
 **Acceptance Criteria:**
 
