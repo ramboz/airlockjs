@@ -1,8 +1,8 @@
 ---
-status: ready
+status: done
 frame_review: false
 dependencies: [071-92, 071-95]
-last_verified: 2026-12-17
+last_verified: 2026-12-18
 ---
 
 ## Slice 071-124 — S-04.4 live capture staging (REC-2: two consent standards in one session)
