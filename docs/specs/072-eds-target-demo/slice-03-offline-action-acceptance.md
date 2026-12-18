@@ -1,0 +1,30 @@
+---
+status: DRAFT
+dependencies: [072-01]
+last_verified:
+---
+
+## Slice 072-03 — Offline acceptance of the demo's actions
+
+**Goal:** Recorded-fixture real-Chromium replays close the acceptance-map rows for the actions the demo uses, so they stop being `open/differential` (071-56 rule: compared-clean is not acceptance).
+
+**DoR:**
+- ⬜ Coordination: the coordinator is checking with the 071 coordinator for row overlap. Before starting, re-read [acceptance-map.md](../../delivery/acceptance-map.md) and claim only rows still `open`; record any dropped row in the deviation log.
+
+**Rows targeted** (ids per the [gap register](../../delivery/gap-register.md)):
+
+- `SR-05.1` setHtml, `SR-05.3` setText, `SR-05.4` setAttribute, `SR-05.5` setImageSource.
+- `SR-05.17` re-apply renders again (shared, spans the four above), `SR-05.19` image preload for inserted or swapped content.
+- `SR-07` `applyPropositions` (the call the martech eager path makes).
+- `SR-41.1`, `SR-41.2`, `SR-41.4` are already accepted; this slice reuses them for display/interact and does not re-claim them. `SR-41.7` (un-hide on request failure, partial) only if the demo's prehiding path needs it, else left open.
+- Not targeted: `SR-05.2` (`customCode`, refused by design), `SR-05.6` to `SR-05.16`, `SR-05.18`, `SR-05.20` to `SR-05.27`.
+
+**Acceptance Criteria:**
+
+1. Each targeted row has a replay test in real Chromium from a recorded (not synthetic) fixture of the pinned Alloy 2.31.1 stock behaviour, with a map entry naming test file, test name, fixture and commit, in the same format as the accepted rows.
+2. Each replay asserts the stock outcome in the gap-register wording (for example `setHtml` empties then appends; `setImageSource` leaves a non-image container unchanged).
+3. A `SR-07` replay shows `applyPropositions` renders and sends the expected display notification, and an interact notification carries scope and `__view__`.
+4. The acceptance map and its counts are updated by the existing generator or procedure, and no row outside the list above changes status.
+5. Row overlap with 071 is resolved before the first row is claimed; no row is claimed twice.
+
+**Check command:** the targeted replay test files, then `bash oracle.sh` (acceptance-map consistency check included).

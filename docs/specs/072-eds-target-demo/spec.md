@@ -1,0 +1,55 @@
+---
+status: DRAFT
+skill:
+use_cases: [UC-2, UC-4, UC-11]
+---
+
+<!-- jig self-defining vocabulary (soft, forward-only): expand each acronym on first use and link the term to docs/memory/glossary.md. -->
+
+# Spec 072: EDS Target demo (Target XT and A/B, Analytics, OpTel through Airlock)
+
+> Builds on [spec 069](../069-airlock-martech-library/spec.md) (martech library). Adjacent to, and separate from, [spec 070](../070-adobe-adopter-demo-value-experiment/spec.md) (value experiment, unchanged). Boundary: [ADR-0039](../../decisions/adr-0039-airlock-boundary-acceptance.md). Gate: [ADR-0038](../../decisions/adr-0038-reframe-onto-adobe-first-compatibility.md).
+
+## Overview
+
+**Plain words.** A runnable AEM Edge Delivery Services (EDS) boilerplate site that uses an `aem-martech`-style integration through Airlock. It shows a Target experience-targeting (XT) offer on one content block for an audience, a Target A/B test on the above-the-fold hero, Adobe Analytics page views and link clicks, and Operational Telemetry (OpTel, Helix RUM). Everything is built and proven offline first from recorded fixtures. A live run is a separate, owner-gated slice.
+
+**Why it matters.** Nearly all plumbing exists; what is missing is a wired demo site, offline acceptance of the exact actions it uses, and a live window.
+
+**Main tradeoff.** "Reports properly" means the correct hits leave the browser (provable offline and in one live run). It does not mean A4T (Analytics for Target) report counts match stock; that stays the nonblocking [reporting follow-up](../../releases/adobe-reporting-follow-up.md).
+
+## Decisions (owner, 2026-12-17)
+
+- New spec, not folded into 070. Spec 070 is not modified.
+- No live runs, no real org, datastream or report-suite IDs, no secrets in the repo. Live work is slice 072-05, blocked on a new owner grant plus owner Adobe-side setup.
+- Modifications are authored as `setHtml`, `setText`, `setAttribute`, `setImageSource` only. `customCode` is refused by design (renders nothing, logs a diagnostic).
+
+## Coordinator defaults (changeable; deviations go in the log below)
+
+- Hero uses the eager reserve (`reservePersonalization`); the martech library passes `reservedPlacements` through to `bootAlloy`.
+- OpTel supports both: airlock `bootHelixRum` is the default, stock `sampleRUM` sits behind a flag.
+
+## Assumptions
+
+- Source: feasibility memo (coordinator session, 2026-12-17), read against `adapters/eds/martech.js` on `vendor-adobe` @ 7dedcaa7. Line numbers are not repeated here; slices re-verify by probe.
+- Verified by grep: `martech.js` does not currently reference `reservedPlacements`, while `bootAlloy` accepts it (`adapters/eds/index.js`). 072-02 confirms the exact pass-through shape.
+- Unverified: a martech eager path that applies DOM-action propositions can coexist with a reserved hero slot without double rendering. 072-02 settles it by test.
+- Unverified: the `probes/eds-testbed` copy runs with `aem up` from a repo root without changes beyond wiring (testbed README says so).
+- Overlap risk: spec 071 slices may close some `SR-05.x`/`SR-07` rows. The coordinator is checking with the 071 coordinator; 072-03 must re-read the acceptance map before starting and claim only rows still `open`.
+- No A4T count parity claim, no performance claim, no flicker claim beyond what the offline harness measures.
+
+## Decomposition
+
+Path split: 072-01 site, 072-02 library hero pass-through, 072-03 offline acceptance, 072-04 OpTel, 072-05 live.
+
+## Slices
+
+- [072-01 — Demo site on the martech library path](slice-01-demo-site.md)
+- [072-02 — Martech library hero reserve pass-through](slice-02-martech-hero-reserve.md)
+- [072-03 — Offline acceptance of the demo's actions](slice-03-offline-action-acceptance.md)
+- [072-04 — OpTel variant switch and checkpoint assertion](slice-04-optel-variant.md)
+- [072-05 — Grant-bound live run and cleanup (blocked)](slice-05-live-run.md)
+
+### Deviation log
+
+(none yet)
