@@ -189,6 +189,13 @@ async function main() {
   execFileSync("node", [join(DEMO, "build.mjs")], { cwd: ROOT, stdio: "pipe", env: process.env });
   if (MODE === "preflight") { process.exit(missing.length || spent.length ? 1 : 0); }
   if (live && (missing.length || spent.length)) { console.error("refusing --run: env missing or run already spent"); process.exit(1); }
+  // The go-ahead names one head SHA: the run must be from that commit, with a clean worktree.
+  const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+  const dirty = execFileSync("git", ["status", "--porcelain"], { cwd: ROOT, encoding: "utf8" }).trim() !== "";
+  if (live && (dirty || !isSet(process.env, "AIRLOCK_072_GO_SHA") || process.env.AIRLOCK_072_GO_SHA.trim() !== head)) {
+    console.error(`refusing --run: ${dirty ? "dirty worktree" : "HEAD is not AIRLOCK_072_GO_SHA"}`);
+    process.exit(1);
+  }
   const { chromium } = await import("playwright");
   const browser = await chromium.launch();
 
@@ -209,6 +216,7 @@ async function main() {
     : configJs;
 
   const counts = { edge: 0, optel: 0, aborted: 0 };
+  const edgeErrors = [];
   const activityIds = new Set();
   const loads = [];
   const started = new Date().toISOString();
@@ -226,7 +234,9 @@ async function main() {
       if (!which) return;
       const rec = reqs.find((r) => r.req === res.request());
       if (rec) rec.status = res.status();
-      if (res.request().method() !== "OPTIONS" && (res.status() < 200 || res.status() > 299)) halt(`non-2xx from ${which}`);
+      if (res.request().method() === "OPTIONS") return;
+      // The Edge answers 207 with errors[] when Target or Analytics fails upstream: that is a stop, like any non-200.
+      if (which === "edge" ? res.status() !== 200 : res.status() < 200 || res.status() > 299) halt(`HTTP ${res.status()} from ${which}`);
     });
     await ctx.route("**/*", async (route) => {
       const req = route.request();
@@ -287,6 +297,7 @@ async function main() {
       const har = JSON.parse(readFileSync(harPath, "utf8"));
       for (const e of har.log.entries) {
         const body = parse(e.response?.content?.text);
+        if (Array.isArray(body?.errors) && body.errors.length) { edgeErrors.push(...body.errors.map((x) => ({ type: x.type ?? null, status: x.status ?? null, title: x.title ?? null }))); halt("Edge errors[]"); }
         for (const h of body?.handle || []) {
           if (h.type !== "personalization:decisions") continue;
           for (const p of h.payload || []) {
@@ -330,7 +341,7 @@ async function main() {
   const staged = join(outDir, "staged");
   rmSync(staged, { recursive: true, force: true });
   mkdirSync(staged, { recursive: true });
-  const summary = red.object({ mode: MODE, started, ended: new Date().toISOString(), stop: stop.reason, violations, counts, coverage: coverage(loads.filter((l) => l.kind === "target")), loads });
+  const summary = red.object({ mode: MODE, head, edgeErrors, started, ended: new Date().toISOString(), stop: stop.reason, violations, counts, coverage: coverage(loads.filter((l) => l.kind === "target")), loads });
   writeFileSync(join(staged, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
   for (const f of readdirSync(join(outDir, "raw"))) {
     if (f.endsWith(".har")) writeFileSync(join(staged, f), JSON.stringify(red.object(stripNonJson(JSON.parse(readFileSync(join(outDir, "raw", f), "utf8")))), null, 1) + "\n");

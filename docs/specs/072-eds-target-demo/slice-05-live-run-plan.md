@@ -8,7 +8,7 @@ Slice: [slice-05-live-run.md](slice-05-live-run.md). Harness: [`probes/eds-targe
 
 - Owner decisions (2026-12-18): "XT: yes add it" and "live run: ok". That is a grant for one live run.
 - Gate: no live traffic until this plan, the code diff and its independent review have been routed through the vendor-adobe single writer (session "Alloy model retry") and it answers with a go-ahead. Coordinator29 is copied.
-- Authority for the run is that go-ahead for one named head SHA. The run uses that SHA, with a clean worktree.
+- Authority for the run is that go-ahead for one named head SHA. The harness refuses `--run` unless `HEAD` equals `AIRLOCK_072_GO_SHA` and the worktree is clean, and records the head in the summary.
 
 ## Scope
 
@@ -55,7 +55,7 @@ The datastream shouldn't need an approved origin: datastreams don't restrict ori
 Full command, run from the worktree root:
 
 ```sh
-AIRLOCK_ALLOY_BUNDLE=<pinned alloy-2.31.1.min.js> \
+AIRLOCK_ALLOY_BUNDLE=<pinned alloy-2.31.1.min.js> AIRLOCK_072_GO_SHA=<head SHA in the go-ahead> \
   node --env-file="$HOME/.airlock/demo-072.env" probes/eds-target-live-072.mjs --run
 ```
 
@@ -88,7 +88,7 @@ The leak check fails on any secret value, activity id, org-shaped id, unredacted
 The harness stops at the first of these: no more loads, and the evidence so far is staged and recorded.
 
 - a browser request to any host or path outside the allowlist, or a Node request outside loopback
-- any non-2xx response from the Edge or OpTel (an origin rejection included)
+- any Edge response other than 200 (a 207 with upstream `errors[]` included), any non-2xx OpTel response, or a non-empty Edge `errors[]` (an origin rejection included)
 - the Edge (48) or OpTel (20) request cap reached
 - a `customCode` item in any proposition
 - no `demo-hero` decision on two loads in a row
