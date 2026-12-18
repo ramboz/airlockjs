@@ -17,7 +17,6 @@ const PLACEHOLDER_DS = "00000000-0000-0000-0000-000000000000";
 const COPY = ["404.html", "head.html", "airlock", "blocks", "media", "styles", "scripts"];
 // Page variants served at /<dest>. A later variant (for example a direct-Alloy page for the 072-07 comparison) is one more
 // entry here plus a source file; each page gets the same hosted edits.
-const FSTAB_MOUNT = "https://drive.google.com/drive/folders/1jNysDPBUkGQCwJTIePED4aldJ8Wwhn6x";
 const PAGES = [{ src: "index.html", dest: "index.html" }];
 
 const fail = (m) => { console.error(`generate-hosted: ${m}`); process.exit(1); };
@@ -67,7 +66,10 @@ function main() {
   const envFile = envIdx >= 0 ? args.splice(envIdx, 2)[1] : join(homedir(), ".airlock/demo-072.env");
   const originIdx = args.indexOf("--origin");
   const origin = originIdx >= 0 ? args.splice(originIdx, 2)[1] : "https://main--airlock-eds-demo--ramboz.aem.page";
-  if (args.length !== 1) fail("usage: generate-hosted.mjs <target-dir> [--env-file <file>] [--origin <url>]");
+  const mountIdx = args.indexOf("--mount");
+  const mount = mountIdx >= 0 ? args.splice(mountIdx, 2)[1] : "";
+  if (args.length !== 1) fail("usage: generate-hosted.mjs <target-dir> --mount <empty-drive-folder-url> [--env-file <file>] [--origin <url>]");
+  if (!/^https:\/\/drive\.google\.com\/drive\/folders\/[\w-]+$/.test(mount)) fail("--mount must be the URL of a dedicated, empty Google Drive folder (legacy fstab content mount)");
   const target = hostedPath(args[0]);
 
   const env = parseEnv(readFileSync(envFile, "utf8"));
@@ -95,8 +97,8 @@ function main() {
   }
 
   // Legacy content mount (the ramboz org has no Config Service entry). The pages are served from the code bus at /index.html;
-  // "/" resolves through this mount to the owner's existing demo Drive folder, so share the /index.html URL.
-  writeFileSync(join(stage, "fstab.yaml"), `mountpoints:\n  /: ${FSTAB_MOUNT}\n`);
+  // "/" resolves through this mount to a dedicated EMPTY Drive folder, so share the /index.html URL.
+  writeFileSync(join(stage, "fstab.yaml"), `mountpoints:\n  /: ${mount}\n`);
   writeFileSync(join(stage, ".gitignore"), "node_modules\n.DS_Store\n");
   writeFileSync(join(stage, "README.md"), readme(origin));
   writeFileSync(join(stage, "NOTICE.md"), noticeMd());
