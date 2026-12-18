@@ -21,3 +21,11 @@ Fresh independent Opus reviewer, read-only, on the delta `cd02547a..f6dee5db` (t
   - the `AIRLOCK_072_SHARED_MARKER` override replaces rather than adds a check (pre-existing);
   - the dry-run 204 assertion runs only with `AIRLOCK_REAL_CHROMIUM`;
   - the marker test's temp folder isn't removed.
+
+## Rebase onto vendor-adobe bbcddd6b (2026-12-18)
+
+A fresh, read-only Opus review of `bbcddd6b..c50443e2`, routed by 96fe, which rejected an unreviewed carry-forward trailer: **PASS**, with no blocking findings.
+- `git range-diff 48942dd3..ed8e0cc0 bbcddd6b..HEAD`: all 10 commits patch-identical.
+- Only two files overlap with 071-125. In `CHANGELOG.md`, both 071-125 entries are kept, and this branch's 072-02 and 072-05 entries sit at the top of `[Unreleased]` with no loss or duplication. In `docs/specs/README.md`, the 071-55 count and the 071-125 row are kept; the 072-05 row label is the only change, and the 072 rows match the slice frontmatter.
+- `npx eslint .` is clean, and the offline 072 vitest run passes (33 passed, 15 real-Chromium tests skipped). The coordinator separately ran the 072 suite in real Chromium: 48/48.
+- Non-blocking: the 072-02 CHANGELOG entry ships in a 072-05 branch, as it did before the rebase.
