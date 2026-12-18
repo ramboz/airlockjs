@@ -571,13 +571,13 @@ export const domActionScenario = (rows, spec) => ({
     return out;
   }`,
 });
-const PAGE_72 = '<div id="hero"><p>old copy</p>loose text<span>old span</span></div><div id="plain"><b>old</b></div><div id="tagged" class="c"></div><img id="photo" src="/original.png"><div id="notimg">box</div>';
+const PAGE_72 = '<div id="hero"><p>old copy</p>loose text<span>old span</span></div><div id="plain"><b>old</b></div><div id="tagged" class="c"></div><img id="photo" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><div id="notimg">box</div>';
 const SNAP_72 = ["hero", "plain", "tagged", "photo", "notimg"];
 export const DOM_ACTIONS_72 = {
   "set-html": { rows: ["SR-05.1"], body: PAGE_72, snap: SNAP_72, applies: 1, propositions: [proposition("p-html", "airlock.fixture.html", [["i-html", "setHtml", "#hero", "<h2>New</h2><p>fresh copy</p>"]])] },
   "set-text": { rows: ["SR-05.3"], body: PAGE_72, snap: SNAP_72, applies: 1, propositions: [proposition("p-text", "airlock.fixture.text", [["i-text", "setText", "#plain", "Plain <b>text</b> only"]])] },
   "set-attribute": { rows: ["SR-05.4"], body: PAGE_72, snap: SNAP_72, applies: 1, propositions: [proposition("p-attr", "airlock.fixture.attr", [["i-attr", "setAttribute", "#tagged", { "data-variant": "b", title: "Variant B" }]])] },
-  "set-image-source": { rows: ["SR-05.5"], body: PAGE_72, snap: SNAP_72, applies: 1, propositions: [proposition("p-img", "airlock.fixture.img", [["i-img", "setImageSource", "#photo", "/swapped.png"], ["i-box", "setImageSource", "#notimg", "/swapped.png"]])] },
+  "set-image-source": { rows: ["SR-05.5"], body: PAGE_72, snap: SNAP_72, applies: 1, propositions: [proposition("p-img", "airlock.fixture.img", [["i-img", "setImageSource", "#photo", "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"], ["i-box", "setImageSource", "#notimg", "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"]])] },
   "reapply": { rows: ["SR-05.17"], body: PAGE_72, snap: SNAP_72, applies: 2, mutate: { 1: { id: "hero", html: "<i>added after first apply</i>" } }, propositions: [proposition("p-re", "airlock.fixture.reapply", [["i-re", "setHtml", "#hero", "<p>render</p>"]])] },
   "preload": { rows: ["SR-05.19"], body: PAGE_72, snap: SNAP_72, applies: 1, hold: { host: "images.example.invalid" }, wait: 1500, propositions: [proposition("p-pre", "airlock.fixture.preload", [["i-pre", "setHtml", "#hero", '<img src="https://images.example.invalid/hero.png" alt="hero">'], ])] },
 };

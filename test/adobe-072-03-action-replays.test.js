@@ -95,7 +95,7 @@ describe.runIf(real)("072-03 DOM actions: stock recording versus the real chambe
     const rec = stock("set-image-source");
     const air = await viaAirlock("set-image-source");
     // SR-05.5: the img container's src becomes the new URL; the div container targeted by the same action is byte-identical before and after, on stock and the chamber.
-    expect(lastAfter(rec).photo).toBe('<img id="photo" src="/swapped.png">');
+    expect(lastAfter(rec).photo).toBe('<img id="photo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">');
     expect(lastAfter(air).photo).toBe(lastAfter(rec).photo);
     expect(lastAfter(rec).notimg).toBe(rec.before.notimg);
     expect(lastAfter(air).notimg).toBe(air.before.notimg);
