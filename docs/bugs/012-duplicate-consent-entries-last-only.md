@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: REPORTED
 tier: standard
 severity: low
 claimed_by:
