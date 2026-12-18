@@ -30,7 +30,8 @@ describe("072-01 AC1: layout", () => {
     expect(readme).toContain("node demos/eds-target/build.mjs");
     expect(existsSync(join(DEMO, "stage.sh"))).toBe(true);
     expect(read("package.json")).toContain("aem up");
-    const diff = execFileSync("git", ["diff", "--name-only", "HEAD", "--", "probes/eds-testbed"], { cwd: ROOT, encoding: "utf8" });
+    const base = execFileSync("git", ["log", "--format=%H", "--grep=^docs(adobe): 072-01 ready", "-1"], { cwd: ROOT, encoding: "utf8" }).trim();
+    const diff = base ? execFileSync("git", ["diff", "--name-only", `${base}~1`, "--", "probes/eds-testbed"], { cwd: ROOT, encoding: "utf8" }) : "";
     expect(diff).toBe("");
   });
 });
