@@ -1,0 +1,215 @@
+// Spec 072-07: the pure half of the EDS Target demo performance comparison (airlock+alloy vs direct alloy). No I/O and
+// no browser here, so test/perf-072-core.test.js covers it directly; rig/perf-072.mjs does the runs and calls these.
+
+/** Linear-interpolated quantile (q in [0,1]) of the finite numbers in xs; null when there are none. */
+export function quantile(xs, q) {
+  const s = xs.filter((x) => typeof x === "number" && Number.isFinite(x)).sort((a, b) => a - b);
+  if (!s.length) return null;
+  const pos = (s.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  return s[lo] + (s[hi] - s[lo]) * (pos - lo);
+}
+
+/** n, median, p25, p75, min, max of one metric column. */
+export function describe(xs) {
+  const v = xs.filter((x) => typeof x === "number" && Number.isFinite(x));
+  return {
+    n: v.length,
+    median: quantile(v, 0.5),
+    p25: quantile(v, 0.25),
+    p75: quantile(v, 0.75),
+    min: v.length ? Math.min(...v) : null,
+    max: v.length ? Math.max(...v) : null,
+  };
+}
+
+/** Deterministic PRNG (mulberry32), so a schedule or a bootstrap is reproducible from its seed. */
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Interleaved run order: for each profile and each round, every variant runs once, in a seeded random order inside the
+ * round, and profiles alternate round by round. So drift over the session (network, thermal) lands on both variants.
+ */
+export function schedule({ runs, variants, profiles, seed = 72 }) {
+  const rand = rng(seed);
+  const out = [];
+  for (let round = 0; round < runs; round += 1) {
+    for (const profile of profiles) {
+      const order = [...variants];
+      for (let i = order.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(rand() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      for (const variant of order) out.push({ round, profile, variant });
+    }
+  }
+  return out;
+}
+
+/** Seeded bootstrap 95% interval of median(b) - median(a). */
+export function bootstrapMedianDiff(a, b, { iterations = 2000, seed = 7 } = {}) {
+  const va = a.filter(Number.isFinite);
+  const vb = b.filter(Number.isFinite);
+  if (!va.length || !vb.length) return null;
+  const rand = rng(seed);
+  const pick = (v) => Array.from(v, () => v[Math.floor(rand() * v.length)]);
+  const diffs = [];
+  for (let i = 0; i < iterations; i += 1) diffs.push(quantile(pick(vb), 0.5) - quantile(pick(va), 0.5));
+  return { diff: quantile(vb, 0.5) - quantile(va, 0.5), lo: quantile(diffs, 0.025), hi: quantile(diffs, 0.975) };
+}
+
+/** Total blocking time the Lighthouse way (sum of the part of each main-thread long task over 50 ms), from fcp on. */
+export function totalBlockingTime(longTasks, fcp) {
+  return longTasks.filter((t) => t.start >= (fcp || 0)).reduce((s, t) => s + Math.max(0, t.duration - 50), 0);
+}
+
+/** CLS as the largest session window (gap < 1 s, window < 5 s) of shifts without recent input. */
+export function cumulativeLayoutShift(shifts) {
+  let best = 0;
+  let cur = 0;
+  let first = null;
+  let last = null;
+  for (const s of shifts.filter((x) => !x.hadRecentInput).sort((x, y) => x.start - y.start)) {
+    if (first !== null && s.start - last < 1000 && s.start - first < 5000) cur += s.value;
+    else { cur = s.value; first = s.start; }
+    last = s.start;
+    best = Math.max(best, cur);
+  }
+  return best;
+}
+
+const PARSE_COMPILE = new Set(["v8.compile", "v8.compileModule", "v8.parseOnBackground", "V8.ParseFunction", "V8.PreParse", "V8.CompileIgnition", "V8.CompileIgnitionFinalization", "V8.CompileCode", "V8.CompileLazy"]);
+const SCRIPT_EVAL = new Set(["EvaluateScript", "v8.evaluateModule", "FunctionCall", "TimerFire", "EventDispatch", "FireAnimationFrame", "FireIdleCallback", "RunMicrotasks", "V8.Execute"]);
+
+// Thread CPU time (tdur) of the outermost events: excludes time the thread was blocked (e.g. a worker's synchronous
+// importScripts fetch) or descheduled.
+function outermostCpuMs(events) {
+  let end = -Infinity;
+  let total = 0;
+  for (const e of [...events].sort((x, y) => x.ts - y.ts)) {
+    if (e.ts >= end) { total += typeof e.tdur === "number" ? e.tdur : e.dur; end = e.ts + e.dur; } else end = Math.max(end, e.ts + e.dur);
+  }
+  return total / 1000;
+}
+
+// Sum of the outermost intervals of a set of complete events, so a nested event is not counted twice.
+function outermostMs(events) {
+  let end = -Infinity;
+  let total = 0;
+  for (const e of [...events].sort((x, y) => x.ts - y.ts)) {
+    const eEnd = e.ts + e.dur;
+    if (e.ts >= end) { total += e.dur; end = eEnd; } else if (eEnd > end) { total += eEnd - end; end = eEnd; }
+  }
+  return total / 1000;
+}
+
+/**
+ * Main-thread and worker-thread CPU from a Chrome trace. The page renderer is the process that sent the request for
+ * the page's document (the `Document` ResourceSendRequest whose URL is `documentUrl`, or the first Document request
+ * when no URL is given), and the clock starts at that request; failing that, the process with the most script
+ * evaluation. Its CrRendererMain thread is the main thread and its "DedicatedWorker thread"s are the workers.
+ * Returns milliseconds: busy (top-level tasks, wall), cpu (the same tasks' thread time), parse/compile, script evaluation, per thread kind, up to endTs.
+ */
+export function summarizeTrace(traceEvents, { documentUrl, navStartTs, endTs = Infinity } = {}) {
+  const threads = new Map();
+  for (const e of traceEvents) {
+    if (e.ph === "M" && e.name === "thread_name") threads.set(`${e.pid}:${e.tid}`, e.args.name);
+  }
+  const docReq = traceEvents.find((e) => e.name === "ResourceSendRequest" && e.args && e.args.data && e.args.data.resourceType === "Document"
+    && /^https?:/.test(e.args.data.url || "") && (!documentUrl || e.args.data.url === documentUrl));
+  let pid = docReq && docReq.pid;
+  if (pid === undefined) {
+    const counts = new Map();
+    for (const e of traceEvents) if (SCRIPT_EVAL.has(e.name) || PARSE_COMPILE.has(e.name)) counts.set(e.pid, (counts.get(e.pid) || 0) + 1);
+    pid = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  }
+  const t0 = navStartTs ?? (docReq ? docReq.ts : 0);
+  const kind = (e) => {
+    if (e.pid !== pid) return null;
+    const n = threads.get(`${e.pid}:${e.tid}`) || "";
+    if (n === "CrRendererMain") return "main";
+    if (n.startsWith("DedicatedWorker")) return "worker";
+    return null;
+  };
+  const acc = { main: { tasks: [], parse: [], evalx: [] }, worker: { tasks: [], parse: [], evalx: [] } };
+  for (const e of traceEvents) {
+    if (e.ph !== "X" || typeof e.dur !== "number" || e.ts < t0 || e.ts > endTs) continue;
+    const k = kind(e);
+    if (!k) continue;
+    if (e.name === "RunTask" || e.name === "ThreadControllerImpl::RunTask") acc[k].tasks.push(e);
+    if (PARSE_COMPILE.has(e.name)) acc[k].parse.push(e);
+    if (SCRIPT_EVAL.has(e.name)) acc[k].evalx.push(e);
+  }
+  const sum = (k) => ({ busyMs: outermostMs(acc[k].tasks), cpuMs: outermostCpuMs(acc[k].tasks), parseCompileMs: outermostMs(acc[k].parse), scriptEvalMs: outermostMs(acc[k].evalx) });
+  return { main: sum("main"), worker: sum("worker"), navStartTs: t0 };
+}
+
+/** Group run rows by `${profile}|${variant}` (and optionally by hero arm) and describe each metric. */
+export function groupStats(rows, metrics, { byArm = false } = {}) {
+  const groups = new Map();
+  for (const r of rows) {
+    const key = byArm ? `${r.profile}|${r.variant}|${r.arm}` : `${r.profile}|${r.variant}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  const out = {};
+  for (const [key, rs] of groups) {
+    out[key] = { n: rs.length };
+    for (const m of metrics) out[key][m] = describe(rs.map((r) => r[m]));
+  }
+  return out;
+}
+
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * A self-contained SVG: one panel per metric, one row per profile, a median bar with a p25-p75 whisker per variant.
+ * `stats` is groupStats output; `metrics` is [{ key, label }].
+ */
+export function renderChartSvg(stats, { metrics, profiles, variants, title }) {
+  const colors = { airlock: "#1f6feb", direct: "#bf8700" };
+  const panelW = 260;
+  const rowH = 26;
+  const panelH = 30 + profiles.length * (variants.length * rowH + 14);
+  const width = 20 + metrics.length * (panelW + 20);
+  const height = 50 + panelH + 30;
+  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" font-family="sans-serif" font-size="11">`,
+    `<rect width="100%" height="100%" fill="#fff"/>`, `<text x="20" y="22" font-size="14" font-weight="bold">${esc(title)}</text>`];
+  metrics.forEach(({ key, label }, mi) => {
+    const x0 = 20 + mi * (panelW + 20);
+    const y0 = 44;
+    const maxV = Math.max(1e-9, ...profiles.flatMap((p) => variants.map((v) => (stats[`${p}|${v}`] && stats[`${p}|${v}`][key] && stats[`${p}|${v}`][key].p75) || 0)));
+    const scale = (panelW - 120) / maxV;
+    parts.push(`<text x="${x0}" y="${y0}" font-weight="bold">${esc(label)}</text>`);
+    let y = y0 + 14;
+    for (const p of profiles) {
+      parts.push(`<text x="${x0}" y="${y + 10}" fill="#555">${esc(p)}</text>`);
+      y += 14;
+      for (const v of variants) {
+        const d = stats[`${p}|${v}`] && stats[`${p}|${v}`][key];
+        const bx = x0 + 60;
+        parts.push(`<text x="${x0 + 4}" y="${y + 14}">${esc(v)}</text>`);
+        if (d && d.median !== null) {
+          parts.push(`<rect x="${bx}" y="${y + 4}" width="${Math.max(1, d.median * scale)}" height="14" fill="${colors[v] || "#888"}"/>`);
+          parts.push(`<line x1="${bx + d.p25 * scale}" x2="${bx + d.p75 * scale}" y1="${y + 11}" y2="${y + 11}" stroke="#000"/>`);
+          const shown = key === "cls" ? d.median.toFixed(3) : Math.round(d.median);
+          parts.push(`<text x="${bx + Math.max(d.median, d.p75) * scale + 4}" y="${y + 15}">${shown}</text>`);
+        } else parts.push(`<text x="${bx}" y="${y + 15}" fill="#999">n/a</text>`);
+        y += rowH - 6;
+      }
+      y += 8;
+    }
+  });
+  parts.push(`<text x="20" y="${height - 10}" fill="#555">Bar: median. Line: p25 to p75.</text>`, "</svg>");
+  return parts.join("\n");
+}

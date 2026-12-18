@@ -14,10 +14,10 @@ const root = resolve(here, "../..");
 const MARKER = ".airlock-generated";
 const PLACEHOLDER_ORG = "DEMOPLACEHOLDER000000000@AdobeOrg";
 const PLACEHOLDER_DS = "00000000-0000-0000-0000-000000000000";
-const COPY = ["404.html", "head.html", "airlock", "blocks", "media", "styles", "scripts"];
-// Page variants served at /<dest>. A later variant (for example a direct-Alloy page for the 072-07 comparison) is one more
-// entry here plus a source file; each page gets the same hosted edits.
-const PAGES = [{ src: "index.html", dest: "index.html" }];
+const COPY = ["404.html", "head.html", "airlock", "blocks", "media", "styles", "scripts", "plugins"];
+// Page variants served at /<dest>; each page gets the same hosted edits. direct.html is the 072-07 baseline (stock
+// aem-martech, Alloy on the main thread).
+const PAGES = [{ src: "index.html", dest: "index.html" }, { src: "direct.html", dest: "direct.html" }];
 
 const fail = (m) => { console.error(`generate-hosted: ${m}`); process.exit(1); };
 
@@ -131,6 +131,8 @@ Open ${origin}/index.html
 
 - \`/index.html?audience=vip\` matches the Target XT audience and shows the VIP offer.
 - \`/index.html?rum=stock\` runs the stock OpTel path instead of the Airlock one.
+- \`/direct.html\` is the performance baseline (spec 072 slice 07): the same page with stock aem-martech and the same
+  Alloy running on the main thread, no Airlock.
 - The page is served from the code bus (a static \`index.html\` in the repo); no authored content is involved.
 - The page sends requests to an Adobe test datastream and, on about 1 load in 100, telemetry to ot.aem.live.
 `;
@@ -143,6 +145,10 @@ file. It is pinned by SHA-256 at build time in \`build.mjs\` of ramboz/airlockjs
 
 \`scripts/aem.js\` and the page scaffolding come from the AEM boilerplate (Apache-2.0, Adobe).
 The other files under \`scripts/airlock/\` are built from ramboz/airlockjs.
+
+\`plugins/martech/src/index.js\` and \`plugins/martech/src/acdl.min.js\` are adobe-rnd/aem-martech at commit
+1aa3dee3c4791636efa9ad2994342f861c8e149b (Apache-2.0, Adobe; acdl.min.js is the Adobe Client Data Layer, Apache-2.0),
+pinned by SHA-256. \`plugins/martech/src/alloy.min.js\` is the same pinned Alloy 2.31.1 as \`scripts/airlock/alloy.min.js\`.
 `;
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main();

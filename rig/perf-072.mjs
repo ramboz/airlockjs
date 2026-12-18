@@ -1,0 +1,472 @@
+// Spec 072-07: performance comparison of the EDS Target demo, airlock+alloy (/index.html?rum=stock) vs direct alloy
+// (/direct.html, stock aem-martech, Alloy on the main thread). One fresh headless Chrome per run (cold cache, no
+// cookies), driven over raw CDP; runs interleaved (rig/perf-072-core.mjs `schedule`).
+//
+//   node rig/perf-072.mjs --mode offline [--runs 5] [--profiles mobile,desktop] [--label dry] [--edge-delay 150]
+//   AIRLOCK_PERF_072_LIVE_GRANT=1 node rig/perf-072.mjs --mode live --runs 25 --label live
+//   node rig/perf-072.mjs --report rig/out/perf-072/<label> --out docs/delivery/perf-072-07
+//
+// Throttling. Chrome's CDP network and CPU throttling apply to the page's main thread only, not to dedicated workers
+// (measured, see slice-07). So the network is shaped for every request by a local CONNECT proxy (RTT added per
+// direction, one shared bandwidth bucket per direction), and the CPU slowdown (mobile: 4x) is CDP on the main thread
+// only: the Airlock worker runs at native speed. The report states that and bounds it with the worker's CPU time.
+//
+// Offline mode serves demos/eds-target (run build.mjs first) at https://airlock-perf.test and answers the Adobe and
+// OpTel hosts from demos/eds-target/fixtures with a fixed Edge delay; nothing leaves the machine. Live mode loads the
+// hosted demo; it refuses to start without AIRLOCK_PERF_072_LIVE_GRANT=1. No URL, header or body is written out in
+// either mode: the outputs are numbers and the hero's heading text.
+import { execFileSync, spawn } from "node:child_process";
+import { createServer as createHttpServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
+import { connect } from "node:net";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { gzipSync } from "node:zlib";
+import { dirname, extname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { bootstrapMedianDiff, cumulativeLayoutShift, groupStats, renderChartSvg, schedule, summarizeTrace, totalBlockingTime } from "./perf-072-core.mjs";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const DEMO = join(ROOT, "demos/eds-target");
+const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const LIVE_ORIGIN = "https://main--airlock-eds-demo--adobe-rnd.aem.page";
+const OFFLINE_HOST = "airlock-perf.test";
+const VARIANTS = { airlock: "/index.html?rum=stock", direct: "/direct.html" };
+const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$/;
+
+// Lighthouse's mobile (moto g power, slow 4G) and desktop constants, as packet-level shaping.
+export const PROFILES = {
+  mobile: {
+    cpu: 4, rttMs: 150, downKbps: 1638.4, upKbps: 675,
+    viewport: { width: 412, height: 823, deviceScaleFactor: 1.75, mobile: true },
+    ua: "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    clickAtMs: 1500, capMs: 45000,
+  },
+  desktop: {
+    cpu: 1, rttMs: 40, downKbps: 10240, upKbps: 10240,
+    viewport: { width: 1350, height: 940, deviceScaleFactor: 1, mobile: false },
+    ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    clickAtMs: 1000, capMs: 25000,
+  },
+};
+
+export const METRICS = ["lcp", "fcp", "tbt", "longTaskCount", "longTaskMs", "inpProxy", "eventTimingMax", "cls", "heroPersonalized", "heroShown",
+  "mainJsBytes", "workerJsBytes", "requests", "edgeInteractMs", "heroWorkerBound", "mainBusyMs", "mainCpuMs", "mainBusyToHeroMs", "workerBusyToHeroMs", "workerCpuMs", "workerCpuToHeroMs", "mainParseCompileMs", "mainScriptEvalMs", "workerBusyMs", "workerParseCompileMs", "workerScriptEvalMs"];
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------------------------------------------------------------------------------------------------- shaping proxy
+
+/** A CONNECT-only proxy that adds rttMs/2 per direction and shares one bandwidth bucket per direction. */
+export function startShapingProxy({ rttMs, downKbps, upKbps, route }) {
+  const oneWay = rttMs / 2;
+  const lanes = { down: { next: 0, bpms: (downKbps * 1024) / 8 / 1000 }, up: { next: 0, bpms: (upKbps * 1024) / 8 / 1000 } };
+  const shape = (lane, chunk, write) => {
+    const now = performance.now();
+    const depart = Math.max(now, lane.next) + chunk.length / lane.bpms;
+    lane.next = depart;
+    setTimeout(() => write(chunk), Math.max(0, depart + oneWay - now));
+    return depart + oneWay;
+  };
+  const server = createHttpServer((req, res) => { res.writeHead(405); res.end(); });
+  // Node stops tracking a socket once it becomes a CONNECT tunnel, so closeAllConnections() cannot reach it.
+  const tunnels = new Set();
+  server.on("clientError", (_e, sock) => sock.destroy());
+  server.on("connect", (req, client, head) => {
+    client.on("error", () => {});
+    const [host, port] = req.url.split(":");
+    const target = route(host, Number(port) || 443);
+    if (!target) { client.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
+    const upstream = connect(target.port, target.host);
+    let open = true;
+    const close = () => { if (!open) return; open = false; tunnels.delete(close); client.destroy(); upstream.destroy(); };
+    tunnels.add(close);
+    upstream.on("error", close);
+    client.on("error", close);
+    // A FIN is forwarded only after every shaped chunk already queued in that direction has been delivered.
+    const lastAt = { up: 0, down: 0 };
+    const ended = { up: false, down: false };
+    const half = (dir, sock) => {
+      setTimeout(() => {
+        if (!open) return;
+        ended[dir] = true;
+        sock.end();
+        // A peer that never answers the FIN must not hold the tunnel open.
+        setTimeout(close, ended.up && ended.down ? 50 : 5000);
+      }, Math.max(0, lastAt[dir] - performance.now()) + 1);
+    };
+    upstream.on("connect", () => {
+      // The handshake costs one RTT, as a TCP connect over the shaped link would.
+      setTimeout(() => {
+        if (!open) return;
+        client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+        if (head && head.length) lastAt.up = shape(lanes.up, head, (c) => open && upstream.write(c));
+        client.on("data", (c) => { lastAt.up = shape(lanes.up, c, (x) => open && upstream.write(x)); });
+        upstream.on("data", (c) => { lastAt.down = shape(lanes.down, c, (x) => open && client.write(x)); });
+        client.on("end", () => half("up", upstream));
+        upstream.on("end", () => half("down", client));
+      }, rttMs);
+    });
+  });
+  return new Promise((r) => server.listen(0, "127.0.0.1", () => r({ port: server.address().port, close: () => new Promise((c) => { for (const t of [...tunnels]) t(); server.closeAllConnections?.(); server.close(() => c()); }) })));
+}
+
+// ------------------------------------------------------------------------------------------------ offline servers
+
+function selfSignedCert(dir) {
+  const key = join(dir, "key.pem");
+  const cert = join(dir, "cert.pem");
+  execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert, "-days", "1", "-subj", "/CN=airlock-perf.test",
+    "-addext", "subjectAltName=DNS:airlock-perf.test,DNS:edge.adobedc.net,DNS:adobedc.demdex.net,DNS:ot.aem.live,DNS:rum.hlx.page"], { stdio: "ignore" });
+  return { key: readFileSync(key), cert: readFileSync(cert) };
+}
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
+
+const gzipped = new Map();
+const gzipCache = (file) => { if (!gzipped.has(file)) gzipped.set(file, gzipSync(readFileSync(file), { level: 6 })); return gzipped.get(file); };
+
+export async function startOfflineServers({ edgeDelayMs }) {
+  const dir = mkdtempSync(join(tmpdir(), "perf072-tls-"));
+  const tls = selfSignedCert(dir);
+  const site = createHttpsServer(tls, (req, res) => {
+    const path = decodeURIComponent(new URL(req.url, "https://x").pathname);
+    const file = join(DEMO, path === "/" ? "/index.html" : path);
+    if (!file.startsWith(DEMO) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    // gzip like the hosted CDN (aem.page answers gzip for these types), so transfer sizes match the live site.
+    const type = TYPES[extname(file)] || "application/octet-stream";
+    const gz = TYPES[extname(file)] && /\bgzip\b/.test(req.headers["accept-encoding"] || "");
+    const body = gz ? gzipCache(file) : readFileSync(file);
+    res.writeHead(200, { "content-type": type, "cache-control": "max-age=60, must-revalidate", ...(gz ? { "content-encoding": "gzip", vary: "accept-encoding" } : {}) });
+    res.end(body);
+  });
+  const fixture = (n) => { const { _comment, ...rest } = JSON.parse(readFileSync(join(DEMO, `fixtures/${n}.json`), "utf8")); return JSON.stringify(rest); };
+  const stub = createHttpsServer(tls, (req, res) => {
+    const cors = { "access-control-allow-origin": req.headers.origin || "*", "access-control-allow-credentials": "true", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, GET, OPTIONS" };
+    const url = new URL(req.url, "https://x");
+    if (req.method === "OPTIONS") { res.writeHead(204, cors); res.end(); return; }
+    if (req.method === "GET" && /rum-enhancer|\.rum\//.test(url.pathname)) {
+      res.writeHead(200, { ...cors, "content-type": "text/javascript" }); res.end(readFileSync(join(DEMO, "fixtures/rum-enhancer-stub.js"))); return;
+    }
+    if (req.method !== "POST" || !/^\/ee\//.test(url.pathname)) { req.resume(); res.writeHead(204, cors); res.end(); return; }
+    req.resume();
+    const body = url.pathname.includes("set-consent") ? fixture("set-consent") : fixture("interact-offers-recorded-shape");
+    setTimeout(() => { res.writeHead(200, { ...cors, "content-type": "application/json" }); res.end(body); }, edgeDelayMs);
+  });
+  for (const s of [site, stub]) { s.on("clientError", (_e, sock) => sock.destroy()); s.on("tlsClientError", () => {}); }
+  await Promise.all([site, stub].map((s) => new Promise((r) => s.listen(0, "127.0.0.1", r))));
+  return {
+    origin: `https://${OFFLINE_HOST}`,
+    route: (host) => {
+      if (host === OFFLINE_HOST) return { host: "127.0.0.1", port: site.address().port };
+      if (STUB_HOSTS.test(host)) return { host: "127.0.0.1", port: stub.address().port };
+      return null; // nothing else leaves the machine
+    },
+    close: async () => { await Promise.all([site, stub].map((s) => new Promise((r) => { s.closeAllConnections?.(); s.close(() => r()); }))); rmSync(dir, { recursive: true, force: true }); },
+  };
+}
+
+// ------------------------------------------------------------------------------------------------------- raw CDP
+
+async function launchChrome(args) {
+  const dir = mkdtempSync(join(tmpdir(), "perf072-chrome-"));
+  const proc = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${dir}`, "--no-first-run", "--no-default-browser-check",
+    "--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-extensions", "--disable-quic", "--mute-audio", ...args, "about:blank"],
+  { stdio: ["ignore", "ignore", "pipe"] });
+  const wsUrl = await new Promise((res, rej) => {
+    let buf = "";
+    const t = setTimeout(() => rej(new Error("Chrome did not start")), 20000);
+    proc.stderr.on("data", (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) { clearTimeout(t); res(m[1]); } });
+  });
+  const ws = new WebSocket(wsUrl);
+  await new Promise((r, j) => { ws.addEventListener("open", r); ws.addEventListener("error", j); });
+  let id = 0;
+  const pending = new Map();
+  const listeners = new Set();
+  ws.addEventListener("message", (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id) { const p = pending.get(m.id); pending.delete(m.id); if (p) (m.error ? p.rej(new Error(`${p.method}: ${m.error.message}`)) : p.res(m.result)); } else for (const l of listeners) l(m);
+  });
+  const send = (method, params = {}, sessionId) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej, method }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
+  return {
+    send,
+    on: (l) => { listeners.add(l); return () => listeners.delete(l); },
+    close: async () => { try { ws.close(); } catch { /* closed */ } proc.kill("SIGKILL"); await sleep(200); rmSync(dir, { recursive: true, force: true }); },
+  };
+}
+
+// Installed before any page script. Times are performance.now() (ms from the navigation's time origin).
+const PROBE = `(() => {
+  const P = window.__perf = { lcp: null, lcpEl: null, fcp: null, shifts: [], longTasks: [], events: [], click: null, clickLatency: null, heroFilled: null, heroShown: null, heroPersonalized: null };
+  const obs = (type, cb, extra) => { try { new PerformanceObserver((l) => l.getEntries().forEach(cb)).observe({ type, buffered: true, ...extra }); } catch (e) {} };
+  obs('largest-contentful-paint', (e) => { P.lcp = e.renderTime || e.startTime; P.lcpEl = e.element ? (e.element.tagName + (e.element.id ? '#' + e.element.id : '')) : null; });
+  obs('paint', (e) => { if (e.name === 'first-contentful-paint') P.fcp = e.startTime; });
+  obs('layout-shift', (e) => P.shifts.push({ start: e.startTime, value: e.value, hadRecentInput: e.hadRecentInput }));
+  obs('longtask', (e) => P.longTasks.push({ start: e.startTime, duration: e.duration }));
+  obs('event', (e) => { if (e.interactionId) P.events.push({ name: e.name, start: e.startTime, duration: e.duration }); }, { durationThreshold: 16 });
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && e.target.closest('a')) e.preventDefault();
+    const ts = e.timeStamp;
+    P.click = ts;
+    requestAnimationFrame(() => setTimeout(() => { P.clickLatency = performance.now() - ts; }, 0));
+  }, true);
+  const check = () => {
+    const hero = document.querySelector('main .hero');
+    if (!hero) return;
+    const t = performance.now();
+    const filled = hero.getAttribute('data-airlock-filled') === '1';
+    const shown = hero.style.visibility !== 'hidden' && document.body && document.body.classList.contains('appear');
+    if (filled && P.heroFilled === null) P.heroFilled = t;
+    if (shown && P.heroShown === null) P.heroShown = t;
+    if (filled && shown && P.heroPersonalized === null) P.heroPersonalized = t;
+  };
+  new MutationObserver(check).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class', 'data-airlock-filled'] });
+})();`;
+
+const TRACE_CATEGORIES = ["-*", "devtools.timeline", "disabled-by-default-devtools.timeline", "v8", "v8.execute", "disabled-by-default-v8.compile", "toplevel", "loading", "__metadata"].join(",");
+
+async function readStream(cdp, handle) {
+  let out = "";
+  for (;;) {
+    const r = await cdp.send("IO.read", { handle, size: 1 << 20 });
+    out += r.base64Encoded ? Buffer.from(r.data, "base64").toString("utf8") : r.data;
+    if (r.eof) break;
+  }
+  await cdp.send("IO.close", { handle });
+  const parsed = JSON.parse(out);
+  return Array.isArray(parsed) ? parsed : parsed.traceEvents;
+}
+
+/** One cold load of one variant under one profile. Returns a metrics row with no URL in it. */
+export async function runOnce({ origin, variant, profile, proxyPort, offline }) {
+  const prof = PROFILES[profile];
+  const cdp = await launchChrome([`--proxy-server=http://127.0.0.1:${proxyPort}`, "--proxy-bypass-list=<-loopback>", `--user-agent=${prof.ua}`,
+    `--window-size=${prof.viewport.width},${prof.viewport.height}`, ...(offline ? ["--ignore-certificate-errors"] : [])]);
+  try {
+    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId: page } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+    const sessions = new Map([[page, "page"]]);
+    const reqs = new Map();
+    const pageErrors = [];
+    cdp.on(async (m) => {
+      if (m.method === "Target.attachedToTarget") {
+        const s = m.params.sessionId;
+        sessions.set(s, m.params.targetInfo.type === "worker" ? "worker" : m.params.targetInfo.type);
+        try { await cdp.send("Network.enable", {}, s); } catch { /* not every target has Network */ }
+        await cdp.send("Runtime.runIfWaitingForDebugger", {}, s).catch(() => {});
+        return;
+      }
+      const who = sessions.get(m.sessionId);
+      if (!who) return;
+      if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith("data:")) {
+        const u = new URL(m.params.request.url);
+        reqs.set(`${m.sessionId}:${m.params.requestId}`, {
+          path: u.pathname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
+          workerScript: /\.worker\.js$/.test(u.pathname), interact: /\/ee\/(.*\/)?v1\/interact$/.test(u.pathname),
+        });
+      } else if (m.method === "Network.loadingFinished" || m.method === "Network.loadingFailed") {
+        // A worker's own script is requested by the page session but may finish on the worker's session.
+        const r = reqs.get(`${m.sessionId}:${m.params.requestId}`) || [...reqs.entries()].find(([k, v]) => k.endsWith(`:${m.params.requestId}`) && v.end === undefined)?.[1];
+        if (r) { r.end = m.params.timestamp; r.bytes = m.params.encodedDataLength || 0; r.failed = m.method === "Network.loadingFailed"; }
+      } else if (m.method === "Runtime.exceptionThrown" && who === "page") pageErrors.push("exception");
+    });
+    await cdp.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, page);
+    await cdp.send("Page.enable", {}, page);
+    await cdp.send("Network.enable", {}, page);
+    await cdp.send("Runtime.enable", {}, page);
+    await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: PROBE }, page);
+    await cdp.send("Emulation.setDeviceMetricsOverride", prof.viewport, page);
+    if (prof.viewport.mobile) await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 }, page);
+    if (prof.cpu > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: prof.cpu }, page);
+
+    const traceDone = new Promise((r) => { const off = cdp.on((m) => { if (m.method === "Tracing.tracingComplete") { off(); r(m.params.stream); } }); });
+    await cdp.send("Tracing.start", { categories: TRACE_CATEGORIES, transferMode: "ReturnAsStream" });
+    const t0 = Date.now();
+    await cdp.send("Page.navigate", { url: `${origin}${VARIANTS[variant]}` }, page);
+
+    // The INP proxy: one trusted click on the page body once the personalized hero has painted (an LCP entry at or
+    // after the hero's reveal) and not before clickAtMs. Earlier would end LCP reporting, which stops at the first
+    // input. If that never happens, the click goes at half the cap.
+    let clickFallback = true;
+    const clickAt = (async () => {
+      for (;;) {
+        await sleep(100);
+        if (Date.now() - t0 > prof.capMs / 2) break;
+        if (Date.now() - t0 < prof.clickAtMs) continue;
+        // Ready once the hero that will stay on screen has painted: the personalized one, or (no fill by the end of the
+        // martech phases) the control revealed by the backstop.
+        const r = await cdp.send("Runtime.evaluate", { expression: `(() => { const P = window.__perf; if (!P || P.lcp === null) return false;
+          if (P.heroPersonalized !== null) return P.lcp >= P.heroPersonalized;
+          return !!(window.__demo && window.__demo.done) && P.heroFilled === null && P.heroShown !== null && P.lcp >= P.heroShown; })()`, returnByValue: true }, page).catch(() => null);
+        if (r && r.result && r.result.value === true) { clickFallback = false; break; }
+      }
+      await sleep(150);
+      const x = Math.round(prof.viewport.width / 2);
+      const y = Math.round(prof.viewport.height * 0.45);
+      for (const type of ["mousePressed", "mouseReleased"]) await cdp.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }, page);
+    })();
+
+    let done = false;
+    while (Date.now() - t0 < prof.capMs) {
+      await sleep(250);
+      const r = await cdp.send("Runtime.evaluate", { expression: "!!(window.__demo && window.__demo.done)", returnByValue: true }, page).catch(() => null);
+      if (r && r.result && r.result.value) { done = true; break; }
+    }
+    await clickAt;
+    await sleep(4000); // martechDelayed fires 3 s after loadDelayed
+    const probe = (await cdp.send("Runtime.evaluate", {
+      expression: `JSON.stringify({ p: window.__perf, demo: { failed: window.__demo && window.__demo.martechFailed || null, events: window.__demo && window.__demo.events || [] }, h1: (document.querySelector('main .hero h1') || {}).textContent || null, filledOffer: !!document.querySelector('main .offer[data-airlock-filled="1"]'), alloyOnMain: typeof window.alloy === 'function', end: performance.now() })`,
+      returnByValue: true,
+    }, page)).result.value;
+    await cdp.send("Tracing.end");
+    const traceEvents = await readStream(cdp, await traceDone);
+    if (process.env.PERF072_DUMP_TRACE && offline) writeFileSync(process.env.PERF072_DUMP_TRACE, JSON.stringify(traceEvents));
+    const { p, demo, h1, filledOffer, alloyOnMain } = JSON.parse(probe);
+    const documentUrl = `${origin}${VARIANTS[variant]}`;
+    const trace = summarizeTrace(traceEvents, { documentUrl });
+    const toHero = p.heroPersonalized === null ? null : summarizeTrace(traceEvents, { documentUrl, endTs: trace.navStartTs + p.heroPersonalized * 1000 });
+    const all = [...reqs.values()];
+    if (process.env.PERF072_DEBUG) for (const r of all) console.error(`  ${variant} ${r.who} ${r.type} ${r.path} ${r.bytes} ${Math.round(((r.end || r.start) - r.start) * 1000)}ms @${Math.round((r.start - all[0].start) * 1000)}`);
+    const jsBytes = (pred) => all.filter((r) => r.js && pred(r)).reduce((s, r) => s + (r.bytes || 0), 0);
+    const interact = all.filter((r) => r.interact && r.end).sort((a, b) => a.start - b.start)[0];
+    const eventMax = p.events.length ? Math.max(...p.events.map((e) => e.duration)) : null;
+    return {
+      profile, variant, done, failed: !!demo.failed, pageErrors: pageErrors.length,
+      arm: (h1 || "").trim().slice(0, 60), filledOffer, alloyOnMain,
+      lcp: p.lcp, lcpEl: p.lcpEl, fcp: p.fcp, cls: cumulativeLayoutShift(p.shifts),
+      tbt: totalBlockingTime(p.longTasks, p.fcp), longTaskCount: p.longTasks.length, longTaskMs: p.longTasks.reduce((s, t) => s + t.duration, 0),
+      // A fallback click (hero never ready by capMs/2) lands on an idle page: kept raw, not counted as the INP proxy.
+      click: p.click, clickFallback, inpProxy: clickFallback ? null : p.clickLatency, clickLatencyRaw: p.clickLatency, eventTimingMax: clickFallback ? null : eventMax,
+      heroFilled: p.heroFilled, heroShown: p.heroShown, heroPersonalized: p.heroPersonalized, heroTimedOut: p.heroPersonalized === null,
+      mainJsBytes: jsBytes((r) => r.who === "page" && !r.workerScript), workerJsBytes: jsBytes((r) => r.who === "worker" || r.workerScript),
+      requests: all.length, failedRequests: all.filter((r) => r.failed).length,
+      edgeInteractMs: interact ? (interact.end - interact.start) * 1000 : null,
+      mainBusyMs: trace.main.busyMs, mainParseCompileMs: trace.main.parseCompileMs, mainScriptEvalMs: trace.main.scriptEvalMs,
+      mainBusyToHeroMs: toHero && toHero.main.busyMs, workerBusyToHeroMs: toHero && toHero.worker.busyMs,
+      mainCpuMs: trace.main.cpuMs, workerCpuMs: trace.worker.cpuMs, workerCpuToHeroMs: toHero && toHero.worker.cpuMs,
+      heroWorkerBound: p.heroPersonalized === null || !toHero ? null : p.heroPersonalized + (PROFILES[profile].cpu - 1) * toHero.worker.cpuMs,
+      workerBusyMs: trace.worker.busyMs, workerParseCompileMs: trace.worker.parseCompileMs, workerScriptEvalMs: trace.worker.scriptEvalMs,
+      events: demo.events.map((e) => ({ name: e.name, t: Math.round(e.t) })),
+    };
+  } finally {
+    await cdp.close();
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------- report
+
+const KEY = [
+  { key: "lcp", label: "LCP (ms)" }, { key: "heroShown", label: "Hero visible, any arm (ms)" }, { key: "heroPersonalized", label: "Personalized hero visible, filled loads (ms)" },
+  { key: "tbt", label: "TBT (ms)" }, { key: "inpProxy", label: "Click to next frame (ms)" },
+];
+const fmt = (v, m) => (v === null || v === undefined ? "n/a" : m === "cls" ? v.toFixed(3) : /Bytes$/.test(m) ? `${(v / 1024).toFixed(1)} KiB` : Math.round(v));
+
+export function buildReport(rows, { label, profiles, variants }) {
+  const ok = rows.filter((r) => r.done && !r.failed);
+  const stats = groupStats(ok, METRICS);
+  const armStats = groupStats(ok, ["lcp", "heroPersonalized", "tbt", "inpProxy"], { byArm: true });
+  const lines = [`| profile | metric | ${variants.map((v) => `${v} median (p25-p75) [n]`).join(" | ")} | direct - airlock median, 95% CI |`, `|---|---|${variants.map(() => "---|").join("")}---|`];
+  for (const prof of profiles) {
+    for (const m of METRICS) {
+      const cells = variants.map((v) => { const d = stats[`${prof}|${v}`] && stats[`${prof}|${v}`][m]; return d && d.n ? `${fmt(d.median, m)} (${fmt(d.p25, m)}-${fmt(d.p75, m)}) [${d.n}]` : "n/a"; });
+      const diff = bootstrapMedianDiff(ok.filter((r) => r.profile === prof && r.variant === "airlock").map((r) => r[m]), ok.filter((r) => r.profile === prof && r.variant === "direct").map((r) => r[m]));
+      lines.push(`| ${prof} | ${m} | ${cells.join(" | ")} | ${diff ? `${fmt(diff.diff, m)} [${fmt(diff.lo, m)}, ${fmt(diff.hi, m)}]` : "n/a"} |`);
+    }
+  }
+  const armLines = ["| profile | variant | hero arm | n | LCP median | personalized hero median | TBT median | click-to-frame median |", "|---|---|---|---|---|---|---|---|"];
+  for (const [key, s] of Object.entries(armStats).sort()) {
+    const [prof, v, arm] = key.split("|");
+    armLines.push(`| ${prof} | ${v} | ${arm || "(none)"} | ${s.n} | ${fmt(s.lcp.median)} | ${fmt(s.heroPersonalized.median)} | ${fmt(s.tbt.median)} | ${fmt(s.inpProxy.median)} |`);
+  }
+  // Loads with no personalized hero are not dropped silently: heroPersonalized is conditional on a fill, so the fill
+  // rate sits next to it, and heroShown (any hero visible, personalized or the control after the backstop) covers all.
+  const fill = {};
+  const fillLines = ["| profile | variant | loads | personalized hero | no fill (control at backstop) | fallback clicks |", "|---|---|---|---|---|---|"];
+  for (const prof of profiles) {
+    for (const v of variants) {
+      const rs = ok.filter((r) => r.profile === prof && r.variant === v);
+      const filled = rs.filter((r) => r.heroPersonalized !== null && r.heroPersonalized !== undefined).length;
+      const fallback = rs.filter((r) => r.clickFallback).length;
+      fill[`${prof}|${v}`] = { n: rs.length, filled, fallback };
+      fillLines.push(`| ${prof} | ${v} | ${rs.length} | ${filled} (${rs.length ? Math.round((100 * filled) / rs.length) : 0}%) | ${rs.length - filled} | ${fallback} |`);
+    }
+  }
+  const svg = renderChartSvg(stats, { metrics: KEY, profiles, variants, title: `EDS Target demo: airlock vs direct alloy (${label}, cold loads)` });
+  const excluded = rows.length - ok.length;
+  const markdown = `${lines.join("\n")}\n\nHero fill rate (personalized-hero rows above are conditional on a fill):\n\n${fillLines.join("\n")}\n\nBy hero arm:\n\n${armLines.join("\n")}\n\nExcluded runs (not done or martech failed): ${excluded}\n`;
+  return { stats, armStats, fill, table: lines.join("\n"), armTable: armLines.join("\n"), fillTable: fillLines.join("\n"), markdown, svg, excluded };
+}
+
+// --------------------------------------------------------------------------------------------------------- main
+
+function arg(name, dflt) {
+  const i = process.argv.indexOf(`--${name}`);
+  const v = i >= 0 ? process.argv[i + 1] : undefined;
+  return v === undefined || v.startsWith("--") ? dflt : v;
+}
+
+async function main() {
+  const reportDir = arg("report");
+  if (reportDir) {
+    const rows = readFileSync(join(reportDir, "runs.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const meta = JSON.parse(readFileSync(join(reportDir, "meta.json"), "utf8"));
+    const out = arg("out", reportDir);
+    mkdirSync(out, { recursive: true });
+    const r = buildReport(rows, meta);
+    writeFileSync(join(out, "chart.svg"), r.svg);
+    writeFileSync(join(out, "tables.md"), r.markdown);
+    writeFileSync(join(out, "summary.json"), JSON.stringify({ meta, stats: r.stats, armStats: r.armStats, fill: r.fill, excluded: r.excluded }, null, 2));
+    console.log(`report -> ${out}`);
+    return;
+  }
+  const mode = arg("mode", "offline");
+  if (mode !== "offline" && mode !== "live") {
+    console.error(`perf-072: --mode must be offline or live, got ${JSON.stringify(mode)}.`);
+    process.exit(1);
+  }
+  if (mode !== "offline" && process.env.AIRLOCK_PERF_072_LIVE_GRANT !== "1") {
+    console.error("perf-072: live mode sends real Target and Analytics hits; it needs the owner's grant (AIRLOCK_PERF_072_LIVE_GRANT=1).");
+    process.exit(1);
+  }
+  const runs = Number(arg("runs", mode === "live" ? 25 : 3));
+  const profiles = arg("profiles", "mobile,desktop").split(",");
+  const variants = Object.keys(VARIANTS);
+  const label = arg("label", mode);
+  const out = join(ROOT, "rig/out/perf-072", label);
+  mkdirSync(out, { recursive: true });
+  const meta = { label, mode, runs, profiles, variants, chrome: execFileSync(CHROME, ["--version"], { encoding: "utf8" }).trim(), startedAt: new Date().toISOString(), profilesSpec: PROFILES, edgeDelayMs: mode === "offline" ? Number(arg("edge-delay", 150)) : null };
+  writeFileSync(join(out, "meta.json"), JSON.stringify(meta, null, 2));
+  const runsFile = join(out, "runs.jsonl");
+  if (existsSync(runsFile)) rmSync(runsFile);
+
+  const offline = mode === "offline" ? await startOfflineServers({ edgeDelayMs: meta.edgeDelayMs }) : null;
+  const origin = offline ? offline.origin : LIVE_ORIGIN;
+  const route = mode === "offline" ? offline.route : (host, port) => ({ host, port });
+  const plan = schedule({ runs, variants, profiles, seed: Number(arg("seed", 72)) });
+  console.log(`perf-072 ${mode}: ${plan.length} loads (${runs} per variant per profile), out ${out}`);
+  try {
+    for (const [i, step] of plan.entries()) {
+      const prof = PROFILES[step.profile];
+      const proxy = await startShapingProxy({ ...prof, route });
+      let row;
+      try {
+        row = await runOnce({ origin, variant: step.variant, profile: step.profile, proxyPort: proxy.port, offline: !!offline });
+      } catch (e) {
+        // Live: only the error class, since Alloy/Edge messages can carry request URLs.
+        row = { profile: step.profile, variant: step.variant, done: false, error: offline ? String(e.message || e).slice(0, 200) : (e && e.name) || "Error" };
+      } finally { await proxy.close(); }
+      row.round = step.round;
+      row.seq = i;
+      appendFileSync(runsFile, `${JSON.stringify(row)}\n`);
+      console.log(`${String(i + 1).padStart(3)}/${plan.length} ${step.profile.padEnd(7)} ${step.variant.padEnd(7)} done=${row.done} lcp=${fmt(row.lcp)} hero=${fmt(row.heroPersonalized)} tbt=${fmt(row.tbt)} click=${fmt(row.inpProxy)} arm=${JSON.stringify(row.arm || "")}${row.error ? ` error=${row.error}` : ""}`);
+    }
+  } finally {
+    if (offline) await offline.close();
+  }
+  const r = buildReport(readFileSync(runsFile, "utf8").trim().split("\n").map((l) => JSON.parse(l)), meta);
+  writeFileSync(join(out, "chart.svg"), r.svg);
+  writeFileSync(join(out, "tables.md"), r.markdown);
+  console.log(r.markdown);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e); process.exit(1); });

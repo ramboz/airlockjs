@@ -369,6 +369,7 @@ do not grant live authority.
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-04 — OpTel variant switch and checkpoint assertion | done |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-05 — Grant-bound live run and cleanup | DRAFT |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-06 — Publicly hosted demo | done |  |
+| [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-07 — Performance comparison: airlock+alloy vs direct alloy | ready |  |
 
 ## Deferred slices
 

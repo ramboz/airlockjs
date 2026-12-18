@@ -49,6 +49,8 @@ Path split: 072-01 site, 072-02 library hero pass-through, 072-03 offline accept
 - [072-03 — Offline acceptance of the demo's actions](slice-03-offline-action-acceptance.md)
 - [072-04 — OpTel variant switch and checkpoint assertion](slice-04-optel-variant.md)
 - [072-05 — Grant-bound live run and cleanup](slice-05-live-run.md)
+- [072-06 — Publicly hosted demo](slice-06-hosted-demo.md)
+- [072-07 — Performance comparison: airlock+alloy vs direct alloy](slice-07-perf-comparison.md)
 
 ### Deviation log
 

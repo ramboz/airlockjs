@@ -16,7 +16,7 @@ const ORIGIN = "https://demo.test";
 const ALLOWED = ["setHtml", "setText", "setAttribute", "setImageSource"];
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => {
-  if (n === "node_modules" || (dir.endsWith("scripts") && n === "airlock")) return [];
+  if (n === "node_modules" || (dir.endsWith("scripts") && n === "airlock") || (dir === DEMO && n === "plugins")) return [];
   const p = join(dir, n);
   return statSync(p).isDirectory() ? walk(p) : [p];
 });
@@ -85,6 +85,32 @@ describe("072-05: the reserved XT placement (real form-based delivery)", () => {
       expect(p.scopeDetails.strategies).toEqual(ref.scopeDetails.strategies);
       expect(p.items.map((i) => [keys(i), keys(i.data), i.schema])).toEqual(ref.items.map((i) => [keys(i), keys(i.data), i.schema]));
     }
+  });
+});
+
+describe("072-07: the direct-Alloy baseline page", () => {
+  const direct = read("direct.html");
+  const src = read("scripts/scripts-direct.js");
+  it("is index.html with only the title, canonical, RUM variant, entry script and preload hints changed", () => {
+    const strip = (h) => h.replace(/<title>[^<]*<\/title>/, "").replace(/<link rel="canonical"[^>]*>/, "")
+      .replace(/<!--[\s\S]*?-->\s*<script nonce="aem">[\s\S]*?<\/script>/, "").replace(/scripts-direct\.js|scripts\.js/, "")
+      .replace(/<!--[^>]*-->\s*(<link rel="(?:preload|modulepreload|preconnect)"[^>]*>\s*)+(?=<\/head>)/, "");
+    expect(strip(direct)).toBe(strip(read("index.html")));
+    // Stock README step 1 verbatim on the direct arm; the Airlock arm gets the page-side equivalent and the same preconnect.
+    expect(direct).toContain('<link rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/index.js"/>');
+    expect(direct).toContain('<link rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/alloy.min.js"/>');
+    for (const h of [direct, read("index.html")]) expect(h).toContain('<link rel="preconnect" href="https://edge.adobedc.net"/>');
+    expect(read("index.html")).toContain('<link rel="modulepreload" href="/scripts/airlock/martech.js"/>');
+    expect(direct).toContain("window.__demoRumVariant = 'stock'");
+    expect(direct).not.toContain("__airlockOwnsRum");
+    expect(direct).toContain('src="/scripts/scripts-direct.js"');
+  });
+  it("uses stock aem-martech with the shared config and no Airlock module", () => {
+    expect(src).toMatch(/^import \* as martech from '\.\.\/plugins\/martech\/src\/index\.js';$/m);
+    expect(src).toMatch(/initMartech\(WEB_SDK_CONFIG, MARTECH_CONFIG\)/);
+    expect(src).toMatch(/updateUserConsent\(DEMO_CONSENT\)/);
+    expect(src).not.toMatch(/scripts\/airlock|AIRLOCK_URLS/);
+    expect(src.indexOf("reserveBoxes()")).toBeLessThan(src.indexOf("body.classList.add('appear')"));
   });
 });
 
@@ -237,6 +263,22 @@ describe.runIf(real)("072-01 AC6: smoke in real Chromium (fixtures only)", () =>
       expect(clicks).toHaveLength(1);
       expect(clicks[0].body.events[0].xdm.web.webInteraction.linkClicks.value).toBe(1);
       expect(r.other).toEqual([]);
+    } finally { await r.ctx.close(); }
+  }, 90000);
+
+  it("072-07: the direct baseline fills the hero and the XT offer from the same response, one page view", async () => {
+    const r = await run(fixture("interact-offers-recorded-shape"), "/direct.html");
+    try {
+      expect(await r.page.evaluate(() => window.__demo.variant)).toBe("direct");
+      expect(await r.page.evaluate(() => window.__demo.martechFailed)).toBeUndefined();
+      expect(await r.page.evaluate(() => typeof window.alloy)).toBe("function");
+      expect(await r.page.locator("main .hero h1").textContent()).toContain("Challenger hero");
+      expect(await r.page.locator("main .offer .offer-title").textContent()).toBe("VIP offer: 20% off");
+      expect(await r.page.locator("main .offer[data-airlock-filled=\"1\"]").count()).toBe(1);
+      expect(eventTypes(r).filter((t) => t === "web.webpagedetails.pageViews")).toHaveLength(1);
+      expect(shownScopes(r)).toEqual(["demo-hero", "demo-xt-offer"]);
+      expect(r.other).toEqual([]);
+      expect(r.errors).toEqual([]);
     } finally { await r.ctx.close(); }
   }, 90000);
 

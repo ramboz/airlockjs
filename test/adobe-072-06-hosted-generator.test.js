@@ -59,5 +59,13 @@ describe("072-06 hosted generator", () => {
     expect(files.filter((f) => readFileSync(f, "utf8").includes("tok-not-for-output"))).toEqual([]);
     expect(files.filter((f) => readFileSync(f, "utf8").includes(FAKE_DS)).map((f) => f.slice(out.length + 1))).toEqual(["scripts/demo-config.js"]);
     expect(readFileSync(join(out, "index.html"), "utf8")).toMatch(/first-party identifier cookies/);
+    // 072-07: the direct-Alloy baseline page and its stock plugin ship with the same hosted edits.
+    const direct = readFileSync(join(out, "direct.html"), "utf8");
+    expect(direct).toMatch(/noindex/);
+    expect(direct).toMatch(/first-party identifier cookies/);
+    expect(direct).toContain('href="https://main--airlock-eds-demo--adobe-rnd.aem.page/direct.html"');
+    for (const f of ["index.js", "acdl.min.js", "alloy.min.js"]) expect(existsSync(join(out, "plugins/martech/src", f))).toBe(true);
+    expect(readFileSync(join(out, "plugins/martech/src/alloy.min.js"))).toEqual(readFileSync(join(out, "scripts/airlock/alloy.min.js")));
+    expect(readFileSync(join(out, "NOTICE.md"), "utf8")).toMatch(/aem-martech at commit\s+1aa3dee/);
   });
 });
