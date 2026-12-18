@@ -1,6 +1,6 @@
 // Spec 072-06: the hosted-copy generator refuses unsafe targets and writes the IDs into one file only.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +30,15 @@ describe("072-06 hosted generator", () => {
     expect(existsSync(join(tmp, "keep.txt"))).toBe(true);
   });
 
+  it("leaves the target alone when an env value would leak", () => {
+    const leaky = join(tmp, "leaky.env");
+    writeFileSync(leaky, `AIRLOCK_DEMO_ORG_ID=${FAKE_ORG}\nAIRLOCK_DEMO_DATASTREAM_ID=${FAKE_DS}\nAIRLOCK_TARGET_PROPERTY_TOKEN=hosted\n`);
+    const out = join(tmp, "leaky-out");
+    const r = run([out, "--env-file", leaky]);
+    expect(r.status).toBe(1);
+    expect(existsSync(out)).toBe(false);
+  });
+
   it.skipIf(!process.env.AIRLOCK_ALLOY_BUNDLE)("writes the IDs only into demo-config.js and regenerates in place", () => {
     const out = join(tmp, "hosted");
     for (let i = 0; i < 2; i += 1) {
@@ -42,5 +51,11 @@ describe("072-06 hosted generator", () => {
     expect(readFileSync(join(out, "index.html"), "utf8")).toMatch(/noindex/);
     expect(existsSync(join(out, "scripts/airlock/alloy.min.js"))).toBe(true);
     expect(existsSync(join(out, "fixtures"))).toBe(false);
+    expect(readFileSync(join(out, "scripts/demo-config.js"), "utf8")).not.toMatch(/Placeholder configuration/);
+    const walk = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
+    const files = walk(out);
+    expect(files.filter((f) => readFileSync(f, "utf8").includes("tok-not-for-output"))).toEqual([]);
+    expect(files.filter((f) => readFileSync(f, "utf8").includes(FAKE_DS)).map((f) => f.slice(out.length + 1))).toEqual(["scripts/demo-config.js"]);
+    expect(readFileSync(join(out, "index.html"), "utf8")).toMatch(/first-party identifier cookies/);
   });
 });
