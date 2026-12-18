@@ -1,0 +1,87 @@
+{
+  "mode": "run",
+  "head": "5e7fd7dd3b2a92b1fe46ea22d406762f77129733",
+  "edgeErrors": [],
+  "started": "2026-12-18T19:52:47.590Z",
+  "ended": "2026-12-18T19:52:52.312Z",
+  "stop": "HTTP 204 from edge",
+  "violations": [],
+  "counts": {
+    "edge": 3,
+    "optel": 0,
+    "aborted": 0
+  },
+  "coverage": {
+    "arms": 1,
+    "vip": 1,
+    "other": 0,
+    "done": false
+  },
+  "loads": [
+    {
+      "n": 1,
+      "kind": "target",
+      "path": "/?audience=vip",
+      "audience": "vip",
+      "heroExperience": "0",
+      "decisions": [
+        {
+          "scope": "demo-hero",
+          "experience": "0",
+          "schemas": [
+            "html-content-item"
+          ]
+        },
+        {
+          "scope": "demo-xt-offer",
+          "experience": "0",
+          "schemas": [
+            "html-content-item"
+          ]
+        }
+      ],
+      "dom": {
+        "hero": "Hero A: ship fast static sites",
+        "offerTitle": "VIP offer: 20% off",
+        "offerFilled": true,
+        "martechFailed": null
+      },
+      "requests": [
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/v1/privacy/set-consent",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/interact",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/collect",
+          "status": 204
+        }
+      ],
+      "events": [
+        {
+          "path": "/ee/or2/v1/interact",
+          "eventType": "decisioning.propositionFetch",
+          "scopes": []
+        },
+        {
+          "path": "/ee/or2/v1/collect",
+          "eventType": "web.webpagedetails.pageViews",
+          "scopes": [
+            "demo-hero",
+            "demo-xt-offer"
+          ]
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
