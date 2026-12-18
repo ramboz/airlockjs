@@ -96,4 +96,25 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
     expect(chamber.diagnostics.filter((d) => d.kind === "storage-scope" && d.disposition === "dropped")).toEqual([]);
     expect(chamber.network.map((n) => new URL(n.url).pathname)).toEqual(stock.network.map((n) => new URL(n.url).pathname));
   }, T);
+
+  // OD-C57-8: a returning visitor has the saved Adobe 1.0 hash (and stock's consent and identity cookies) at boot and the site repeats the same
+  // Adobe 1.0-only setConsent. Stock sends nothing (the stored hash matches), so the chamber must not reset the seal to pending: events stay released.
+  it("071-125 a returning visitor repeating the same Adobe 1.0 setConsent sends no request and leaves events released, not held (OD-C57-8)", async () => {
+    const fx = await loadFixture(FIXTURE);
+    const returning = { ...fx, manifest: { ...fx.manifest, input_state: { ...fx.manifest.input_state, storage_before: fx.manifest.input_state.storage_after } } };
+    const r = await replayFixture(browser, returning, {
+      seed: true, event: null, skipSteps: true, bootOptions: { consentHold: null, thirdPartyCookiesEnabled: false },
+      respond: async () => "abort",
+      run: async (page) => {
+        const call = await chamberCall(page, A1);
+        await page.evaluate(() => window.__handle.push({ event: "page_view", xdm: { eventType: "web.webpagedetails.pageViews", web: { webPageDetails: { name: "airlock064-page" } } } }));
+        await page.waitForTimeout(2500);
+        return { call };
+      },
+    });
+    expect(r.results.run.call).toEqual({});
+    expect(r.network.filter((n) => /privacy\/set-consent/.test(n.url))).toEqual([]);
+    // Released, not held: the page view leaves the chamber toward the Edge interact endpoint.
+    expect(r.network.filter((n) => n.method === "POST" && /\/ee\/.*\/interact/.test(n.url)).length).toBeGreaterThan(0);
+  }, T);
 });
