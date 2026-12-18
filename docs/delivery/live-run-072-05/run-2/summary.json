@@ -1,0 +1,405 @@
+{
+  "mode": "run",
+  "attempt": 2,
+  "head": "e6f51a1ff524676498c0e69f6fd659fcfaf497e9",
+  "edgeErrors": [],
+  "started": "2026-12-18T20:10:39.596Z",
+  "ended": "2026-12-18T20:11:03.996Z",
+  "stop": null,
+  "violations": [],
+  "counts": {
+    "edge": 16,
+    "optel": 10,
+    "aborted": 0
+  },
+  "coverage": {
+    "arms": 2,
+    "vip": 2,
+    "other": 2,
+    "done": true
+  },
+  "loads": [
+    {
+      "n": 1,
+      "kind": "target",
+      "path": "/?audience=vip",
+      "audience": "vip",
+      "heroExperience": "0",
+      "decisions": [
+        {
+          "scope": "demo-hero",
+          "experience": "0",
+          "schemas": [
+            "html-content-item"
+          ]
+        },
+        {
+          "scope": "demo-xt-offer",
+          "experience": "0",
+          "schemas": [
+            "html-content-item"
+          ]
+        }
+      ],
+      "dom": {
+        "hero": "Hero A: ship fast static sites",
+        "offerTitle": "VIP offer: 20% off",
+        "offerFilled": true,
+        "martechFailed": null
+      },
+      "requests": [
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/v1/privacy/set-consent",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/interact",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/collect",
+          "status": 204
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/collect",
+          "status": 204
+        }
+      ],
+      "events": [
+        {
+          "path": "/ee/or2/v1/interact",
+          "eventType": "decisioning.propositionFetch",
+          "scopes": []
+        },
+        {
+          "path": "/ee/or2/v1/collect",
+          "eventType": "web.webpagedetails.pageViews",
+          "scopes": [
+            "demo-hero",
+            "demo-xt-offer"
+          ]
+        },
+        {
+          "path": "/ee/or2/v1/collect",
+          "eventType": "web.webinteraction.linkClicks",
+          "scopes": []
+        }
+      ],
+      "errors": []
+    },
+    {
+      "n": 2,
+      "kind": "target",
+      "path": "/",
+      "audience": "other",
+      "heroExperience": "0",
+      "decisions": [
+        {
+          "scope": "demo-hero",
+          "experience": "0",
+          "schemas": [
+            "html-content-item"
+          ]
+        }
+      ],
+      "dom": {
+        "hero": "Hero A: ship fast static sites",
+        "offerTitle": "Control offer",
+        "offerFilled": false,
+        "martechFailed": null
+      },
+      "requests": [
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/v1/privacy/set-consent",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/interact",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/collect",
+          "status": 204
+        }
+      ],
+      "events": [
+        {
+          "path": "/ee/or2/v1/interact",
+          "eventType": "decisioning.propositionFetch",
+          "scopes": []
+        },
+        {
+          "path": "/ee/or2/v1/collect",
+          "eventType": "web.webpagedetails.pageViews",
+          "scopes": [
+            "demo-hero"
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "n": 3,
+      "kind": "target",
+      "path": "/?audience=vip",
+      "audience": "vip",
+      "heroExperience": "0",
+      "decisions": [
+        {
+          "scope": "demo-hero",
+          "experience": "0",
+          "schemas": [
+            "html-content-item"
+          ]
+        },
+        {
+          "scope": "demo-xt-offer",
+          "experience": "0",
+          "schemas": [
+            "html-content-item"
+          ]
+        }
+      ],
+      "dom": {
+        "hero": "Hero A: ship fast static sites",
+        "offerTitle": "VIP offer: 20% off",
+        "offerFilled": true,
+        "martechFailed": null
+      },
+      "requests": [
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/v1/privacy/set-consent",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/interact",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/collect",
+          "status": 204
+        },
+        {
+          "host": "ot.aem.live",
+          "method": "GET",
+          "path": "/.rum/@adobe/helix-rum-enhancer@%5E2/src/index.js",
+          "status": 200,
+          "optel": null
+        },
+        {
+          "host": "ot.aem.live",
+          "method": "GET",
+          "path": "/.rum/@adobe/helix-rum-enhancer@%5E2/src/plugins/cwv.js",
+          "status": 200,
+          "optel": null
+        },
+        {
+          "host": "ot.aem.live",
+          "method": "GET",
+          "path": "/.rum/@adobe/helix-rum-enhancer@%5E2/src/plugins/a11y.js",
+          "status": 200,
+          "optel": null
+        },
+        {
+          "host": "ot.aem.live",
+          "method": "GET",
+          "path": "/.rum/@adobe/helix-rum-enhancer@%5E2/src/plugins/softnav.js",
+          "status": 200,
+          "optel": null
+        },
+        {
+          "host": "ot.aem.live",
+          "method": "GET",
+          "path": "/.rum/@adobe/helix-rum-enhancer@%5E2/src/plugins/martech.js",
+          "status": 200,
+          "optel": null
+        }
+      ],
+      "events": [
+        {
+          "path": "/ee/or2/v1/interact",
+          "eventType": "decisioning.propositionFetch",
+          "scopes": []
+        },
+        {
+          "path": "/ee/or2/v1/collect",
+          "eventType": "web.webpagedetails.pageViews",
+          "scopes": [
+            "demo-hero",
+            "demo-xt-offer"
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "n": 4,
+      "kind": "target",
+      "path": "/",
+      "audience": "other",
+      "heroExperience": "1",
+      "decisions": [
+        {
+          "scope": "demo-hero",
+          "experience": "1",
+          "schemas": [
+            "html-content-item"
+          ]
+        }
+      ],
+      "dom": {
+        "hero": "Hero B: personalized by Target",
+        "offerTitle": "Control offer",
+        "offerFilled": false,
+        "martechFailed": null
+      },
+      "requests": [
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/v1/privacy/set-consent",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/interact",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/collect",
+          "status": 204
+        }
+      ],
+      "events": [
+        {
+          "path": "/ee/or2/v1/interact",
+          "eventType": "decisioning.propositionFetch",
+          "scopes": []
+        },
+        {
+          "path": "/ee/or2/v1/collect",
+          "eventType": "web.webpagedetails.pageViews",
+          "scopes": [
+            "demo-hero"
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "n": 5,
+      "kind": "optel",
+      "path": "/",
+      "audience": "other",
+      "heroExperience": "0",
+      "decisions": [
+        {
+          "scope": "demo-hero",
+          "experience": "0",
+          "schemas": [
+            "html-content-item"
+          ]
+        }
+      ],
+      "dom": {
+        "hero": "Hero A: ship fast static sites",
+        "offerTitle": "Control offer",
+        "offerFilled": false,
+        "martechFailed": null
+      },
+      "requests": [
+        {
+          "host": "ot.aem.live",
+          "method": "POST",
+          "path": "/.rum/100",
+          "status": null,
+          "optel": "top"
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/v1/privacy/set-consent",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/interact",
+          "status": 200
+        },
+        {
+          "host": "edge.adobedc.net",
+          "method": "POST",
+          "path": "/ee/{region}/v1/collect",
+          "status": 204
+        },
+        {
+          "host": "ot.aem.live",
+          "method": "GET",
+          "path": "/.rum/@adobe/helix-rum-enhancer@%5E2/src/index.js",
+          "status": 200,
+          "optel": null
+        },
+        {
+          "host": "ot.aem.live",
+          "method": "GET",
+          "path": "/.rum/@adobe/helix-rum-enhancer@%5E2/src/plugins/cwv.js",
+          "status": 200,
+          "optel": null
+        },
+        {
+          "host": "ot.aem.live",
+          "method": "GET",
+          "path": "/.rum/@adobe/helix-rum-enhancer@%5E2/src/plugins/a11y.js",
+          "status": 200,
+          "optel": null
+        },
+        {
+          "host": "ot.aem.live",
+          "method": "GET",
+          "path": "/.rum/@adobe/helix-rum-enhancer@%5E2/src/plugins/softnav.js",
+          "status": 200,
+          "optel": null
+        }
+      ],
+      "events": [
+        {
+          "path": "/ee/or2/v1/interact",
+          "eventType": "decisioning.propositionFetch",
+          "scopes": []
+        },
+        {
+          "path": "/ee/or2/v1/collect",
+          "eventType": "web.webpagedetails.pageViews",
+          "scopes": [
+            "demo-hero"
+          ]
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
