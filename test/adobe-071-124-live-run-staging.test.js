@@ -2,7 +2,7 @@
 // is named. No network, no .env.
 import { describe, it, expect, beforeEach } from "vitest";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -153,11 +153,12 @@ describe("071-124 live run staging (S-04.4 only)", () => {
 
   const bundle = process.env.AIRLOCK_ALLOY_BUNDLE;
   (bundle && existsSync(bundle) ? it : it.skip)("--dry-run: 0 outbound, 0 violations, exactly the two set-consent POSTs in order, hash keys for both standards, gitleaks clean", () => {
+    const markerBefore = existsSync(join(ROOT, "rig/out/live-capture-124/started.marker"));
     const out = spawnSync(process.execPath, [SCRIPT, "--dry-run"], { env: { PATH: process.env.PATH, AIRLOCK_ALLOY_BUNDLE: bundle, AIRLOCK_OFFLINE: "1" }, encoding: "utf8", cwd: ROOT });
     const report = JSON.parse(out.stdout.trim().split("\n").pop());
     expect(report).toMatchObject({ mode: "dry", row: "S-04.4", ok: true, no_evidence: false, outbound_requests: 0, guard_violations: 0, simulated_responses: 2, edge_requests: 2, sequence_findings: [], stop_reason: null });
     expect(report.consent_hash_keys.map((k) => k.keys)).toEqual([["Adobe.2.0"], ["Adobe.1.0", "Adobe.2.0"]]);
     expect(out.status).toBe(0);
-    expect(existsSync(join(ROOT, "rig/out/live-capture-124/started.marker"))).toBe(false);
+    expect(existsSync(join(ROOT, "rig/out/live-capture-124/started.marker"))).toBe(markerBefore);
   }, 90000);
 });
