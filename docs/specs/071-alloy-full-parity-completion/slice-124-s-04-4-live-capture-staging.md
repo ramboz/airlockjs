@@ -23,7 +23,7 @@ last_verified: 2026-12-17
 6. **Sequence check.** From the probe's own timing, the run counts only when the Edge host saw exactly two `POST .../privacy/set-consent`, in order, and nothing else (review v3 #4).
 7. **Redaction.** Same `makeRedactor`/`leakFindings` and gitleaks-on-`staged/` discipline as 92/95. Raw only under git-ignored `rig/out/live-capture-124/raw/`. The fixture carries consent-hash key NAMES in `storage_after.local_storage` through the same redactor walk (review v3 #3 option a).
 8. **Credentials.** Env names only (`ALLOY_ORG_ID`, `ALLOY_DATASTREAM_ID`); values never printed.
-9. **Dry-run checklist.** `--dry-run` with `AIRLOCK_OFFLINE=1` and the pinned bundle: 0 outbound, 0 violations, gitleaks clean, exactly two set-consent in order; and the chamber set-consent origin+pathname check, proven on an existing recording whose first response sets a cluster (a second set-consent after a served `state:store` follows the cluster path on both arms).
+9. **Dry-run checklist.** `--dry-run` with `AIRLOCK_OFFLINE=1` and the pinned bundle: 0 outbound, 0 violations, gitleaks clean, exactly two set-consent in order; and the set-consent origin+pathname check, proven purely on an existing recording whose first response sets a cluster (the sink `matchKey` follows the cluster path). The real-Chromium chamber arm is checked in 071-125, not here. `--run` refuses the `AIRLOCK_124_SHARED_MARKER` override (dry-run may use it).
 10. **No flips.** No acceptance-map row changes; counts stay 112 of 304.
 
 ### Development note

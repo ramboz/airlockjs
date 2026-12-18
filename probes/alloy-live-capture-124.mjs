@@ -86,6 +86,7 @@ function preflightLive() {
   if (missing.length) problems.push(`missing env var names: ${missing.join(", ")}`);
   if (!process.env.AIRLOCK_ALLOY_BUNDLE) problems.push("AIRLOCK_ALLOY_BUNDLE is not set");
   if (process.env.AIRLOCK_OFFLINE !== "1") problems.push("AIRLOCK_OFFLINE must be 1 (the bundle is never downloaded)");
+  if (process.env.AIRLOCK_124_SHARED_MARKER) problems.push("the AIRLOCK_124_SHARED_MARKER override is not allowed for --run (dry-run only)");
   if (process.env.AIRLOCK_RETRY) problems.push("AIRLOCK_RETRY is set: this run allows no retries");
   if (existsSync(SHARED_MARKER)) problems.push("the shared one-run marker exists: the one granted run is spent");
   if (existsSync(join(ROOT, LIVE_DIR, MARKER))) problems.push("a live run already started (marker present): the one granted run is spent");
