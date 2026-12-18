@@ -40,6 +40,36 @@
       },
       "violations": [],
       "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 [Adobe 1.0 out, Adobe 1.0 in] with the honest saved in-hash is not short-circuited: the refusal reaches the seal (review v3 B3a)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 [Adobe 1.0 in, Adobe 2.0 collect n] with a planted 2.0 hash is not short-circuited (review v3 B3b)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 a planted hash matching an Adobe 2.0 collect pending entry is not short-circuited (review v3 N-c)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
     }
   }
 }

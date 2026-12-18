@@ -221,35 +221,19 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-<<<<<<< HEAD
-          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e804e1a3-4525-482f-8311-f4047d464c97"
+          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5e19fc15-3293-4b4a-9578-591aeec79bdf"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e804e1a3-4525-482f-8311-f4047d464c97"
+          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5e19fc15-3293-4b4a-9578-591aeec79bdf"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7bc96417-e641-4780-8126-054de072f79d"
+          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=154f5f2c-63dd-41a1-aa83-d4c22614a14d"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7bc96417-e641-4780-8126-054de072f79d"
-=======
-          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=43665c8d-a81a-44bb-92fa-2aa3cd197018"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=43665c8d-a81a-44bb-92fa-2aa3cd197018"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=34d80b01-7a5a-4a38-b7a9-bd4fdc96c27d"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=34d80b01-7a5a-4a38-b7a9-bd4fdc96c27d"
->>>>>>> e10f2e4 (test(adobe): 071-125 guarded offline replay evidence and run record (OD-C57-8))
+          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=154f5f2c-63dd-41a1-aa83-d4c22614a14d"
         }
       ],
       "total": 4
