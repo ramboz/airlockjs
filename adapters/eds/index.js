@@ -2457,7 +2457,8 @@ export async function bootAlloy(pageOpts = {}) {
   // visitor's identical repeat of an Adobe 1.0-only setConsent resolves `{}` like stock's stored-hash check instead of resetting the seal to
   // pending with no Edge answer to come. Stock clears its hash store without both its identity and consent cookies, so the seed holds only with them.
   const storedConsentHashes = new Map();
-  if (storageSeed && /(?:^|;\s*)kndctr_[^=;]+_identity=/.test(seedCookie || "") && /(?:^|;\s*)kndctr_[^=;]+_consent=/.test(seedCookie || "")) {
+  // Stock's gate also parses the stored consent: it needs a `general` entry (`general=in|out`), not just a cookie.
+  if (storageSeed && /(?:^|;\s*)kndctr_[^=;]+_identity=/.test(seedCookie || "") && /(?:^|;\s*)kndctr_[^=;]+_consent=(?:[^;]*?&)?general=(?:in|out)(?:&|;|$)/.test(seedCookie || "")) {
     for (const [name, value] of Object.entries(storageSeed.localStorage)) {
       const m = /\.consentHashes\.(.+)$/.exec(name);
       if (m) storedConsentHashes.set(m[1], value);
