@@ -112,9 +112,26 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
         return { call };
       },
     });
+    // The seal is not pending: no event is held at it.
+    expect(r.diagnostics.filter((d) => d.kind === "consent" && d.disposition === "held")).toEqual([]);
     expect(r.results.run.call).toEqual({});
     expect(r.network.filter((n) => /privacy\/set-consent/.test(n.url))).toEqual([]);
     // Released, not held: the page view leaves the chamber toward the Edge interact endpoint.
     expect(r.network.filter((n) => n.method === "POST" && /\/ee\/.*\/interact/.test(n.url)).length).toBeGreaterThan(0);
+  }, T);
+
+  // OD-C57-8 / review v2 N1: stock clears its hash store unless the identity cookie exists AND the stored consent parses with a `general` entry,
+  // so a consent cookie without `general` must not be trusted: the same repeat then goes to the Edge like stock.
+  it("071-125 a saved hash with a consent cookie lacking a general entry is not trusted, so the repeat is sent like stock (OD-C57-8)", async () => {
+    const fx = await loadFixture(FIXTURE);
+    const after = fx.manifest.input_state.storage_after;
+    const cookies = after.cookies.map((c) => (/_consent$/.test(c.name) ? { ...c, value: "x=y" } : c));
+    const returning = { ...fx, manifest: { ...fx.manifest, input_state: { ...fx.manifest.input_state, storage_before: { ...after, cookies } } } };
+    const r = await replayFixture(browser, returning, {
+      seed: true, event: null, skipSteps: true, bootOptions: { consentHold: null, thirdPartyCookiesEnabled: false },
+      respond: async () => "abort",
+      run: async (page) => ({ call: await chamberCall(page, A1).catch((e) => ({ error: String(e) })) }),
+    });
+    expect(r.network.filter((n) => /privacy\/set-consent/.test(n.url)).length).toBeGreaterThan(0);
   }, T);
 });
