@@ -1,6 +1,1001 @@
 {
   "file": "adobe-b5-martech.test.js",
   "tests": {
+    "spec 064-21: aem-martech through the airlock wrapper (real Chromium) > 071-82 (ADR-0074 mode 4): stock aem-martech over the public wrapper is refused, naming the path and the chamber config file, and nothing is sent": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 064-21: aem-martech through the airlock wrapper (real Chromium) > AC3 (D10, Launch): the refused boot loads no Launch property; no request leaves for a Launch host": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "<hook>": {
+      "fulfils": {
+        "fixture": 16,
+        "static": 10,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC1/AC2b (recorded S10): the library run sends the recorded requests and equals the stock run (SYNTHETIC collect bodies)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC2 (recorded S10): the interact body is the recorded one with the explicit decision scope": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC2 (recorded S10): the set-consent body equals the recording: the page's consent object is stock's (064-30)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC1/AC2b: no window.alloy, no ACDL file, no alloy.min.js on the main thread, no data layer proxy": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC3g: defaultConsent \"out\" matches stock at the request level (nothing leaves until collect is granted)": {
+      "fulfils": {
+        "fixture": 16,
+        "static": 10,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC6 (SYNTHETIC, no capture): trackPageView:false is the journey default sends the stock run's requests": {
+      "fulfils": {
+        "fixture": 16,
+        "static": 10,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC6 (SYNTHETIC, no capture): trackPageView:true sends the stock run's requests": {
+      "fulfils": {
+        "fixture": 16,
+        "static": 10,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC6 (SYNTHETIC, no capture): performanceOptimized:false sends the stock run's requests": {
+      "fulfils": {
+        "fixture": 16,
+        "static": 10,
+        "page": 4,
+        "synthetic": 10
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=95c0bd22-5035-4736-89b9-0ed0a1ea3293"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=95c0bd22-5035-4736-89b9-0ed0a1ea3293"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bb8e4510-eb8a-4883-9a07-40f3301a1b98"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bb8e4510-eb8a-4883-9a07-40f3301a1b98"
+        }
+      ],
+      "total": 10
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, default path (martechEager page view, martechLazy none, martechDelayed): requests and body styles equal stock": {
+      "fulfils": {
+        "fixture": 12,
+        "static": 10,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, trackPageView:false (no offer, so no display event): requests and body styles equal stock": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 10,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, performanceOptimized:false (the __view__ fetch, body hidden then restored): requests and body styles equal stock": {
+      "fulfils": {
+        "fixture": 12,
+        "static": 10,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC3g: with defaultConsent \"out\" and a delayed grant, nothing leaves before the grant and the requests equal stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC4g (071-83): a hook that deletes implementationDetails gives the same requests as stock when stock takes it on the page and the library takes it in the chamber config file": {
+      "fulfils": {
+        "fixture": 12,
+        "static": 10,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > 071-83 Q6 through initMartech: a chamber-file hook writing data.__adobe.analytics without creating it rejects the library's sendEvent with stock's error and sends no interact": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 8,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        }
+      ],
+      "total": 2
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > 071-83 Q6 through initMartech: a chamber-file hook that creates data.__adobe first puts it on the library's wire event, as stock does": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 8,
+        "page": 2,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        }
+      ],
+      "total": 2
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC1 (boot path): martechConfig.airlock (no pre-booted handle) boots the chamber and sends the stock run's requests": {
+      "fulfils": {
+        "fixture": 12,
+        "static": 16,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) > AC4a: the combined { propositions, viewName } applyPropositions form, with a warmed view cache, gives the stock run's whole result and DOM": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 10,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=072bb634-94b5-4de0-bd2f-7cc438a3d29f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=072bb634-94b5-4de0-bd2f-7cc438a3d29f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=382eaaca-97e7-4d28-ac7a-1666d8c2db45"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=382eaaca-97e7-4d28-ac7a-1666d8c2db45"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC1 (069-05): personalization off, martechLazy called before awaiting sendEvent, sends the stock run's requests": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 10,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6a5185c7-dc42-46bd-8d55-afa6f3dd6aba"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=6a5185c7-dc42-46bd-8d55-afa6f3dd6aba"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=cbf09678-a47f-4be0-b4cf-35b990684f88"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=cbf09678-a47f-4be0-b4cf-35b990684f88"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC4 (069-05): personalization off, the event after martechLazy carries stock's events and event order (the page view and the event are independent sends, bug 007)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC9 (069-05): personalization off, an event sent before martechLazy: stock rejects it (alloy not configured yet), the library queues and sends it": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 10,
+        "page": 4,
+        "synthetic": 6
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ba071d0a-3bb7-4e8d-b6fb-c41e0ae0636b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ba071d0a-3bb7-4e8d-b6fb-c41e0ae0636b"
+        }
+      ],
+      "total": 6
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC3 (069-05): a synthetic offer renders and is reported as stock does, trackPageView:false (requests equal stock's)": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 10,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=38ee8604-081d-4986-b9de-acc2af12a6e8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=38ee8604-081d-4986-b9de-acc2af12a6e8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0664ad62-5971-4642-96b0-d6b3b1293367"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0664ad62-5971-4642-96b0-d6b3b1293367"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC8 (069-05): trackPageView:true, the offer renders and is reported once in both arms; stock sends it as a separate display after the page view, the library bundles it into the page view": {
+      "fulfils": {
+        "fixture": 10,
+        "static": 10,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a1bd50ee-7e83-4fbe-b960-fd8ebaa2ee48"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a1bd50ee-7e83-4fbe-b960-fd8ebaa2ee48"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1b62d8e9-29c5-4589-a9fc-4793d423fe7d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1b62d8e9-29c5-4589-a9fc-4793d423fe7d"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC2 (069-05): an offer rendered after personalizationTimeout (block decorated late) sends the late propositionDisplay as stock does": {
+      "fulfils": {
+        "fixture": 12,
+        "static": 10,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1b46bdd4-526a-42aa-94d3-567796e7348d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1b46bdd4-526a-42aa-94d3-567796e7348d"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5b927e12-9e9a-465c-bc16-d8c8a81e97fc"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5b927e12-9e9a-465c-bc16-d8c8a81e97fc"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC11 (069-05): an answer that arrives after personalizationTimeout is not applied and not reported, as stock": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 10,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3bfd401a-6e3d-41e9-b5c5-4ef6e6e1e1c0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3bfd401a-6e3d-41e9-b5c5-4ef6e6e1e1c0"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bfb5d340-ba9d-4594-aead-f01872fef015"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bfb5d340-ba9d-4594-aead-f01872fef015"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC6 (069-05): the library fetches only its declared scopes; stock adds __view__, the page surface and the dom-action schema": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC7 (069-05): the library renders only into a declared placement; with none for the scope it renders nothing (stock renders any selector)": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 10,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5e7c504e-fec3-45cc-b133-0e614b6bb4b5"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5e7c504e-fec3-45cc-b133-0e614b6bb4b5"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ac98d02e-9d85-48e0-a158-47ccd944d4e8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ac98d02e-9d85-48e0-a158-47ccd944d4e8"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized true: how martechLazy settles and what is sent, library versus stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/broken-alloy.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/broken-alloy.js"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized false: how martechLazy settles and what is sent, library versus stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 8
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/alloy.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/broken-alloy.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/broken-alloy.js"
+        }
+      ],
+      "total": 8
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC10 (069-05): a failed boot (an invalid edgeDomain), performanceOptimized true: how martechLazy settles and what is sent, library versus stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        }
+      ],
+      "total": 4
+    },
+    "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC10 (069-05): a failed boot (an invalid edgeDomain), performanceOptimized false: how martechLazy settles and what is sent, library versus stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        }
+      ],
+      "total": 4
+    },
     "spec 064-21: the alloy command wrapper (hermetic) > sendEvent maps to push, carries the per-call options, and lets onBeforeEventSend edit or drop the event": {
       "fulfils": {
         "fixture": 0,

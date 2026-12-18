@@ -4,6 +4,7 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
+<<<<<<< HEAD
   "head": "fb1a1a04e03a85a39b86730fb39e444febef5678",
   "tree": "9f3c20cb33a49c7c83c8a70af808d39fa77b3848",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-119-get-identity-overrides.test.js test/adobe-071-120-get-identity-null-namespace.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-072-03-action-replays.test.js test/adobe-071-118-stored-click-page-name.test.js test/adobe-071-114-apex-probe.test.js test/adobe-071-113-assurance-validation.test.js test/adobe-071-115-org-cookie-names.test.js test/adobe-071-116-prehiding-request.test.js test/adobe-071-117-target-migration-cookies.test.js test/adobe-071-121-identity-cookie-not-found.test.js test/adobe-071-122-corrupt-ecid-cookie.test.js test/adobe-071-123-id-sync-failure.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
@@ -14,6 +15,18 @@
     "adobe-064-34-consent-refusal-chromium.test.js.json": "57d538d01ae317a080ba98e4d4d2def75ad1fb5c259b07a234dfbc22aa4b056d",
     "adobe-069-01-handle-results-chromium.test.js.json": "4bb61b160f91ff1b27b303e16a35b7941568f9fe9a8a30b0a39ea00f593868ee",
     "adobe-069-02-datalayer-chromium.test.js.json": "6fa702137b2abcb351d29ce3f18b8b5780ed730d1877a726eda4327db8ce9104",
+=======
+  "head": "87cede083d68977bfdf656219b2fb93774ed18fe",
+  "tree": "79f342e618c78cd7c2307f098f86834edca3f2aa",
+  "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-125-two-consent-standards-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-119-get-identity-overrides.test.js test/adobe-071-120-get-identity-null-namespace.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-072-03-action-replays.test.js test/adobe-071-118-stored-click-page-name.test.js test/adobe-071-114-apex-probe.test.js test/adobe-071-113-assurance-validation.test.js test/adobe-071-115-org-cookie-names.test.js test/adobe-071-116-prehiding-request.test.js test/adobe-071-117-target-migration-cookies.test.js test/adobe-071-121-identity-cookie-not-found.test.js test/adobe-071-122-corrupt-ecid-cookie.test.js test/adobe-071-123-id-sync-failure.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
+  "vitestExit": 1,
+  "reportSha256": "ed5f5b75fde5dbaf37d54a4cc7ec5a7d8c8b7c8249cefd1fee3c4d10db856847",
+  "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
+  "ledgerSha256": {
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "513102e79448be71f47342205944a499c2d24085a11ff3454ecb4c3ae3df476c",
+    "adobe-069-01-handle-results-chromium.test.js.json": "8022cb86b74dd3fad105dc47c78abdbc538b5cc287918e3c006167ae627cd81a",
+    "adobe-069-02-datalayer-chromium.test.js.json": "caf87d167f88e3d7ff866e729b386bc30bedae5abeb8248760029598b1831d1e",
+>>>>>>> e10f2e4 (test(adobe): 071-125 guarded offline replay evidence and run record (OD-C57-8))
     "adobe-071-100-edge-domain.test.js.json": "3d5120696f1e57e853cfcc8b9a4862a9e9023ab601b85c8bab2dbe000a48341b",
     "adobe-071-101-per-call-fields.test.js.json": "dd936597164e8a1c1c2983afd5ccac868cfdf958eaf43e341984a7fadff4d4d6",
     "adobe-071-102-referrer.test.js.json": "af877e2efe0e02664368e447942bfb694d2371c95309be27587db0aa6d945151",
@@ -34,6 +47,7 @@
     "adobe-071-121-identity-cookie-not-found.test.js.json": "763d81e9dc9be8a80d3f13254383822e888302fdb51785028c0b86d79ee603e0",
     "adobe-071-122-corrupt-ecid-cookie.test.js.json": "4baba115efe0b925b63f0eea1826f6812c1d2ef2a994c3797cbfb4d319a9de56",
     "adobe-071-123-id-sync-failure.test.js.json": "b2b8fcc60d05866bae14e4fdbd4c7b18065d7f97c5d09183f3e0ba4d8469c107",
+    "adobe-071-125-two-consent-standards-replay.test.js.json": "a8cc90ccf8c86d6a3b79f089a95ced277f99608993f034a91e9a3ae5eba7643a",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "b9232ae6969389aa76462e5175f7b78eafa9ff313fa8007ee92c922fe513ecf6",
     "adobe-071-61-row-replays.test.js.json": "be311486e13f6023c5c5d4d9c46924186827f2cac1d997e6ac96ffa4cd1597c8",
@@ -58,6 +72,7 @@
     "adobe-071-98-id-migration.test.js.json": "fd91cb424d5502fa8b9fdf4111a2057258aa8e128dd370a031caf8cda0eac2e1",
     "adobe-071-99-debug-followups.test.js.json": "d8fd057a341a8d677d9ed236d64e2ab89c1fa3f1a8fa2429a89c8fd88b9be756",
     "adobe-072-03-action-replays.test.js.json": "21710ad13c2b2e9aaf58a500fc9c3c6ff8ad52d2c1722a214cbb4ad3b8a32423",
+<<<<<<< HEAD
     "adobe-b1-replay.test.js.json": "76f8a2bab7b16009ac7ec707143a5c1ae9a466991d22af781975a8dab764eace",
     "adobe-b2-egress.test.js.json": "9d696af62c88aeab402d44687391cad4247d0972cfd5815389f203c8e04e8927",
     "adobe-b3-commands.test.js.json": "45cc7effa4e44a7af2599a7f8127fdb77f4d9f767afd6b10f5392527585c7293",
@@ -66,6 +81,16 @@
     "adobe-b6-surface.test.js.json": "9aaed67a4817873fa5b230ec009f609c84169f9f98b751a848694073f1bb723e",
     "adobe-h1-host-command.test.js.json": "589e1d77b396489595320d7179a821aae135933fa8764c503310a1d07b7c2692",
     "adobe-storage-grant.test.js.json": "b98c6e0563413b606c3aed871f7d03a03e66788ec2b2f37bf869780203acc2e2"
+=======
+    "adobe-b1-replay.test.js.json": "17abd1bb273e45883ff69fc30f186d1273a8202a173172f2932fac880676eda4",
+    "adobe-b2-egress.test.js.json": "c1f8d7aadd842ef3f492565de54b125903d03d0fe7e2bee72a1f02ee6e3fa781",
+    "adobe-b3-commands.test.js.json": "9d782c1b4549518c7c67daa61388a768359fefe53a5fcdba5ff3d63139146528",
+    "adobe-b4-personalization.test.js.json": "5db2f5bf3058bdb786bf94a80952c2088bbbffec11bec5c18a238675714c227e",
+    "adobe-b5-martech.test.js.json": "f2a738983516e5ef426382f4cd05469276809611faccb7ecfa4c94d88e078746",
+    "adobe-b6-surface.test.js.json": "adb7641d5d4dceebebba3214e9e64c2068ea069e5108a230ce89520ba25aa3bf",
+    "adobe-h1-host-command.test.js.json": "cf1ed4f698fc8e147ad4c406864541320f00b94d2772798669ee79d1a3e4da45",
+    "adobe-storage-grant.test.js.json": "affc879d99f3481f6faf9371b31c0556605eb50c0c5f614eefdfec0a09f7b056"
+>>>>>>> e10f2e4 (test(adobe): 071-125 guarded offline replay evidence and run record (OD-C57-8))
   },
   "bindings": {
     "testFiles": {
@@ -92,6 +117,7 @@
       "test/adobe-071-121-identity-cookie-not-found.test.js": "f54016cc27170a5daa658608399a1ea2e17724c05efcfc21494831f84642d855",
       "test/adobe-071-122-corrupt-ecid-cookie.test.js": "747a7fa111e3fafdede0e1a48f954e5d1e5ca6023bbc0c571447e95240bb376e",
       "test/adobe-071-123-id-sync-failure.test.js": "af1bbcc3f0fd87ec363bf8343073c21c04c0990906d35122197a45f5c0bdd2e0",
+      "test/adobe-071-125-two-consent-standards-replay.test.js": "51f804769516a292f0a6a45aeaebf48284099596b26a63e478e8e6d0dc8bb60e",
       "test/adobe-071-56-offline-guard.test.js": "61e108bb55f22b73f8972144671b78d632ff9294256071913711c4d034bd5a42",
       "test/adobe-071-60-row-replays.test.js": "66b6deca3bde1472c1c13a2015fcc47c21cb8ad953054d03680c7383ca55711d",
       "test/adobe-071-61-row-replays.test.js": "58ff666704bdfc64e6b935fd6dfa52fa1b5c85442f6872e3844cd367c0695ab3",
@@ -125,14 +151,18 @@
       "test/adobe-h1-host-command.test.js": "58f92e5698c29a71e0f265ab40a0c9a2cc02ac0cf684ecdfd52256c5a8df18ac",
       "test/adobe-storage-grant.test.js": "7ee63ac09a77a0bedd61595ac9ad8bde22653add30e11fee7cf3743a72553e81"
     },
-    "fixturesSha256": "29e890ce9eac6c8bbe8621b08436e8b713fe3bd163311ea5aaa2193f1864ae15",
+    "fixturesSha256": "984bef42629c4c24ebcf5b6a0ae43492ba319604839d51a44ff8fb645980f341",
     "guardSha256": "c2cbc20a0e9bcac8ece17ca7acbfa9d3a4f1189e64dc3df49648d5f6f5e83c33",
+<<<<<<< HEAD
     "productSha256": "69ca4bf948295ee76e35b23a1758be34b8548486fae053a67967194f95ccb40f"
+=======
+    "productSha256": "1fb117a3007a3dc247bcc87b5d27e26fdee374079bc8f78bcfdcb9ac5cf2f7a2"
+>>>>>>> e10f2e4 (test(adobe): 071-125 guarded offline replay evidence and run record (OD-C57-8))
   },
   "totals": {
-    "passed": 426,
-    "failed": 103,
-    "skipped": 44
+    "passed": 436,
+    "failed": 138,
+    "skipped": 1
   },
   "tests": [
     {
@@ -227,89 +257,89 @@
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC3: getState() and getState(path) equal real ACDL's on the corpus, both side by side",
       "title": "AC3: getState() and getState(path) equal real ACDL's on the corpus, both side by side",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 28,
+      "syntheticFulfils": 28
     },
     {
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC1/AC6: with ACDL absent the data layer installs no window global and loads no ACDL; the proxy writes only its one name",
       "title": "AC1/AC6: with ACDL absent the data layer installs no window global and loads no ACDL; the proxy writes only its one name",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
     },
     {
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC6: the proxy on the default name takes over a page array that already holds entries and keeps the same instance",
       "title": "AC6: the proxy on the default name takes over a page array that already holds entries and keeps the same instance",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
     },
     {
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC6: real ACDL that loads after the proxy replaces push: forwarding stops with the diagnostic, no event is sent twice",
       "title": "AC6: real ACDL that loads after the proxy replaces push: forwarding stops with the diagnostic, no event is sent twice",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
     },
     {
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC4: events map to the stock run's sendEvent bodies (xdm, data, configOverrides, order) with analytics true",
       "title": "AC4: events map to the stock run's sendEvent bodies (xdm, data, configOverrides, order) with analytics true",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC4: with analytics false neither arm sends an event and both keep the state",
       "title": "AC4: with analytics false neither arm sends an event and both keep the state",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC4 (071-82, ADR-0074 mode 7): stock's shouldProcessEvent drops events; ours has no such option, so an option passed is ignored and every event is sent",
       "title": "AC4 (071-82, ADR-0074 mode 7): stock's shouldProcessEvent drops events; ours has no such option, so an option passed is ignored and every event is sent",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC7: scanBlocks() produces the blocks state of the stock run (real ACDL beside)",
       "title": "AC7: scanBlocks() produces the blocks state of the stock run (real ACDL beside)",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC5: the eager phase differs from stock: stock shallow-merges non-event entries, the data layer deep-merges (owned and recorded)",
       "title": "AC5: the eager phase differs from stock: stock shallow-merges non-event entries, the data layer deep-merges (owned and recorded)",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC3: push, fold, snapshot and drain scale with state: measured on the recorded S10 state and on a 100x copy (push + fold + snapshot + drain)",
       "title": "AC3: push, fold, snapshot and drain scale with state: measured on the recorded S10 state and on a 100x copy (push + fold + snapshot + drain)",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
     },
     {
       "file": "test/adobe-069-02-datalayer-chromium.test.js",
       "fullName": "spec 069-02: generic data layer vs real ACDL 3.0.1 and real aem-martech 1aa3dee3 (real Chromium) AC7: a block class that is not a valid bare selector (`md:hero`) is escaped and indexed",
       "title": "AC7: a block class that is not a valid bare selector (`md:hero`) is escaped and indexed",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
     },
     {
       "file": "test/adobe-071-100-edge-domain.test.js",
@@ -979,6 +1009,22 @@
       "file": "test/adobe-071-123-id-sync-failure.test.js",
       "fullName": "071-123 E-36.2 ID-sync failure does not reject sendEvent: stock versus the real chamber (real Chromium, sink-served, failure built by the test) 071-123 E-36.2 sendEvent resolves on both arms while the recorded ID-sync hop is aborted (the failure is built by the test, not recorded)",
       "title": "071-123 E-36.2 sendEvent resolves on both arms while the recorded ID-sync hop is aborted (the failure is built by the test, not recorded)",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-125-two-consent-standards-replay.test.js",
+      "fullName": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 S-04.4 both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; each writes a hash key per standard.version",
+      "title": "071-125 S-04.4 both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; each writes a hash key per standard.version",
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
+    },
+    {
+      "file": "test/adobe-071-125-two-consent-standards-replay.test.js",
+      "fullName": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 a returning visitor repeating the same Adobe 1.0 setConsent sends no request and leaves events released, not held (OD-C57-8)",
+      "title": "071-125 a returning visitor repeating the same Adobe 1.0 setConsent sends no request and leaves events released, not held (OD-C57-8)",
       "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
@@ -3955,257 +4001,257 @@
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 064-21: aem-martech through the airlock wrapper (real Chromium) 071-82 (ADR-0074 mode 4): stock aem-martech over the public wrapper is refused, naming the path and the chamber config file, and nothing is sent",
       "title": "071-82 (ADR-0074 mode 4): stock aem-martech over the public wrapper is refused, naming the path and the chamber config file, and nothing is sent",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 064-21: aem-martech through the airlock wrapper (real Chromium) AC3 (D10, Launch): the refused boot loads no Launch property; no request leaves for a Launch host",
       "title": "AC3 (D10, Launch): the refused boot loads no Launch property; no request leaves for a Launch host",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC1/AC2b (recorded S10): the library run sends the recorded requests and equals the stock run (SYNTHETIC collect bodies)",
       "title": "AC1/AC2b (recorded S10): the library run sends the recorded requests and equals the stock run (SYNTHETIC collect bodies)",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC2 (recorded S10): the interact body is the recorded one with the explicit decision scope",
       "title": "AC2 (recorded S10): the interact body is the recorded one with the explicit decision scope",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC2 (recorded S10): the set-consent body equals the recording: the page's consent object is stock's (064-30)",
       "title": "AC2 (recorded S10): the set-consent body equals the recording: the page's consent object is stock's (064-30)",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC1/AC2b: no window.alloy, no ACDL file, no alloy.min.js on the main thread, no data layer proxy",
       "title": "AC1/AC2b: no window.alloy, no ACDL file, no alloy.min.js on the main thread, no data layer proxy",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC3g: defaultConsent \"out\" matches stock at the request level (nothing leaves until collect is granted)",
       "title": "AC3g: defaultConsent \"out\" matches stock at the request level (nothing leaves until collect is granted)",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): trackPageView:false is the journey default sends the stock run's requests",
       "title": "AC6 (SYNTHETIC, no capture): trackPageView:false is the journey default sends the stock run's requests",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): trackPageView:true sends the stock run's requests",
       "title": "AC6 (SYNTHETIC, no capture): trackPageView:true sends the stock run's requests",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): performanceOptimized:false sends the stock run's requests",
       "title": "AC6 (SYNTHETIC, no capture): performanceOptimized:false sends the stock run's requests",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, default path (martechEager page view, martechLazy none, martechDelayed): requests and body styles equal stock",
       "title": "AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, default path (martechEager page view, martechLazy none, martechDelayed): requests and body styles equal stock",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, trackPageView:false (no offer, so no display event): requests and body styles equal stock",
       "title": "AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, trackPageView:false (no offer, so no display event): requests and body styles equal stock",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, performanceOptimized:false (the __view__ fetch, body hidden then restored): requests and body styles equal stock",
       "title": "AC6 (SYNTHETIC, no capture): martechEager/Lazy/Delayed, performanceOptimized:false (the __view__ fetch, body hidden then restored): requests and body styles equal stock",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC3g: with defaultConsent \"out\" and a delayed grant, nothing leaves before the grant and the requests equal stock",
       "title": "AC3g: with defaultConsent \"out\" and a delayed grant, nothing leaves before the grant and the requests equal stock",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC4g (071-83): a hook that deletes implementationDetails gives the same requests as stock when stock takes it on the page and the library takes it in the chamber config file",
       "title": "AC4g (071-83): a hook that deletes implementationDetails gives the same requests as stock when stock takes it on the page and the library takes it in the chamber config file",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) 071-83 Q6 through initMartech: a chamber-file hook writing data.__adobe.analytics without creating it rejects the library's sendEvent with stock's error and sends no interact",
       "title": "071-83 Q6 through initMartech: a chamber-file hook writing data.__adobe.analytics without creating it rejects the library's sendEvent with stock's error and sends no interact",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) 071-83 Q6 through initMartech: a chamber-file hook that creates data.__adobe first puts it on the library's wire event, as stock does",
       "title": "071-83 Q6 through initMartech: a chamber-file hook that creates data.__adobe first puts it on the library's wire event, as stock does",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC1 (boot path): martechConfig.airlock (no pre-booted handle) boots the chamber and sends the stock run's requests",
       "title": "AC1 (boot path): martechConfig.airlock (no pre-booted handle) boots the chamber and sends the stock run's requests",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC4a: the combined { propositions, viewName } applyPropositions form, with a warmed view cache, gives the stock run's whole result and DOM",
       "title": "AC4a: the combined { propositions, viewName } applyPropositions form, with a warmed view cache, gives the stock run's whole result and DOM",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC1 (069-05): personalization off, martechLazy called before awaiting sendEvent, sends the stock run's requests",
       "title": "AC1 (069-05): personalization off, martechLazy called before awaiting sendEvent, sends the stock run's requests",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC4 (069-05): personalization off, the event after martechLazy carries stock's events and event order (the page view and the event are independent sends, bug 007)",
       "title": "AC4 (069-05): personalization off, the event after martechLazy carries stock's events and event order (the page view and the event are independent sends, bug 007)",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC9 (069-05): personalization off, an event sent before martechLazy: stock rejects it (alloy not configured yet), the library queues and sends it",
       "title": "AC9 (069-05): personalization off, an event sent before martechLazy: stock rejects it (alloy not configured yet), the library queues and sends it",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC3 (069-05): a synthetic offer renders and is reported as stock does, trackPageView:false (requests equal stock's)",
       "title": "AC3 (069-05): a synthetic offer renders and is reported as stock does, trackPageView:false (requests equal stock's)",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC8 (069-05): trackPageView:true, the offer renders and is reported once in both arms; stock sends it as a separate display after the page view, the library bundles it into the page view",
       "title": "AC8 (069-05): trackPageView:true, the offer renders and is reported once in both arms; stock sends it as a separate display after the page view, the library bundles it into the page view",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC2 (069-05): an offer rendered after personalizationTimeout (block decorated late) sends the late propositionDisplay as stock does",
       "title": "AC2 (069-05): an offer rendered after personalizationTimeout (block decorated late) sends the late propositionDisplay as stock does",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC11 (069-05): an answer that arrives after personalizationTimeout is not applied and not reported, as stock",
       "title": "AC11 (069-05): an answer that arrives after personalizationTimeout is not applied and not reported, as stock",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC6 (069-05): the library fetches only its declared scopes; stock adds __view__, the page surface and the dom-action schema",
       "title": "AC6 (069-05): the library fetches only its declared scopes; stock adds __view__, the page surface and the dom-action schema",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC7 (069-05): the library renders only into a declared placement; with none for the scope it renders nothing (stock renders any selector)",
       "title": "AC7 (069-05): the library renders only into a declared placement; with none for the scope it renders nothing (stock renders any selector)",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized true: how martechLazy settles and what is sent, library versus stock",
       "title": "AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized true: how martechLazy settles and what is sent, library versus stock",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized false: how martechLazy settles and what is sent, library versus stock",
       "title": "AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized false: how martechLazy settles and what is sent, library versus stock",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (an invalid edgeDomain), performanceOptimized true: how martechLazy settles and what is sent, library versus stock",
       "title": "AC10 (069-05): a failed boot (an invalid edgeDomain), performanceOptimized true: how martechLazy settles and what is sent, library versus stock",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
     },
     {
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (an invalid edgeDomain), performanceOptimized false: how martechLazy settles and what is sent, library versus stock",
       "title": "AC10 (069-05): a failed boot (an invalid edgeDomain), performanceOptimized false: how martechLazy settles and what is sent, library versus stock",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "failed",
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
     },
     {
       "file": "test/adobe-b5-martech.test.js",

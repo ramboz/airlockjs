@@ -10,6 +10,16 @@
       },
       "violations": [],
       "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 a returning visitor repeating the same Adobe 1.0 setConsent sends no request and leaves events released, not held (OD-C57-8)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
     }
   }
 }

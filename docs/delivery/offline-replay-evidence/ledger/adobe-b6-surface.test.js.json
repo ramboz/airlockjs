@@ -61,11 +61,19 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
+<<<<<<< HEAD
           "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=644b9cef-083f-4cf0-80a5-8620530c25d7"
         },
         {
           "kind": "synthetic-fulfil",
           "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=644b9cef-083f-4cf0-80a5-8620530c25d7"
+=======
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b55fad5a-669d-49c7-9109-70286b8814c8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b55fad5a-669d-49c7-9109-70286b8814c8"
+>>>>>>> e10f2e4 (test(adobe): 071-125 guarded offline replay evidence and run record (OD-C57-8))
         }
       ],
       "total": 2
@@ -80,11 +88,19 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
+<<<<<<< HEAD
           "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3b778304-6c3c-4aeb-97bd-2e4ef642580e"
         },
         {
           "kind": "synthetic-fulfil",
           "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3b778304-6c3c-4aeb-97bd-2e4ef642580e"
+=======
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=95d0a1e6-90dd-4e0e-8a76-dc8bcb2762fe"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=95d0a1e6-90dd-4e0e-8a76-dc8bcb2762fe"
+>>>>>>> e10f2e4 (test(adobe): 071-125 guarded offline replay evidence and run record (OD-C57-8))
         }
       ],
       "total": 2
@@ -99,11 +115,19 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
+<<<<<<< HEAD
           "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bfbc90cb-9b40-4c2b-b499-6e49312539aa"
         },
         {
           "kind": "synthetic-fulfil",
           "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bfbc90cb-9b40-4c2b-b499-6e49312539aa"
+=======
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4a86db5a-34b6-451a-bf65-38235069a82f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4a86db5a-34b6-451a-bf65-38235069a82f"
+>>>>>>> e10f2e4 (test(adobe): 071-125 guarded offline replay evidence and run record (OD-C57-8))
         }
       ],
       "total": 2
