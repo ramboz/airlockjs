@@ -1,0 +1,257 @@
+{
+  "schema": "airlock.adobe-capture",
+  "manifest": {
+    "schema_version": 1,
+    "vendor": "adobe",
+    "captured_at": "2026-12-18T00:29:21.424Z",
+    "input_state": {
+      "url": "http://127.0.0.1:4424/?airlock124=124-two-consent-standards&phase=two-consent-standards",
+      "referrer": null,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "egress": {
+        "region": "non-eea",
+        "exit_id": "default"
+      },
+      "browser": {
+        "name": "chromium",
+        "version": "151.0.7922.34"
+      },
+      "mode": "headless",
+      "profile_kind": "fresh",
+      "loaded_digests": {
+        "script_sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      },
+      "storage_before": {
+        "cookies": [],
+        "local_storage": {},
+        "session_storage": {}
+      },
+      "storage_after": {
+        "cookies": [
+          {
+            "name": "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster",
+            "value": "or2",
+            "domain": "127.0.0.1",
+            "path": "/"
+          },
+          {
+            "name": "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity",
+            "value": "redacted-identity-cookie",
+            "domain": "127.0.0.1",
+            "path": "/"
+          },
+          {
+            "name": "kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent",
+            "value": "general=in",
+            "domain": "127.0.0.1",
+            "path": "/"
+          },
+          {
+            "name": "AMCV_908936ED5D35CC220A495CD4%40AdobeOrg",
+            "value": "MCMID|00000000000000000000000000000000000001",
+            "domain": "127.0.0.1",
+            "path": "/"
+          }
+        ],
+        "local_storage": {
+          "com.adobe.alloy.908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.2.0": "eddc028c",
+          "com.adobe.alloy.908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.1.0": "e385c3ab"
+        },
+        "session_storage": {}
+      }
+    }
+  },
+  "capture": {
+    "recording_id": "124-two-consent-standards",
+    "state": "071-124",
+    "scenario": "124-two-consent-standards",
+    "variant": null,
+    "rerecord": null,
+    "note": "slice 071-124 live run; row S-04.4 (stock defaultConsent pending, setConsent Adobe 2.0 then Adobe 1.0)",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+    "alloy_loads": [
+      {
+        "url": "http://127.0.0.1:4424/alloy.js",
+        "bytes": 152336,
+        "sha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8"
+      }
+    ],
+    "dropped": 0,
+    "steps": [
+      {
+        "step": "phase:two-consent-standards",
+        "at_ms": 0
+      },
+      {
+        "step": "configure:pending",
+        "at_ms": 59,
+        "ok": true,
+        "result": {}
+      },
+      {
+        "step": "setConsent:adobe-2.0",
+        "at_ms": 401,
+        "ok": true,
+        "result": {}
+      },
+      {
+        "step": "setConsent:adobe-1.0",
+        "at_ms": 511,
+        "ok": true,
+        "result": {}
+      }
+    ],
+    "consent_hash_keys": [
+      {
+        "after": "setConsent:adobe-2.0",
+        "keys": [
+          "Adobe.2.0"
+        ]
+      },
+      {
+        "after": "setConsent:adobe-1.0",
+        "keys": [
+          "Adobe.1.0",
+          "Adobe.2.0"
+        ]
+      }
+    ],
+    "derivation": {
+      "slice": "071-125",
+      "source": "124-two-consent-standards.json (071-124 live stock capture, booted defaultConsent pending, staged, never committed)",
+      "requestSeqs": [
+        1,
+        2,
+        3
+      ],
+      "sourceSha256": "3fe6c1f460b9920ae810328f668a981fb73a9f624433afea4020cf7fa11b7a55",
+      "tokenPolicy": "0 distinct eventToken values replaced by redacted-event-token-NN (order of first appearance), consistently everywhere",
+      "orgLabel": "REDACTEDORGA mapped to the replay harness org id 908936ED5D35CC220A495CD4",
+      "script": "probes/derive-071-124-fixtures.mjs"
+    }
+  },
+  "requests": [
+    {
+      "seq": 1,
+      "url": "http://127.0.0.1:4424/alloy.js",
+      "method": "GET",
+      "resource_type": "script",
+      "started_at": "2026-12-18T00:29:18.424Z",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-language": "en-US",
+        "referer": "http://127.0.0.1:4424/?airlock124=124-two-consent-standards&phase=two-consent-standards",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+        "sec-ch-ua": "\"Not=A?Brand\";v=\"99\", \"HeadlessChrome\";v=\"151\", \"Chromium\";v=\"151\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"macOS\""
+      },
+      "request_body": null,
+      "request_body_bytes": 0,
+      "request_body_truncated": false,
+      "status": 200,
+      "response_headers": {
+        "connection": "keep-alive",
+        "date": "Fri, 18 Dec 2026 00:29:18 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "content-type": "text/javascript"
+      },
+      "response_body": null,
+      "response_body_bytes": 152336,
+      "response_body_truncated": false,
+      "failure": null
+    },
+    {
+      "seq": 2,
+      "url": "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=00000000-0000-4000-8000-0000000000a1&requestId=696fa5ab-9b5d-499a-962a-4cb04997b0d1",
+      "method": "POST",
+      "resource_type": "fetch",
+      "started_at": "2026-12-18T00:29:18.470Z",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-language": "en-US",
+        "content-type": "text/plain; charset=UTF-8",
+        "origin": "http://127.0.0.1:4424",
+        "referer": "http://127.0.0.1:4424/?airlock124=124-two-consent-standards&phase=two-consent-standards",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+        "sec-ch-ua": "\"Not=A?Brand\";v=\"99\", \"HeadlessChrome\";v=\"151\", \"Chromium\";v=\"151\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"macOS\""
+      },
+      "request_body": "{\"consent\":[{\"standard\":\"Adobe\",\"version\":\"2.0\",\"value\":{\"collect\":{\"val\":\"y\"}}}],\"query\":{\"identity\":{\"fetch\":[\"ECID\"]}},\"meta\":{\"state\":{\"domain\":\"127.0.0.1\",\"cookiesEnabled\":true}}}",
+      "request_body_bytes": 184,
+      "request_body_truncated": false,
+      "status": 200,
+      "response_headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://127.0.0.1:4424",
+        "access-control-expose-headers": "Retry-After, X-Adobe-Edge, X-Request-ID",
+        "cache-control": "no-cache, no-store, max-age=0, no-transform, private",
+        "content-encoding": "gzip",
+        "content-type": "application/json;charset=utf-8",
+        "date": "Fri, 18 Dec 2026 00:29:17 GMT",
+        "server": "jag",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-adobe-edge": "OR2;9",
+        "x-content-type-options": "nosniff",
+        "x-konductor": "26.10.2-HEAD-SNAPSHOT:b15ed3dbd",
+        "x-request-id": "696fa5ab-9b5d-499a-962a-4cb04997b0d1-15abf96029ed4f54",
+        "x-xss-protection": "1; mode=block"
+      },
+      "response_body": "{\"requestId\":\"696fa5ab-9b5d-499a-962a-4cb04997b0d1-15abf96029ed4f54\",\"handle\":[{\"payload\":[{\"id\":\"00000000000000000000000000000000000001\",\"namespace\":{\"code\":\"ECID\"}}],\"type\":\"identity:result\"},{\"payload\":[{\"scope\":\"Target\",\"hint\":\"35\",\"ttlSeconds\":1800},{\"scope\":\"AAM\",\"hint\":\"9\",\"ttlSeconds\":1800},{\"scope\":\"EdgeNetwork\",\"hint\":\"or2\",\"ttlSeconds\":1800}],\"type\":\"locationHint:result\"},{\"payload\":[{\"collect\":{\"val\":\"y\"}}],\"type\":\"consent:preferences\"},{\"payload\":[{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster\",\"value\":\"or2\",\"maxAge\":1800},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity\",\"value\":\"redacted-identity-cookie\",\"maxAge\":34128000},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent\",\"value\":\"general=in\",\"maxAge\":15552000}],\"type\":\"state:store\"}]}",
+      "response_body_bytes": 787,
+      "response_body_truncated": false,
+      "failure": null
+    },
+    {
+      "seq": 3,
+      "url": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=00000000-0000-4000-8000-0000000000a1&requestId=c4965a42-2aca-4912-9f42-b8d446a6f1ce",
+      "method": "POST",
+      "resource_type": "fetch",
+      "started_at": "2026-12-18T00:29:18.812Z",
+      "request_headers": {
+        "accept": "*/*",
+        "accept-language": "en-US",
+        "content-type": "text/plain; charset=UTF-8",
+        "origin": "http://127.0.0.1:4424",
+        "referer": "http://127.0.0.1:4424/?airlock124=124-two-consent-standards&phase=two-consent-standards",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+        "sec-ch-ua": "\"Not=A?Brand\";v=\"99\", \"HeadlessChrome\";v=\"151\", \"Chromium\";v=\"151\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"macOS\""
+      },
+      "request_body": "{\"consent\":[{\"standard\":\"Adobe\",\"version\":\"1.0\",\"value\":{\"general\":\"in\"}}],\"query\":{\"identity\":{\"fetch\":[\"ECID\"]}},\"meta\":{\"state\":{\"domain\":\"127.0.0.1\",\"cookiesEnabled\":true,\"entries\":[{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster\",\"value\":\"or2\"},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_identity\",\"value\":\"redacted-identity-cookie\"},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent\",\"value\":\"general=in\"}]}}}",
+      "request_body_bytes": 437,
+      "request_body_truncated": false,
+      "status": 200,
+      "response_headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://127.0.0.1:4424",
+        "access-control-expose-headers": "Retry-After, X-Adobe-Edge, X-Request-ID",
+        "cache-control": "no-cache, no-store, max-age=0, no-transform, private",
+        "content-encoding": "gzip",
+        "content-type": "application/json;charset=utf-8",
+        "date": "Fri, 18 Dec 2026 00:29:18 GMT",
+        "server": "jag",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-adobe-edge": "OR2;9",
+        "x-content-type-options": "nosniff",
+        "x-konductor": "26.10.2-HEAD-SNAPSHOT:b15ed3dbd",
+        "x-request-id": "c4965a42-2aca-4912-9f42-b8d446a6f1ce-a9939907bd2d4675",
+        "x-xss-protection": "1; mode=block"
+      },
+      "response_body": "{\"requestId\":\"c4965a42-2aca-4912-9f42-b8d446a6f1ce-a9939907bd2d4675\",\"handle\":[{\"payload\":[{\"id\":\"00000000000000000000000000000000000001\",\"namespace\":{\"code\":\"ECID\"}}],\"type\":\"identity:result\"},{\"payload\":[{\"scope\":\"Target\",\"hint\":\"35\",\"ttlSeconds\":1800},{\"scope\":\"AAM\",\"hint\":\"9\",\"ttlSeconds\":1800},{\"scope\":\"EdgeNetwork\",\"hint\":\"or2\",\"ttlSeconds\":1800}],\"type\":\"locationHint:result\"},{\"payload\":[{\"collect\":{\"val\":\"y\"}}],\"type\":\"consent:preferences\"},{\"payload\":[{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_cluster\",\"value\":\"or2\",\"maxAge\":1800},{\"key\":\"kndctr_908936ED5D35CC220A495CD4_AdobeOrg_consent\",\"value\":\"general=in\",\"maxAge\":15552000}],\"type\":\"state:store\"}]}",
+      "response_body_bytes": 674,
+      "response_body_truncated": false,
+      "failure": null
+    }
+  ]
+}

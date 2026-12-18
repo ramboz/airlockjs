@@ -43,6 +43,7 @@ export const REPLAY_FILES = [
   "test/adobe-071-90-owner-decision-rows.test.js",
   "test/adobe-071-93-or2-replay.test.js",
   "test/adobe-071-95-pending-boot-replay.test.js",
+  "test/adobe-071-125-two-consent-standards-replay.test.js",
   "test/adobe-071-109-network-failure.test.js",
   "test/adobe-071-97-config-overrides-requests.test.js",
   "test/adobe-071-119-get-identity-overrides.test.js",

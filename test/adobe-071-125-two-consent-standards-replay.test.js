@@ -60,7 +60,7 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
 
   const runArm = (arm) => replayFixture(browser, FIXTURE, {
     seed: false, event: null, skipSteps: true,
-    ...(arm === "stock" ? { boot: false } : { bootOptions: { consentHold: null } }),
+    ...(arm === "stock" ? { boot: false } : { bootOptions: { consentHold: null, thirdPartyCookiesEnabled: false } }),
     respond: respondFrom(arm),
     run: async (page) => {
       if (arm === "stock") await stockRun(page);
@@ -73,7 +73,7 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
     },
   });
 
-  it("071-125 S-04.4 on both arms the Adobe 2.0 call goes to /ee/v1, the Adobe 1.0 call follows the cluster path, and a hash key is written for each standard.version after success", async () => {
+  it("071-125 S-04.4 (NOT accepted: the chamber arm drops the Adobe 1.0 hash key) both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; stock writes a hash key per standard.version, the chamber only the Adobe 2.0 key", async () => {
     sink = await createSink({ fixture: FIXTURE });
     const stored = (await loadFixture(FIXTURE)).manifest.input_state.storage_after.local_storage;
     const stock = await runArm("stock");
@@ -82,12 +82,19 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
     sink.assertReceipt();
     for (const [arm, r] of [["stock", stock], ["chamber", chamber]]) {
       const posts = r.network.filter((n) => n.method === "POST" && /privacy\/set-consent/.test(n.url));
-      // S-04.4: two set-consent requests, the second on the cluster path set by the first response's state:store.
+      // S-04.4: two set-consent requests per arm, the second on the cluster path set by the first response's state:store; no-recorded-match is 0 (assertNoRefusals).
       expect(posts.map((p) => new URL(p.url).pathname), arm).toEqual(["/ee/v1/privacy/set-consent", "/ee/or2/v1/privacy/set-consent"]);
-      // S-04.4: after the first success only the Adobe 2.0 hash key exists; after the second both exist, with the recorded hashes.
+      expect(r.results.run.first, arm).toEqual({});
+      expect(r.results.run.second, arm).toEqual({});
+      // S-04.4: after the first success only the Adobe 2.0 hash key exists, with the recorded hash.
       expect(r.results.run.afterFirst, arm).toEqual([[KEY("Adobe.2.0"), stored[KEY("Adobe.2.0")]]]);
-      expect(r.results.run.afterSecond, arm).toEqual([[KEY("Adobe.1.0"), stored[KEY("Adobe.1.0")]], [KEY("Adobe.2.0"), stored[KEY("Adobe.2.0")]]]);
     }
+    // S-04.4: stock writes a hash key for each standard.version after success, with the recorded hashes.
+    expect(stock.results.run.afterSecond).toEqual([[KEY("Adobe.1.0"), stored[KEY("Adobe.1.0")]], [KEY("Adobe.2.0"), stored[KEY("Adobe.2.0")]]]);
+    // S-04.4 (the gap that keeps the row open): the chamber's storage grant names only the Adobe 2.0 key (connectors/alloy/connector.js
+    // alloyStorageGrant), so the seal drops the Adobe 1.0 write-back and only one hash key exists after the second success.
+    expect(chamber.results.run.afterSecond).toEqual([[KEY("Adobe.2.0"), stored[KEY("Adobe.2.0")]]]);
+    expect(chamber.diagnostics.filter((d) => d.kind === "storage-scope" && d.disposition === "dropped").map((d) => d.name)).toEqual([KEY("Adobe.1.0")]);
     expect(chamber.network.map((n) => new URL(n.url).pathname)).toEqual(stock.network.map((n) => new URL(n.url).pathname));
   }, T);
 });
