@@ -17,10 +17,10 @@ last_verified: 2026-12-17
 2. **Replay, both arms.** Stock Alloy 2.31.1 (booted `defaultConsent: "pending"`) and the real chamber (`consentHold: null`) each issue `setConsent` Adobe 2.0 then Adobe 1.0 against one sink serving only the derived fixture. Per arm: the first call goes to `/ee/v1/privacy/set-consent`; the second follows the cluster path `/ee/or2/v1/privacy/set-consent` after the served `state:store` (the deferred chamber cluster-path check); `no-recorded-match` is 0.
 3. **Hash keys.** Per arm, after success the `standard.version` hash keys in localStorage are `{Adobe.2.0}` after the first call, then `{Adobe.1.0, Adobe.2.0}`, with the recorded hash values.
 4. **Row.** S-04.4 flips to accepted only if both arms pass AC2 and AC3; otherwise it stays open and the slice reports `stuck`.
+5. **Run.** `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 npx vitest run test/adobe-071-125-two-consent-standards-replay.test.js --config vitest.offline.config.js`. No live traffic.
 
 ### Outcome
 
 First pass: AC2 held on both arms, AC3 on stock only. The chamber's storage grant (`connectors/alloy/connector.js` `alloyStorageGrant`) named only `consentHashes.Adobe.2.0`, so the seal dropped the Adobe 1.0 write-back (`storage-scope` diagnostic); the first commits pinned that gap and S-04.4 stayed open.
 
 The owner granted OD-C57-7 (Tier A, decision file `owner-decision-c57-ext-ods.md`, sha256 `1c783f6a32eea5008924846ee2b1e958a6d6aef4a5a8ee623a1975c4332a9851`) for exactly one change: add the stock key `com.adobe.alloy.<org>.consentHashes.Adobe.1.0` to `alloyStorageGrant`, beside Adobe.2.0. No other standard (TCF) is granted. With it both arms write `{Adobe.2.0}` then `{Adobe.1.0, Adobe.2.0}` with the recorded hashes and the chamber drops nothing. **S-04.4 flips to accepted (113 of 304)**, review commit PENDING-REVIEW-COMMIT. Guarded evidence run: [run-record-071-125.md](../../delivery/offline-replay-evidence/run-record-071-125.md).
-5. **Run.** `AIRLOCK_REAL_CHROMIUM=1 AIRLOCK_OFFLINE=1 npx vitest run test/adobe-071-125-two-consent-standards-replay.test.js --config vitest.offline.config.js`. No live traffic.

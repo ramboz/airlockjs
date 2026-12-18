@@ -8,7 +8,7 @@ DRAFT, awaiting independent review. Per-ID review of the 1 row accepted by [slic
 |---|---|---|---|
 | S-04.4 | PENDING | "071-125 S-04.4 both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; each writes a hash key per standard.version" | on the redacted derivation of the 071-124 live capture, stock and the real chamber send Adobe 2.0 to `/ee/v1/privacy/set-consent` then Adobe 1.0 on `/ee/or2/v1/` (no-recorded-match 0); after the first success only the Adobe.2.0 hash key exists, after the second both Adobe.1.0 and Adobe.2.0, with the recorded hashes, and the chamber drops nothing |
 
-**Disclosure (OD-C57-7, Tier A):** the chamber's storage grant (`alloyStorageGrant`) now lists the Adobe 1.0 consent-hash key beside Adobe 2.0 (one-line product change, nothing else widened). Before it the chamber's seal dropped the Adobe 1.0 write-back (pinned by the first 071-125 commit). Decision file sha256 1c783f6a32eea5008924846ee2b1e958a6d6aef4a5a8ee623a1975c4332a9851.
+**Disclosure (OD-C57-7, Tier A):** the chamber's storage grant (`alloyStorageGrant`) now lists the Adobe 1.0 consent-hash key beside Adobe 2.0 (one-line product change, nothing else widened). Before it the chamber's seal dropped the Adobe 1.0 write-back (pinned by `afda35a5`). Decision file sha256 1c783f6a32eea5008924846ee2b1e958a6d6aef4a5a8ee623a1975c4332a9851.
 
 **Reviewer must check:** TCF and every other standard stay ungranted (the 071-50 and G50-b tests), and the replay fixture is redacted (placeholders only, the two consent-hash values kept).
 
