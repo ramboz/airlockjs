@@ -59,3 +59,15 @@ needs them uses `?rum=stock`. The live `ot.aem.live` wire shape stays unchecked 
 
 Not here: acceptance-map rows (072-03). The one live run is planned in
 [slice 072-05's live-run plan](../../docs/specs/072-eds-target-demo/slice-05-live-run-plan.md).
+
+## Hosted copy (slice 072-06)
+
+A public copy runs on `aem.page` from a separate repo (`ramboz/airlock-eds-demo`). It is generated, never hand-edited:
+
+```sh
+AIRLOCK_ALLOY_BUNDLE=/path/to/alloy-2.31.1.min.js node demos/eds-target/generate-hosted.mjs <dir-outside-this-repo>
+```
+
+The script reads the org and datastream IDs from `~/.airlock/demo-072.env` (override with `--env-file`) and writes them only
+into the generated `scripts/demo-config.js`. This repo keeps placeholders. The pages are static files served by the EDS code
+bus at `/index.html`. See [slice 072-06](../../docs/specs/072-eds-target-demo/slice-06-hosted-demo.md) for the hosting plan and take-down steps.

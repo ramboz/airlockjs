@@ -362,6 +362,7 @@ do not grant live authority.
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-03 — Offline acceptance of the demo's actions | blocked |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-04 — OpTel variant switch and checkpoint assertion | done |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-05 — Grant-bound live run and cleanup | DRAFT |  |
+| [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-06 — Publicly hosted demo | DRAFT |  |
 | [073-alloy-advertising-identity-bridge](073-alloy-advertising-identity-bridge/spec.md) | 073 — spec stub, no slices: bridge Advertising vendor script/iframe loads (OD-C57-6 planned gap) | DRAFT |  |
 
 ## Deferred slices

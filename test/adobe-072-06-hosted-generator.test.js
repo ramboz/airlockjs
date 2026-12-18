@@ -1,0 +1,46 @@
+// Spec 072-06: the hosted-copy generator refuses unsafe targets and writes the IDs into one file only.
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const GEN = join(ROOT, "demos/eds-target/generate-hosted.mjs");
+const FAKE_ORG = "ABCDEF0123456789ABCDEF01@AdobeOrg";
+const FAKE_DS = "11111111-2222-3333-4444-555555555555";
+const run = (args) => spawnSync("node", [GEN, ...args], { encoding: "utf8", env: process.env });
+
+describe("072-06 hosted generator", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "gen-072-06-"));
+  const envFile = join(tmp, "demo.env");
+  writeFileSync(envFile, `AIRLOCK_DEMO_ORG_ID=${FAKE_ORG}\nAIRLOCK_DEMO_DATASTREAM_ID=${FAKE_DS}\nAIRLOCK_TARGET_PROPERTY_TOKEN=tok-not-for-output\n`);
+
+  it("refuses a target inside the repository", () => {
+    const r = run([join(ROOT, "demos/eds-target/out"), "--env-file", envFile]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/outside the airlockjs repository/);
+  });
+
+  it("refuses to clear a non-empty directory it did not generate", () => {
+    writeFileSync(join(tmp, "keep.txt"), "x");
+    const r = run([tmp, "--env-file", envFile]);
+    expect(r.status).toBe(1);
+    expect(existsSync(join(tmp, "keep.txt"))).toBe(true);
+  });
+
+  it.skipIf(!process.env.AIRLOCK_ALLOY_BUNDLE)("writes the IDs only into demo-config.js and regenerates in place", () => {
+    const out = join(tmp, "hosted");
+    for (let i = 0; i < 2; i += 1) {
+      const r = run([out, "--env-file", envFile]);
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.stdout).not.toContain(FAKE_ORG);
+      expect(r.stdout).not.toContain(FAKE_DS);
+    }
+    expect(readFileSync(join(out, "scripts/demo-config.js"), "utf8")).toContain(FAKE_ORG);
+    expect(readFileSync(join(out, "index.html"), "utf8")).toMatch(/noindex/);
+    expect(existsSync(join(out, "scripts/airlock/alloy.min.js"))).toBe(true);
+    expect(existsSync(join(out, "fixtures"))).toBe(false);
+  });
+});
