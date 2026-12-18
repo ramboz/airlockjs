@@ -2453,6 +2453,32 @@ export async function bootAlloy(pageOpts = {}) {
   // that declares none posts the exact init message it always did.
   const storageGrant = resolveStorageGrant(stockStorage.names, chamberNarrowing);
   const storageSeed = storageGrant.active ? scopeSeedStorage(pageStorage(), storageGrant.areas) : null;
+  // OD-C57-8 (ADR-0070): the consent-hash keys the chamber persists (Adobe 2.0 and 1.0, OD-C57-7) are seeded back at boot, so a returning
+  // visitor's identical repeat of an Adobe 1.0-only setConsent resolves `{}` like stock's stored-hash check instead of resetting the seal to
+  // pending with no Edge answer to come. Stock clears its hash store without both its identity and consent cookies, so the seed holds only with them.
+  const storedConsentHashes = new Map();
+  if (storageSeed && /(?:^|;\s*)kndctr_[^=;]+_identity=/.test(seedCookie || "") && /(?:^|;\s*)kndctr_[^=;]+_consent=/.test(seedCookie || "")) {
+    for (const [name, value] of Object.entries(storageSeed.localStorage)) {
+      const m = /\.consentHashes\.(.+)$/.exec(name);
+      if (m) storedConsentHashes.set(m[1], value);
+    }
+  }
+  // Stock's hash of one consent entry: FNV-1a (32-bit, lowercase hex) over the key-sorted JSON of the entry without `standard` and `version`.
+  const stockConsentHash = (c) => {
+    const { standard: _s, version: _v, ...rest } = c;
+    let t = 2166136261;
+    for (const b of new TextEncoder().encode(canon(rest))) { t ^= b; t = Math.imul(t, 16777619); }
+    return (t >>> 0).toString(16).padStart(8, "0");
+  };
+  const adoptStoredHashes = (array) => {
+    for (const c of array) {
+      if (!c || typeof c !== "object") continue;
+      const k = `${c.standard}.${c.version}`;
+      if (sentHashes.has(k) || storedConsentHashes.get(k) !== stockConsentHash(c)) continue;
+      sentHashes.set(k, canon(c));
+      savedHashes.set(k, canon(c));
+    }
+  };
   // 068-03: the consent value Alloy's refusal request carries on the wire, registered so the
   // host forwards an opt-out only when it matches.
   // 064-33: while a page object is posted to the chamber, it is registered too (the vector-shaped consent
@@ -3132,6 +3158,7 @@ export async function bootAlloy(pageOpts = {}) {
       };
       if (r.kind === "edge") {
         // Stock sends only when some per-`standard.version` hash differs (also from the last saved one, so a rollback can only add a reset).
+        adoptStoredHashes(r.consent);
         const hashes = entryHashes(r.consent);
         // A last-saved difference is no reset while an outstanding registration already carries that very hash (an identical repeat in flight).
         const outstanding = (k, h) => edgeRegs.some((x) => entryHashes(x.array).get(k) === h);
