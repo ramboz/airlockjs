@@ -31,4 +31,22 @@ shows its control content. The automated smoke test (`test/adobe-072-demo-site.t
 - `fixtures/interact-customcode.json`: negative case; `customCode` must render nothing.
 - Placeholders live in `scripts/demo-config.js`. The consent object stands in for a real consent banner.
 
-Not here: live runs (072-05), OpTel variants (072-04), acceptance-map rows (072-03).
+## OpTel variant (slice 04)
+
+Operational Telemetry (OpTel, Helix RUM) runs one of two ways, picked by the page URL:
+
+| URL | Variant | Who sends the checkpoints |
+|---|---|---|
+| `/` (default) | `airlock` | `bootHelixRum` from `scripts/airlock/eds.js`; stock `sampleRUM` egress is neutralized (`window.__airlockOwnsRum`, set in `head.html`), so nothing is sent twice |
+| `/?rum=stock` | `stock` | the boilerplate's `sampleRUM`, plus the RUM enhancer loaded in `loadDelayed` |
+
+Both use normal EDS sampling (1 page in 100), so most page loads send nothing. The airlock variant sends only
+`top`, `error` and `cwv`, only to `ot.aem.live`, with the sampling minted on the main thread; an explicit
+`measurement` consent deny (`window.__demo.rum.setConsent({ measurement: 'denied' })`) holds them at the seal.
+It adds no allowlist of its own: the RUM connector's ceiling is the only OpTel egress.
+
+**Known loss in the airlock variant.** It drops the enhancer's interaction and lifecycle checkpoints (`click`,
+`viewblock`, `enter`, `navigate`, `formsubmit`, experiment checkpoints and so on; spec 030 bounds). A site that
+needs them uses `?rum=stock`. The live `ot.aem.live` wire shape stays unchecked until the owner grants a live run.
+
+Not here: live runs (072-05), acceptance-map rows (072-03).

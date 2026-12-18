@@ -56,15 +56,32 @@ async function loadMartechEager() {
   return martech;
 }
 
+// OpTel variant (spec 072-04): airlock bootHelixRum by default, stock sampleRUM with ?rum=stock. Its own try:
+// a RUM failure never touches the page or martech.
+async function bootOptel() {
+  if (window.__demoRumVariant !== 'airlock') return;
+  try {
+    const { bootHelixRum } = await import(`${window.hlx.codeBasePath}/scripts/airlock/eds.js`);
+    window.__demo.rum = bootHelixRum();
+    rec('airlock:rum');
+  } catch (e) {
+    window.__demo.rumFailed = String(e);
+    // eslint-disable-next-line no-console
+    console.warn('airlock RUM boot failed (page unaffected):', e);
+  }
+}
+
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
   if (!main) return undefined;
   decorateMain(main);
+  bootOptel();
   let martech;
   try {
     martech = await loadMartechEager();
+    window.__demo.martech = martech;
   } catch (e) {
     window.__demo.martechFailed = String(e);
     // eslint-disable-next-line no-console
@@ -91,6 +108,10 @@ async function loadLazy(doc, martech) {
 }
 
 function loadDelayed(martech) {
+  // Stock variant: the boilerplate loads the RUM enhancer here (airlock does not load it; see README).
+  if (window.__demoRumVariant === 'stock' && window.hlx.rum && window.hlx.rum.sampleRUM) {
+    window.hlx.rum.sampleRUM.enhance();
+  }
   // eslint-disable-next-line import/no-cycle
   if (martech) setTimeout(() => martech.martechDelayed(), 3000);
 }

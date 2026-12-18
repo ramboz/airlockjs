@@ -18,6 +18,7 @@ await build({
   entryPoints: {
     martech: join(root, "adapters/eds/martech.js"),
     "reserve-personalization": join(root, "adapters/eds/reserve-personalization.js"),
+    eds: join(root, "adapters/eds/index.js"), // bootHelixRum (OpTel airlock variant, 072-04)
   },
   outdir: out,
   bundle: true,
@@ -34,6 +35,16 @@ await build({
   platform: "browser",
   target: "es2022",
   banner: { js: '"use strict";' },
+});
+
+// The RUM chamber is spawned as a module worker beside eds.js (same-origin file, as the CSP requires).
+await build({
+  entryPoints: { "helix-rum-chamber.worker": join(root, "core/helix-rum-chamber.worker.js") },
+  outdir: out,
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  target: "es2022",
 });
 
 const bundle = process.env.AIRLOCK_ALLOY_BUNDLE;

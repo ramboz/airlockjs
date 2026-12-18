@@ -124,6 +124,8 @@ describe.runIf(real)("072-01 AC6: smoke in real Chromium (fixtures only)", () =>
         if (!file.startsWith(DEMO) || !existsSync(file) || !statSync(file).isFile()) return route.fulfill({ status: 404, body: "" });
         return route.fulfill({ status: 200, contentType: TYPES[extname(file)] || "application/octet-stream", body: readFileSync(file) });
       }
+      // OpTel (slice 072-04) may send a sampled hit to ot.aem.live; answered locally, never counted as other egress.
+      if (url.host === "ot.aem.live") return route.fulfill({ status: 204, headers: cors(req), body: "" });
       if (VENDOR.test(url.host)) {
         const consent = url.pathname.includes("set-consent");
         let body;
