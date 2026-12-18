@@ -1,7 +1,7 @@
 ---
-status: DRAFT
+status: done
 dependencies: [072-05]
-last_verified:
+last_verified: 2026-12-18
 ---
 
 ## Slice 072-06 — Publicly hosted demo
@@ -38,3 +38,5 @@ last_verified:
 5. The record states the claim is the same as run 2's: Target decisioning, display notifications and Analytics hit emission. No reporting or parity claim.
 
 **Check command:** `AIRLOCK_ALLOY_BUNDLE=<pinned alloy-2.31.1.min.js> npx vitest run test/adobe-072-06-hosted-generator.test.js test/adobe-072-demo-site.test.js`, plus the smoke record.
+
+**Outcome.** Live at `https://main--airlock-eds-demo--adobe-rnd.aem.page/index.html` (temporary). Smoke record: [smoke-record.md](../../delivery/hosted-072-06/smoke-record.md). ACs 1-5 met.
