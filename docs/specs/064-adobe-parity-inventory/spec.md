@@ -518,7 +518,7 @@ Decided by the owner on 2026-11-13:
 
 Decided by the owner on 2026-11-14:
 
-- **D9.** Only the org ID and datastream ID are committed; the report suite, Target property and environment IDs stay out of the public repo.
+- **D9.** Only the org ID and datastream ID are committed; the report suite, Target property and environment IDs stay out of the public repo. Superseded by bug 013 (owner decision: redact): the org ID is now a placeholder.
 
 Decided by the owner on 2026-11-14 (after T2):
 
