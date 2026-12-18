@@ -1,0 +1,9 @@
+{
+  "_comment": "Set-consent acknowledgement for the vendor consent call. The state:store entry is the consent cookie Alloy waits for.",
+  "requestId": "00000000-0000-0000-0000-000000000003",
+  "handle": [
+    { "type": "state:store", "payload": [{ "key": "kndctr_DEMOPLACEHOLDER000000000_AdobeOrg_consent", "value": "general=in", "maxAge": 15552000 }] }
+  ],
+  "errors": [],
+  "warnings": []
+}

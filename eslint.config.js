@@ -25,6 +25,7 @@ export default [
     ignores: [
       "node_modules/**",
       ".claude/**", // stale nested worktree(s) — full repo copies, not source-of-truth
+      "demos/**", // demo sites: vendored EDS boilerplate plus generated bundles
       "probes/**", // vendored EDS boilerplate (its own Airbnb .eslintrc heritage)
       "docs/**",
       "rig/out/**", // esbuild build output (bundled classic-worker IIFEs)

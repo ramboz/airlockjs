@@ -1,0 +1,13 @@
+{
+  "name": "airlock-eds-target-demo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Fixture-only EDS demo: a reserved hero and one Target XT block behind Airlock (spec 072-01).",
+  "scripts": {
+    "build": "node build.mjs",
+    "up": "aem up --no-open --port 3112"
+  },
+  "devDependencies": {
+    "@adobe/aem-cli": "^16.0.0"
+  }
+}

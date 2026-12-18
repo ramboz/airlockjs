@@ -1,0 +1,34 @@
+{
+  "_comment": "Synthetic Edge Network interact response (recorded-shape, no real IDs): one A/B hero offer and one XT activity using the four allowed dom-action types.",
+  "requestId": "00000000-0000-0000-0000-000000000001",
+  "handle": [
+    {
+      "type": "personalization:decisions",
+      "payload": [
+        {
+          "id": "AT:demo-hero-proposition",
+          "scope": "demo-hero",
+          "scopeDetails": { "decisionProvider": "TGT", "activity": { "id": "100001" }, "experience": { "id": "1" }, "strategies": [{ "algorithmID": "0", "trafficType": "0" }] },
+          "items": [
+            {
+              "id": "100001-hero",
+              "schema": "https://ns.adobe.com/personalization/html-content-item",
+              "data": { "id": "100001-hero", "format": "text/html", "content": "<h1 id=\"hero-heading\">Challenger hero: personalized by Target</h1><p>Served from a local fixture.</p>" }
+            }
+          ]
+        },
+        {
+          "id": "AT:demo-xt-proposition",
+          "scope": "demo-xt-offer",
+          "scopeDetails": { "decisionProvider": "TGT", "activity": { "id": "100002" }, "experience": { "id": "2" }, "strategies": [{ "algorithmID": "0", "trafficType": "0" }] },
+          "items": [
+            { "id": "100002-a", "schema": "https://ns.adobe.com/personalization/dom-action", "data": { "type": "setText", "selector": ".offer .offer-title", "content": "XT offer: 20% off" } },
+            { "id": "100002-b", "schema": "https://ns.adobe.com/personalization/dom-action", "data": { "type": "setHtml", "selector": ".offer .offer-text", "content": "<strong>Limited</strong> time, from a fixture." } },
+            { "id": "100002-c", "schema": "https://ns.adobe.com/personalization/dom-action", "data": { "type": "setAttribute", "selector": ".offer .offer-cta", "content": { "href": "/pricing?offer=xt" } } },
+            { "id": "100002-d", "schema": "https://ns.adobe.com/personalization/dom-action", "data": { "type": "setImageSource", "selector": ".offer .offer-img", "content": "/media/challenger.svg" } }
+          ]
+        }
+      ]
+    }
+  ]
+}
