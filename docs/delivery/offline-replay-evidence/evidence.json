@@ -127,9 +127,9 @@
       "test/adobe-h1-host-command.test.js": "ab2be16230cedd22f5ceed818857f75777c784f0b62e109c54690e71596540f2",
       "test/adobe-storage-grant.test.js": "4da200088b71b99ed82c726045e9185dc1d9ba2b87bd0737adccaeadf7e01ce6"
     },
-    "fixturesSha256": "984bef42629c4c24ebcf5b6a0ae43492ba319604839d51a44ff8fb645980f341",
-    "guardSha256": "31db14b3a5c2e1eb499965ea0c16ae7e8605bdcdd23af813d99bf4fe87e393e8",
-    "productSha256": "de11e9eb91de60045ac83dedfa1ad7e063f916d13c984739dbf80db8849df04e"
+    "fixturesSha256": "39971ae3f13501eabe6b82b668df5e6b99ad163996acf488ffa4f052054d81b4",
+    "guardSha256": "2e4a323e1fcf373835a02c26b463a56f21bbf656ccfe96ef3fa93d3ca3e3b879",
+    "productSha256": "e83989ab24fabc2aed334217d9cb5cec0186a198fe314a628e9b7f8018d3481f"
   },
   "totals": {
     "passed": 442,
