@@ -13,6 +13,7 @@ Two tag families:
 
 ## [Unreleased]
 
+- `test(adobe)` (071-124): staged the S-04.4 live capture: `probes/alloy-live-capture-124.mjs` (one scenario, stock pending, setConsent Adobe 2.0 then 1.0, `edge.adobedc.net` under `/ee/` only, port 4424, hard cap 6, stop on violation, one-run markers) with staging tests and a zero-outbound dry run. No live run yet and no row flips (112 of 304).
 - `test(adobe)` (071-123): E-36.2 (ID-sync failure does not reject `sendEvent`) replayed on both arms in real Chromium from recorded `s9-05`. The failure is built by the test: an explicit, off-by-default sink opt-in (`idSyncFailure`, OD-14) aborts only the recorded ID-sync image hops; every other unmatched request still fails the run (ADR-0073 (b)). Test sink only, no product change. Independent review v3 PASS (review-07123-v3.md sha256 prefix 1f3c1214…), review record 7c379163369bb7a3b7056d3cbd9b2f32df429c06.
 - `docs(adobe)` (071-122): stamped done; fresh review v3 PASS (review-07122-v3.md sha256 prefix 2b1ab326…), review record 08126c3c9384ca84e154537acaddefe1ee206b58.
 - `test(adobe)` (071-122): E-39 accepted (111 of 304; 88 open, 105 de-scoped) — a seeded ECID cookie that cannot be decoded makes `getIdentity` ask the server once and resolve, on stock and on the chamber, replayed from the recorded `s5-fresh` identity/acquire; the test sets `edgeDomain: "adobedc.demdex.net"` (disclosed test config, owner decision OD-13, sha256 `e620e6494dbafe31ab2340b7334a1aa64599a3e5a4fea8ffb54f54af5670deef`); no product change.
