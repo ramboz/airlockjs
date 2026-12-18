@@ -20,6 +20,26 @@
       },
       "violations": [],
       "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 a saved hash with a consent cookie lacking a general entry is not trusted, so the repeat is sent like stock (OD-C57-8)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 a planted hash matching an Adobe 1.0 general:out refusal does not swallow it: the seal leaves granted and events are held (OD-C57-9)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
     }
   }
 }
