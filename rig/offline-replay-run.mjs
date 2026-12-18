@@ -72,7 +72,9 @@ const dirty = spawnSync("git", ["status", "--porcelain", "--untracked-files=no"]
 if (dirty) throw new Error(`the tested tree must be committed; dirty tracked files:\n${dirty}`);
 
 const evDir = join(ROOT, EVIDENCE_DIR);
-rmSync(evDir, { recursive: true, force: true });
+// Only the generated files are replaced: the hand-written run-record-*.md files in the same directory must survive a rerun.
+rmSync(join(evDir, "ledger"), { recursive: true, force: true });
+rmSync(join(evDir, "vitest-report.json"), { force: true });
 mkdirSync(join(evDir, "ledger"), { recursive: true });
 const report = join(evDir, "vitest-report.json");
 const command = `AIRLOCK_REAL_CHROMIUM=1 npx vitest run ${REPLAY_FILES.join(" ")} --config vitest.offline.config.js --reporter=json --outputFile=${EVIDENCE_DIR}/vitest-report.json`;
