@@ -62,7 +62,7 @@ Not here: acceptance-map rows (072-03). The one live run is planned in
 
 ## Hosted copy (slice 072-06)
 
-A public copy runs on `aem.page` from a separate repo (`ramboz/airlock-eds-demo`). It is generated, never hand-edited:
+A public copy runs on `aem.page` from a separate repo (`adobe-rnd/airlock-eds-demo`). It is generated, never hand-edited:
 
 ```sh
 AIRLOCK_ALLOY_BUNDLE=/path/to/alloy-2.31.1.min.js node demos/eds-target/generate-hosted.mjs <dir-outside-this-repo>
