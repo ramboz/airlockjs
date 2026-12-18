@@ -64,6 +64,29 @@ describe("072-02 AC1 and AC5: the pass-through (opts.boot seam)", () => {
       expect(handle.applyPropositions.mock.calls[0][0].propositions.map((p) => p.id)).toEqual(["xt1"]);
     } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
   });
+  it("a reserved handle that is still pending does not delay applyPropositions for the unreserved placements", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("document", { prerendering: false, body: { style: {} }, querySelector: (sel) => (sel.includes("block-status") ? {} : null), querySelectorAll: () => [], addEventListener: () => {} });
+    vi.stubGlobal("MutationObserver", class { observe() {} disconnect() {} });
+    try {
+      let release;
+      const fill = vi.fn();
+      const map = { [HERO]: new Promise((r) => { release = r; }) };
+      const handle = mockHandle();
+      handle.sendEvent = vi.fn(async () => ({ propositions: [prop("hero1", HERO, [html("hero1", "<b>hero</b>")]), prop("xt1", "__view__", [domAction("xt1")])], decisions: [] }));
+      const m = createMartech(handle, { onDiagnostic() {} });
+      await m.initMartech(CFG, { airlock: { reservedPlacements: map } });
+      const eager = m.martechEager();
+      await advance(50);
+      expect(handle.applyPropositions).toHaveBeenCalledTimes(1);
+      expect(handle.applyPropositions.mock.calls[0][0].propositions.map((p) => p.id)).toEqual(["xt1"]);
+      release({ id: "r", fill, release() {} });
+      await advance(50);
+      await eager;
+      expect(fill).toHaveBeenCalledWith("<b>hero</b>");
+    } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
+  });
 });
 
 describe("072-02 AC2 and AC3: eager routing through the real bootAlloy (fake Worker)", () => {
@@ -147,4 +170,13 @@ describe("072-02 AC2 and AC3: eager routing through the real bootAlloy (fake Wor
     expect(fill).not.toHaveBeenCalled();
     expect(diags.some((d) => d.kind === "decisions" && d.disposition === "dropped" && d.scope === HERO)).toBe(true);
   });
+  it("a reserved handle whose fill throws is dropped with a diagnostic and does not reject the eager path", async () => {
+    const fill = vi.fn(() => { throw new Error("boom"); });
+    const map = { [HERO]: Promise.resolve({ id: "r", fill, release() {} }) };
+    const { diags } = await run([prop("hero1", HERO, [html("hero1", "<b>hero</b>")]), prop("xt1", "__view__", [domAction("xt1")])], map);
+    expect(fill).toHaveBeenCalledTimes(1);
+    expect(diags.some((d) => d.kind === "decisions" && d.disposition === "dropped" && d.scope === HERO && /threw/.test(d.reason))).toBe(true);
+    expect(diags.some((d) => d.kind === "apply-propositions-failed")).toBe(false);
+  });
+
 });

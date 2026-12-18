@@ -296,7 +296,7 @@ export function createMartech(handle, opts = {}) {
       let handle;
       try { handle = await reservedMap[scope]; } catch (e) { drop("the reserved placement handle rejected (the prehide backstop reveals the box)"); continue; }
       filledReserved.add(scope);
-      handle.fill(html);
+      try { handle.fill(html); } catch (e) { drop("the reserved placement fill threw"); continue; }
       renderedPropositionIds.add(p.id);
     }
   }
@@ -311,11 +311,13 @@ export function createMartech(handle, opts = {}) {
     if (!renderDecisionResponse || !renderDecisionResponse.propositions) return [];
     if (personalizationTimedOut) return renderDecisionResponse;
     const all = structuredClone(renderDecisionResponse.propositions);
-    if (reservedMap) await fillReservedPropositions(all.filter((p) => Object.prototype.hasOwnProperty.call(reservedMap, p.scope)));
+    // Started here and awaited before returning, so a slow reserved handle never delays the unreserved placements below.
+    const filling = reservedMap ? fillReservedPropositions(all.filter((p) => Object.prototype.hasOwnProperty.call(reservedMap, p.scope))) : null;
     let propositions = all
       .filter((p) => !(reservedMap && Object.prototype.hasOwnProperty.call(reservedMap, p.scope)))
       .filter((p) => p.items.some((i) => i.schema === DOM_ACTION));
     for (const p of propositions) domActionPropositionIds.add(p.id);
+    if (filling) filling.catch(() => {});
     let disconnect;
     let isApplying = false;
     let pendingRun = false;
@@ -345,6 +347,7 @@ export function createMartech(handle, opts = {}) {
     };
     const runSafe = () => run().catch((e) => say("apply-propositions-failed", "applyPropositions", `applying the propositions failed (${String((e && e.message) || e)})`));
     disconnect = onDecoratedElement(runSafe);
+    if (filling) await filling;
     return renderDecisionResponse;
   }
 
@@ -355,7 +358,7 @@ export function createMartech(handle, opts = {}) {
       throw new Error("martechConfig.airlock.reservedPlacements must be an object mapping a decision scope to its reserved placement handle promise");
     }
     for (const key of Object.keys(airlock)) {
-      if (!AIRLOCK_KEYS.has(key)) throw new Error(`martechConfig.airlock.${key} is not allowed: only bundleUrl and workerUrl can be set (consent is decided by updateUserConsent, never at boot)`);
+      if (!AIRLOCK_KEYS.has(key)) throw new Error(`martechConfig.airlock.${key} is not allowed: only bundleUrl, workerUrl and reservedPlacements can be set (consent is decided by updateUserConsent, never at boot)`);
     }
   }
 
