@@ -1,0 +1,1 @@
+Opus (claude-opus-5.5) delta review of bd024a9b..1a29731a (fstab mount, empty dedicated Drive folder): PASS. Scope held (IDs only in demo-config.js, no Drive content); --mount validation sound; plan wording nit (take-down step 3) fixed after review.
