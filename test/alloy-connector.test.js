@@ -422,6 +422,7 @@ describe("alloy connector (064-27): the stock storage grant", () => {
     expect(names.localStorage).toEqual([
       `${NS}validation.clientId`,
       `${NS}908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.2.0`,
+      `${NS}908936ED5D35CC220A495CD4_AdobeOrg.consentHashes.Adobe.1.0`,
     ]);
     expect(names.sessionStorage).toEqual([`${NS}instance.alloy.debug`]);
   });

@@ -73,7 +73,7 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
     },
   });
 
-  it("071-125 S-04.4 (NOT accepted: the chamber arm drops the Adobe 1.0 hash key) both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; stock writes a hash key per standard.version, the chamber only the Adobe 2.0 key", async () => {
+  it("071-125 S-04.4 both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; each writes a hash key per standard.version", async () => {
     sink = await createSink({ fixture: FIXTURE });
     const stored = (await loadFixture(FIXTURE)).manifest.input_state.storage_after.local_storage;
     const stock = await runArm("stock");
@@ -91,10 +91,9 @@ describe.runIf(real)("071-125 S-04.4 two consent standards in one session (real 
     }
     // S-04.4: stock writes a hash key for each standard.version after success, with the recorded hashes.
     expect(stock.results.run.afterSecond).toEqual([[KEY("Adobe.1.0"), stored[KEY("Adobe.1.0")]], [KEY("Adobe.2.0"), stored[KEY("Adobe.2.0")]]]);
-    // S-04.4 (the gap that keeps the row open): the chamber's storage grant names only the Adobe 2.0 key (connectors/alloy/connector.js
-    // alloyStorageGrant), so the seal drops the Adobe 1.0 write-back and only one hash key exists after the second success.
-    expect(chamber.results.run.afterSecond).toEqual([[KEY("Adobe.2.0"), stored[KEY("Adobe.2.0")]]]);
-    expect(chamber.diagnostics.filter((d) => d.kind === "storage-scope" && d.disposition === "dropped").map((d) => d.name)).toEqual([KEY("Adobe.1.0")]);
+    // S-04.4: the chamber's seal grants both consent-hash keys (OD-C57-7), so it writes the same two keys with the recorded hashes and drops nothing.
+    expect(chamber.results.run.afterSecond).toEqual(stock.results.run.afterSecond);
+    expect(chamber.diagnostics.filter((d) => d.kind === "storage-scope" && d.disposition === "dropped")).toEqual([]);
     expect(chamber.network.map((n) => new URL(n.url).pathname)).toEqual(stock.network.map((n) => new URL(n.url).pathname));
   }, T);
 });
