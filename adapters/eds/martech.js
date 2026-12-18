@@ -25,7 +25,8 @@
 // commands with `getAirlockHandle().command(name, options)`.
 //
 // Differences from `aem-martech`, each pinned by a test (test/adobe-069-03-martech.test.js):
-//   - `martechConfig.airlock` ({ bundleUrl, workerUrl } only) or `martechConfig.handle` is how the chamber is reached;
+//   - `martechConfig.airlock` ({ bundleUrl, workerUrl, reservedPlacements } only; spec 072-02: `reservedPlacements` is the scope -> reserve-handle
+//     map of `bootAlloy`, passed on unchanged, and the eager `renderDecisions:false` fetch fills those scopes itself, once) or `martechConfig.handle` is how the chamber is reached;
 //     `dataLayerUrl` does not exist. `alloyInstanceName` is inert (other than "alloy" it is diagnosed).
 //   - `defaultConsent: "in"` is not honoured (diagnosed `defaultConsent-in-not-honoured`); `"out"` sends nothing and drops
 //     events until `updateUserConsent` grants.
@@ -49,6 +50,7 @@
 // Diagnostics go to `createMartech(handle, { onDiagnostic })` (default: `console.warn`).
 
 import { bootAlloy } from "./index.js";
+import { htmlOfDecision } from "../../connectors/alloy/decisions.js";
 import { createLibraryAlloyBridge } from "./alloy-bridge.js";
 import { shouldProcessEventError, findConfigFunction, functionInConfigMessage } from "./chamber-config.js";
 import { collectStockContext } from "./before-event-send.js";
@@ -68,7 +70,7 @@ export const DEFAULT_CONFIG = {
   decisionScopes: [],
 };
 
-const AIRLOCK_KEYS = new Set(["bundleUrl", "workerUrl"]);
+const AIRLOCK_KEYS = new Set(["bundleUrl", "workerUrl", "reservedPlacements"]);
 // Passed on to `bootAlloy`, or consumed by the library itself.
 const CARRIED_WEBSDK = new Set(["orgId", "datastreamId", "edgeConfigId", "edgeDomain", "context", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "defaultConsent", "targetMigrationEnabled"]);
 const INERT_WEBSDK = new Set(["debugEnabled", "autoCollectPropositionInteractions"]);
@@ -169,6 +171,8 @@ export function createMartech(handle, opts = {}) {
   const reportedPropositionIds = new Set();
   let initialDisplayReported = false;
   let personalizationTimedOut = false;
+  let reservedMap = null;
+  const filledReserved = new Set();
 
   function assertInitialized(method) {
     if (!config) throw new Error(`Martech needs to be initialized before the \`${method}\` method is called`);
@@ -278,6 +282,25 @@ export function createMartech(handle, opts = {}) {
     onPageActivation(() => { reportDisplayedPropositions(newlyDisplayed).catch(() => {}); });
   }
 
+  // Spec 072-02: the eager fetch sends `renderDecisions:false`, and `bootAlloy` fills a reserved scope only on a rendering call, so
+  // the library delivers a proposition aimed at a reserved scope to that scope's handle itself (the sanitizing `fill`, once per scope).
+  // A reserved scope with no html item, or whose handle rejects, is dropped with a diagnostic: it is never applied or lazily reserved.
+  // Either way its id stays out of the display report unless it was filled (domActionPropositionIds is "reported only once rendered").
+  async function fillReservedPropositions(propositions) {
+    for (const p of propositions) {
+      const scope = p.scope;
+      const drop = (reason) => { domActionPropositionIds.add(p.id); safeDiagnose({ level: "warn", kind: "decisions", disposition: "dropped", reason, scope }); };
+      if (filledReserved.has(scope)) { drop("the reserved placement is already filled"); continue; }
+      const html = htmlOfDecision(p);
+      if (!html) { drop("the decision for the reserved placement carried no renderable html-content-item"); continue; }
+      let handle;
+      try { handle = await reservedMap[scope]; } catch (e) { drop("the reserved placement handle rejected (the prehide backstop reveals the box)"); continue; }
+      filledReserved.add(scope);
+      handle.fill(html);
+      renderedPropositionIds.add(p.id);
+    }
+  }
+
   async function applyPropositions() {
     const renderDecisionResponse = await whenReady((gate) => sendEvent({
       type: "decisioning.propositionFetch",
@@ -287,9 +310,12 @@ export function createMartech(handle, opts = {}) {
     response = renderDecisionResponse;
     if (!renderDecisionResponse || !renderDecisionResponse.propositions) return [];
     if (personalizationTimedOut) return renderDecisionResponse;
-    let propositions = structuredClone(renderDecisionResponse.propositions)
+    const all = structuredClone(renderDecisionResponse.propositions);
+    if (reservedMap) await fillReservedPropositions(all.filter((p) => Object.prototype.hasOwnProperty.call(reservedMap, p.scope)));
+    let propositions = all
+      .filter((p) => !(reservedMap && Object.prototype.hasOwnProperty.call(reservedMap, p.scope)))
       .filter((p) => p.items.some((i) => i.schema === DOM_ACTION));
-    domActionPropositionIds = new Set(propositions.map((p) => p.id));
+    for (const p of propositions) domActionPropositionIds.add(p.id);
     let disconnect;
     let isApplying = false;
     let pendingRun = false;
@@ -325,6 +351,9 @@ export function createMartech(handle, opts = {}) {
   function checkAirlockKeys(airlock) {
     if (airlock === undefined) return;
     if (!airlock || typeof airlock !== "object") throw new Error("martechConfig.airlock must be an object with bundleUrl and workerUrl");
+    if (airlock.reservedPlacements !== undefined && (!airlock.reservedPlacements || typeof airlock.reservedPlacements !== "object" || Array.isArray(airlock.reservedPlacements))) {
+      throw new Error("martechConfig.airlock.reservedPlacements must be an object mapping a decision scope to its reserved placement handle promise");
+    }
     for (const key of Object.keys(airlock)) {
       if (!AIRLOCK_KEYS.has(key)) throw new Error(`martechConfig.airlock.${key} is not allowed: only bundleUrl and workerUrl can be set (consent is decided by updateUserConsent, never at boot)`);
     }
@@ -404,6 +433,7 @@ export function createMartech(handle, opts = {}) {
     if (given) assertHandle(given);
     else if (!martechConfig.airlock || typeof martechConfig.airlock.bundleUrl !== "string") throw new Error("Please set martechConfig.airlock.bundleUrl (or pass martechConfig.handle) so the Alloy chamber can be booted.");
 
+    reservedMap = martechConfig.airlock && martechConfig.airlock.reservedPlacements ? martechConfig.airlock.reservedPlacements : null;
     const next = { ...DEFAULT_CONFIG, ...martechConfig };
     const { airlock, handle: ignored, ...rest } = next;
     config = rest;
