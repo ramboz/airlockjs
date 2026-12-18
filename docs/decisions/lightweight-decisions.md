@@ -324,3 +324,13 @@ fields), so the documented shape and the helper output agree.
 **Decision:** OD-C57-1 granted 2026-12-17. Its premise (option dropped) was wrong: the 071-129 pin shows the option reaches the connector's Alloy `sendEvent` call via `unknownOptions`. That pinned 2.31.1 accepts it is a source reading, not a run. The grant is not used.
 
 **Scope:** `test/adobe-071-129-advertising-forward.test.js` only. No product change, no validation added, `STOCK_OPTION_KEYS` unchanged, no row and no count change.
+
+## 2026-12-18 — Advertising planned gap, S-02 and E-36.1 denials (071-131, OD-C57-6, OD-C57-5, OD-C57-3)
+
+**Decision:** OD-C57-6: the eight Advertising rows (SR-31.1, SR-31.2, SR-31.3, E-33, S-18, S-19.1, S-19.2, S-22) are a planned gap, not a non-parity ADR. They stay `open` (not de-scoped, not closed) and a follow-up spec (073, DRAFT stub) will cover bridging vendor script and iframe loads. SR-31.3 is added by coordinator analysis; the owner listed seven. OD-C57-5 denied: the cookie grant list stays fixed (ADR-0007), so S-02 stays open. OD-C57-3 denied: E-36.1 stays blocked.
+
+**Context:** Stock's Advertising component loads RampID and ID5 scripts and a SurferID iframe from the page; the chamber has no DOM and no ambient loads, so these are not bridged and no recording serves their responses.
+
+**Scope:** reason text in the acceptance map and gap register, the status note, spec 073 stub. No row status, category or count changes (112 of 304 stays); no product code.
+
+**Owner confirmation:** 2026-12-17 owner answers (owner-decision-c57-ext-ods.md, sha256 1c783f6a32eea5008924846ee2b1e958a6d6aef4a5a8ee623a1975c4332a9851): "3 no", "od5=no", "od6=planned_gap".

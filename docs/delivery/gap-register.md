@@ -379,7 +379,7 @@ static reading and needs controlled runtime proof.
 | E-30 | Conversation HTTP failure: "Request failed with status N", logged, with retry delay | `components/BrandConcierge/createSendConversationServiceRequest.js:44-68` | CONV-01 | RT (retry count and delay) |
 | E-31 | Retired parent: command rejection and late callback-only failure are covered by E-31.1 and E-31.2 | See child anchors | CONV-01 | not counted |
 | E-32 | Stream idle timeout delivers a timeout error event | `components/BrandConcierge/createTimeoutWrapper.js:30-32` | CONV-01 | RT |
-| E-33 | Advertising identity failures: RampID timeout; RampID max retries; ID5 partner ID missing; ID5 object absent after load | `components/Advertising/identities/collectRampId.js:72,80`, `collectID5Id.js:34,41` | ADV-01 | **resolved**: non-fatal. `Promise.allSettled` plus an outer catch that logs (`components/Advertising/handlers/onBeforeSendEventHandler.js:70-130`) and `.catch(() => null)` in `identities/collectAllIdentities.js:15-55`; the failed id is omitted and the event is still sent. One observable assertion; rejection messages are trace-only; RampID is skipped on Chrome (separate behavior) |
+| E-33 | Advertising identity failures: RampID timeout; RampID max retries; ID5 partner ID missing; ID5 object absent after load | `components/Advertising/identities/collectRampId.js:72,80`, `collectID5Id.js:34,41` | ADV-01 | **resolved**: non-fatal. `Promise.allSettled` plus an outer catch that logs (`components/Advertising/handlers/onBeforeSendEventHandler.js:70-130`) and `.catch(() => null)` in `identities/collectAllIdentities.js:15-55`; the failed id is omitted and the event is still sent. One observable assertion; rejection messages are trace-only; RampID is skipped on Chrome (separate behavior). Planned gap (OD-C57-6, owner decision 2026-12-17): vendor script/iframe loads are not bridged; follow-up spec 073. |
 | E-34 | Advertising ad-conversion and click-through handler errors re-thrown | `components/Advertising/handlers/createAdConversionHandler.js:42`, `clickThroughHandler.js:92` | ADV-01 | **resolved**: component-internal, not command-reachable (Advertising adds no command; triggered from `Advertising/createComponent.js:42`). `sendAdConversion` catches and logs (`handlers/sendAdConversion.js:67`); the handler re-throws are trace-only. Observable only via the network call and log |
 | E-35 | Click-collection failure is logged by `handleError`, not surfaced as a command rejection | `components/ActivityCollector/attachClickActivityCollector.js:42` | LIFE-01 | assert 2026-12-16, 071-111: on the recording stock does not log it quietly: the throw of a filter surfaces as an unhandled page rejection (`onClick lifecycle hook ... Caused by: filter boom`), while the chamber sends nothing and reports `click-filter-threw` diagnostics only. Both send no click request and reject no command. E-35 stays open; closing it needs a Tier A change at `adapters/eds/link-click.js:175-191`. |
 | E-36 | Audiences destination failure and Identity id-sync failure intentionally do not reject `sendEvent` (two assertions) | `components/Audiences/injectProcessDestinations.js:55`, `components/Identity/injectProcessIdSyncs.js:32` | ERR-01 | assert x2 |
@@ -392,7 +392,7 @@ static reading and needs controlled runtime proof.
 | Unit | Observable effect | Anchor | Item | Proof |
 |---|---|---|---|---|
 | S-01 | Response `state:store` handle writes cookies with server-given attributes | `core/createCookieTransfer.js:89` | STORE-01 | assert |
-| S-02 | Audiences destination writes cookies from the response | `components/Audiences/injectProcessDestinations.js:37` | AUD-01 | assert |
+| S-02 | Audiences destination writes cookies from the response | `components/Audiences/injectProcessDestinations.js:37` | AUD-01 | assert. OD-C57-5 denied 2026-12-17: the cookie grant list stays fixed (ADR-0007). |
 | S-03 | Legacy `AMCV` `MCMID|<ecid>` cookie written when ID migration is on | `components/Identity/createLegacyIdentity.js:63` | CMD-05 | assert |
 | S-04 | Consent cookie removed and consent-hash storage written or cleared | `components/Consent/createStoredConsent.js:25`, `createConsentHashStore.js:21,48` | CMD-08 | assert x2 (cookie removal; hash store) |
 | S-05 | Apex-domain probe sets then removes a cookie (cleanup behavior) | `utils/getApexDomain.js:36,39` | STORE-01 | RT |
@@ -408,11 +408,11 @@ static reading and needs controlled runtime proof.
 | S-15 | Redirect via `location.href` vs `location.replace` | `components/Personalization/dom-actions/createRedirect.js:16,18` | PERS-01 | assert x2 |
 | S-16 | Custom-code and script actions inject `<script>` into head or a parent | `components/Personalization/dom-actions/scripts.js:32,99` | PERS-01 | assert x2 |
 | S-17 | In-app message iframe inserted into the DOM | `components/Personalization/in-app-message-actions/actions/displayIframeContent.js:101-253` | PERS-01 | RT (insertion variants) |
-| S-18 | SurferID element appended to body | `components/Advertising/identities/collectSurferId.js:32,37` | ADV-01 | assert |
+| S-18 | SurferID element appended to body | `components/Advertising/identities/collectSurferId.js:32,37` | ADV-01 | assert. Planned gap (OD-C57-6, owner decision 2026-12-17): vendor script/iframe loads are not bridged; follow-up spec 073. |
 | S-19 | RampID and ID5 script loading (two scripts) | `collectRampId.js:139`, `collectID5Id.js:85` | ADV-01 | assert x2 |
 | S-20 | Media ping timers (session ping; response-handler ping) | `components/StreamingMedia/createTrackMediaEvent.js:86`, `createMediaResponseHandler.js:32` | MED-01 | RT |
 | S-21 | Conversation stream timeout resets on each event | `components/BrandConcierge/createTimeoutWrapper.js:41,54,66` | CONV-01 | RT |
-| S-22 | Advertising identity wait timers (RampID, ID5, SurferID) | `collectRampId.js:90,220`, `collectID5Id.js:96`, `collectSurferId.js:67` | ADV-01 | RT |
+| S-22 | Advertising identity wait timers (RampID, ID5, SurferID) | `collectRampId.js:90,220`, `collectID5Id.js:96`, `collectSurferId.js:67` | ADV-01 | RT. Planned gap (OD-C57-6, owner decision 2026-12-17): vendor script/iframe loads are not bridged; follow-up spec 073. |
 
 > 071-98 note: with `idMigrationEnabled` true the chamber writes the `AMCV_<org>` cookie host-only, where stock sets a Domain (`.host`); with a seeded cookie stock adds a Domain cookie and keeps the seed, the chamber overwrites it in place. S-03 (accepted in 071-61) asserts the cookie's name and value (`MCMID|<ecid>`) on the chamber alone, not its attributes, so its accepted claim is not contradicted; the Domain divergence is an open attribute question, not a granted Tier A change.
 
@@ -660,7 +660,7 @@ the provisional tally only.
 | E-27.3 | Permission not granted rejects | same file, `:52` | unexecuted |
 | E-27.4 | No service-worker registration rejects | same file, `:62` | unexecuted |
 | E-27.5 | No VAPID key rejects | same file, `:67` | unexecuted |
-| E-36.1 | Audiences destination failure does not reject `sendEvent` | `components/Audiences/injectProcessDestinations.js:55` | unexecuted |
+| E-36.1 | Audiences destination failure does not reject `sendEvent` | `components/Audiences/injectProcessDestinations.js:55` | unexecuted. OD-C57-3 denied 2026-12-17: stays blocked. |
 | E-36.2 | Identity id-sync failure does not reject `sendEvent` | `components/Identity/injectProcessIdSyncs.js:32` | accepted (071-123); the failure is BUILT BY THE TEST, not recorded behaviour: a test-sink opt-in aborts the recorded ID-sync image hops (OD-14), and `sendEvent` still resolves on both arms |
 | S-04.1 | Consent cookie is removed | `components/Consent/createStoredConsent.js:25` | executed through the sink by 071-74 (accepted; reviewed) |
 | S-04.2 | **Retired, not counted**: replaced by S-04.3 (clear) and S-04.4 (write) | `components/Consent/createConsentHashStore.js:21,48` | unexecuted |
@@ -672,8 +672,8 @@ the provisional tally only.
 | S-15.2 | Redirect uses `location.replace` | same file, `:18` | unexecuted |
 | S-16.1 | Script action injects `<script>` into head | `components/Personalization/dom-actions/scripts.js:32` | unexecuted |
 | S-16.2 | Script action injects `<script>` into a parent | same file, `:99` | unexecuted |
-| S-19.1 | RampID script is loaded | `components/Advertising/identities/collectRampId.js:139` | unexecuted |
-| S-19.2 | ID5 script is loaded | `components/Advertising/identities/collectID5Id.js:85` | unexecuted |
+| S-19.1 | RampID script is loaded | `components/Advertising/identities/collectRampId.js:139` | unexecuted. Planned gap (OD-C57-6, owner decision 2026-12-17): vendor script/iframe loads are not bridged; follow-up spec 073. |
+| S-19.2 | ID5 script is loaded | `components/Advertising/identities/collectID5Id.js:85` | unexecuted. Planned gap (OD-C57-6, owner decision 2026-12-17): vendor script/iframe loads are not bridged; follow-up spec 073. |
 | SR-04.1 | `sendEvent` request carries `xdm` | facet 1 `sendEvent` options | unexecuted |
 | SR-04.2 | `sendEvent` request carries `data` | facet 1 `sendEvent` options | unexecuted |
 | SR-04.3 | `sendEvent` request carries `type` | facet 1 `sendEvent` options | unexecuted |
@@ -908,9 +908,9 @@ observable assertion. Proof-only rows are labeled and still counted; proof statu
 | SR-29.5 | `decoratedElementsOnly` collects only when the click has a label or token | |
 | SR-29.6 | `never` or an absent provider collects none | |
 | SR-29.7 | The setting is keyed per decision provider; one provider's value does not change another's | |
-| SR-31.1 | The ID5 identity is collected only when `id5PartnerId` and `dspEnabled` are both set | replaces SR-31 |
-| SR-31.2 | The RAMP identity is collected only when `rampIdJSPath` and `dspEnabled` are both set | script load is S-19 |
-| SR-31.3 | `advertiserSettings` is normalized into the request's advertiser ID list | normalized shape not read |
+| SR-31.1 | The ID5 identity is collected only when `id5PartnerId` and `dspEnabled` are both set | replaces SR-31. Planned gap (OD-C57-6, owner decision 2026-12-17): vendor script/iframe loads are not bridged; follow-up spec 073. |
+| SR-31.2 | The RAMP identity is collected only when `rampIdJSPath` and `dspEnabled` are both set | script load is S-19. Planned gap (OD-C57-6, owner decision 2026-12-17): vendor script/iframe loads are not bridged; follow-up spec 073. |
+| SR-31.3 | `advertiserSettings` is normalized into the request's advertiser ID list | normalized shape not read. Joins the OD-C57-6 planned gap (coordinator analysis, 071-131; the owner listed 7 rows): follow-up spec 073. |
 | SR-16.25 | A `sendMediaEvent` call with `playhead` and `sessionID` and no `playerId` passes validation | |
 | SR-16.26 | The same call then fails in the tracker: no session is found for it, so `sessionPromise.then` throws a TypeError | **scope choice**; see below. Stock evidence (pinned `a175b80`, `packages/core/src`): the second `anyOf` arm of `components/StreamingMedia/validateMediaEventOptions.js:33-41` accepts `playhead` + `sessionID` with no `playerId`; `createTrackMediaEvent.js:47-49` calls `getSession(playerId)` (undefined) then `sessionPromise.then`; `createMediaSessionCacheManager.js:16-19` leaves `mediaSessionCache` undefined until `storeSession` (`:46-51`), so `getSession` throws a TypeError when no session is stored (path 1), and when another player's session is stored `getSession` returns `{}` and `sessionPromise.then` throws at `createTrackMediaEvent.js:49` (path 2); `core/injectExecuteCommand.js:100-107` runs the executor inside a Promise, so the command rejects. Airlock media stays unconfigured/held (`rig/adobe-compat-rows.mjs:68,71,74`, C-13..C-15); docs only, no product change, no acceptance |
 
