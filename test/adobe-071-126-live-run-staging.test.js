@@ -2,13 +2,13 @@
 // the pinned bundle is named. No network, no .env.
 import { describe, it, expect, beforeEach } from "vitest";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   allowedUrl, admit, plannedPair, plannedStatus, sequenceFindings, missingEnvNames, makeRedactor, leakFindings, stop, hostCap,
-  SCENARIOS, REQUIRED_ENV, STOP_HOSTS, sharedMarker, ownerRecords, preflightProblems, sendEventOptions, PHASES,
+  SCENARIOS, REQUIRED_ENV, STOP_HOSTS, sharedMarker, ownerRecords, preflightProblems, sendEventOptions, PHASES, recordVerdict,
 } from "../probes/alloy-live-capture-126.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../probes/alloy-live-capture-126.mjs", import.meta.url));
@@ -270,6 +270,100 @@ describe("071-126 live run staging (REC-3 and REC-4, offline)", () => {
     expect(JSON.parse(planned.data.content).rules[0].consequences[0].detail.data.content).toBe("airlock test");
   });
 
+  it("redacts the eventToken (rule removal fails this): a bare characteristics value and one inside a body string", () => {
+    const secrets = { orgs: [ORG], datastreams: [DS] };
+    const out = makeRedactor(secrets).object({ scopeDetails: { characteristics: { eventToken: "FAKE-EVENT-TOKEN-AbC123" } }, body: JSON.stringify({ characteristics: { eventToken: "ANOTHER-TOKEN-xyz789" } }) });
+    expect(out.scopeDetails.characteristics.eventToken).toBe("redacted-event-token-01");
+    expect(JSON.stringify(out)).not.toMatch(/FAKE-EVENT-TOKEN|ANOTHER-TOKEN/);
+    expect(leakFindings(JSON.stringify({ characteristics: { eventToken: "FAKE-EVENT-TOKEN-AbC123" } }), secrets).length).toBeGreaterThan(0);
+  });
+
+  it("redacts inside the recorder's real shape: request_body and response_body are JSON strings, and the section 5 rules apply inside them", () => {
+    const rules = { version: 1, rules: [{ condition: { type: "group", definition: { logic: "and", conditions: [
+      { type: "matcher", definition: { key: "xdm.web.webPageDetails.name", matcher: "eq", values: [{ value: "airlock-rules-test" }] } },
+      { type: "matcher", definition: { key: "~type", matcher: "eq", values: [{ value: "com.adobe.eventType.generic.track" }] } },
+      { type: "matcher", definition: { key: "~source", matcher: "eq", values: [{ value: "com.adobe.eventSource.requestContent" }] } },
+    ] } }, consequences: [{ id: "cons-0123456789abcdef", type: "schema", detail: { id: "det-0123456789abcdef", schema: "https://ns.adobe.com/personalization/message/in-app", data: { content: "<div>Secret promo</div>" } } }] }] };
+    const rec4 = { requestId: "r", handle: [{ type: "personalization:decisions", payload: [{ id: "prop-abcdef0123456789", scope: "web://127.0.0.1:4427/",
+      scopeDetails: { decisionProvider: "TGT", activity: { id: "act-1234567890abcdef" }, experience: { id: "treat-1234567890" }, characteristics: { eventToken: "FAKE-EVENT-TOKEN-AbC123" }, correlationID: "corr-abcdef012345" },
+      items: [{ id: "item-1", schema: "https://ns.adobe.com/personalization/ruleset-item", data: { content: JSON.stringify(rules) } }] }] }] };
+    const U1 = "aaaaaaaa-1111-4222-8333-444444444444";
+    const rec3 = { requestId: "r", handle: [{ type: "activation:pull", payload: [{ segments: [{ id: U1 }], alias: "customer-private-alias" }] }] };
+    const doc = { requests: [
+      { url: `${EDGE}/v1/interact`, request_body: JSON.stringify({ events: [{ xdm: { eventType: "x" } }] }), request_body_bytes: 10, response_body: JSON.stringify(rec4), response_body_bytes: 1 },
+      { url: `${EDGE}/or2/v1/interact`, request_body: "{}", response_body: JSON.stringify(rec3) },
+    ] };
+    const secrets = { orgs: [ORG], datastreams: [DS] };
+    const out = makeRedactor(secrets).object(doc);
+    const text = JSON.stringify(out);
+    for (const raw of ["act-1234567890abcdef", "treat-1234567890", "corr-abcdef012345", "prop-abcdef0123456789", "cons-0123456789abcdef", "FAKE-EVENT-TOKEN", "Secret promo", U1, "customer-private-alias"]) expect(text, raw).not.toContain(raw);
+    const b4 = JSON.parse(out.requests[0].response_body);
+    const sd = b4.handle[0].payload[0].scopeDetails;
+    expect(b4.handle[0].payload[0].id).toBe("redacted-proposition-01");
+    expect(sd.activity.id).toBe("redacted-activity-01");
+    expect(sd.experience.id).toBe("redacted-treatment-01");
+    expect(sd.correlationID).toBe("redacted-correlation-01");
+    expect(sd.characteristics.eventToken).toBe("redacted-event-token-01");
+    const parsed = JSON.parse(b4.handle[0].payload[0].items[0].data.content);
+    expect(parsed.rules[0].condition.definition.conditions.map((c) => c.definition.key)).toEqual(["xdm.web.webPageDetails.name", "~type", "~source"]);
+    expect(parsed.rules[0].condition.definition.conditions[0].definition.values).toEqual([{ value: "airlock-rules-test" }]);
+    expect(parsed.rules[0].consequences[0].detail.data.content).toBe("redacted-content");
+    const b3 = JSON.parse(out.requests[1].response_body);
+    expect(b3.handle[0].payload[0].segments[0].id).toBe("redacted-audience-01");
+    expect(b3.handle[0].payload[0].alias).toBe("redacted-alias");
+    expect(leakFindings(text, secrets)).toEqual([]);
+    const raw = JSON.stringify(doc);
+    const findings = leakFindings(raw, secrets);
+    expect(findings.length).toBeGreaterThan(0);
+    expect(leakFindings(JSON.stringify({ requests: [{ response_body: JSON.stringify(rec4) }] }), secrets)).toContain("event-token");
+    expect(leakFindings(JSON.stringify({ requests: [{ response_body: JSON.stringify({ handle: [{ type: "activation:push", payload: [{ segments: [{ id: "1234567" }] }] }] }) }] }), secrets)).toContain("activation-numeric-id");
+    expect(leakFindings(JSON.stringify({ requests: [{ response_body: JSON.stringify({ id5: "real-value-123" }) }] }), secrets)).toContain("third-party-id");
+  });
+
+  it("route-level: a request to a cap-0 host records a violation and stops the run, so a later Edge request is refused as stopped", () => {
+    const violations = [];
+    const verdict = admit("GET", "https://dpm.demdex.net/ibs:dpid=1", 0, false, "rec3");
+    expect(verdict).toEqual({ allow: false, reason: "violation" });
+    recordVerdict(verdict, "https://dpm.demdex.net/ibs:dpid=1", violations);
+    expect(violations).toEqual([{ via: "violation", host: "dpm.demdex.net", family: "demdex" }]);
+    expect(stop.reason).toBe("violation");
+    expect(admit("POST", `${EDGE}/v1/interact`, 0, false, "rec3")).toEqual({ allow: false, reason: "stopped" });
+    const again = [];
+    recordVerdict({ allow: false, reason: "stopped" }, `${EDGE}/v1/interact`, again);
+    expect(again).toEqual([]);
+  });
+
+  it("refuses a bundle that is not the pinned 2.31.1 digest, before any browser or network work", () => {
+    const dir = mkdtempSync(join(tmpdir(), "airlock-126b-"));
+    const fake = join(dir, "alloy.js");
+    writeFileSync(fake, "not the pinned bundle");
+    const out = spawnSync(process.execPath, [SCRIPT, "--dry-run", "--scenario", "rec3"], { env: { PATH: process.env.PATH, AIRLOCK_ALLOY_BUNDLE: fake, AIRLOCK_OFFLINE: "1" }, encoding: "utf8", cwd: ROOT });
+    expect(out.status).toBe(2);
+    expect(out.stderr).toContain("pinned");
+  });
+
+  it("preflight treats a worktree marker or a committed run record as a spent run, per scenario", () => {
+    const dir = mkdtempSync(join(tmpdir(), "airlock-126t-"));
+    const env = { ALLOY_ORG_ID: "x", ALLOY_DATASTREAM_ID: "y", AIRLOCK_ALLOY_BUNDLE: "b", AIRLOCK_OFFLINE: "1" };
+    const records = ownerRecords("rec4", dir);
+    writeFileSync(records.ready, "ready\n"); writeFileSync(records.idSyncOff, "off\n"); writeFileSync(records.aam, "AAM absent\n");
+    const tomb = join(ROOT, "docs/delivery/live-capture-126/rec4-run-record.md");
+    const marker = join(ROOT, "rig/out/live-capture-126/rec4/started.marker");
+    try {
+      expect(preflightProblems("rec4", { env, sharedDir: dir })).toEqual([]);
+      writeFileSync(tomb, "x");
+      expect(preflightProblems("rec4", { env, sharedDir: dir }).join("|")).toContain("committed rec4 run record");
+      expect(preflightProblems("rec3", { env, sharedDir: dir }).join("|")).not.toContain("run record");
+      unlinkSync(tomb);
+      mkdirSync(join(ROOT, "rig/out/live-capture-126/rec4"), { recursive: true });
+      writeFileSync(marker, "");
+      expect(preflightProblems("rec4", { env, sharedDir: dir }).join("|")).toContain("marker present");
+    } finally {
+      if (existsSync(tomb)) unlinkSync(tomb);
+      if (existsSync(marker)) unlinkSync(marker);
+    }
+  });
+
   it("keeps the base discipline: org, datastream, ECID, identity cookie and JWT are redacted", () => {
     const ecid = "59936924636924001673833039165438093945";
     const doc = { url: `${EDGE}/v1/interact?configId=${DS}`, cookie: `kndctr_${ORG.replace("@", "_")}_identity=CiY1OTkzNjkyNDYz`, body: `{"orgId":"${ORG}","id":"${ecid}"}` };
@@ -296,6 +390,10 @@ describe("071-126 live run staging (REC-3 and REC-4, offline)", () => {
       expect(report).toMatchObject({ mode: "dry", scenario: rec, ok: true, no_evidence: false, outbound_requests: 0, guard_violations: 0, simulated_responses: expected, edge_requests: edge, sequence_findings: [], stop_reason: null });
       expect(out.status).toBe(0);
       expect(existsSync(join(ROOT, `rig/out/live-capture-126/${rec}/started.marker`))).toBe(markerBefore);
+      const stagedDir = join(ROOT, `rig/out/live-capture-126-dry/${rec}/staged`);
+      const staged = readdirSync(stagedDir).map((f) => readFileSync(join(stagedDir, f), "utf8")).join("\n");
+      expect(staged.length).toBeGreaterThan(0);
+      for (const raw of ["act-1234567890abcdef", "treat-1234567890", "corr-abcdef012345", "prop-abcdef0123456789", "cons-0123456789abcdef", "dry-run-event-token", "11111111-2222-4333-8444-555555555555"]) expect(staged, raw).not.toContain(raw);
     }, 90000);
   }
 });
