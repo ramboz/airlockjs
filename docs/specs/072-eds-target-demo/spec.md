@@ -21,7 +21,7 @@ use_cases: [UC-2, UC-4, UC-11]
 ## Decisions (owner, 2026-12-17)
 
 - New spec, not folded into 070. Spec 070 is not modified.
-- No live runs, no real org, datastream or report-suite IDs, no secrets in the repo. Live work is slice 072-05, blocked on a new owner grant plus owner Adobe-side setup.
+- No live runs, no real org, datastream or report-suite IDs, no secrets in the repo. Live work is slice 072-05, under its own owner grant and reviewed run plan; real IDs stay in the owner's env file.
 - Modifications are authored as `setHtml`, `setText`, `setAttribute`, `setImageSource` only. `customCode` is refused by design (renders nothing, logs a diagnostic).
 
 ## Coordinator defaults (changeable; deviations go in the log below)
@@ -48,7 +48,7 @@ Path split: 072-01 site, 072-02 library hero pass-through, 072-03 offline accept
 - [072-02 — Martech library hero reserve pass-through](slice-02-martech-hero-reserve.md)
 - [072-03 — Offline acceptance of the demo's actions](slice-03-offline-action-acceptance.md)
 - [072-04 — OpTel variant switch and checkpoint assertion](slice-04-optel-variant.md)
-- [072-05 — Grant-bound live run and cleanup (blocked)](slice-05-live-run.md)
+- [072-05 — Grant-bound live run and cleanup](slice-05-live-run.md)
 
 ### Deviation log
 
