@@ -61,26 +61,17 @@
       "violations": [],
       "total": 0
     },
-    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-05.19 (NOT accepted: preload) stock requests the image of inserted content while the chamber arm makes no preload request": {
+    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-05.19 (NOT accepted: preload) stock requests the image of inserted content; the chamber renderer has no preload step": {
       "fulfils": {
         "fixture": 0,
-        "static": 8,
-        "page": 2,
-        "synthetic": 2
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
       },
-      "violations": [
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://images.example.invalid/hero.png"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://images.example.invalid/hero.png"
-        }
-      ],
-      "total": 2
+      "violations": [],
+      "total": 0
     },
-    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-07 applyPropositions renders the supplied propositions and sends no notification of its own, on both arms": {
+    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-07 applyPropositions renders the supplied propositions into the page, on both arms, and sends no request of its own": {
       "fulfils": {
         "fixture": 0,
         "static": 8,
