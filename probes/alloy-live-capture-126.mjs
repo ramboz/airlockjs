@@ -170,6 +170,11 @@ export function admit(method, url, index, dry = DRY, rec = SCENARIO) {
   if (!plannedPair(method, url, index, rec)) return { allow: false, reason: "unplanned-request" };
   return { allow: true };
 }
+export function recordVerdict(verdict, url, violations) {
+  if (verdict.reason === "stopped") return;
+  violations.push({ via: verdict.reason, host: safeHost(url), family: hostFamily(url) });
+  halt(verdict.reason);
+}
 export const plannedStatus = (status) => status === 200;
 // `phaseRequests` are the non-loopback requests actually sent: [{ method, url, body, started_ms, ended_ms }].
 export function sequenceFindings(phaseRequests, rec = SCENARIO) {
@@ -239,6 +244,10 @@ export function makeRedactor({ orgs = [], datastreams = [] }) {
       if (typeof o.name === "string" && /_identity$/.test(o.name) && typeof o.value === "string") o.value = "redacted-identity-cookie";
       return o;
     }
+    if (typeof v === "string" && /^\s*[{[]/.test(v)) {
+      // The recorder stores request and response bodies as JSON strings: walk them so the key rules apply inside.
+      try { return JSON.stringify(walk(JSON.parse(v), ctx, parentKey)); } catch { /* not JSON: text() below */ }
+    }
     if (typeof v === "string") return ctx === "pull" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? label("audience", v) : text(v);
     return v;
   };
@@ -278,8 +287,11 @@ export function leakFindings(serialized, { orgs = [], datastreams = [] }) {
   if (/\beyJ[A-Za-z0-9_-]{8,}\.eyJ/.test(serialized)) found.push("jwt");
   if (/_identity(?:=|","value":")(?!redacted-identity-cookie)[^;\s"]{8,}/.test(serialized)) found.push("identity-cookie");
   if ((serialized.match(UUID) ?? []).some((u) => !PLACEHOLDER_UUID.test(u))) found.push("uuid");
-  if (/activation:/.test(serialized) && /"id"\s*:\s*"?\d{6,19}\\?"?\s*[,}]/.test(serialized)) found.push("activation-numeric-id");
-  if (/"(?:id5|ramp|surfer|advIds)"\s*:\s*(?!"redacted-|\["redacted-|null)\S/.test(serialized)) found.push("third-party-id");
+  // Bodies are JSON strings inside the document, so the same patterns must also hold on the unescaped text.
+  const flat = serialized.replace(/\\"/g, '"');
+  if (/activation:/.test(flat) && /"id"\s*:\s*"?\d{6,19}"?\s*[,}]/.test(flat)) found.push("activation-numeric-id");
+  if (/"(?:id5|ramp|surfer|advIds)"\s*:\s*(?!"redacted-|\["redacted-|null)\S/.test(flat)) found.push("third-party-id");
+  if (/"eventToken"\s*:\s*"(?!redacted-event-token-)/.test(flat)) found.push("event-token");
   return found;
 }
 
@@ -446,7 +458,7 @@ async function main() {
         const url = request.url();
         const verdict = admit(request.method(), url, seen, DRY, rec);
         if (!verdict.allow) {
-          if (verdict.reason !== "stopped") { violations.push({ via: verdict.reason, host: safeHost(url), family: hostFamily(url) }); halt(verdict.reason); }
+          recordVerdict(verdict, url, violations);
           return route.abort("blockedbyclient");
         }
         if (isLoopback(safeHost(url))) return route.continue();

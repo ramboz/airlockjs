@@ -15,7 +15,7 @@ last_verified: 2026-12-19
 
 ### Acceptance criteria
 
-1. **One probe, two scenarios.** `probes/alloy-live-capture-126.mjs` has `--preflight` (names only), `--dry-run` and `--run`, each needing `--scenario rec3|rec4`. `rec3`: port 4426, expected 2 requests, cap 6. `rec4`: port 4427, expected 1, cap 4. `--run` is never started by this slice.
+1. **One probe, two scenarios.** `probes/alloy-live-capture-126.mjs` has `--preflight` (names only), `--dry-run` and `--run`, each needing `--scenario rec3|rec4`. `rec3`: port 4426, expected 2 requests, cap 6. `rec4`: port 4427, expected 1, cap 4. `--run` never passes preflight in this slice (the staging test only checks that it exits 2 before any request).
 2. **Allowlist (plan 3.3).** The only non-loopback destination is `https://edge.adobedc.net/ee/…`. `*.demdex.net` (including `dpm.` and `adobedc.`), `*.everesttech.net`, `www.everestjs.net`, `*.id5-sync.com`, `*.rlcdn.com`, `*.privacymanager.io` and every other host are cap 0 and stop the run. A violation, an unplanned method+endpoint, an unplanned status (only 200 is planned), a prompt or popup, a request failure or the cap stops the run as `no-evidence`.
 3. **Deviations from probe 95, each pinned by a test.** (i) No `adobedc.demdex.net` `/ee/v1/` allowance. (ii) Loopback is limited to the scenario port and `GET /` and `GET /alloy.js`; any other loopback path or port is a violation. (iii) No cluster-cookie seed and no cookie or storage seed of any kind.
 4. **Planned requests.** `rec3`: `POST /ee/v1/interact`, then `POST /ee/<cluster>/v1/interact` after the first response (page name `airlock-aud-test`, sent twice). `rec4`: one `POST /ee/v1/interact` (page name `airlock-other`, `renderDecisions:false`, default personalization on, surface `web://127.0.0.1:4427/`), after three subscribers (no filter, `surfaces: []`, `schemas: []`) are registered. Both boot with `defaultConsent: "in"` and `thirdPartyCookiesEnabled: false`. The outcome is `no-evidence` when `rec3` sees no `activation:pull` or `rec4` sees no `ruleset-item`.
@@ -29,3 +29,7 @@ last_verified: 2026-12-19
 ### Development note
 
 Tests first (`test/adobe-071-126-live-run-staging.test.js`): RED against a missing probe, GREEN after. Findings for the later offline replay of the live arm: the sink shape class reads top-level `query.personalization`, so both arms key as `personalization:false` (equal across arms); and with `thirdPartyCookiesEnabled:false` the chamber only matches stock when the boot option is passed (otherwise `identity.fetch` is `["ECID","CORE"]` versus `["ECID"]`).
+
+Plan correction: the plan's "sink shape `personalization:true`" (plan line 47) is wrong. Alloy 2.31.1 puts personalization at `events[0].query`, not top-level `query`, so every interact keys as `personalization:false` on both arms. Slice 071-128 must compare the event-level query directly (schemas incl. `ruleset-item`, surfaces, scopes) and boot the chamber with `thirdPartyCookiesEnabled:false`.
+
+Redaction (review v1): the recorder stores `request_body`/`response_body` as JSON strings; the redactor now parses and walks those, and `leakFindings` also checks the unescaped text (plus event tokens). Tests pin the recorder's real shape, the `eventToken` rule, the route-level halt after a cap-0 host, the pinned bundle sha, and the worktree-marker and tombstone preflight.
