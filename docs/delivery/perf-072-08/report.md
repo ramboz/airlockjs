@@ -34,7 +34,7 @@ Note: the E1 timeline and the 120 vs 63 KiB estimate come from local timeline tr
 
 ## Re-measure after the 072-09 cache finding (25 cold loads, minified tree, gzip)
 
-072-09 found that `--ignore-certificate-errors` disables Chrome's HTTP cache. The 072-08 harness already trusts the rig certificate by SPKI hash in both arms (commit `426c0d79`), so the earlier numbers were not affected. A fresh run with the same protocol confirms it (full table: `results/after-min-cold-recheck.md`):
+072-09 found that `--ignore-certificate-errors` disables Chrome's HTTP cache. The 072-08 harness already trusts the rig certificate by SPKI hash in both arms (commit `74c668d9`), so the earlier numbers were not affected. A fresh run with the same protocol confirms it (full table: `results/after-min-cold-recheck.md`):
 
 | profile | hero airlock | hero direct | direct - airlock, 95% CI | earlier run |
 |---|---|---|---|---|
