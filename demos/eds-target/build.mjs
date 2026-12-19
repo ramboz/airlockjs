@@ -24,11 +24,12 @@ await build({
     martech: join(root, "adapters/eds/martech-loader.js"), // the lean loader (spec 072-08)
     "martech-core": join(root, "adapters/eds/martech.js"), // the full library, an extra request (fetched by the loader)
     "reserve-personalization": join(root, "adapters/eds/reserve-personalization.js"),
-    eds: join(root, "adapters/eds/index.js"), // bootHelixRum (OpTel airlock variant, 072-04)
+    eds: join(root, "adapters/eds/helix-rum-stub.js"), // the RUM sampling stub (OpTel airlock variant, 072-04; 072-08 S1)
+    "eds-rum": join(root, "adapters/eds/eds-rum.js"), // the real RUM boot, fetched only by a sampled page
   },
   outdir,
   bundle: true,
-  external: DEFERRED_SIBLINGS,
+  external: [...DEFERRED_SIBLINGS, "./eds-rum.js"], // eds.js (the stub) imports eds-rum.js only on a sampled page
     minify,
   format: "esm",
   platform: "browser",
