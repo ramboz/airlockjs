@@ -7,25 +7,36 @@
  *
  * The hub never decides on an event before it holds a consent snapshot (from
  * `hello` or `consent`); earlier events are held and drained in order. The hub
- * has no network: `lockHubNetwork` withholds every ambient network API and
- * counts attempted `fetch` calls (same invariant as the Alloy chamber's
- * `workerRealFetchCalls`), so the main-thread pump stays the only egress.
+ * has no network: `lockHubNetwork` withholds every ambient network API; an
+ * attempted `fetch` is counted AND rejected (the real fetch is never called),
+ * so the main-thread pump stays the only egress.
  */
 
 const NET_CTORS = ["XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "Worker"];
+// Same cap as the main-thread consent hold ring (MAX_HELD_BEACONS in core/airlock.js).
+const MAX_HELD = 200;
 const LOCK_MESSAGE = "withheld in the hub -- the main-thread egress pump is the only network path (ADR-0075)";
 
 export function lockHubNetwork(scope) {
   const record = { hubRealFetchCalls: 0, withheld: [] };
-  const realFetch = typeof scope.fetch === "function" ? scope.fetch.bind(scope) : null;
-  scope.fetch = function guardedHubFetch(...args) {
+  scope.fetch = function guardedHubFetch() {
     record.hubRealFetchCalls++;
-    return realFetch ? realFetch(...args) : Promise.reject(new Error("no real fetch in hub"));
+    return Promise.reject(new Error("fetch is " + LOCK_MESSAGE));
   };
   for (const name of NET_CTORS) {
     if (!(name in scope)) continue;
     const stub = function () { throw new Error(name + " is " + LOCK_MESSAGE); };
     try { scope[name] = stub; record.withheld.push(name); } catch (e) { /* non-writable: leave */ }
+  }
+  // WebSocketStream is a constructor; `caches` (Cache.add/addAll fetch) is an object whose every member throws.
+  if ("WebSocketStream" in scope) {
+    try { scope.WebSocketStream = function () { throw new Error("WebSocketStream is " + LOCK_MESSAGE); }; record.withheld.push("WebSocketStream"); } catch (e) { /* non-writable: leave */ }
+  }
+  if ("caches" in scope) {
+    try {
+      scope.caches = new Proxy({}, { get() { throw new Error("caches is " + LOCK_MESSAGE); } });
+      record.withheld.push("caches");
+    } catch (e) { /* non-writable: leave */ }
   }
   const nav = scope.navigator;
   if (nav && "sendBeacon" in nav) {
@@ -57,7 +68,9 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
   function decide(evt) {
     const targets = handlers.filter((h) => h.accepts.includes("*") || h.accepts.includes(evt.kind));
     if (!targets.length) { stat.unrouted++; return; }
-    for (const h of targets) h.decide(evt, consent);
+    for (const h of targets) {
+      try { h.decide(evt, consent); } catch (e) { diag("handler-error", { handler: h.id, message: String(e && e.message) }); }
+    }
     stat.decided++;
   }
 
@@ -75,6 +88,7 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
   }
 
   function onEvt(m) {
+    if (typeof m.seq !== "number" || typeof m.kind !== "string") { diag("bad-evt"); return; }
     stat.events++;
     if (lastSeq !== null && m.seq !== lastSeq + 1) {
       stat.seqGaps++;
@@ -82,7 +96,12 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
     }
     lastSeq = m.seq;
     const evt = normaliseEvt(m);
-    if (!consent) { held.push(evt); stat.held++; return; }
+    if (!consent) {
+      held.push(evt);
+      if (held.length > MAX_HELD) { const dropped = held.shift(); diag("held-overflow", { dropped: dropped.seq, cap: MAX_HELD }); }
+      stat.held = held.length;
+      return;
+    }
     decide(evt);
   }
 

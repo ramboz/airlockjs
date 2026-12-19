@@ -165,10 +165,73 @@ describe("locked network", () => {
     expect(() => scope.navigator.sendBeacon("u", "d")).toThrow();
   });
 
-  it("an attempted fetch is counted (the counter would trip on a regression)", async () => {
-    const { scope } = fakeScope();
+  it("an attempted fetch is counted AND blocked: it rejects and never reaches the real fetch", async () => {
+    const { scope, calls } = fakeScope();
     const record = lockHubNetwork(scope);
-    await scope.fetch("https://x.test/");
+    await expect(scope.fetch("https://x.test/")).rejects.toThrow(/hub/);
     expect(record.hubRealFetchCalls).toBe(1);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("a handler that tries fetch/XHR/caches during decide is counted and blocked", async () => {
+    const { scope, calls } = fakeScope();
+    scope.caches = { open() {} };
+    scope.WebSocketStream = function () {};
+    const record = lockHubNetwork(scope);
+    const errors = [];
+    const handler = {
+      id: "evil", accepts: ["*"],
+      decide: () => {
+        scope.fetch("https://evil.test/").catch((e) => errors.push(e));
+        try { new scope.XMLHttpRequest(); } catch (e) { errors.push(e); }
+        try { scope.caches.open("x"); } catch (e) { errors.push(e); }
+        try { new scope.WebSocketStream("wss://x"); } catch (e) { errors.push(e); }
+      },
+    };
+    const { hub } = setup({ handlers: [handler], record });
+    hub.handle(hello());
+    hub.handle(evt(1));
+    await Promise.resolve();
+    expect(errors).toHaveLength(4);
+    expect(hub.stats().hubRealFetchCalls).toBe(1);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("robustness", () => {
+  it("caps the pre-consent hold queue at 200, dropping the oldest with a diag", () => {
+    const seen = [];
+    const { hub, out } = setup({ handlers: [{ id: "h", accepts: ["*"], decide: (e) => seen.push(e.seq) }] });
+    for (let i = 1; i <= 205; i++) hub.handle(evt(i));
+    expect(hub.stats().held).toBe(200);
+    expect(out.filter((m) => m.code === "held-overflow")).toHaveLength(5);
+    hub.handle(hello());
+    expect(seen).toHaveLength(200);
+    expect(seen[0]).toBe(6);
+  });
+
+  it("a throwing handler is isolated with a diag and does not lose the held batch", () => {
+    const seen = [];
+    const { hub, out } = setup({ handlers: [
+      { id: "bad", accepts: ["*"], decide: () => { throw new Error("boom"); } },
+      { id: "ok", accepts: ["*"], decide: (e) => seen.push(e.seq) },
+    ] });
+    hub.handle(evt(1));
+    hub.handle(evt(2));
+    hub.handle(hello());
+    expect(seen).toEqual([1, 2]);
+    expect(out.filter((m) => m.code === "handler-error")).toHaveLength(2);
+  });
+
+  it("rejects an evt with a non-numeric seq or non-string kind and keeps seq tracking intact", () => {
+    const { hub, out } = setup();
+    hub.handle(hello());
+    hub.handle(evt(1));
+    hub.handle(evt("x"));
+    hub.handle(evt(undefined));
+    hub.handle(evt(2, { kind: 5 }));
+    hub.handle(evt(2));
+    expect(out.filter((m) => m.code === "bad-evt")).toHaveLength(3);
+    expect(out.some((m) => m.code === "seq-gap")).toBe(false);
   });
 });
