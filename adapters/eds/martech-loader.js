@@ -11,7 +11,9 @@ let loaded = null;
 let core = null;
 let personalization = false;
 const load = () => loaded || (loaded = import("./martech-core.js").then((m) => (core = m)));
-const forward = (name) => (...args) => load().then((m) => m[name](...args));
+// Once the library is loaded a call goes straight to it (synchronously), so order holds across every export, and
+// the library's own synchronous state (the pending consent gate) is seen by the next call.
+const forward = (name) => (...args) => (core ? core[name](...args) : load().then((m) => m[name](...args)));
 const report = (e) => console.warn(e);
 
 load().catch(() => {});

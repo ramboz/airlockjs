@@ -28,7 +28,8 @@ and the page shows its control content. If you need no outbound traffic, block t
 
 - `scripts/scripts.js`: `reservePersonalization` (hero box sized before paint) -> `initMartech` with
   `martechConfig.airlock = { bundleUrl, workerUrl, reservedPlacements }` -> `updateUserConsent` ->
-  `martechEager`; `martechLazy` in `loadLazy`; `martechDelayed` in `loadDelayed`. No handle, no `AIRLOCK_BOOT`.
+  `martechEager` (all through the lean loader `martech.js`, which fetches the full library as `martech-core.js`; these calls
+  queue behind it and are not awaited before the reveal, spec 072-08); `martechLazy` in `loadLazy` (after they settle); `martechDelayed` in `loadDelayed`. No handle, no `AIRLOCK_BOOT`.
 - Hero (`demo-hero` scope): an `html-content-item` filled into the reserved box.
 - XT block (`demo-xt-offer` scope): reserved like the hero (`main .offer`), because real form-based Target delivers
   the offer as an `html-content-item` under the named scope and the library renders html only on a reserved scope

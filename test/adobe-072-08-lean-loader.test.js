@@ -40,4 +40,17 @@ describe("072-08 lean loader (critical-path main-thread JS)", () => {
     expect(scripts.some((s) => s.includes("__airlockPrestart"))).toBe(true);
     expect(scripts.some((s) => s.includes("__demoRumVariant"))).toBe(true);
   });
+
+  it("N2: the reveal does not await the library's init, and the lazy phase does", () => {
+    const eager = scriptsJs.slice(scriptsJs.indexOf("async function loadEager"), scriptsJs.indexOf("async function loadLazy"));
+    expect(eager).not.toMatch(/await[^\n]*(initMartech|martechEager|updateUserConsent|\.ready)/);
+    expect(eager.indexOf("loadMartechEager")).toBeLessThan(eager.indexOf("body.classList.add('appear')"));
+    const lazy = scriptsJs.slice(scriptsJs.indexOf("async function loadLazy"), scriptsJs.indexOf("function loadDelayed"));
+    expect(lazy.indexOf("await martech.ready")).toBeGreaterThan(-1);
+    expect(lazy.indexOf("await martech.ready")).toBeLessThan(lazy.indexOf("martechLazy"));
+  });
+
+  it("N4: the delayed call cannot raise an unhandled rejection", () => {
+    expect(scriptsJs).toMatch(/martechDelayed\(\)\)\.catch/);
+  });
 });

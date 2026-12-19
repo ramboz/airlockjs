@@ -117,7 +117,7 @@ function loadDelayed(martech) {
   if (window.__demoRumVariant === 'stock' && window.hlx.rum && window.hlx.rum.sampleRUM) {
     window.hlx.rum.sampleRUM.enhance();
   }
-  if (martech) setTimeout(() => martech.martech.martechDelayed(), 3000);
+  if (martech) setTimeout(() => Promise.resolve(martech.martech.martechDelayed()).catch((e) => console.warn('martechDelayed failed (page unaffected):', e)), 3000);
 }
 
 async function loadPage() {
