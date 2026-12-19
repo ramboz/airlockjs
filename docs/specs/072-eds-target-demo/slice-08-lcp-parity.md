@@ -63,4 +63,4 @@ The coordinator expected the aem.live CDN to serve brotli, so the harness gained
 
 ### Live run
 
-Not requested: the offline mobile result misses parity. A live-run plan stays blocked on the owner (and on the gates in the [072-07 plan](../../delivery/perf-072-07/live-run-plan.md)).
+One live run was made (102 loads, airlockjs `7251ca79`, hosted `eeb5e3e8`), see [live-report.md](../../delivery/perf-072-08/live-report.md). Direct minus airlock hero median: mobile about -381 ms [CI -433, -236], desktop about -57 ms [-104, -20]. Live parity is NOT met (targets: mobile ~150 ms, desktop 50 ms). Keeping `status: done` despite that is an owner call.

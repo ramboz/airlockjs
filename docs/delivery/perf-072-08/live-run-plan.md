@@ -1,6 +1,6 @@
 # 072-08 live-run plan: airlock+alloy vs direct alloy, after the LCP fixes
 
-**Status: plan only. Nothing has been pushed or run.** Prepared: the hosted commit below (local) with its Opus delta review. Still needed, in this order: (1) a separate 96fe GO naming the hosted SHA (cc coordinator29 958af7a6), (2) the push, (3) owner approval of the run via `ask_user`.
+**Status: executed once (spent).** Hosted `eeb5e3e8` was pushed (non-force, on 9373f891) and the run made 102 loads from airlockjs `7251ca79`; the spent markers exist and there is no retry. Result: [live-report.md](live-report.md). The text below is the plan as approved and is kept unchanged.
 
 **Ask.** Approve about 100 cold page loads of the hosted demo (cap 200 including smoke and retries) against the `airlock-072-demo` datastream, to confirm the offline 072-08 result live: the airlock personalized hero within about 150 ms of direct on mobile and 50 ms on desktop (offline: 163 ms and 42 ms; the 072-07 live run measured about 1000 ms).
 
@@ -8,7 +8,7 @@
 
 ## What changes on the hosted repo
 
-- **Hosted commit (local, not pushed):** `eeb5e3e81fedf6bc25bdb6022624654c88edfc18`, parent `9373f891868f2784efafc3d6a098e3db0abcf2e4`, generated from airlockjs@`e57e56ad` (earlier hosted 519a05d9 from 8cce203d differed only in `.airlock-generated`). Opus delta review: [hosted-delta-review.md](hosted-delta-review.md) (GO, two rounds). A separate 96fe GO naming this SHA, co-signed by coordinator29, is required before the push.
+- **Hosted commit (pushed after the GO):** `eeb5e3e81fedf6bc25bdb6022624654c88edfc18`, parent `9373f891868f2784efafc3d6a098e3db0abcf2e4`, generated from airlockjs@`e57e56ad` (earlier hosted 519a05d9 from 8cce203d differed only in `.airlock-generated`). Opus delta review: [hosted-delta-review.md](hosted-delta-review.md) (GO, two rounds). A separate 96fe GO naming this SHA, co-signed by coordinator29, is required before the push.
 
 - The hosted copy is regenerated from this repo with `AIRLOCK_ALLOY_BUNDLE=<pinned alloy> node demos/eds-target/generate-hosted.mjs <dir> --tree min` (new `--tree min` option), so **both pages are served minified** (page scripts, aem-martech plugin and Airlock bundles). Alloy and acdl are the unchanged upstream bytes.
 - `index.html` also carries the head prestart snippet (nonce'd, own Trusted Types policy) and two preload hints; `direct.html` is unchanged. Everything else is the symmetric 072-08 fairness record in [slice 08](../../specs/072-eds-target-demo/slice-08-lcp-parity.md).
