@@ -45,11 +45,11 @@ const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Conte
 const LIVE_ORIGIN = "https://main--airlock-eds-demo--adobe-rnd.aem.page";
 const OFFLINE_HOST = "airlock-perf.test";
 const VARIANTS = { airlock: "/index.html?rum=stock", direct: "/direct.html" };
-// One live attempt: any of these existing means the owner's grant has been used.
+// One live attempt per slice (072-07's attempt is spent and has its own markers): any of these existing means the owner's grant has been used.
 const SPENT_MARKERS = {
-  "worktree marker": join(ROOT, "rig/out/perf-072/live.started"),
-  "shared marker": join(homedir(), ".airlock/perf-072-07-live.started"),
-  "report written": join(ROOT, "docs/delivery/perf-072-07/report.md"),
+  "worktree marker": join(ROOT, "rig/out/perf-072/live-072-08.started"),
+  "shared marker": join(homedir(), ".airlock/perf-072-08-live.started"),
+  "report written": join(ROOT, "docs/delivery/perf-072-08/live-report.md"),
 };
 const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$/;
 

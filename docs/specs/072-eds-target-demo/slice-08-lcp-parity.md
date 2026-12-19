@@ -10,7 +10,7 @@ last_verified: 2026-12-19
 
 **Why.** The owner, after 072-07 measured airlock about 1 s slower on mobile: "The whole point of this airlock initiative was to reduce the impact of INP by removing most of the logic from the main thread. the expectation is also mostly same LCP as direct instrumentation or better, and definitely not a 1s slowdown. this is not acceptable, so we need to address the issue. We also need to be objective and fair in the comparison. if we minify on one side, we need to do it on both sides. we have to compare apples to apples".
 
-**Parity target** (the coordinator's working number): median gap of at most 50 ms on desktop and 100 ms on mobile, with the 95% CI upper bound at most twice that.
+**Parity target** (revised by the owner, 2026-12-18: mobile gap accepted at about 150 ms for now): median gap of at most 50 ms on desktop and about 150 ms on mobile cold (warm loads: 100 ms mobile / 50 ms desktop). The original working number was 100 ms on mobile; getting there is a runtime size-reduction follow-up (docs/inbox.md). The 95% CI upper bound is at most twice the target.
 
 ### What changed (no ADR change)
 
@@ -39,11 +39,11 @@ Personalized hero, median ms (95% CI of direct − airlock):
 
 | Profile | Before (072-07 code) airlock / direct | After, plain tree | After, minified tree | Target |
 |---|---|---|---|---|
-| mobile | 2990 / 2062 (−928) | 2418 / 2066 (−352) | 2244 / 2080 (−163 [−174, −152]) | ≤100 ms |
+| mobile | 2990 / 2062 (−928) | 2418 / 2066 (−352) | 2244 / 2080 (−163 [−174, −152]) | ≤~150 ms (was ≤100) |
 | desktop | 949 / 731 (−219) | 792 / 730 (−61) | 773 / 731 (−42 [−49, −32]) | ≤50 ms |
 | warm repeat, min tree (n=10, one load excluded) mobile / desktop | — | — | −22 [−25, 134] / −38 [−41, −34] | ≤100 / ≤50 |
 
-LCP shows the same pattern (mobile −164 ms, desktop −40 ms). Main-thread busy time, long tasks, CLS and the INP proxy are unchanged or equal. **Desktop and warm loads meet parity; mobile cold does not** (163 ms against 100 ms, CI upper bound 174 ms, which is within the 200 ms bound but the median misses).
+LCP shows the same pattern (mobile −164 ms, desktop −40 ms). Main-thread busy time, long tasks, CLS and the INP proxy are unchanged or equal. **Desktop and warm loads meet parity. Mobile cold is 163 ms (CI upper bound 174 ms)**: slightly over the revised ~150 ms target on the hosted-like gzip setting (13 ms, accepted by the owner as "about 150"), and under it with brotli (142 ms, a sensitivity check, not hosted behaviour). It misses the original 100 ms goal.
 
 **Attribution of the remaining mobile gap.** Consent is sent about 210 ms later (from local timeline traces, not committed) in the airlock arm (1583 vs 1373 ms from the document request). The whole chain now waits for bytes, not for round trips: before the worker script and `martech.js` land, the airlock arm needs about 120 KiB gzipped against about 63 KiB for the direct arm, which at 1.6 Mbps is the 200 ms. After consent, both arms take the same time to the hero (consent to interact 364 vs 375 ms, response to paint equal). So the shipped size of the airlock runtime on the critical path is the lever left. See the [report](../../delivery/perf-072-08/report.md) for the E1 attribution table.
 

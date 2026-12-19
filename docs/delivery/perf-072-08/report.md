@@ -1,5 +1,7 @@
 # 072-08 report: closing the airlock LCP gap
 
+**Target (owner-revised 2026-12-18):** mobile cold gap about 150 ms or less, desktop 50 ms or less. The original 100 ms mobile goal moves to a runtime size-reduction follow-up (docs/inbox.md). Result: mobile 163 ms with gzip (accepted as about 150), 142 ms with brotli (sensitivity check only: the hosted `.page` demo answers gzip); desktop 42 / 37 ms.
+
 Offline only (Edge stubbed, 150 ms), Chrome 159, Apple M2 Max. Tables in [results/](results/). Full method and fairness record: [slice 08](../../specs/072-eds-target-demo/slice-08-lcp-parity.md).
 
 ## E1 attribution (mobile, ms from the document request, 072-07 code)

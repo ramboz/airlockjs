@@ -1,5 +1,6 @@
 // Generates the publicly hosted copy of the demo (slice 072-06) into a directory OUTSIDE this repository.
-//   AIRLOCK_ALLOY_BUNDLE=<pinned alloy-2.31.1.min.js> node demos/eds-target/generate-hosted.mjs <target-dir> [--env-file <file>]
+//   AIRLOCK_ALLOY_BUNDLE=<pinned alloy-2.31.1.min.js> node demos/eds-target/generate-hosted.mjs <target-dir> [--env-file <file>] [--tree min]
+// With --tree min the hosted copy is the minified mirror build.mjs writes to .min/ (spec 072-08: both arms minified).
 // The hosted repo is generated output: regenerate it, never edit it by hand. The org ID and datastream ID are read from
 // the owner's env file and written only into <target>/scripts/demo-config.js. They are browser-visible client
 // identifiers on any Web SDK site, but they never enter this repository or any log line.
@@ -64,9 +65,13 @@ function main() {
   const args = process.argv.slice(2);
   const envIdx = args.indexOf("--env-file");
   const envFile = envIdx >= 0 ? args.splice(envIdx, 2)[1] : join(homedir(), ".airlock/demo-072.env");
+  const treeIdx = args.indexOf("--tree");
+  const treeArg = treeIdx >= 0 ? args.splice(treeIdx, 2)[1] : "plain";
+  if (treeArg !== "plain" && treeArg !== "min") fail("--tree must be plain or min");
+  const srcRoot = treeArg === "min" ? join(here, ".min") : here;
   const originIdx = args.indexOf("--origin");
   const origin = originIdx >= 0 ? args.splice(originIdx, 2)[1] : "https://main--airlock-eds-demo--adobe-rnd.aem.page";
-  if (args.length !== 1) fail("usage: generate-hosted.mjs <target-dir> [--env-file <file>] [--origin <url>]");
+  if (args.length !== 1) fail("usage: generate-hosted.mjs <target-dir> [--env-file <file>] [--origin <url>] [--tree plain|min]");
   const target = hostedPath(args[0]);
 
   const env = parseEnv(readFileSync(envFile, "utf8"));
@@ -80,7 +85,7 @@ function main() {
   // Build and check in a staging directory; the target is touched only after the leak check passes.
   const stage = mkdtempSync(join(tmpdir(), "airlock-hosted-stage-"));
   process.on("exit", () => rmSync(stage, { recursive: true, force: true }));
-  for (const n of COPY) cpSync(join(here, n), join(stage, n), { recursive: true });
+  for (const n of COPY) cpSync(join(srcRoot, n), join(stage, n), { recursive: true });
 
   const cfgPath = join(stage, "scripts/demo-config.js");
   const cfg = readFileSync(cfgPath, "utf8");
@@ -90,7 +95,7 @@ function main() {
   writeFileSync(cfgPath, hostedCfg);
 
   for (const { src, dest } of PAGES) {
-    writeFileSync(join(stage, dest), hostPage(readFileSync(join(here, src), "utf8"), origin, dest));
+    writeFileSync(join(stage, dest), hostPage(readFileSync(join(srcRoot, src), "utf8"), origin, dest));
   }
 
   writeFileSync(join(stage, ".gitignore"), "node_modules\n.DS_Store\n");
