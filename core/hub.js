@@ -65,6 +65,9 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
   const send = (t, payload) => post({ v: 1, t, ts: now(), ...payload });
   const diag = (code, detail) => send("diag", detail === undefined ? { code } : { code, detail });
 
+  // A handler may expose `attach({ send, diag })` to emit hub -> main messages (egress-req, unload-cache); it never gets the network.
+  for (const h of handlers) if (typeof h.attach === "function") h.attach({ send, diag });
+
   function decide(evt) {
     const targets = handlers.filter((h) => h.accepts.includes("*") || h.accepts.includes(evt.kind));
     if (!targets.length) { stat.unrouted++; return; }

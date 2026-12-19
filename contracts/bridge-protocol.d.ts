@@ -123,6 +123,8 @@ export interface EgressReqMessage extends BridgeEnvelope<"egress-req"> {
 export interface UnloadCacheMessage extends BridgeEnvelope<"unload-cache"> {
   handler: string;
   requests: EgressRequest[];
+  /** Opt-out generation the cache was built under; the pump drops it if stale at send time. */
+  gen?: number;
 }
 
 export interface RenderOp {

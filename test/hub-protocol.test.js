@@ -235,3 +235,13 @@ describe("robustness", () => {
     expect(out.some((m) => m.code === "seq-gap")).toBe(false);
   });
 });
+
+describe("handler attach (S5)", () => {
+  it("hands each handler the hub's send/diag at creation, so it can emit hub->main messages but has no network", () => {
+    const seen = [];
+    const { out } = setup({ handlers: [{ id: "h", accepts: ["click"], attach: (io) => { seen.push(io); io.send("diag", { code: "attached" }); }, decide() {} }] });
+    expect(seen).toHaveLength(1);
+    expect(Object.keys(seen[0]).sort()).toEqual(["diag", "send"]);
+    expect(out[0]).toMatchObject({ t: "diag", code: "attached", v: 1, ts: 42 });
+  });
+});

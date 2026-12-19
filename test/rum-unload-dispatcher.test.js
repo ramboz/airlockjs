@@ -10,6 +10,9 @@ import { createCriticalDispatcher } from "../core/egress.js";
 import { createAirlock } from "./helpers/create-airlock-mapped.js";
 import { createAirlock as rawCreateAirlock } from "../core/airlock.js";
 import { mapToRum } from "../connectors/helix-rum/map.js";
+import { createHub } from "../core/hub.js";
+import { createRumHandler } from "../core/hub-rum-handler.js";
+import { createEgressPump } from "../core/egress-pump.js";
 
 const GA4_CTX = { sessionId: "1724668790", clientId: "1234567890.1700000000" };
 const RUM_CTX = { referer: "https://site.example/page" };
@@ -180,5 +183,57 @@ describe("createAirlock — per-connector unload-mapper injection (072-08 S2)", 
     rawCreateAirlock({ connector: "helix-rum", connectorConfig: { sampling: RUM_SAMPLING }, endpoints: [RUM_ENDPOINT], ctx: RUM_CTX, trackers: 1, unloadCritical: [] });
     expect(errSpy).toHaveBeenCalledWith(expect.stringMatching(/helix-rum.*no unloadMapper/i));
     errSpy.mockRestore();
+  });
+});
+
+// Spec 072-08 S5 (ADR-0075): unload sends come from the hub-pre-mapped cache, byte-identical to the main-thread
+// dispatcher's own mapping, and leave through the pump (which re-checks ceiling + consent at send time).
+describe("unload cache via the hub (072-08 S5)", () => {
+  const cwv = { type: "cwv", ts: 123, params: { name: "INP", value: 8 } };
+
+  function rig() {
+    const out = [];
+    const hub = createHub({
+      post: (m) => out.push(m),
+      handlers: [createRumHandler({ accepts: ["cwv"], ceiling: [RUM_ENDPOINT], map: (e) => [{ url: RUM_ENDPOINT, body: JSON.stringify(mapToRum(e, RUM_CTX, RUM_SAMPLING)) }] })],
+    });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: {} });
+    return { hub, out };
+  }
+  const critical = (seq, over = {}) => ({ v: 1, t: "evt", ts: 123, kind: "cwv", name: "INP", data: cwv.params, critical: true, seq, ...over });
+
+  it("a critical event is cached (not sent now) and the pump's unload send equals the dispatcher's fetch args", () => {
+    const { hub, out } = rig();
+    hub.handle(critical(1));
+    expect(out.filter((m) => m.t === "egress-req")).toHaveLength(0);
+    const cache = out.filter((m) => m.t === "unload-cache").pop();
+    expect(cache).toMatchObject({ handler: "rum", gen: 0 });
+
+    const viaDispatcher = [];
+    createCriticalDispatcher({ ctx: RUM_CTX, endpoints: [RUM_ENDPOINT], mapper: (e, c) => mapToRum(e, c, RUM_SAMPLING), fetchImpl: (url, init) => { viaDispatcher.push([url, init]); return Promise.resolve({}); } }).dispatch(cwv);
+
+    const viaPump = [];
+    const pump = createEgressPump({ ceiling: [RUM_ENDPOINT], fetchImpl: (url, init) => { viaPump.push([url, init]); return Promise.resolve({}); } });
+    pump.onUnloadCache(cache);
+    expect(pump.flushUnload()).toEqual({ sent: 1, dropped: 0 });
+    expect(viaPump).toEqual(viaDispatcher);
+  });
+
+  it("a newer critical event for the same kind+name replaces the cached one (latest INP wins)", () => {
+    const { hub, out } = rig();
+    hub.handle(critical(1));
+    hub.handle(critical(2, { data: { name: "INP", value: 99 } }));
+    const cache = out.filter((m) => m.t === "unload-cache").pop();
+    expect(cache.requests).toHaveLength(1);
+    expect(JSON.parse(cache.requests[0].body).value).toBe(99);
+  });
+
+  it("a cached send after a revoke is dropped by the pump (stale gen)", () => {
+    const { hub, out } = rig();
+    hub.handle(critical(1));
+    const pump = createEgressPump({ ceiling: [RUM_ENDPOINT], fetchImpl: () => { throw new Error("must not send"); } });
+    pump.onUnloadCache(out.filter((m) => m.t === "unload-cache").pop());
+    pump.setConsent({}, 1);
+    expect(pump.flushUnload()).toEqual({ sent: 0, dropped: 1 });
   });
 });

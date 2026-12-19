@@ -10,8 +10,12 @@ import {
   createHelixRumConnector,
   DEFAULT_COLLECT_BASE_URL,
   DEFAULT_WEIGHT,
+  HELIX_RUM_EVENTS,
 } from "../connectors/helix-rum/connector.js";
 import { createConnectorHost } from "../core/connector-host.js";
+import { createHub } from "../core/hub.js";
+import { createRumHandler } from "../core/hub-rum-handler.js";
+import { createEgressPump } from "../core/egress-pump.js";
 
 const ctx = { referer: "https://spike.example/some/page" };
 
@@ -458,5 +462,56 @@ describe("helix-rum connector hosted via createConnectorHost (same mechanism as 
 
     expect(ready).toEqual([]);
     expect(dropped).toEqual([]);
+  });
+});
+
+// Spec 072-08 S5 (ADR-0075): the RUM handler in the hub -- the SAME requests, byte for byte, as the connector's own
+// handle(), now leaving through the main egress pump (the hub has no network).
+describe("hub RUM handler (072-08 S5)", () => {
+  const CEILING_BASE = DEFAULT_COLLECT_BASE_URL;
+  const rig = (config = {}) => {
+    vi.spyOn(Math, "random").mockReturnValue(SELECTED_DRAW);
+    const connector = createHelixRumConnector({ ctx, ...config });
+    const out = [];
+    const hub = createHub({
+      post: (m) => out.push(m),
+      now: () => 7,
+      handlers: [createRumHandler({ map: (e) => connector.handle(e), accepts: HELIX_RUM_EVENTS, ceiling: connector.manifest.endpoints })],
+    });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: {} });
+    const sent = [];
+    const pump = createEgressPump({ ceiling: connector.manifest.endpoints, fetchImpl: (url, init) => { sent.push({ url, init }); return Promise.resolve({}); } });
+    return { connector, hub, out, sent, pump };
+  };
+  const evt = (seq, over = {}) => ({ v: 1, t: "evt", ts: 2, kind: "top", name: "top", data: {}, seq, ...over });
+
+  it("emits one egress-req per selected event whose url/body equal connector.handle(), and the pump sends exactly that", () => {
+    const { connector, hub, out, sent, pump } = rig();
+    const e = { type: "top", ts: 2, params: {} };
+    const expected = connector.handle(e)[0];
+    hub.handle(evt(1));
+    const reqs = out.filter((m) => m.t === "egress-req");
+    expect(reqs).toHaveLength(1);
+    expect(reqs[0]).toMatchObject({ url: expected.url, body: expected.body, method: "POST", keepalive: true, purposes: [], gen: 0 });
+    pump.onEgressReq(reqs[0]);
+    expect(sent).toEqual([{ url: expected.url, init: { method: "POST", body: expected.body, keepalive: true } }]);
+  });
+
+  it("pre-filters: an unselected page and a kind the handler does not accept emit nothing", () => {
+    const a = rig({ isSelected: false });
+    a.hub.handle(evt(1));
+    expect(a.out.filter((m) => m.t === "egress-req")).toHaveLength(0);
+    const b = rig();
+    b.hub.handle(evt(1, { kind: "click", name: "click" }));
+    expect(b.out.filter((m) => m.t === "egress-req")).toHaveLength(0);
+  });
+
+  it("pre-filters an off-ceiling mapped url in the hub (and the pump would drop it anyway)", () => {
+    const hubOut = [];
+    const hub = createHub({ post: (m) => hubOut.push(m), handlers: [createRumHandler({ accepts: ["top"], ceiling: [CEILING_BASE + "/.rum/100"], map: () => [{ url: "https://evil.example/c", body: "x" }] })] });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: {} });
+    hub.handle(evt(1));
+    expect(hubOut.filter((m) => m.t === "egress-req")).toHaveLength(0);
+    expect(hubOut.find((m) => m.t === "diag")).toMatchObject({ code: "rum-off-ceiling" });
   });
 });

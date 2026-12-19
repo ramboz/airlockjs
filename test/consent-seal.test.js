@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createAirlock } from "../core/airlock.js";
+import { createEgressPump } from "../core/egress-pump.js";
 
 // Spec 017-03 — the seal's hold-pending + strict-drop (ADR-0007 point ③), the
 // THIRD consent enforcement point after the mapper-reshape (017-01) and the
@@ -675,5 +676,32 @@ describe("045-03 (ADR-0024) — seal N-beacon fan-out re-map via a per-beacon re
     expect(dropped.reason).toContain("re-map declined");
     expect(heldIds).toContain(dropped.beaconId); // held->dropped chain preserved
     expect(heldIds).toContain(flushed.beaconId); // held->flushed chain preserved
+  });
+});
+
+// Spec 072-08 S5 (ADR-0075): the hub's approval is a pre-filter, never the seal. The main egress pump re-runs the
+// verdict and the ceiling per send, so a revoke after the hub decided, or an off-ceiling url, is still stopped.
+describe("hub egress-req is re-sealed by the main pump (072-08 S5)", () => {
+  const URL_OK = "https://t0.example/collect";
+  const approved = (over = {}) => ({ v: 1, t: "egress-req", ts: 1, id: "e1", url: URL_OK, method: "POST", headers: {}, body: "b", keepalive: true, purposes: ["analytics_storage"], gen: 0, ...over });
+  const pumpWith = (fetchImpl) => createEgressPump({ ceiling: endpoints, strict: true, fetchImpl });
+
+  it("an egress-req the hub approved is DROPPED by the pump after a revoke (verdict + opt-out gen)", () => {
+    const fetchImpl = vi.fn(() => Promise.resolve({}));
+    const pump = pumpWith(fetchImpl);
+    pump.setConsent({ analytics_storage: "granted" }, 0);
+    expect(pump.onEgressReq(approved())).toBe("sent");
+    pump.setConsent({ analytics_storage: "denied" }, 1);
+    expect(pump.onEgressReq(approved({ id: "e2", gen: 0 }))).toBe("dropped"); // hub still on the old generation
+    expect(pump.onEgressReq(approved({ id: "e3", gen: 1 }))).toBe("dropped"); // even a current gen: verdict re-run says drop
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("an egress-req to an off-ceiling URL is dropped even though the hub approved it and consent is granted", () => {
+    const fetchImpl = vi.fn(() => Promise.resolve({}));
+    const pump = pumpWith(fetchImpl);
+    pump.setConsent({ analytics_storage: "granted" }, 0);
+    expect(pump.onEgressReq(approved({ url: "https://evil.example/collect" }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
