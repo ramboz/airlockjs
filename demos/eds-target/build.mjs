@@ -9,6 +9,7 @@ import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, sta
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ensureMartechAsset } from "../../rig/adobe-b5-martech.mjs";
+import { DEFERRED_SIBLINGS, assertCriticalPath, measureCriticalPath } from "../../rig/critical-path-budget.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -20,12 +21,14 @@ async function buildAirlock(outdir, minify) {
 
 await build({
   entryPoints: {
-    martech: join(root, "adapters/eds/martech.js"),
+    martech: join(root, "adapters/eds/martech-loader.js"), // the lean loader (spec 072-08)
+    "martech-core": join(root, "adapters/eds/martech.js"), // the full library, an extra request (fetched by the loader)
     "reserve-personalization": join(root, "adapters/eds/reserve-personalization.js"),
     eds: join(root, "adapters/eds/index.js"), // bootHelixRum (OpTel airlock variant, 072-04)
   },
   outdir,
   bundle: true,
+  external: DEFERRED_SIBLINGS,
     minify,
   format: "esm",
   platform: "browser",
@@ -95,4 +98,9 @@ const minifyTree = async (dir) => {
   }
 };
 await minifyTree(minRoot);
+// Spec 072-08: the build check. The critical-path main-thread JS (the lean loader, the reserve module and the inline head
+// scripts) must stay within 20 KiB gzip; the 8 KiB target is reported.
+const critical = await measureCriticalPath();
+console.log(`critical-path main-thread JS: ${critical.total} B gzip (hard limit ${critical.hardLimit}, target ${critical.target}, ${critical.targetMet ? "met" : "not met"})`);
+assertCriticalPath(critical);
 console.log("demo build ok ->", out, "and", minRoot);

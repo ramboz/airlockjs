@@ -16,9 +16,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const HARD_LIMIT_BYTES = 20 * 1024;
 export const TARGET_BYTES = 8 * 1024;
 
+// Imports the loader fetches as extra requests (kept out of the bundle: esbuild `external`); each is a served sibling.
+export const DEFERRED_SIBLINGS = ["./martech-core.js"];
+
 // The served name (scripts/airlock/<name>.js) -> its source entry.
 export const CRITICAL_ENTRIES = {
-  martech: "adapters/eds/martech.js",
+  martech: "adapters/eds/martech-loader.js",
   "reserve-personalization": "adapters/eds/reserve-personalization.js",
 };
 
@@ -34,6 +37,7 @@ export async function measureCriticalPath({ entries = CRITICAL_ENTRIES, indexHtm
     entryPoints: Object.entries(entries).map(([out, input]) => ({ in: input, out })),
     outdir: "/virtual-out",
     bundle: true,
+    external: DEFERRED_SIBLINGS,
     minify: true,
     format: "esm",
     platform: "browser",

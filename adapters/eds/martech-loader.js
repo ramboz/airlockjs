@@ -1,0 +1,49 @@
+/*
+ * Copyright the Airlock contributors.
+ * Licensed under the Apache License, Version 2.0 (the "License"); see ./martech.js for the license notice.
+ */
+// The lean main-thread loader of the Airlock martech library (spec 072-08). It is what a page imports (served as
+// `martech.js`): the aem-martech-shaped exports as thin forwarders. The full library (./martech-core.js: boot,
+// host, bridge, render, data layer) is fetched in parallel as one extra request, so the first-paint critical path
+// carries only this file. The main thread still only captures and enqueues: a call made before the library has
+// arrived waits for it and is replayed in call order, then the library's own held queue and consent gate apply.
+let loaded = null;
+let core = null;
+let personalization = false;
+const load = () => loaded || (loaded = import("./martech-core.js").then((m) => (core = m)));
+const forward = (name) => (...args) => load().then((m) => m[name](...args));
+const report = (e) => console.warn(e);
+
+load().catch(() => {});
+
+export const initMartech = (webSDKConfig, martechConfig = {}) => {
+  personalization = (martechConfig.personalization ?? true) !== false;
+  return forward("initMartech")(webSDKConfig, martechConfig);
+};
+export const sendEvent = forward("sendEvent");
+export const sendAnalyticsEvent = forward("sendAnalyticsEvent");
+export const updateUserConsent = forward("updateUserConsent");
+export const getPersonalizationForView = forward("getPersonalizationForView");
+export const applyPersonalization = forward("applyPersonalization");
+export const martechEager = forward("martechEager");
+export const martechLazy = forward("martechLazy");
+export const martechDelayed = forward("martechDelayed");
+
+const enqueue = (name) => (...args) => {
+  if (core) return core[name](...args);
+  load().then((m) => m[name](...args)).catch(report);
+  return undefined;
+};
+export const pushToDataLayer = enqueue("pushToDataLayer");
+export const pushEventToDataLayer = enqueue("pushEventToDataLayer");
+
+export const isPersonalizationEnabled = () => (core ? core.isPersonalizationEnabled() : personalization);
+export const initRumTracking = (...args) => (core ? core.initRumTracking(...args) : (ev, cb) => load().then((m) => m.initRumTracking(...args)(ev, cb)));
+export const getAirlockHandle = (...args) => {
+  if (core) return core.getAirlockHandle(...args);
+  throw new Error("getAirlockHandle: the Airlock library is still loading (await initMartech first)");
+};
+export const installAdobeDataLayerProxy = (...args) => {
+  if (core) return core.installAdobeDataLayerProxy(...args);
+  throw new Error("installAdobeDataLayerProxy: the Airlock library is still loading (await initMartech first)");
+};

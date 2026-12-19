@@ -37,6 +37,9 @@ function decorateMain(main) {
   decorateBlocks(main);
 }
 
+// Spec 072-08: only the lean loader and the reserve module are awaited before the reveal (the first-paint critical path,
+// measured by rig/critical-path-budget.mjs). The loader fetches the full library as one extra request in parallel; the
+// init, consent and eager calls are queued behind it and replayed in order, and the prehidden hero fills when they settle.
 async function loadMartechEager() {
   const [{ reservePersonalization }, martech] = await Promise.all([
     import(`${window.hlx.codeBasePath}/scripts/airlock/reserve-personalization.js`),
@@ -45,15 +48,18 @@ async function loadMartechEager() {
   // Synchronous: sizes and prehides the hero box before the first paint; the handles go to initMartech.
   const { reservedPlacements } = reservePersonalization(RESERVE_CONFIG);
   rec('airlock:reserve');
-  await martech.initMartech(WEB_SDK_CONFIG, {
-    ...MARTECH_CONFIG,
-    airlock: { ...AIRLOCK_URLS, reservedPlacements },
-  });
-  rec('airlock:init');
-  await martech.updateUserConsent(DEMO_CONSENT);
-  await martech.martechEager();
-  rec('airlock:eager');
-  return martech;
+  const ready = (async () => {
+    await martech.initMartech(WEB_SDK_CONFIG, {
+      ...MARTECH_CONFIG,
+      airlock: { ...AIRLOCK_URLS, reservedPlacements },
+    });
+    rec('airlock:init');
+    await martech.updateUserConsent(DEMO_CONSENT);
+    await martech.martechEager();
+    rec('airlock:eager');
+  })();
+  ready.catch(() => {});
+  return { martech, ready };
 }
 
 // OpTel variant (spec 072-04): airlock bootHelixRum by default, stock sampleRUM with ?rum=stock. Its own try:
@@ -80,7 +86,7 @@ async function loadEager(doc) {
   let martech;
   try {
     martech = await loadMartechEager();
-    window.__demo.martech = martech;
+    window.__demo.martech = martech.martech;
   } catch (e) {
     window.__demo.martechFailed = String(e);
     console.warn('martech failed (page unaffected):', e);
@@ -97,7 +103,8 @@ async function loadLazy(doc, martech) {
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   if (martech) {
     try {
-      await martech.martechLazy();
+      await martech.ready;
+      await martech.martech.martechLazy();
       rec('airlock:lazy');
     } catch (e) {
       window.__demo.martechFailed = String(e);
@@ -110,7 +117,7 @@ function loadDelayed(martech) {
   if (window.__demoRumVariant === 'stock' && window.hlx.rum && window.hlx.rum.sampleRUM) {
     window.hlx.rum.sampleRUM.enhance();
   }
-  if (martech) setTimeout(() => martech.martechDelayed(), 3000);
+  if (martech) setTimeout(() => martech.martech.martechDelayed(), 3000);
 }
 
 async function loadPage() {
