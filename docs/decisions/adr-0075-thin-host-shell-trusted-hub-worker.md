@@ -85,7 +85,7 @@ Placement rule: a seal guarding data **leaving the page** runs in the realm that
 
 **Easier:** the interact chain stops waiting on martech-core (before-interact bytes down an estimated 35 to 40 KiB); eager main JS targets 8 KiB gzip (hard limit 20 KiB); one shared seal module for hub and pump; moving an SDK behind the seals later is config.
 
-**Harder:** one more worker (memory, a few ms startup); a new protocol to version and test; every step after S3 changes `PRODUCT_DIRS` and so forces offline-evidence regeneration and re-pointing acceptance-map rows that cite `bootAlloy` internals; a versioned prestart snippet ships to customers who paste it; `stats()` may be a few ms stale.
+**Harder:** one more worker (memory, a few ms startup); a new protocol to version and test; every step, including S3 (its contract file sits under `contracts/`), changes `PRODUCT_DIRS` and so forces offline-evidence regeneration and re-pointing acceptance-map rows that cite `bootAlloy` internals; a versioned prestart snippet ships to customers who paste it; `stats()` may be a few ms stale.
 
 **Kept on main by choice:** about 3.8 KiB gzip (seal re-check and cookie scoping), all after the reveal, none of it counted against the 8 KiB awaited budget.
 
@@ -115,7 +115,7 @@ Recorded in `owner-decision-lean-loader.md` (sha256 `cdc7e599…`).
 
 1. **Trusted hub worker class: yes.** A new vendor-neutral, no-network worker class next to the untrusted chambers.
 2. **Bridge protocol: yes, as an experimental, unfrozen contract.** `contracts/bridge-protocol.d.ts`.
-3. **`stats()` / `flushNow()`: yes.** `stats()` returns the hub's last pushed snapshot (synchronous, may be a few ms stale); `flushNow()` posts to the hub and resolves on the pump's ack.
+3. **`stats()` / `flushNow()`: yes.** `stats()` returns the hub's last pushed snapshot (synchronous, may be a few ms stale); `flushNow()` posts to the hub and resolves on the pump's ack. Carriers (in `bridge-protocol.d.ts`): `stats` (hub to main) pushes the snapshot that `stats()` reads, and `flush` (main to hub) is the request, answered by `flush-ack` (pump to hub to main) when the pump has sent or dropped the flushed requests.
 4. **Prestart snippet: yes, versioned.** `claim` gains a hub URL; `airlock-prestart` Trusted Types policy allows it.
 5. **Sequencing: yes.** S0 to S2 land now (no ADR needed); S4 and later are held until this ADR is accepted.
 6. **RUM's ungated path: no SB entry and no warning.** It is a recorded decision, not a shortcut.
@@ -140,7 +140,7 @@ Not amended: ADR-0017 (frozen surfaces unchanged, provided every change is addit
 
 ## Plan reference (slice 072-08)
 
-Each step is test-first; S4 onward changes `PRODUCT_DIRS` and regenerates offline evidence.
+Each step is test-first; every step, including S3, changes `PRODUCT_DIRS` and regenerates offline evidence.
 
 | Step | Change |
 |---|---|

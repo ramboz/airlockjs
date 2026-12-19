@@ -13,7 +13,7 @@
  * Request/response shapes reuse the frozen `EgressRequest` (connector.d.ts).
  */
 
-import type { EgressRequest } from "./connector";
+import type { ConsentPurpose, EgressRequest } from "./connector";
 
 export type BridgeVersion = 1;
 
@@ -83,7 +83,24 @@ export interface RenderedMessage extends BridgeEnvelope<"rendered"> {
   failed: Array<{ selector: string; reason: string }>;
 }
 
+/** `flushNow()` request; resolved by the matching `flush-ack` (id echoed). */
+export interface FlushMessage extends BridgeEnvelope<"flush"> {
+  id: string;
+}
+
 /* ---- hub -> main ---- */
+
+/** Snapshot pushed by the hub; the boot handle's synchronous `stats()` returns the last one received (may be a few ms stale). */
+export interface StatsMessage extends BridgeEnvelope<"stats"> {
+  snapshot: Record<string, number>;
+}
+
+/** Resolves `flushNow()` once the main pump has sent or dropped every flushed request. */
+export interface FlushAckMessage extends BridgeEnvelope<"flush-ack"> {
+  id: string;
+  sent: number;
+  dropped: number;
+}
 
 /**
  * Pre-filtered by the hub. The main pump MUST re-run the consent verdict on its
@@ -97,7 +114,7 @@ export interface EgressReqMessage extends BridgeEnvelope<"egress-req"> {
   headers: Record<string, string>;
   body?: string;
   keepalive: boolean;
-  purposes: string[];
+  purposes: ConsentPurpose[];
   gen: number;
 }
 
@@ -151,7 +168,8 @@ export type MainToHubMessage =
   | ConsentMessage
   | CmdMessage
   | EgressResMessage
-  | RenderedMessage;
+  | RenderedMessage
+  | FlushMessage;
 
 export type HubToMainMessage =
   | EgressReqMessage
@@ -160,7 +178,9 @@ export type HubToMainMessage =
   | CookieWriteMessage
   | StorageWriteMessage
   | ResultMessage
-  | DiagMessage;
+  | DiagMessage
+  | StatsMessage
+  | FlushAckMessage;
 
 export type BridgeMessage = MainToHubMessage | HubToMainMessage;
 
@@ -172,7 +192,7 @@ export interface HandlerConfig {
   id: string;
   accepts: string[];
   sample?: { weight: number } | null;
-  purposes: string[];
+  purposes: ConsentPurpose[];
   ceiling: string[];
   chamber?: { url: string; port: true };
   map: "chamber" | "hub";
