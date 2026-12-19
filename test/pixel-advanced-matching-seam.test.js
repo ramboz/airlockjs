@@ -8,7 +8,7 @@
 // pixel-seam.test.js simulates `ready` — the REAL chamber that PRODUCES those
 // messages is proven separately in test/pixel-advanced-matching-chamber.test.js.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createAirlock } from "../core/airlock.js";
+import { createAirlock } from "./helpers/create-airlock-mapped.js";
 import { createMetaPixelConfig, META_TR_ENDPOINT } from "../connectors/pixel/vendors/meta.js";
 
 class FakeWorker {

@@ -13,7 +13,7 @@
 // chamber-observability/airlock-dispose/eds-boot), which this slice does not
 // modify and which stay green.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createAirlock } from "../core/airlock.js";
+import { createAirlock } from "./helpers/create-airlock-mapped.js";
 import { createPixelConnector } from "../connectors/pixel/connector.js";
 import { createMetaPixelConfig, SYNTHETIC_META_PIXEL_ID, META_TR_ENDPOINT } from "../connectors/pixel/vendors/meta.js";
 import { createConnectorHost } from "../core/connector-host.js";

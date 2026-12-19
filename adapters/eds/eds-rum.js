@@ -8,6 +8,7 @@ import { createAirlock } from "../../core/airlock.js";
 import { startCwvCapture } from "../../connectors/helix-rum/cwv-capture.js";
 import { rumUrl, resolveWeight } from "../../connectors/helix-rum/map.js";
 import { DEFAULT_COLLECT_BASE_URL, HELIX_RUM_EGRESS_PURPOSES } from "../../connectors/helix-rum/connector.js";
+import { unloadMapper } from "../../connectors/helix-rum/unload-mapper.js";
 import { onLCP, onCLS, onINP } from "web-vitals/attribution";
 
 /**
@@ -73,6 +74,7 @@ export function bootHelixRum(opts = {}) {
   const ctx = { referer };
   const airlock = createAirlock({
     connector: "helix-rum",
+    unloadMapper,
     // The worker connector gets the SAME sampling (id/weight/isSelected) so its
     // steady-state beacons match; `sampling` also drives the main-thread unload
     // mapper (mapToRum) via core/airlock.js's 030-01 criticalMapper selection.

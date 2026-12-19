@@ -13,7 +13,7 @@
 // every other connector's `{ type: "init", ...connectorConfig }` shape, floodlight's init message
 // NESTS the config: `{ type: "init", connectorConfig }`.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createAirlock } from "../core/airlock.js";
+import { createAirlock } from "./helpers/create-airlock-mapped.js";
 import { createFloodlightConnector } from "../connectors/floodlight/connector.js";
 import { createConnectorHost } from "../core/connector-host.js";
 

@@ -32,6 +32,10 @@
  * stays `aem-experimentation`'s; the airlock only reports the exposure.
  */
 import { createAirlock, MAX_HELD_BEACONS } from "../../core/airlock.js";
+import { unloadMapper as ga4GtagUnloadMapper } from "../../connectors/ga4/gtag-unload-mapper.js";
+import { unloadMapper as googleAdsUnloadMapper } from "../../connectors/google-ads/unload-mapper.js";
+import { unloadMapper as floodlightUnloadMapper } from "../../connectors/floodlight/unload-mapper.js";
+import { unloadMapper as pixelUnloadMapper } from "../../connectors/pixel/unload-mapper.js";
 import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host.js";
 import { ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
 import { shapeAlloyConsent, storedAlloyConsentIn } from "../../connectors/alloy/consent.js";
@@ -816,6 +820,7 @@ export async function bootGa4Gtag(opts = {}) {
 
   const airlock = createAirlock({
     connector: "ga4-gtag",
+    unloadMapper: ga4GtagUnloadMapper,
     connectorConfig: { measurementId, ctx: ctxWithConsent, endpoint },
     endpoints: [endpoint],
     ctx: ctxWithConsent,
@@ -925,6 +930,7 @@ export async function bootGoogleAds(opts = {}) {
 
   const airlock = createAirlock({
     connector: "google-ads",
+    unloadMapper: googleAdsUnloadMapper,
     connectorConfig: { conversionId, ctx: ctxWithConsent, endpoint },
     endpoints: [endpoint],
     ctx: ctxWithConsent,
@@ -1077,6 +1083,7 @@ export async function bootFloodlight(opts = {}) {
 
   const airlock = createAirlock({
     connector: "floodlight",
+    unloadMapper: floodlightUnloadMapper,
     connectorConfig,
     endpoints,
     ctx: ctxWithConsent,
@@ -1193,6 +1200,7 @@ function bootPixelConnector(vendor, opts = {}) {
     endpoints: [connectorConfig.endpoint],
     ctx: {}, // no host-sourced ctx crosses into a pixel instance (026-01 scope); advanced-matching identity rides the dedicated channel, not ctx
     connector: "pixel",
+    unloadMapper: pixelUnloadMapper,
     connectorConfig,
     consent,
     egressPurposes: entry.egressPurposes,

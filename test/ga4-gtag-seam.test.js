@@ -3,7 +3,7 @@
 // harness test/dom-connector-seam.test.js / test/helix-rum-seam.test.js
 // already use — no real Worker, avoids the stale-worktree hang risk).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createAirlock } from "../core/airlock.js";
+import { createAirlock } from "./helpers/create-airlock-mapped.js";
 import { createGa4GtagConnector } from "../connectors/ga4/gtag.js";
 import { createConnectorHost } from "../core/connector-host.js";
 

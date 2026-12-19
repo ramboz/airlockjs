@@ -8,7 +8,7 @@
 // placeholder). The expected hashes are computed INDEPENDENTLY via node:crypto.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createHash } from "node:crypto";
-import { createAirlock } from "../core/airlock.js";
+import { createAirlock } from "./helpers/create-airlock-mapped.js";
 import { createMetaPixelConfig } from "../connectors/pixel/vendors/meta.js";
 
 const sha256hex = (s) => createHash("sha256").update(String(s), "utf8").digest("hex");

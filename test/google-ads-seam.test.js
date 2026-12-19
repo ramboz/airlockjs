@@ -8,7 +8,7 @@
 // would construct the DEFAULT GA4-MP chamber.worker.js instead, and the very first
 // assertion (`.url.endsWith("google-ads-chamber.worker.js")`) would go red.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createAirlock } from "../core/airlock.js";
+import { createAirlock } from "./helpers/create-airlock-mapped.js";
 import { createGoogleAdsConnector } from "../connectors/google-ads/connector.js";
 import { createConnectorHost } from "../core/connector-host.js";
 

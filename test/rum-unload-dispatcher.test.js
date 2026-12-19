@@ -7,7 +7,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createCriticalDispatcher } from "../core/egress.js";
-import { createAirlock } from "../core/airlock.js";
+import { createAirlock } from "./helpers/create-airlock-mapped.js";
+import { createAirlock as rawCreateAirlock } from "../core/airlock.js";
 import { mapToRum } from "../connectors/helix-rum/map.js";
 
 const GA4_CTX = { sessionId: "1724668790", clientId: "1234567890.1700000000" };
@@ -176,7 +177,7 @@ describe("createAirlock — per-connector unload-mapper injection (072-08 S2)", 
 
   it("a vendor connector with no injected mapper is surfaced loudly, never GA4-mis-mapped silently", () => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    createAirlock({ connector: "helix-rum", connectorConfig: { sampling: RUM_SAMPLING }, endpoints: [RUM_ENDPOINT], ctx: RUM_CTX, trackers: 1, unloadCritical: [] });
+    rawCreateAirlock({ connector: "helix-rum", connectorConfig: { sampling: RUM_SAMPLING }, endpoints: [RUM_ENDPOINT], ctx: RUM_CTX, trackers: 1, unloadCritical: [] });
     expect(errSpy).toHaveBeenCalledWith(expect.stringMatching(/helix-rum.*no unloadMapper/i));
     errSpy.mockRestore();
   });

@@ -23,12 +23,6 @@
  * taken at unload, where there is no interaction left to protect.
  */
 import { createCriticalDispatcher, createKeepaliveTracker, fetchInit } from "./egress.js";
-import { mapToRum } from "../connectors/helix-rum/map.js";
-import { createGa4GtagConnector } from "../connectors/ga4/gtag.js";
-import { createGoogleAdsConnector } from "../connectors/google-ads/connector.js";
-import { createFloodlightConnector } from "../connectors/floodlight/connector.js";
-import { createPixelConnector } from "../connectors/pixel/connector.js";
-import { mergeAdvancedMatching } from "../connectors/pixel/advanced-matching.js";
 import { originPath, checkEndpointCeiling, resolveEndpointCeiling } from "./endpoint-ceiling.js";
 import { egressVerdict, resolveConsent } from "./consent.js";
 import { governPayload, resolveDenylist, DEFAULT_DENYLIST } from "./payload-governance.js";
@@ -59,6 +53,9 @@ const EGRESS_TEXT_ENCODER = new TextEncoder();
 // 067-02 AC4: cap on the consent hold ring (architecture.md Q2).
 export const MAX_HELD_BEACONS = 200;
 
+// Connectors whose unload/pushCritical beacons need an injected main-thread mapper (see `unloadMapper`).
+const UNLOAD_MAPPED_CONNECTORS = new Set(["helix-rum", "ga4-gtag", "google-ads", "floodlight", "pixel"]);
+
 export function createAirlock({
   trackers,
   workFactor,
@@ -71,6 +68,10 @@ export function createAirlock({
   endpointNarrowing,
   ctx,
   unloadCritical,
+  // 072-08 S2: the connector's main-thread unload mapper, injected by the adapter that boots it
+  // (`(connectorConfig, { identityCache }) => ({ mapper } | { requestMapper })`), so this module imports no vendor
+  // connector. Absent -> egress.js's default `mapToMp` (a vendor connector without it is reported loudly below).
+  unloadMapper,
   onDiagnostic,
   consent = null,
   egressPurposes: declaredEgressPurposes = [],
@@ -284,16 +285,12 @@ export function createAirlock({
       "airlock: helix-rum instance constructed without connectorConfig.sampling — its unload CWV would fall back to GA4 mapping; bootHelixRum must pass { sampling: { weight, id } }.",
     );
   }
-  // 026-04: the pixel unload connector, built ONCE from an advancedMatching-
-  // STRIPPED config — its `handle` produces the identity-agnostic base `/tr`
-  // (the `ud[...]` is merged from `identityCache` in the requestMapper below).
-  // Stripping keeps the raw boot `external_id` out of the connector entirely
-  // (it only ever reaches the worker's eager hasher, never this main-thread
-  // connector). Non-pixel connectors never touch it.
-  const pixelUnloadConnector =
-    connector === "pixel"
-      ? createPixelConnector((({ advancedMatching, ...rest }) => rest)(connectorConfig || {}))
-      : null;
+  // 072-08 S2: the vendor connectors' unload mappers are injected, not imported. A vendor connector booted without
+  // one would be GA4-mis-mapped at unload, so say so loudly (same discipline as the sampling check above).
+  if (UNLOAD_MAPPED_CONNECTORS.has(connector) && typeof unloadMapper !== "function") {
+    console.error(`airlock: ${connector} instance constructed with no unloadMapper — its unload/pushCritical beacons would fall back to GA4 mapping; the adapter must inject the connector's unload mapper.`);
+  }
+  const unloadOptions = typeof unloadMapper === "function" ? unloadMapper(connectorConfig, { identityCache }) || {} : {};
   // 067-06: ONE in-flight keepalive tracker for the browser's shared ~64 KiB
   // limit, used by the unload dispatcher and by every steady-state send below.
   const keepaliveTracker = createKeepaliveTracker();
@@ -336,57 +333,9 @@ export function createAirlock({
             }),
         }
       : {}),
-    ...(connector === "helix-rum" && connectorConfig && connectorConfig.sampling
-      ? { mapper: (event, mapCtx) => mapToRum(event, mapCtx, connectorConfig.sampling) }
-      : {}),
-    // 042-01: ga4-gtag's map lives entirely in its own pure `handle` (no
-    // main-thread `mapper` reshape needed, unlike helix-rum above) — the
-    // SAME `EgressRequest[]`-returning function `core/ga4-gtag-chamber.worker.js`
-    // hosts via `createConnectorHost`. Constructed ONCE here (not per dispatch),
-    // mirroring the helix-rum branch's own single construction. `handle` is a
-    // closure over `measurementId`/`ctx`/`endpoint` (no `this`), so passing it
-    // directly as `requestMapper` is safe.
-    ...(connector === "ga4-gtag"
-      ? { requestMapper: createGa4GtagConnector(connectorConfig || {}).handle }
-      : {}),
-    // 048-01: google-ads is the SAME worker-mapped, GET-egress class as ga4-gtag — its
-    // `handle` is a closure over `conversionId`/`ctx`/`endpoint` (no `this`), so passing
-    // it directly as `requestMapper` is safe, mirroring the ga4-gtag branch above
-    // verbatim (the unload/pushCritical GET tail for the AW ccm/collect beacon).
-    ...(connector === "google-ads"
-      ? { requestMapper: createGoogleAdsConnector(connectorConfig || {}).handle }
-      : {}),
-    // 048-02: floodlight is the SAME worker-mapped, GET-egress class as google-ads/ga4-gtag — its
-    // `handle` is a closure over `conversionId`/`src`/`type`/`cat`/`ctx`/`endpoint`/`activityEndpoint`
-    // (no `this`), so passing it directly as `requestMapper` is safe, mirroring the google-ads branch
-    // above verbatim (the unload/pushCritical GET tail for BOTH DC beacon forms — ccm/collect always,
-    // plus the `;`-matrix activity beacon when `src` is configured — `handle` fans out to both).
-    ...(connector === "floodlight"
-      ? { requestMapper: createFloodlightConnector(connectorConfig || {}).handle }
-      : {}),
-    // 042-02: generalizes the SAME mechanism to pixel. pixel's `handle` reads
-    // NO `ctx` at all (only the declarative `{endpoint, eventMap, paramMap}`
-    // config, unlike gtag's `ctx`-reading `handle` above) — the SIMPLER case,
-    // still a pure closure over `config` (no `this`), so passing it directly
-    // as `requestMapper` is safe. Constructed ONCE here, mirroring both
-    // branches above. An unmapped `event.type` -> `handle` returns `[]`,
-    // which `critical.dispatch` already tolerates as a clean no-op (042-01
-    // AC2).
-    //
-    // 026-04 (ADR-0022): the pixel unload `requestMapper` merges the cached
-    // advanced-matching hashes into the closing `/tr` GET — SYNCHRONOUSLY (read
-    // the `identityCache`, no await; the eager hashing already warmed it). The
-    // connector's own `handle` stays identity-agnostic (it built the base
-    // `/tr`); `mergeAdvancedMatching` appends `ud[...]` per-field (a still-cold
-    // field is omitted, never blanked, never raw). `pixelUnloadConnector` is
-    // built ONCE from an advancedMatching-stripped config (defense: the connector
-    // never even receives the raw boot identity).
-    ...(connector === "pixel"
-      ? {
-          requestMapper: (event) =>
-            mergeAdvancedMatching(pixelUnloadConnector.handle(event), identityCache),
-        }
-      : {}),
+    // 042-01/042-02/048-01/048-02: helix-rum's `mapper` and the worker-mapped connectors' (ga4-gtag, google-ads,
+    // floodlight, pixel) `requestMapper`, each built once by the injected unload mapper.
+    ...unloadOptions,
   });
 
   // 017-03 AC4 (ADR-0007 point ③, both-sites parity): the sync/unload path has
