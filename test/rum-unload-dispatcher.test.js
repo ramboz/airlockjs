@@ -4,6 +4,8 @@
 // unload-critical events (INP/late-CLS at page-hide) via mapToRum instead of being
 // GA4-mis-mapped/dropped. Synthetic identifiers only.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createCriticalDispatcher } from "../core/egress.js";
 import { createAirlock } from "../core/airlock.js";
 import { mapToRum } from "../connectors/helix-rum/map.js";
@@ -138,5 +140,44 @@ describe("createAirlock — a helix-rum instance's critical dispatch is RUM-shap
     const body = JSON.parse(globalThis.fetch.mock.calls[0][1].body);
     expect(body.events[0].params.session_id).toBe("1724668790"); // GA4 MP shape (mapToMp default) — unchanged
     expect(body).not.toHaveProperty("checkpoint");
+  });
+});
+
+// 072-08 S2: core/airlock.js no longer imports vendor connectors; each adapter injects its connector's unload mapper.
+describe("createAirlock — per-connector unload-mapper injection (072-08 S2)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("Worker", FakeWorker);
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: true })));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("core/airlock.js statically imports no vendor connector", () => {
+    const src = readFileSync(join(import.meta.dirname, "../core/airlock.js"), "utf8");
+    expect(src.match(/^import .* from "\.\.\/connectors\/.*$/gm) || []).toEqual([]);
+  });
+
+  it("unload still sends the RUM shape with the injected mapper", async () => {
+    const { unloadMapper } = await import("../connectors/helix-rum/unload-mapper.js");
+    const handle = createAirlock({
+      connector: "helix-rum",
+      connectorConfig: { sampling: RUM_SAMPLING },
+      unloadMapper,
+      endpoints: [RUM_ENDPOINT],
+      ctx: RUM_CTX,
+      trackers: 1,
+      unloadCritical: [],
+    });
+    handle.pushCritical({ event: "cwv", name: "INP", value: 8 });
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(globalThis.fetch.mock.calls[0][1].body);
+    expect(body).toMatchObject({ weight: 100, id: "synth-id-0", checkpoint: "cwv" });
+    expect(body).not.toHaveProperty("events");
+  });
+
+  it("a vendor connector with no injected mapper is surfaced loudly, never GA4-mis-mapped silently", () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    createAirlock({ connector: "helix-rum", connectorConfig: { sampling: RUM_SAMPLING }, endpoints: [RUM_ENDPOINT], ctx: RUM_CTX, trackers: 1, unloadCritical: [] });
+    expect(errSpy).toHaveBeenCalledWith(expect.stringMatching(/helix-rum.*no unloadMapper/i));
+    errSpy.mockRestore();
   });
 });
