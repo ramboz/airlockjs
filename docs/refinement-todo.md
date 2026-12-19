@@ -160,6 +160,15 @@ ruleset, no style-cleanup avalanche); the stricter ruleset stays a deferred opti
 **Now:** **vitest**, per product-vision § Stack and architecture § Tech stack. Servo-scored oracle components live under `test/`.
 **Landed (spec 007):** vitest config (`vitest.config.js` + `vitest.oracle.config.js`) and the oracle components. Per [ADR-0005](decisions/adr-0005-oracle-design.md), the three are **not** all `oracle.sh` `COMPONENTS` entries: only **`ga4_mp_conformance`** is a hermetic servo-unattended gating component (`oracle.sh`); **`isolation_invariant`** is a real-Worker browser-CI rig (`npm run rig:isolation`, gates the CI job, not the composite); **`cwv_budget`** is a jig-supervised **advisory** invocation (`npm run cwv:budget`, never in `COMPONENTS`). Do not add `cwv_budget`/`isolation_invariant` to the gating array.
 
+## Seal bypasses (SB-n)
+
+A seal bypass is a deliberate, recorded weakening of a seal (consent, endpoint ceiling, cookie scope, payload governance, sanitizer, chamber confinement). Code that takes one calls `sealBypass()` from `core/seal-bypass.js`, which warns once per page per code, and adds a row here plus the known-gap text in the disclosures of the slice that adds it. `test/seal-bypass-registry.test.js` fails if a call site has no row or a row has no call site (spec 072-08 S0). Columns: id, code, seal, location, known gap, follow-up and resolution trigger, approving ADR or owner decision.
+
+| ID | Code | Seal | Location | Known gap | Follow-up (trigger) | Approved by |
+|---|---|---|---|---|---|---|
+
+None today. The four candidates in the worker-move arch pass (SB-1 pump trusts the hub, SB-2 raw cookie jar to the hub, SB-3 interact before consent, SB-4 hub-direct egress) were rejected and are not registered. RUM/OpTel's ungated path is a recorded decision (`lightweight-decisions.md`), not an SB entry (owner decision, 2026-12-19).
+
 ## Operations
 
 ### ~~Decision: CI/CD setup~~ — RESOLVED 2026-08-27 (spec 007)
