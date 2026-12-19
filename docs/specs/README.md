@@ -370,7 +370,7 @@ do not grant live authority.
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-05 — Grant-bound live run and cleanup | DRAFT |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-06 — Publicly hosted demo | done |  |
 | [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-07 — Performance comparison: airlock+alloy vs direct alloy | done |  |
-| [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-08 — Close the airlock LCP gap, with a fair comparison | IN_PROGRESS |  |
+| [072-eds-target-demo](072-eds-target-demo/spec.md) | 072-08 — Close the airlock LCP gap, with a fair comparison | done |  |
 
 ## Deferred slices
 
