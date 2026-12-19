@@ -87,6 +87,9 @@ function main() {
   process.on("exit", () => rmSync(stage, { recursive: true, force: true }));
   for (const n of COPY) cpSync(join(srcRoot, n), join(stage, n), { recursive: true });
 
+  // demo-config.js is a shared, ~2 KiB file both arms load; the hosted copy keeps the plain source so its bytes stay
+  // identical to the previously hosted file (only the IDs are substituted).
+  if (srcRoot !== here) cpSync(join(here, "scripts/demo-config.js"), join(stage, "scripts/demo-config.js"));
   const cfgPath = join(stage, "scripts/demo-config.js");
   const cfg = readFileSync(cfgPath, "utf8");
   if (!cfg.includes(PLACEHOLDER_ORG) || !cfg.includes(PLACEHOLDER_DS)) fail("demo-config.js has no placeholders to replace");

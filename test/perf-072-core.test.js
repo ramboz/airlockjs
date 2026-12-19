@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, describe, groupStats, LIVE_HOSTS, liveRefusals, liveRoute, MAX_LIVE_LOADS,
-  edgeErrorCount, outputLeakFindings, parseMode, plannedLoads, quantile, renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentReasons, summarizeTrace, totalBlockingTime,
+  edgeErrorCount, outputLeakFindings, parseMode, plannedLoads, quantile, renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "../demos/eds-target/perf/perf-072-core.mjs";
 
 suite("072-07 perf core: stats", () => {
@@ -188,6 +188,18 @@ suite("072-07 live-mode guards", () => {
     expect(liveRefusals({ ...ok, spent: ["worktree marker"] })).toEqual(["run already spent: worktree marker"]);
   });
 
+  it("refuses --warm in live mode (the priming load would double the traffic past the cap)", () => {
+    const ok = { env: { AIRLOCK_PERF_072_LIVE_GRANT: "1", AIRLOCK_072_GO_SHA: "abc" }, head: "abc", dirty: false, loads: 10, runs: 2 };
+    expect(liveRefusals(ok)).toEqual([]);
+    expect(liveRefusals({ ...ok, warm: true }).join()).toMatch(/--warm is not allowed in live mode/);
+  });
+
+  it("uses 072-08 specific spent markers, not 072-07's", () => {
+    const m = spentMarkers({ root: "/r", home: "/h" });
+    expect(Object.values(m).every((p) => p.includes("072-08") || p.includes("perf-072-08"))).toBe(true);
+    expect(Object.values(m).some((p) => p.includes("072-07"))).toBe(false);
+  });
+
   it("finds every spent marker", () => {
     const d = mkdtempSync(join(tmpdir(), "perf072-"));
     const markers = { "worktree marker": join(d, "a"), "shared marker": join(d, "b"), "report written": join(d, "c") };
@@ -247,7 +259,7 @@ suite("072-07 live-mode guards", () => {
 
   it("the CLI refuses an unknown mode, live without the grant and a plan over the cap, before any marker or browser", () => {
     const cli = (args, env = {}) => spawnSync(process.execPath, ["demos/eds-target/perf/perf-072.mjs", ...args], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env } });
-    const marker = "rig/out/perf-072/live.started";
+    const marker = "rig/out/perf-072/live-072-08.started";
     const had = existsSync(marker);
     const bogus = cli(["--mode", "prod"]);
     expect(bogus.status).toBe(1);

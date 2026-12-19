@@ -23,7 +23,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { connect } from "node:net";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { brotliCompressSync, constants as zc, gzipSync } from "node:zlib";
 import { createHash, createPublicKey } from "node:crypto";
@@ -31,7 +31,7 @@ import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, edgeErrorCount, groupStats, liveRefusals, liveRoute, outputLeakFindings, parseMode, plannedLoads,
-  renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentReasons, summarizeTrace, totalBlockingTime,
+  renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "./perf-072-core.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -46,11 +46,7 @@ const LIVE_ORIGIN = "https://main--airlock-eds-demo--adobe-rnd.aem.page";
 const OFFLINE_HOST = "airlock-perf.test";
 const VARIANTS = { airlock: "/index.html?rum=stock", direct: "/direct.html" };
 // One live attempt per slice (072-07's attempt is spent and has its own markers): any of these existing means the owner's grant has been used.
-const SPENT_MARKERS = {
-  "worktree marker": join(ROOT, "rig/out/perf-072/live-072-08.started"),
-  "shared marker": join(homedir(), ".airlock/perf-072-08-live.started"),
-  "report written": join(ROOT, "docs/delivery/perf-072-08/live-report.md"),
-};
+const SPENT_MARKERS = spentMarkers({ root: ROOT, home: homedir() });
 const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$/;
 
 // Lighthouse's mobile (moto g power, slow 4G) and desktop constants, as packet-level shaping.
@@ -469,14 +465,18 @@ async function main() {
     const rows = readFileSync(join(reportDir, "runs.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
     const meta = JSON.parse(readFileSync(join(reportDir, "meta.json"), "utf8"));
     const out = arg("out", reportDir);
-    mkdirSync(out, { recursive: true });
+    // Written to a staging directory and scanned first: a failing scan must not leave files in a tracked --out.
+    const stage = mkdtempSync(join(tmpdir(), "perf072-report-"));
     const r = buildReport(rows, meta);
-    writeFileSync(join(out, "chart.svg"), r.svg);
-    writeFileSync(join(out, "tables.md"), r.markdown);
-    writeFileSync(join(out, "summary.json"), JSON.stringify({ meta, stats: r.stats, armStats: r.armStats, fill: r.fill, excluded: r.excluded }, null, 2));
-    const check = leakCheck(out);
+    writeFileSync(join(stage, "chart.svg"), r.svg);
+    writeFileSync(join(stage, "tables.md"), r.markdown);
+    writeFileSync(join(stage, "summary.json"), JSON.stringify({ meta, stats: r.stats, armStats: r.armStats, fill: r.fill, excluded: r.excluded }, null, 2));
+    const check = leakCheck(stage);
     console.log(`report -> ${out}; leak check: ${check.leaks.length} findings (${check.leaks.join(", ")}), gitleaks ${check.gitleaks}`);
-    if (check.leaks.length || check.gitleaks !== "clean") process.exit(1);
+    if (check.leaks.length || check.gitleaks !== "clean") { rmSync(stage, { recursive: true, force: true }); process.exit(1); }
+    mkdirSync(out, { recursive: true });
+    cpSync(stage, out, { recursive: true });
+    rmSync(stage, { recursive: true, force: true });
     return;
   }
   const mode = parseMode(arg("mode", "offline"));
@@ -498,7 +498,7 @@ async function main() {
   if (live) {
     // Every refusal happens before the spent markers, the browser and the first byte of traffic.
     const dirty = execFileSync("git", ["status", "--porcelain"], { cwd: ROOT, encoding: "utf8" }).trim() !== "";
-    const refusals = liveRefusals({ env: process.env, head, dirty, spent: spentReasons(SPENT_MARKERS), loads, runs });
+    const refusals = liveRefusals({ env: process.env, head, dirty, spent: spentReasons(SPENT_MARKERS), loads, runs, warm: WARM });
     if (refusals.length) {
       console.error(`perf-072: refusing live run: ${refusals.join("; ")}.`);
       process.exit(1);
@@ -542,6 +542,15 @@ async function main() {
   };
   const stopRule = createStopRule();
   let stop = null;
+  // An interrupted or crashed run still scans what it wrote.
+  const scanPartial = () => {
+    try {
+      const c = leakCheck(out);
+      writeFileSync(join(out, "leaks.json"), JSON.stringify(c, null, 2));
+      console.error(`perf-072: partial-output leak check: ${c.leaks.length} findings, gitleaks ${c.gitleaks}`);
+    } catch { /* the original failure is reported by the caller */ }
+  };
+  for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, () => { scanPartial(); process.exit(130); });
   try {
     for (const step of smoke) {
       const row = await once(step);
@@ -557,6 +566,9 @@ async function main() {
       console.log(`${String(i + 1).padStart(3)}/${plan.length} ${step.profile.padEnd(7)} ${step.variant.padEnd(7)} done=${row.done} lcp=${fmt(row.lcp)} hero=${fmt(row.heroPersonalized)} tbt=${fmt(row.tbt)} click=${fmt(row.inpProxy)} edgeErr=${row.edgeErrors ?? "-"} refused=${row.refusedConnects} arm=${JSON.stringify(row.arm || "")}${row.error ? ` error=${row.error}` : ""}`);
       if ((stop = stopRule.record(row))) break;
     }
+  } catch (e) {
+    scanPartial();
+    throw e;
   } finally {
     if (offline) await offline.close();
   }

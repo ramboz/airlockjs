@@ -68,4 +68,14 @@ describe("072-06 hosted generator", () => {
     expect(readFileSync(join(out, "plugins/martech/src/alloy.min.js"))).toEqual(readFileSync(join(out, "scripts/airlock/alloy.min.js")));
     expect(readFileSync(join(out, "NOTICE.md"), "utf8")).toMatch(/aem-martech at commit\s+1aa3dee/);
   });
+
+  it.skipIf(!process.env.AIRLOCK_ALLOY_BUNDLE)("--tree min ships the minified pages with the prestart snippet and a plain demo-config.js", () => {
+    const out = join(tmp, "hosted-min");
+    expect(run([out, "--env-file", envFile, "--tree", "min"]).status).toBe(0);
+    const plain = readFileSync(join(tmp, "hosted/scripts/demo-config.js"), "utf8");
+    expect(readFileSync(join(out, "scripts/demo-config.js"), "utf8")).toBe(plain);
+    expect(readFileSync(join(out, "index.html"), "utf8")).toContain("__airlockPrestart");
+    expect(statSync(join(out, "scripts/airlock/martech.js")).size).toBeLessThan(statSync(join(tmp, "hosted/scripts/airlock/martech.js")).size);
+    expect(run([join(tmp, "x"), "--env-file", envFile, "--tree", "bogus"]).status).toBe(1);
+  });
 });

@@ -2,7 +2,7 @@
 // and no network here (only spentReasons and claimMarker touch the file system), so test/perf-072-core.test.js covers it directly;
 // demos/eds-target/perf/perf-072.mjs does the runs and calls these.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 
 /** Linear-interpolated quantile (q in [0,1]) of the finite numbers in xs; null when there are none. */
 export function quantile(xs, q) {
@@ -234,8 +234,9 @@ export function liveRoute(host, port) {
 
 export const plannedLoads = ({ runs, variants, profiles, smoke = SMOKE_LOADS }) => runs * variants * profiles + smoke;
 
-export function liveRefusals({ env, head, dirty, spent = [], loads, runs = 1 }) {
+export function liveRefusals({ env, head, dirty, spent = [], loads, runs = 1, warm = false }) {
   const r = [];
+  if (warm) r.push("--warm is not allowed in live mode (its priming load would double the traffic)");
   if (env.AIRLOCK_PERF_072_LIVE_GRANT !== "1") r.push("no owner grant (AIRLOCK_PERF_072_LIVE_GRANT=1)");
   if (!Number.isInteger(runs) || runs < 1) r.push("--runs must be a positive integer");
   else if (!(loads <= MAX_LIVE_LOADS)) r.push(`plan of ${loads} loads exceeds the ${MAX_LIVE_LOADS}-load cap`);
@@ -257,6 +258,13 @@ export function claimMarker(path, text) {
     throw e;
   }
 }
+
+/** The 072-08 live attempt's own spent markers (072-07's are separate and already used). */
+export const spentMarkers = ({ root, home }) => ({
+  "worktree marker": join(root, "rig/out/perf-072/live-072-08.started"),
+  "shared marker": join(home, ".airlock/perf-072-08-live.started"),
+  "report written": join(root, "docs/delivery/perf-072-08/live-report.md"),
+});
 
 /** markers: { reason: path }; a run is spent once any of them exists. */
 export const spentReasons = (markers) => Object.entries(markers).filter(([, p]) => existsSync(p)).map(([k]) => k);
