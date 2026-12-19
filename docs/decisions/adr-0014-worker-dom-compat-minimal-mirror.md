@@ -11,6 +11,8 @@ frame_review: true
 
 Accepted (2026-09-02)
 
+Amended by [ADR-0075](./adr-0075-thin-host-shell-trusted-hub-worker.md) (2026-12-19), as a note: the mirror and the cookie/storage shims stay in the Alloy chamber. The cookie seed is read on main and forwarded through the hub.
+
 ## Context
 
 airlock's performance thesis ([R-008](../research/R-008-costly-dom-martech-containment.md)) is to contain

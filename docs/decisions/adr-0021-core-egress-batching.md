@@ -11,6 +11,8 @@ frame_review: true
 
 Accepted (2026-09-09)
 
+Amended by [ADR-0075](./adr-0075-thin-host-shell-trusted-hub-worker.md) (2026-12-19): the coalescing broker moves to the hub. Flush-on-hidden must still reach the pump synchronously.
+
 ## Context
 
 Airlock's value proposition is a **performance best-practice** martech runtime: the main thread only captures +

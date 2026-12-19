@@ -11,6 +11,8 @@ frame_review: true
 
 Accepted (2026-08-30)
 
+Amended by [ADR-0075](./adr-0075-thin-host-shell-trusted-hub-worker.md) (2026-12-19): `egress.dispatch` is decided in the hub and executed by the main pump. Method name and request/response shapes are unchanged.
+
 ## Context
 
 MVP1's egress is **fire-and-forget**: a connector's `handle(event)` returns

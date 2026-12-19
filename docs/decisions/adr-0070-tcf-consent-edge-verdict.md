@@ -11,6 +11,8 @@ frame_review: false
 
 Accepted (2026-12-11) by owner decision (record owner-decision-adr-0070.md, sha256 0b8d27aa…174d): Option D, the four amendments (TCF calls on vector boots only), the four accepted residuals, and the recommended defaults for open questions a–d. Written for owner decision 3 of the 071 hold batch: "TCF-only setConsent: ADR FIRST — draft an ADR on how TCF fits the ADR-0007 consent model, get it reviewed/Accepted, then slice the implementation."
 
+Amended by [ADR-0075](./adr-0075-thin-host-shell-trusted-hub-worker.md) (2026-12-19), as a relocation only: edge-verdict parsing and opt-out generations move from `bootAlloy` to the hub. The ordering invariants are unchanged.
+
 ## Summary
 
 **What changes.** A page that calls `setConsent` with only an `IAB TCF 2.0` entry (ordinary EU page code) is a silent no-op today. Under the hold, events stay held forever; with `consentHold: false`, the page's refusal is ignored and events keep flowing. We would send the TCF entry to Adobe's Edge as stock Alloy does, and let the Edge's answer (`general=in` or `general=out`) decide whether the seal opens. We would not decode the TC string.

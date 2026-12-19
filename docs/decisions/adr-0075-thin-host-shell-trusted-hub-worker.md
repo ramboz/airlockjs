@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 dependencies: [ADR-0004, ADR-0009, ADR-0010, ADR-0014, ADR-0017, ADR-0021, ADR-0065, ADR-0070, ADR-0074]
 last_verified: 2026-12-19
 frame_review: false
@@ -9,7 +9,7 @@ frame_review: false
 
 ## Status
 
-Proposed (2026-12-19). Not accepted: nothing here is in force, and no ADR or doc it names is amended until the owner accepts it. The seven owner answers below were given on 2026-12-19 ("Accept all recommendations"); the owner then asked for this ADR and the bridge-protocol contract to be drafted as proposed. Design only; no runtime code. Source design: the slice 072-08 architecture pass (`arch-08-worker-move.md`, sha256 `8d50c406…`). Owner record: `owner-decision-lean-loader.md` (sha256 `cdc7e599…`). ADR-0060 and ADR-0067 are also still Proposed; this ADR cites them and does not depend on them.
+Accepted (2026-12-19) by owner decision (record `owner-decision-lean-loader.md`, sha256 `45ab0921…49aad4b`, line 23): "Accept ADR-0075 as written", at draft head `88469c4b` (tree `f67a4427`), after Opus review v3 passed. Proposed earlier the same day; the text below is as accepted. The proposed amendments below now take effect and have been applied as short notes in the named ADRs and `docs/architecture.md`. S4 and later may start once this ADR publishes. The seven owner answers below were given on 2026-12-19 ("Accept all recommendations"; record sha256 at that time `cdc7e599…`). Design only; no runtime code. Source design: the slice 072-08 architecture pass (`arch-08-worker-move.md`, sha256 `8d50c406…`). ADR-0060 and ADR-0067 are still Proposed; this ADR cites them and does not depend on them.
 
 ## Plain-language summary
 
@@ -123,7 +123,7 @@ Recorded in `owner-decision-lean-loader.md` (sha256 `cdc7e599…`).
 
 ## Proposed amendments (effective on acceptance)
 
-None of these files is edited by this draft. On acceptance, each gets a short note pointing here (and the architecture doc is updated); until then they stand as written.
+The draft left these files unedited. On acceptance (2026-12-19), each got a short note pointing here and the architecture doc was updated; the notes restate only the rows below.
 
 | Document | Proposed amendment |
 |---|---|

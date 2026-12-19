@@ -11,6 +11,8 @@ frame_review: true
 
 Accepted (2026-08-29)
 
+Amended by [ADR-0075](./adr-0075-thin-host-shell-trusted-hub-worker.md) (2026-12-19): adds a trusted worker class (the hub) beside the untrusted chambers. Ports, no nesting.
+
 ## Context
 
 [ADR-0001](./adr-0001-chamber-isolation-strength.md) recorded the chamber

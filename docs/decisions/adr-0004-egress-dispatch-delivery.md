@@ -13,6 +13,8 @@ Accepted (2026-08-26)
 
 Amended by [ADR-0062](./adr-0062-stock-default-parity.md) (2026-11-13): the ~64 KiB keepalive budget and the capture ring (:114-117) no longer drop stock output by default; tighter limits are opt-in. The default allowlist contents follow ADR-0062 point 7. The consent hold ring's oldest-dropped cap stays.
 
+Amended by [ADR-0075](./adr-0075-thin-host-shell-trusted-hub-worker.md) (2026-12-19): seal verdict and batching move into the trusted hub worker. Main stays the dispatcher (a thin pump), keeps the synchronous unload path, and re-runs consent and ceiling per send. Option C stays; worker dispatch stays rejected.
+
 ## Context
 
 [ADR-0002](./adr-0002-event-descriptor-cycle-semantics.md) fixed the event
