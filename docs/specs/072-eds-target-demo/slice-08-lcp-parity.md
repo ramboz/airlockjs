@@ -1,5 +1,5 @@
 ---
-status: done
+status: IN_PROGRESS
 dependencies: [072-07]
 last_verified: 2026-12-19
 ---
@@ -63,4 +63,4 @@ The coordinator expected the aem.live CDN to serve brotli, so the harness gained
 
 ### Live run
 
-One live run was made (102 loads, airlockjs `7251ca79`, hosted `eeb5e3e8`), see [live-report.md](../../delivery/perf-072-08/live-report.md). Direct minus airlock hero median: mobile about -381 ms [CI -433, -236], desktop about -57 ms [-104, -20]. Live parity is NOT met (targets: mobile ~150 ms, desktop 50 ms). Keeping `status: done` despite that is an owner call.
+One live run was made (102 loads, airlockjs `7251ca79`, hosted `eeb5e3e8`), see [live-report.md](../../delivery/perf-072-08/live-report.md). Direct minus airlock hero median: mobile about -381 ms [CI -433, -236], desktop about -57 ms [-104, -20]. Live parity is NOT met (targets: mobile ~150 ms, desktop 50 ms). The owner reopened 08 (decision record in the coordinator session files, sha256 prefix `0103101a`); the lean-loader work closes it. Hard limit: 20 KiB gzip of critical-path main-thread JS, target 8 KiB. Measure offline only; no live run without a new grant.
