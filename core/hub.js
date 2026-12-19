@@ -88,6 +88,10 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
     if (consent && gen < consent.gen) { diag("stale-consent", { gen, current: consent.gen }); return; }
     consent = { vector, gen };
     drain();
+    for (const h of handlers) {
+      if (typeof h.onConsent !== "function") continue;
+      try { h.onConsent(consent); } catch (e) { diag("handler-error", { handler: h.id, message: String(e && e.message) }); }
+    }
   }
 
   function onEvt(m) {

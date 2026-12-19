@@ -125,6 +125,8 @@ export interface UnloadCacheMessage extends BridgeEnvelope<"unload-cache"> {
   requests: EgressRequest[];
   /** Opt-out generation the cache was built under; the pump drops it if stale at send time. */
   gen?: number;
+  /** Governing purposes of the cached requests; the pump re-checks them and drops the cache if neither this nor its own table names them. */
+  purposes?: ConsentPurpose[];
 }
 
 export interface RenderOp {

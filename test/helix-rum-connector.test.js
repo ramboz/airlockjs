@@ -492,7 +492,7 @@ describe("hub RUM handler (072-08 S5)", () => {
     hub.handle(evt(1));
     const reqs = out.filter((m) => m.t === "egress-req");
     expect(reqs).toHaveLength(1);
-    expect(reqs[0]).toMatchObject({ url: expected.url, body: expected.body, method: "POST", keepalive: true, purposes: [], gen: 0 });
+    expect(reqs[0]).toMatchObject({ url: expected.url, body: expected.body, method: "POST", keepalive: true, purposes: ["measurement"], gen: 0 });
     pump.onEgressReq(reqs[0]);
     expect(sent).toEqual([{ url: expected.url, init: { method: "POST", body: expected.body, keepalive: true } }]);
   });

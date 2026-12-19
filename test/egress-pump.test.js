@@ -43,11 +43,26 @@ describe("egress-req", () => {
 
   it("drops a stale opt-out generation, accepts the current one", () => {
     const { pump, fetchImpl, diags } = make();
-    pump.setConsent({}, 3);
-    expect(pump.onEgressReq(req({ gen: 2 }))).toBe("dropped");
+    pump.setConsent({ measurement: "denied" }, 3);
+    expect(pump.onEgressReq(req({ gen: 2, purposes: ["measurement"] }))).toBe("dropped");
     expect(diags[0]).toMatchObject({ kind: "stale-gen" });
+    pump.setConsent({}, 3);
     expect(pump.onEgressReq(req({ gen: 3 }))).toBe("sent");
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("a request without a numeric gen is dropped, not exempt from the stale check", () => {
+    const { pump, fetchImpl, diags } = make();
+    expect(pump.onEgressReq(req({ gen: undefined }))).toBe("dropped");
+    expect(diags[0]).toMatchObject({ kind: "bad-gen" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("an opt-out bump drops a stale request only if a purpose it governs is no longer granted (RUM survives while measurement is granted)", () => {
+    const { pump } = make();
+    pump.setConsent({ analytics_storage: "denied" }, 4);
+    expect(pump.onEgressReq(req({ gen: 3, purposes: ["measurement"] }))).toBe("sent");
+    expect(pump.onEgressReq(req({ gen: 3, purposes: ["analytics_storage"] }))).toBe("dropped");
   });
 
   it("re-runs the consent verdict on the pump's own current vector (strict drop after revoke; pending never sends)", () => {
@@ -73,7 +88,7 @@ describe("egress-req", () => {
 });
 
 describe("unload cache", () => {
-  const cache = (requests, handler = "rum") => ({ v: 1, t: "unload-cache", ts: 1, handler, requests });
+  const cache = (requests, handler = "rum") => ({ v: 1, t: "unload-cache", ts: 1, handler, requests, gen: 0, purposes: ["measurement"] });
 
   it("sends the cached bodies synchronously on flushUnload, once, byte-for-byte", () => {
     const { pump, fetchImpl } = make();
@@ -91,6 +106,13 @@ describe("unload cache", () => {
     pump.onUnloadCache(cache([{ url: URL_OK, body: "new" }]));
     pump.flushUnload();
     expect(fetchImpl.mock.calls.map((c) => c[1].body)).toEqual(["new"]);
+  });
+
+  it("fails closed for a handler whose purposes are unknown", () => {
+    const { pump, fetchImpl } = make();
+    pump.onUnloadCache({ v: 1, t: "unload-cache", ts: 1, handler: "x", requests: [{ url: URL_OK, body: "A" }], gen: 0 });
+    expect(pump.flushUnload()).toEqual({ sent: 0, dropped: 1 });
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("re-checks the ceiling and the consent verdict at send time for cached requests too", () => {

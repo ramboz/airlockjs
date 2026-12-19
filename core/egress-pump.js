@@ -8,7 +8,7 @@
  * Wire shapes: contracts/bridge-protocol.d.ts (experimental). Wiring `flushUnload` to pagehide /
  * visibilitychange is the booting adapter's job (later step); this module installs no listeners.
  */
-import { egressVerdict } from "./consent.js";
+import { egressVerdict, resolveConsent } from "./consent.js";
 import { checkEndpointCeiling, originPath } from "./endpoint-ceiling.js";
 import { createKeepaliveTracker, fetchInit } from "./egress.js";
 
@@ -18,7 +18,7 @@ export function createEgressPump({
   ceiling = [],
   strict = false,
   holdOnDenied = false,
-  purposesFor = {}, // handler id -> governing purposes for its unload-cache requests (absent = ungated)
+  purposesFor = {}, // handler id -> governing purposes for its unload-cache requests; falls back to the cache message's own `purposes`, else the cache is dropped (fail closed)
   fetchImpl = typeof fetch !== "undefined" ? fetch : null,
   diagnose = () => {},
   keepaliveTracker = createKeepaliveTracker(),
@@ -32,7 +32,11 @@ export function createEgressPump({
 
   // The one send path: stale gen -> consent verdict -> endpoint ceiling -> one fetch, no retry.
   function send(req, purposes, reqGen) {
-    if (typeof reqGen === "number" && reqGen < gen) return drop({ kind: "stale-gen", reason: `opt-out generation ${reqGen} < current ${gen}`, destination: originPath(req.url) });
+    if (typeof reqGen !== "number") return drop({ kind: "bad-gen", reason: "request carries no opt-out generation", destination: originPath(req.url) });
+    // A stale generation only costs the request when it is governed by a purpose that is no longer granted.
+    if (reqGen < gen && (purposes || []).some((p) => resolveConsent(vector, p) !== "granted")) {
+      return drop({ kind: "stale-gen", reason: `opt-out generation ${reqGen} < current ${gen}`, destination: originPath(req.url) });
+    }
     const v = egressVerdict(vector, purposes, { strict, holdOnDenied });
     if (v !== "send") return drop({ kind: "consent", purpose: (purposes || []).join(","), reason: `pump re-check: verdict ${v}`, destination: originPath(req.url) });
     const c = checkEndpointCeiling(req.url, ceiling);
@@ -61,15 +65,19 @@ export function createEgressPump({
     },
     onEgressReq: (m) => send(m, m.purposes, m.gen),
     onUnloadCache(m) {
-      caches.set(m.handler, { requests: Array.isArray(m.requests) ? m.requests : [], gen: typeof m.gen === "number" ? m.gen : gen });
+      caches.set(m.handler, { requests: Array.isArray(m.requests) ? m.requests : [], gen: typeof m.gen === "number" ? m.gen : gen, purposes: m.purposes });
     },
     /** Synchronous: every cached body is issued before this returns (the point of the cache at teardown). */
     flushUnload() {
       let sent = 0;
       let dropped = 0;
       for (const [handler, entry] of caches) {
+        const purposes = Array.isArray(purposesFor[handler]) ? purposesFor[handler] : entry.purposes;
         for (const r of entry.requests) {
-          if (send(r, purposesFor[handler] || [], entry.gen) === "sent") sent++; else dropped++;
+          const outcome = Array.isArray(purposes)
+            ? send(r, purposes, entry.gen)
+            : drop({ kind: "consent", reason: `unload cache for ${handler}: purposes unknown — fail closed`, destination: originPath(r.url) });
+          if (outcome === "sent") sent++; else dropped++;
         }
       }
       caches.clear();
