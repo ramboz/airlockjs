@@ -1,10 +1,11 @@
 /**
- * Airlock bridge protocol (main <-> hub <-> chamber) -- EXPERIMENTAL, PROPOSED.
+ * Airlock bridge protocol (main <-> hub <-> chamber) -- experimental, unfrozen;
+ * governed by ADR-0075 (Accepted 2026-12-19).
  *
- * NOT part of the ADR-0017 frozen surface, and NOT in force until ADR-0075
- * ("Thin host shell, trusted hub worker and generic per-SDK handlers") is
- * accepted. Until then it documents the intended shape only; no runtime code
- * implements it. It may change without notice, including breaking changes.
+ * NOT part of the ADR-0017 frozen surface. ADR-0075
+ * ("Thin host shell, trusted hub worker and generic per-SDK handlers")
+ * governs it. No runtime code implements it yet. It may change without notice,
+ * including breaking changes.
  *
  * Every message is `{ v: 1, t: <type>, id?: string, ts: number, ...payload }`
  * and is structured-cloneable (no functions, no DOM nodes). Hub <-> chamber
