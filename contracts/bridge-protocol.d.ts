@@ -1,0 +1,182 @@
+/**
+ * Airlock bridge protocol (main <-> hub <-> chamber) -- EXPERIMENTAL, PROPOSED.
+ *
+ * NOT part of the ADR-0017 frozen surface, and NOT in force until ADR-0075
+ * ("Thin host shell, trusted hub worker and generic per-SDK handlers") is
+ * accepted. Until then it documents the intended shape only; no runtime code
+ * implements it. It may change without notice, including breaking changes.
+ *
+ * Every message is `{ v: 1, t: <type>, id?: string, ts: number, ...payload }`
+ * and is structured-cloneable (no functions, no DOM nodes). Hub <-> chamber
+ * traffic reuses the chambers' existing messages unchanged and is not typed here.
+ *
+ * Request/response shapes reuse the frozen `EgressRequest` (connector.d.ts).
+ */
+
+import type { EgressRequest } from "./connector";
+
+export type BridgeVersion = 1;
+
+export interface BridgeEnvelope<T extends string> {
+  v: BridgeVersion;
+  t: T;
+  /** Correlation id; present on request/response pairs. */
+  id?: string;
+  /** Sender timestamp, ms. */
+  ts: number;
+}
+
+/** Opaque consent vector as held by the consent seam (ADR-0007). */
+export type ConsentVector = Record<string, unknown>;
+
+/* ---- main -> hub ---- */
+
+/** First message. Carries the consent snapshot so the hub never decides without one. */
+export interface HelloMessage extends BridgeEnvelope<"hello"> {
+  page: { url: string; ref: string };
+  config: Record<string, unknown>;
+  consent: ConsentVector;
+  /** Already scoped on the main thread; the raw jar never crosses. */
+  cookies: Record<string, string>;
+  storage: Record<string, Record<string, string>>;
+  /** Stock-context, collected on main; the hub applies the payload denylist before any chamber. */
+  stock: Record<string, unknown>;
+}
+
+/** Normalised capture envelope. */
+export interface EvtMessage extends BridgeEnvelope<"evt"> {
+  kind: string;
+  name: string;
+  data: unknown;
+  critical?: boolean;
+  /** Monotonic, so the hub can detect gaps. */
+  seq: number;
+}
+
+/** Posted synchronously from the CMP callback. */
+export interface ConsentMessage extends BridgeEnvelope<"consent"> {
+  vector: ConsentVector;
+  /** Opt-out generation (ADR-0070). */
+  gen: number;
+}
+
+/** aem-martech API call. */
+export interface CmdMessage extends BridgeEnvelope<"cmd"> {
+  id: string;
+  sdk: string;
+  name: string;
+  args: unknown[];
+}
+
+/** Result of a pump request (round-trip egress.dispatch, ADR-0010). */
+export interface EgressResMessage extends BridgeEnvelope<"egress-res"> {
+  id: string;
+  status: number;
+  headers: Record<string, string>;
+  body: string;
+}
+
+/** Outcome of a render command, feeding the delivery tracker. */
+export interface RenderedMessage extends BridgeEnvelope<"rendered"> {
+  id: string;
+  applied: string[];
+  failed: Array<{ selector: string; reason: string }>;
+}
+
+/* ---- hub -> main ---- */
+
+/**
+ * Pre-filtered by the hub. The main pump MUST re-run the consent verdict on its
+ * own current vector and the endpoint ceiling on `url` before sending, and drop
+ * a stale `gen`.
+ */
+export interface EgressReqMessage extends BridgeEnvelope<"egress-req"> {
+  id: string;
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+  keepalive: boolean;
+  purposes: string[];
+  gen: number;
+}
+
+/** Pre-mapped unload bodies cached on main; sent synchronously on pagehide after the same re-check. */
+export interface UnloadCacheMessage extends BridgeEnvelope<"unload-cache"> {
+  handler: string;
+  requests: EgressRequest[];
+}
+
+export interface RenderOp {
+  selector: string;
+  action: string;
+  /** Sanitised on main before it is applied. */
+  html?: string;
+  attrs?: Record<string, string>;
+}
+
+/** Personalisation render commands. */
+export interface RenderMessage extends BridgeEnvelope<"render"> {
+  id: string;
+  view: string;
+  ops: RenderOp[];
+  redirect?: string;
+}
+
+/** Write-back for the chamber's identity cookies and storage. */
+export interface CookieWriteMessage extends BridgeEnvelope<"cookie-write"> {
+  entries: Array<{ name: string; value: string; attrs?: Record<string, string> }>;
+}
+export interface StorageWriteMessage extends BridgeEnvelope<"storage-write"> {
+  entries: Array<{ area: "localStorage" | "sessionStorage"; key: string; value: string | null }>;
+}
+
+/** Resolves an aem-martech promise. */
+export interface ResultMessage extends BridgeEnvelope<"result"> {
+  id: string;
+  ok: boolean;
+  value?: unknown;
+  error?: string;
+}
+
+/** Diagnostics, phases and fatal errors. */
+export interface DiagMessage extends BridgeEnvelope<"diag"> {
+  code: string;
+  detail?: unknown;
+}
+
+export type MainToHubMessage =
+  | HelloMessage
+  | EvtMessage
+  | ConsentMessage
+  | CmdMessage
+  | EgressResMessage
+  | RenderedMessage;
+
+export type HubToMainMessage =
+  | EgressReqMessage
+  | UnloadCacheMessage
+  | RenderMessage
+  | CookieWriteMessage
+  | StorageWriteMessage
+  | ResultMessage
+  | DiagMessage;
+
+export type BridgeMessage = MainToHubMessage | HubToMainMessage;
+
+/**
+ * Per-SDK handler config (instrumentation-config `handlers` block; experimental).
+ * `purposes: []` means not consent-gated (RUM, a recorded decision).
+ */
+export interface HandlerConfig {
+  id: string;
+  accepts: string[];
+  sample?: { weight: number } | null;
+  purposes: string[];
+  ceiling: string[];
+  chamber?: { url: string; port: true };
+  map: "chamber" | "hub";
+  unload?: { critical: boolean; mapper: string };
+  batch?: { maxBytes: number; maxWaitMs: number };
+  render?: boolean;
+}

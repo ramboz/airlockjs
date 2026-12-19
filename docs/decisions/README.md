@@ -63,6 +63,7 @@
 - [ADR-0072: De-scope the 105 rows held open by R55-5 from the acceptance denominator](adr-0072-descope-r55-5-rows.md) — Owner decision: SR-38, SR-39, SR-40 and the 102-ID media, push, conversation and streaming set get status `de-scoped`; accepted + open + de-scoped = 304 and the in-scope total is 199. (2026-12-13, Accepted)
 - [ADR-0073: A local receiving sink as an ADR-0039 evidence layer](adr-0073-local-receiving-sink-evidence-layer.md) — a loopback sink that the stock and chamber arms post to, answering only with byte-equal recorded Edge bodies, with a per-run proof of 0 outbound; design only, no product change, about 13 rows expected (ceiling 32) (2026-12-13, Accepted)
 - [ADR-0074: One chamber config file per chamber holds the vendor's functions and settings](adr-0074-chamber-config-file.md) — `airlock/chambers/<name>.config.js` loaded in the chamber; the page's Alloy settings are plain data plus a data-only override; amends ADR-0065 and supersedes the queued D5 rule; owner questions 1 to 6 answered, Accepted 2026-12-14, design only
+- [ADR-0075: Thin host shell, trusted hub worker and generic per-SDK handlers](adr-0075-thin-host-shell-trusted-hub-worker.md) — a vendor-neutral, no-network hub worker takes the trusted logic off the main thread; the main thread keeps a thin shell and the egress pump that re-checks consent and ceiling per send; no seal bypasses; amends ADR-0004/0009/0010/0014/0021/0065/0070 on acceptance; owner answers 1 to 7 recorded (2026-12-19, Proposed)
 
 ## Format
 
