@@ -32,6 +32,17 @@ Desktop and warm meet the target. Mobile cold improved by 765 ms (82%), of which
 
 Note: the E1 timeline and the 120 vs 63 KiB estimate come from local timeline traces that are not committed (the harness `timeline` field is in each run's raw output under rig/out, gitignored); the 120 KiB figure is gzip transfer incl. worker script and unminified bundle of the 072-07 code, not the minified arm. `mainJsBytes` counts main-thread script bytes (Alloy now included through the preload).
 
+## Re-measure after the 072-09 cache finding (25 cold loads, minified tree, gzip)
+
+072-09 found that `--ignore-certificate-errors` disables Chrome's HTTP cache. The 072-08 harness already trusts the rig certificate by SPKI hash in both arms (commit `426c0d79`), so the earlier numbers were not affected. A fresh run with the same protocol confirms it (full table: `results/after-min-cold-recheck.md`):
+
+| profile | hero airlock | hero direct | direct - airlock, 95% CI | earlier run |
+|---|---|---|---|---|
+| mobile | 2213 | 2052 | -161 [-167, -154] | -163 |
+| desktop | 756 | 725 | -31 [-37, -26] | -42 |
+
+Mobile is about 10 ms above the accepted ~150 ms target and desktop is inside 50 ms; the earlier gaps were not overstated.
+
 ## Brotli on both arms (25 cold loads, minified tree)
 
 Mobile hero gap 142 ms [139, 149] (gzip 163), desktop 37 ms [27, 41] (gzip 42). Mobile cold still misses the 100 ms target; the airlock arm ships 42 KiB more compressed JS. See [results/after-min-cold-brotli.md](results/after-min-cold-brotli.md).
