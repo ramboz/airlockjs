@@ -242,7 +242,7 @@ suite("072-07 live-mode guards", () => {
     expect(outputLeakFindings("ds 0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0", { secrets: [] })).toContain("uuid");
     expect(outputLeakFindings("see https://edge.adobedc.net/ee/v1/interact", { secrets: [] })).toContain("url");
     expect(outputLeakFindings("/Users/someone/x", { secrets: [] })).toContain("local-path");
-    expect(outputLeakFindings("0123456789ABCDEF01234567@AdobeOrg", { secrets: [] })).toContain("org-shape");
+    expect(outputLeakFindings("DEADBEEFDEADBEEFDEADBEEF@AdobeOrg", { secrets: [] })).toContain("org-shape");
   });
 
   it("the CLI refuses an unknown mode, live without the grant and a plan over the cap, before any marker or browser", () => {

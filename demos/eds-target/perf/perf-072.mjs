@@ -42,7 +42,7 @@ const VARIANTS = { airlock: "/index.html?rum=stock", direct: "/direct.html" };
 // One live attempt: any of these existing means the owner's grant has been used.
 const SPENT_MARKERS = {
   "worktree marker": join(ROOT, "rig/out/perf-072/live.started"),
-  "shared marker": join(homedir(), ".copilot/session-state/a3589e8f-6eed-4603-be0b-9bff5a202069/files/perf-072-07-live.started"),
+  "shared marker": join(homedir(), ".airlock/perf-072-07-live.started"),
   "report written": join(ROOT, "docs/delivery/perf-072-07/report.md"),
 };
 const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$/;

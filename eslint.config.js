@@ -27,6 +27,7 @@ export default [
       ".claude/**", // stale nested worktree(s) — full repo copies, not source-of-truth
       "demos/eds-target/scripts/aem.js", // vendored EDS boilerplate
       "demos/eds-target/scripts/airlock/**", // generated bundles (gitignored)
+      "demos/eds-target/plugins/**", // stock aem-martech fetched by build.mjs for the 072-07 direct arm (gitignored)
       "probes/**", // vendored EDS boilerplate (its own Airbnb .eslintrc heritage)
       "docs/**",
       "rig/out/**", // esbuild build output (bundled classic-worker IIFEs)
