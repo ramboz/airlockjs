@@ -35,9 +35,10 @@ describe("measurement purpose guard (067-11 AC3)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the adapter wires the helix-rum purposes constant exactly once (import + the bootHelixRum seam), never on another connector", () => {
-    const src = readFileSync(join(ROOT, "adapters/eds/index.js"), "utf8");
+  it("the RUM boot (adapters/eds/eds-rum.js) wires the helix-rum purposes constant exactly once (import + the seam), and no other adapter file does", () => {
+    const src = readFileSync(join(ROOT, "adapters/eds/eds-rum.js"), "utf8");
     expect(src.match(/HELIX_RUM_EGRESS_PURPOSES|DEFAULT_GRANTED_PURPOSES/g)).toHaveLength(2);
+    expect(readFileSync(join(ROOT, "adapters/eds/index.js"), "utf8")).not.toMatch(/HELIX_RUM_EGRESS_PURPOSES|DEFAULT_GRANTED_PURPOSES/);
   });
 
   it("helix-rum is the only connector whose manifest declares `measurement`", () => {
