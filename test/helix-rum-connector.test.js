@@ -11,6 +11,7 @@ import {
   DEFAULT_COLLECT_BASE_URL,
   DEFAULT_WEIGHT,
   HELIX_RUM_EVENTS,
+  HELIX_RUM_EGRESS_PURPOSES,
 } from "../connectors/helix-rum/connector.js";
 import { createConnectorHost } from "../core/connector-host.js";
 import { createHub } from "../core/hub.js";
@@ -476,7 +477,7 @@ describe("hub RUM handler (072-08 S5)", () => {
     const hub = createHub({
       post: (m) => out.push(m),
       now: () => 7,
-      handlers: [createRumHandler({ map: (e) => connector.handle(e), accepts: HELIX_RUM_EVENTS, ceiling: connector.manifest.endpoints })],
+      handlers: [createRumHandler({ purposes: HELIX_RUM_EGRESS_PURPOSES, map: (e) => connector.handle(e), accepts: HELIX_RUM_EVENTS, ceiling: connector.manifest.endpoints })],
     });
     hub.handle({ v: 1, t: "hello", ts: 1, consent: {} });
     const sent = [];
@@ -508,7 +509,7 @@ describe("hub RUM handler (072-08 S5)", () => {
 
   it("pre-filters an off-ceiling mapped url in the hub (and the pump would drop it anyway)", () => {
     const hubOut = [];
-    const hub = createHub({ post: (m) => hubOut.push(m), handlers: [createRumHandler({ accepts: ["top"], ceiling: [CEILING_BASE + "/.rum/100"], map: () => [{ url: "https://evil.example/c", body: "x" }] })] });
+    const hub = createHub({ post: (m) => hubOut.push(m), handlers: [createRumHandler({ purposes: HELIX_RUM_EGRESS_PURPOSES, accepts: ["top"], ceiling: [CEILING_BASE + "/.rum/100"], map: () => [{ url: "https://evil.example/c", body: "x" }] })] });
     hub.handle({ v: 1, t: "hello", ts: 1, consent: {} });
     hub.handle(evt(1));
     expect(hubOut.filter((m) => m.t === "egress-req")).toHaveLength(0);

@@ -106,7 +106,8 @@ export interface FlushAckMessage extends BridgeEnvelope<"flush-ack"> {
 /**
  * Pre-filtered by the hub. The main pump MUST re-run the consent verdict on its
  * own current vector and the endpoint ceiling on `url` before sending, and drop
- * a stale `gen`.
+ * a stale `gen`. The one exemption: a request whose every purpose is default-granted
+ * (e.g. RUM `measurement`) and still granted survives an unrelated opt-out bump.
  */
 export interface EgressReqMessage extends BridgeEnvelope<"egress-req"> {
   id: string;

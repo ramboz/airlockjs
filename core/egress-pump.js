@@ -8,7 +8,7 @@
  * Wire shapes: contracts/bridge-protocol.d.ts (experimental). Wiring `flushUnload` to pagehide /
  * visibilitychange is the booting adapter's job (later step); this module installs no listeners.
  */
-import { egressVerdict, resolveConsent } from "./consent.js";
+import { egressVerdict, resolveConsent, DEFAULT_GRANTED_PURPOSES } from "./consent.js";
 import { checkEndpointCeiling, originPath } from "./endpoint-ceiling.js";
 import { createKeepaliveTracker, fetchInit } from "./egress.js";
 
@@ -33,8 +33,8 @@ export function createEgressPump({
   // The one send path: stale gen -> consent verdict -> endpoint ceiling -> one fetch, no retry.
   function send(req, purposes, reqGen) {
     if (typeof reqGen !== "number") return drop({ kind: "bad-gen", reason: "request carries no opt-out generation", destination: originPath(req.url) });
-    // A stale generation only costs the request when it is governed by a purpose that is no longer granted.
-    if (reqGen < gen && (purposes || []).some((p) => resolveConsent(vector, p) !== "granted")) {
+    // A stale generation is exempt only for purposes that are default-granted AND still granted (RUM); gated data is purged.
+    if (reqGen < gen && (purposes || []).some((p) => !DEFAULT_GRANTED_PURPOSES.includes(p) || resolveConsent(vector, p) !== "granted")) {
       return drop({ kind: "stale-gen", reason: `opt-out generation ${reqGen} < current ${gen}`, destination: originPath(req.url) });
     }
     const v = egressVerdict(vector, purposes, { strict, holdOnDenied });

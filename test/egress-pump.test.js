@@ -51,6 +51,13 @@ describe("egress-req", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it("a gated (not default-granted) purpose is dropped on a stale gen even if it is granted again", () => {
+    const { pump } = make();
+    pump.setConsent({ analytics_storage: "granted" }, 5);
+    expect(pump.onEgressReq(req({ gen: 4, purposes: ["analytics_storage"] }))).toBe("dropped");
+    expect(pump.onEgressReq(req({ gen: 5, purposes: ["analytics_storage"] }))).toBe("sent");
+  });
+
   it("a request without a numeric gen is dropped, not exempt from the stale check", () => {
     const { pump, fetchImpl, diags } = make();
     expect(pump.onEgressReq(req({ gen: undefined }))).toBe("dropped");

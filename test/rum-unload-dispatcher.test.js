@@ -10,6 +10,7 @@ import { createCriticalDispatcher } from "../core/egress.js";
 import { createAirlock } from "./helpers/create-airlock-mapped.js";
 import { createAirlock as rawCreateAirlock } from "../core/airlock.js";
 import { mapToRum } from "../connectors/helix-rum/map.js";
+import { HELIX_RUM_EGRESS_PURPOSES } from "../connectors/helix-rum/connector.js";
 import { createHub } from "../core/hub.js";
 import { createRumHandler } from "../core/hub-rum-handler.js";
 import { createEgressPump } from "../core/egress-pump.js";
@@ -195,28 +196,45 @@ describe("unload cache via the hub (072-08 S5)", () => {
     const out = [];
     const hub = createHub({
       post: (m) => out.push(m),
-      handlers: [createRumHandler({ accepts: ["cwv"], ceiling: [RUM_ENDPOINT], cacheUnload: (e) => !!e.critical, unloadKey: (e) => `${e.kind}:${e.name}`, map: (e) => [{ url: RUM_ENDPOINT, body: JSON.stringify(mapToRum(e, RUM_CTX, RUM_SAMPLING)) }] })],
+      handlers: [createRumHandler({ purposes: HELIX_RUM_EGRESS_PURPOSES, accepts: ["cwv"], ceiling: [RUM_ENDPOINT], cacheUnload: (e) => !e.critical, unloadKey: (e) => `${e.kind}:${e.name}`, map: (e) => [{ url: RUM_ENDPOINT, body: JSON.stringify(mapToRum(e, RUM_CTX, RUM_SAMPLING)) }] })],
     });
     hub.handle({ v: 1, t: "hello", ts: 1, consent: {} });
     return { hub, out };
   }
   const critical = (seq, over = {}) => ({ v: 1, t: "evt", ts: 123, kind: "cwv", name: "INP", data: cwv.params, critical: true, seq, ...over });
 
-  it("a critical event is sent now AND cached, and the pump's unload send equals the dispatcher's fetch args", () => {
-    const { hub, out } = rig();
-    hub.handle(critical(1));
-    expect(out.filter((m) => m.t === "egress-req")).toHaveLength(1); // critical still sends immediately, as today
-    const cache = out.filter((m) => m.t === "unload-cache").pop();
-    expect(cache).toMatchObject({ handler: "rum", gen: 0, purposes: ["measurement"] });
-
+  const dispatcherArgs = () => {
     const viaDispatcher = [];
     createCriticalDispatcher({ ctx: RUM_CTX, endpoints: [RUM_ENDPOINT], mapper: (e, c) => mapToRum(e, c, RUM_SAMPLING), fetchImpl: (url, init) => { viaDispatcher.push([url, init]); return Promise.resolve({}); } }).dispatch(cwv);
+    return viaDispatcher;
+  };
+  const pumpOver = (out) => {
+    const fetched = [];
+    const pump = createEgressPump({ ceiling: [RUM_ENDPOINT], fetchImpl: (url, init) => { fetched.push([url, init]); return Promise.resolve({}); } });
+    for (const m of out) { if (m.t === "egress-req") pump.onEgressReq(m); else if (m.t === "unload-cache") pump.onUnloadCache(m); }
+    return { pump, fetched };
+  };
 
-    const viaPump = [];
-    const pump = createEgressPump({ ceiling: [RUM_ENDPOINT], fetchImpl: (url, init) => { viaPump.push([url, init]); return Promise.resolve({}); } });
-    pump.onUnloadCache(cache);
+  it("a critical event sends now and is NOT cached: exactly one fetch across send-now and flushUnload", () => {
+    const { hub, out } = rig();
+    hub.handle(critical(1));
+    expect(out.filter((m) => m.t === "egress-req")).toHaveLength(1);
+    expect(out.filter((m) => m.t === "unload-cache")).toHaveLength(0);
+    const { pump, fetched } = pumpOver(out);
+    expect(pump.flushUnload()).toEqual({ sent: 0, dropped: 0 });
+    expect(fetched).toHaveLength(1);
+  });
+
+  it("a non-critical (ring-tail) event is cached only: nothing sent now, one fetch at unload equal to the dispatcher's args", () => {
+    const { hub, out } = rig();
+    hub.handle(critical(1, { critical: false }));
+    expect(out.filter((m) => m.t === "egress-req")).toHaveLength(0);
+    const cache = out.filter((m) => m.t === "unload-cache").pop();
+    expect(cache).toMatchObject({ handler: "rum", gen: 0, purposes: ["measurement"] });
+    const { pump, fetched } = pumpOver(out);
+    expect(fetched).toHaveLength(0);
     expect(pump.flushUnload()).toEqual({ sent: 1, dropped: 0 });
-    expect(viaPump).toEqual(viaDispatcher);
+    expect(fetched).toEqual(dispatcherArgs());
   });
 
   it("a normal critical send equals today's airlock pushCritical pipeline fetch args byte-for-byte", () => {
@@ -241,16 +259,16 @@ describe("unload cache via the hub (072-08 S5)", () => {
 
   it("a newer critical event for the same kind+name replaces the cached one (latest INP wins)", () => {
     const { hub, out } = rig();
-    hub.handle(critical(1));
-    hub.handle(critical(2, { data: { name: "INP", value: 99 } }));
+    hub.handle(critical(1, { critical: false }));
+    hub.handle(critical(2, { critical: false, data: { name: "INP", value: 99 } }));
     const cache = out.filter((m) => m.t === "unload-cache").pop();
     expect(cache.requests).toHaveLength(1);
     expect(JSON.parse(cache.requests[0].body).value).toBe(99);
   });
 
-  it("a cached send after a revoke is dropped by the pump (stale gen)", () => {
+  it("a cached send after a revoke is dropped by the pump", () => {
     const { hub, out } = rig();
-    hub.handle(critical(1));
+    hub.handle(critical(1, { critical: false }));
     const pump = createEgressPump({ ceiling: [RUM_ENDPOINT], fetchImpl: () => { throw new Error("must not send"); } });
     pump.onUnloadCache(out.filter((m) => m.t === "unload-cache").pop());
     pump.setConsent({ measurement: "denied" }, 1);
@@ -259,7 +277,7 @@ describe("unload cache via the hub (072-08 S5)", () => {
 
   it("an unrelated opt-out bump does not suppress the cached RUM (measurement still granted)", () => {
     const { hub, out } = rig();
-    hub.handle(critical(1));
+    hub.handle(critical(1, { critical: false }));
     const sent = [];
     const pump = createEgressPump({ ceiling: [RUM_ENDPOINT], fetchImpl: (u, i) => { sent.push([u, i]); return Promise.resolve({}); } });
     pump.onUnloadCache(out.filter((m) => m.t === "unload-cache").pop());
@@ -267,11 +285,47 @@ describe("unload cache via the hub (072-08 S5)", () => {
     expect(pump.flushUnload()).toEqual({ sent: 1, dropped: 0 });
   });
 
-  it("an explicit measurement deny holds the event at the hub (nothing leaves)", () => {
+  const heldRig = () => {
     const out = [];
-    const hub = createHub({ post: (m) => out.push(m), handlers: [createRumHandler({ accepts: ["cwv"], ceiling: [RUM_ENDPOINT], map: (e) => [{ url: RUM_ENDPOINT, body: JSON.stringify(mapToRum(e, RUM_CTX, RUM_SAMPLING)) }] })] });
+    const hub = createHub({ post: (m) => out.push(m), handlers: [createRumHandler({ purposes: HELIX_RUM_EGRESS_PURPOSES, accepts: ["cwv"], ceiling: [RUM_ENDPOINT], map: (e) => [{ url: RUM_ENDPOINT, body: JSON.stringify(mapToRum(e, RUM_CTX, RUM_SAMPLING)) }] })] });
+    return { hub, out, reqs: () => out.filter((m) => m.t === "egress-req") };
+  };
+
+  it("an explicit measurement deny holds a critical and a non-critical event; re-granting releases both through egress-req", () => {
+    const { hub, reqs } = heldRig();
     hub.handle({ v: 1, t: "hello", ts: 1, consent: { measurement: "denied" } });
     hub.handle(critical(1));
+    hub.handle(critical(2, { critical: false }));
+    expect(reqs()).toHaveLength(0);
+    hub.handle({ v: 1, t: "consent", ts: 2, vector: { measurement: "granted" }, gen: 0 });
+    expect(reqs()).toHaveLength(2);
+  });
+
+  it("caps held requests at 200 with a held-overflow diag", () => {
+    const { hub, out, reqs } = heldRig();
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: { measurement: "denied" } });
+    for (let i = 1; i <= 205; i++) hub.handle(critical(i));
+    hub.handle({ v: 1, t: "consent", ts: 2, vector: { measurement: "granted" }, gen: 0 });
+    expect(reqs()).toHaveLength(200);
+    expect(out.some((m) => m.t === "diag" && m.code === "held-overflow")).toBe(true);
+  });
+
+  it("the unload cache is bounded when no unloadKey is given", () => {
+    const out = [];
+    const hub = createHub({ post: (m) => out.push(m), handlers: [createRumHandler({ purposes: HELIX_RUM_EGRESS_PURPOSES, accepts: ["cwv"], ceiling: [RUM_ENDPOINT], cacheUnload: () => true, map: (e) => [{ url: RUM_ENDPOINT, body: String(e.ts) }] })] });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: {} });
+    for (let i = 1; i <= 80; i++) hub.handle(critical(i, { ts: i }));
+    const last = out.filter((m) => m.t === "unload-cache").pop();
+    expect(last.requests.length).toBeLessThanOrEqual(50);
+    expect(last.requests.at(-1).body).toBe("80");
+  });
+
+  it("a handler without purposes drops the event (fail closed) with a diag", () => {
+    const out = [];
+    const hub = createHub({ post: (m) => out.push(m), handlers: [createRumHandler({ accepts: ["cwv"], ceiling: [RUM_ENDPOINT], map: () => [{ url: RUM_ENDPOINT, body: "x" }] })] });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: {} });
+    hub.handle(critical(1));
     expect(out.filter((m) => m.t === "egress-req")).toHaveLength(0);
+    expect(out.some((m) => m.t === "diag" && m.code === "rum-no-purposes")).toBe(true);
   });
 });
