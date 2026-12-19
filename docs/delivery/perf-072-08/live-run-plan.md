@@ -8,7 +8,7 @@
 
 ## What changes on the hosted repo
 
-- **Hosted commit (local, not pushed):** `519a05d98a0a555e1858ee528293e28fe44f0c54`, parent `9373f891868f2784efafc3d6a098e3db0abcf2e4`, generated from airlockjs@`8cce203d`. Opus delta review: [hosted-delta-review.md](hosted-delta-review.md) (GO, two rounds). A separate 96fe GO naming this SHA, co-signed by coordinator29, is required before the push.
+- **Hosted commit (local, not pushed):** `eeb5e3e81fedf6bc25bdb6022624654c88edfc18`, parent `9373f891868f2784efafc3d6a098e3db0abcf2e4`, generated from airlockjs@`e57e56ad` (earlier hosted 519a05d9 from 8cce203d differed only in `.airlock-generated`). Opus delta review: [hosted-delta-review.md](hosted-delta-review.md) (GO, two rounds). A separate 96fe GO naming this SHA, co-signed by coordinator29, is required before the push.
 
 - The hosted copy is regenerated from this repo with `AIRLOCK_ALLOY_BUNDLE=<pinned alloy> node demos/eds-target/generate-hosted.mjs <dir> --tree min` (new `--tree min` option), so **both pages are served minified** (page scripts, aem-martech plugin and Airlock bundles). Alloy and acdl are the unchanged upstream bytes.
 - `index.html` also carries the head prestart snippet (nonce'd, own Trusted Types policy) and two preload hints; `direct.html` is unchanged. Everything else is the symmetric 072-08 fairness record in [slice 08](../../specs/072-eds-target-demo/slice-08-lcp-parity.md).

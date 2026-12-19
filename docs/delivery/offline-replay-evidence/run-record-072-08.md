@@ -6,3 +6,5 @@
 - Totals: 442 passed, 138 failed, 1 skipped (same as the previous run, 071-57 pattern / bug-013 B1). Runner output only; no hash was edited by hand.
 - No other guarded run occurred. No network, no downloads, no live capture. No acceptance claim changes.
 - Base check: `adobe-b3-commands` (stale-cookie hold) and `adobe-b5-martech` (AC7 declared placement) also fail on base 14a4d907 in the same environment (2 failed, 65 passed), so they are environmental, not a 072-08 regression.
+- Disclosure (Opus review): `adobe-071-121-identity-cookie-not-found.test.js` changed from passed to failed at file level versus the previous run. All 3 of its tests still pass and the failure has an empty message, so it is a hook/teardown failure. Per-test statuses are otherwise unchanged (0 changes across 581 tests); suites failed 44 → 46. Not investigated further in this slice; the file is not an accepted-row dependency (the checker passes).
+- 14a4d907 (the base used for the b3/b5 comparison) is on the 072-07-perf-comparison branch; this branch's merge-base with it is bc1667d5.

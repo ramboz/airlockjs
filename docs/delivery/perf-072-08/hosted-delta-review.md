@@ -18,3 +18,7 @@ Reviewer: Opus delta review (claude-opus-5.5), two rounds. Hosted commit (local,
 - **Regeneration:** a fresh `--tree min` run from airlockjs@8cce203d is byte-identical to `git archive 519a05d`.
 - **`scripts/demo-config.js`:** SHA-256 still `3dfe33ba94ef951d04e20444e77505759a307a7e27ab009dfa0e95718b749a16`.
 - **L3 is carried forward** as known residual harness risk (outputs stay in git-ignored `rig/out/`; the live run is scanned by the normal path and by the post-run check).
+
+## Round 3 (final head)
+
+After the guarded offline rerun and Adobe-path regeneration (airlockjs `e57e56ad`), the hosted commit was regenerated with `--tree min` and amended: **`eeb5e3e81fedf6bc25bdb6022624654c88edfc18`**, parent `9373f891868f2784efafc3d6a098e3db0abcf2e4`, local and unpushed. It differs from the round-2 commit `519a05d9` only in `.airlock-generated` (source line now `ramboz/airlockjs@e57e56ad…`). Fresh Opus review of the final tree: **GO**. Regeneration is byte-identical (`diff -rq`), `scripts/demo-config.js` sha256 is still `3dfe33ba94ef951d04e20444e77505759a307a7e27ab009dfa0e95718b749a16`, no leaks and no POC references. The hosted bytes depend on the airlockjs commit named in the marker; later airlockjs commits (receipt, plan, run-record note) are docs only.
