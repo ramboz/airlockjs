@@ -25,7 +25,7 @@ import { createServer as createHttpsServer } from "node:https";
 import { connect } from "node:net";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { gzipSync } from "node:zlib";
+import { brotliCompressSync, constants as zc, gzipSync } from "node:zlib";
 import { createHash, createPublicKey } from "node:crypto";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -38,6 +38,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const DEMO = join(ROOT, "demos/eds-target");
 // --tree min serves the fully minified mirror (build.mjs .min/): both arms are minified or neither (spec 072-08).
 const WARM = process.argv.includes("--warm");
+// --encoding br: the site answers brotli (level 6, like gzip level 6) to both arms when the browser accepts it (spec 072-08).
+const BROTLI = process.argv.includes("--encoding") && process.argv[process.argv.indexOf("--encoding") + 1] === "br";
 const SITE_ROOT = process.argv.includes("--tree") && process.argv[process.argv.indexOf("--tree") + 1] === "min" ? join(DEMO, ".min") : DEMO;
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const LIVE_ORIGIN = "https://main--airlock-eds-demo--adobe-rnd.aem.page";
@@ -142,7 +144,11 @@ function selfSignedCert(dir) {
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
 
 const gzipped = new Map();
-const gzipCache = (file) => { if (!gzipped.has(file)) gzipped.set(file, gzipSync(readFileSync(file), { level: 6 })); return gzipped.get(file); };
+const gzipCache = (file, br) => {
+  const key = `${br ? "br" : "gz"}:${file}`;
+  if (!gzipped.has(key)) gzipped.set(key, br ? brotliCompressSync(readFileSync(file), { params: { [zc.BROTLI_PARAM_QUALITY]: 6 } }) : gzipSync(readFileSync(file), { level: 6 }));
+  return gzipped.get(key);
+};
 
 export async function startOfflineServers({ edgeDelayMs }) {
   const dir = mkdtempSync(join(tmpdir(), "perf072-tls-"));
@@ -153,9 +159,11 @@ export async function startOfflineServers({ edgeDelayMs }) {
     if (!file.startsWith(SITE_ROOT) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     // gzip like the hosted CDN (aem.page answers gzip for these types), so transfer sizes match the live site.
     const type = TYPES[extname(file)] || "application/octet-stream";
-    const gz = TYPES[extname(file)] && /\bgzip\b/.test(req.headers["accept-encoding"] || "");
-    const body = gz ? gzipCache(file) : readFileSync(file);
-    res.writeHead(200, { "content-type": type, "cache-control": "max-age=60, must-revalidate", ...(gz ? { "content-encoding": "gzip", vary: "accept-encoding" } : {}) });
+    const accept = req.headers["accept-encoding"] || "";
+    const br = !!TYPES[extname(file)] && BROTLI && /\bbr\b/.test(accept);
+    const gz = !br && !!TYPES[extname(file)] && /\bgzip\b/.test(accept);
+    const body = br || gz ? gzipCache(file, br) : readFileSync(file);
+    res.writeHead(200, { "content-type": type, "cache-control": "max-age=60, must-revalidate", ...(br || gz ? { "content-encoding": br ? "br" : "gzip", vary: "accept-encoding" } : {}) });
     res.end(body);
   });
   const fixture = (n) => { const { _comment, ...rest } = JSON.parse(readFileSync(join(DEMO, `fixtures/${n}.json`), "utf8")); return JSON.stringify(rest); };
@@ -499,7 +507,7 @@ async function main() {
   const label = arg("label", mode);
   const out = join(ROOT, "rig/out/perf-072", label);
   mkdirSync(out, { recursive: true });
-  const meta = { label, mode, head, runs, plannedLoads: loads, profiles, variants, chrome: execFileSync(CHROME, ["--version"], { encoding: "utf8" }).trim(), startedAt: new Date().toISOString(), profilesSpec: PROFILES, edgeDelayMs: mode === "offline" ? Number(arg("edge-delay", 150)) : null };
+  const meta = { label, mode, encoding: BROTLI ? "br" : "gzip", tree: SITE_ROOT === DEMO ? "plain" : "min", head, runs, plannedLoads: loads, profiles, variants, chrome: execFileSync(CHROME, ["--version"], { encoding: "utf8" }).trim(), startedAt: new Date().toISOString(), profilesSpec: PROFILES, edgeDelayMs: mode === "offline" ? Number(arg("edge-delay", 150)) : null };
   for (const f of ["runs.jsonl", "smoke.jsonl", "stop.json", "leaks.json"]) rmSync(join(out, f), { force: true });
   writeFileSync(join(out, "meta.json"), JSON.stringify(meta, null, 2));
   const runsFile = join(out, "runs.jsonl");

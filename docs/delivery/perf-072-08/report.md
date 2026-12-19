@@ -30,6 +30,10 @@ Desktop and warm meet the target. Mobile cold improved by 765 ms (82%), of which
 
 Note: the E1 timeline and the 120 vs 63 KiB estimate come from local timeline traces that are not committed (the harness `timeline` field is in each run's raw output under rig/out, gitignored); the 120 KiB figure is gzip transfer incl. worker script and unminified bundle of the 072-07 code, not the minified arm. `mainJsBytes` counts main-thread script bytes (Alloy now included through the preload).
 
+## Brotli on both arms (25 cold loads, minified tree)
+
+Mobile hero gap 142 ms [139, 149] (gzip 163), desktop 37 ms [27, 41] (gzip 42). Mobile cold still misses the 100 ms target; the airlock arm ships 42 KiB more compressed JS. See [results/after-min-cold-brotli.md](results/after-min-cold-brotli.md).
+
 ## Not done
 
 - Lazy split: best case measured (modules stubbed out, mobile only, n=25): gap 163 → 121 ms, still over the 100 ms target, so it was not built. See [results/spike-lazy-upper-bound-mobile.md](results/spike-lazy-upper-bound-mobile.md) and slice 08.
