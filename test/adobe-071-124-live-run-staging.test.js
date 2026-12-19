@@ -122,7 +122,9 @@ describe("071-124 live run staging (S-04.4 only)", () => {
     const run = spawnSync(process.execPath, [SCRIPT, "--run"], { env, encoding: "utf8" });
     expect(run.status).toBe(2);
     expect(existsSync(marker)).toBe(false);
-  });
+    // --run spawns git, gitleaks and a Playwright import before it can refuse: ~0.7s unloaded, so it passes the 5s default only when idle.
+    // 30s keeps >40x headroom under heavy load (load average ~27); the assertions are unchanged.
+  }, 30000);
 
   it("checks the default shared one-run marker in live preflight", () => {
     const src = readFileSync(SCRIPT, "utf8");
