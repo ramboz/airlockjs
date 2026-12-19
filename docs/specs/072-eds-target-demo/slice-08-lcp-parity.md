@@ -47,10 +47,14 @@ LCP shows the same pattern (mobile −164 ms, desktop −40 ms). Main-thread bus
 
 **Attribution of the remaining mobile gap.** Consent is sent about 210 ms later (from local timeline traces, not committed) in the airlock arm (1583 vs 1373 ms from the document request). The whole chain now waits for bytes, not for round trips: before the worker script and `martech.js` land, the airlock arm needs about 120 KiB gzipped against about 63 KiB for the direct arm, which at 1.6 Mbps is the 200 ms. After consent, both arms take the same time to the hero (consent to interact 364 vs 375 ms, response to paint equal). So the shipped size of the airlock runtime on the critical path is the lever left. See the [report](../../delivery/perf-072-08/report.md) for the E1 attribution table.
 
+### Lazy-split follow-up (measured upper bound, not built)
+
+The coordinator asked for a lazy split of `martech.js`. Before refactoring the synchronous boot wiring, I measured the best case: a minified `martech.js` with the data layer, link-click collection and chamber link filter stubbed out entirely (so no lazy load would ever be paid for; 146 KiB → 127 KiB raw, 49.9 → 42.9 KiB gzipped), 25 interleaved cold mobile loads, same protocol. Result: personalized hero gap **−121 ms [−130, −109]** (LCP −120), against 163 ms and a 100 ms target ([table](../../delivery/perf-072-08/results/spike-lazy-upper-bound-mobile.md)). So even a perfect split of those modules misses the target. The renderer (12 KiB) and the boot machinery (`bootAlloy`, wrapped SDK host, bridge, about 90 KiB raw) are needed before the hero, and the data layer and renderer are called synchronously from `initMartech`/`bootAlloy`, so they cannot be deferred without a semantic refactor. The split was therefore not built. What drives the remaining ~120 ms: about 43 KiB gzipped of Airlock runtime plus a 12 KiB gzipped worker against a 3.8 KiB direct plugin, on a 1.6 Mbps shared link (about 3–4 ms per KiB). Untested levers: brotli on both arms (realistic for a CDN, symmetric), and trimming the worker and boot code.
+
 ### Next options (owner decision)
 
 - Bundle Alloy into the worker script (ADR-0016/0074): not worth it now. The worker's Alloy import is already a cache hit, so it saves about 15 ms, not the remaining 65.
-- Lazy-split the non-critical airlock modules (link-click 9.6 KiB, data layer 7 KiB, renderer 12 KiB of the 146 KiB minified `martech.js`): estimated 30–60 ms, a refactor of boot-time wiring inside `bootAlloy`/`martech.js`. Not done here.
+- Lazy-split the non-critical airlock modules: measured best case about 42 ms (163 → 121 ms), still above target; not built (see above).
 - A full build system that bundles and minifies the whole airlock setup and chambers: parked (docs/inbox.md).
 
 ### Live run

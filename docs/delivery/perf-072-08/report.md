@@ -32,5 +32,6 @@ Note: the E1 timeline and the 120 vs 63 KiB estimate come from local timeline tr
 
 ## Not done
 
+- Lazy split: best case measured (modules stubbed out, mobile only, n=25): gap 163 → 121 ms, still over the 100 ms target, so it was not built. See [results/spike-lazy-upper-bound-mobile.md](results/spike-lazy-upper-bound-mobile.md) and slice 08.
 - No Alloy-in-worker spike (would save about 15 ms now that the worker import is cached). No handshake pipelining (at most about 30 ms, touches seal/consent ordering). No lazy split.
 - No live run.
