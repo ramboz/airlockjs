@@ -52,3 +52,4 @@ dist/
 # no-flicker challenger screenshot, spec 005-01). Regenerated on each run; the
 # human-review copy is attached to the slice, not tracked as source.
 rig/out/
+demos/eds-target/.min/

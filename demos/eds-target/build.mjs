@@ -3,9 +3,9 @@
 // SHA-256 check; it is never downloaded here). Spec 072-07: also the direct-Alloy baseline's plugins/martech/src/
 // (gitignored): stock aem-martech index.js and acdl.min.js at the pinned commit (downloaded and SHA-checked by
 // rig/adobe-b5-martech.mjs), plus the same pinned Alloy in place of the alloy.min.js aem-martech ships.
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ensureMartechAsset } from "../../rig/adobe-b5-martech.mjs";
@@ -15,7 +15,8 @@ const root = resolve(here, "../..");
 const out = join(here, "scripts/airlock");
 const ALLOY_SHA256 = "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8";
 
-mkdirSync(out, { recursive: true });
+// The Airlock bundles. `minify` builds the same entry points with esbuild minification (spec 072-08 symmetric build).
+async function buildAirlock(outdir, minify) {
 
 await build({
   entryPoints: {
@@ -23,8 +24,9 @@ await build({
     "reserve-personalization": join(root, "adapters/eds/reserve-personalization.js"),
     eds: join(root, "adapters/eds/index.js"), // bootHelixRum (OpTel airlock variant, 072-04)
   },
-  outdir: out,
+  outdir,
   bundle: true,
+    minify,
   format: "esm",
   platform: "browser",
   target: "es2022",
@@ -32,8 +34,9 @@ await build({
 
 await build({
   entryPoints: { "alloy-chamber.worker": join(root, "connectors/alloy/alloy-chamber.worker.js") },
-  outdir: out,
+  outdir,
   bundle: true,
+    minify,
   format: "iife",
   platform: "browser",
   target: "es2022",
@@ -43,12 +46,17 @@ await build({
 // The RUM chamber is spawned as a module worker beside eds.js (same-origin file, as the CSP requires).
 await build({
   entryPoints: { "helix-rum-chamber.worker": join(root, "core/helix-rum-chamber.worker.js") },
-  outdir: out,
+  outdir,
   bundle: true,
+    minify,
   format: "esm",
   platform: "browser",
   target: "es2022",
 });
+}
+
+mkdirSync(out, { recursive: true });
+await buildAirlock(out, false);
 
 const bundle = process.env.AIRLOCK_ALLOY_BUNDLE;
 if (!bundle) {
@@ -66,4 +74,25 @@ const plugin = join(here, "plugins/martech/src");
 mkdirSync(plugin, { recursive: true });
 for (const name of ["index.js", "acdl.min.js"]) writeFileSync(join(plugin, name), await ensureMartechAsset(name));
 copyFileSync(bundle, join(plugin, "alloy.min.js"));
-console.log("demo build ok ->", out);
+
+// Spec 072-08: the same site with EVERY demo and plugin script minified, in .min/ (gitignored). Plain and minified are
+// served the same way (perf-072.mjs --tree plain|min), so an arm is never minified without the other: the page
+// scripts, the aem-martech plugin and the Airlock bundles are all minified; Alloy and acdl ship minified (byte-identical
+// copies of upstream) and are left as they are.
+const minRoot = join(here, ".min");
+rmSync(minRoot, { recursive: true, force: true });
+mkdirSync(minRoot, { recursive: true });
+for (const e of readdirSync(here)) if (!/^(node_modules|\.min|perf|\.git)$/.test(e)) cpSync(join(here, e), join(minRoot, e), { recursive: true });
+await buildAirlock(join(minRoot, "scripts/airlock"), true);
+const minifyTree = async (dir) => {
+  for (const name of readdirSync(dir)) {
+    const file = join(dir, name);
+    if (statSync(file).isDirectory()) { if (file !== join(minRoot, "scripts/airlock")) await minifyTree(file); continue; }
+    if (!name.endsWith(".js") || name.endsWith(".min.js")) continue;
+    const isConfig = file.includes(`${join("airlock", "chambers")}`);
+    const { code } = await transform(readFileSync(file, "utf8"), { minify: true, target: "es2022", format: isConfig ? "iife" : "esm" });
+    writeFileSync(file, code);
+  }
+};
+await minifyTree(minRoot);
+console.log("demo build ok ->", out, "and", minRoot);

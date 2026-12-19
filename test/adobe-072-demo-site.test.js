@@ -93,7 +93,8 @@ describe("072-07: the direct-Alloy baseline page", () => {
   const src = read("scripts/scripts-direct.js");
   it("is index.html with only the title, canonical, RUM variant, entry script and preload hints changed", () => {
     const strip = (h) => h.replace(/<title>[^<]*<\/title>/, "").replace(/<link rel="canonical"[^>]*>/, "")
-      .replace(/<!--[\s\S]*?-->\s*<script nonce="aem">[\s\S]*?<\/script>/, "").replace(/scripts-direct\.js|scripts\.js/, "")
+      .replace(/<!--[\s\S]*?-->\s*<script nonce="aem">[\s\S]*?<\/script>/, "")
+      .replace(/<link nonce="aem" rel="preload" as="script" href="\/scripts\/airlock\/alloy\.min\.js"\/>[\s\S]*?__airlockPrestart[\s\S]*?<\/script>\s*/, "").replace(/scripts-direct\.js|scripts\.js/, "")
       .replace(/<!--[^>]*-->\s*(<link (?:nonce="aem" )?rel="(?:preload|modulepreload|preconnect)"[^>]*>\s*)+(?=<\/head>)/, "");
     expect(strip(direct)).toBe(strip(read("index.html")));
     // Stock README step 1 on the direct arm, with the nonce the strict-dynamic CSP needs (else the preload is refused); the Airlock arm gets the page-side equivalent and the same preconnect.
@@ -101,6 +102,10 @@ describe("072-07: the direct-Alloy baseline page", () => {
     expect(direct).toContain('<link nonce="aem" rel="preload" as="script" crossorigin="anonymous" href="/plugins/martech/src/alloy.min.js"/>');
     for (const h of [direct, read("index.html")]) expect(h).toContain('<link rel="preconnect" href="https://edge.adobedc.net"/>');
     expect(read("index.html")).toContain('<link rel="modulepreload" href="/scripts/airlock/martech.js"/>');
+    // 072-08: the Airlock arm starts its worker at first parse (head snippet) and warms Alloy and the chamber config for the worker's importScripts.
+    expect(read("index.html")).toContain("__airlockPrestart");
+    expect(read("index.html")).toContain('href="/airlock/chambers/alloy.config.js"');
+    expect(direct).not.toContain("__airlockPrestart");
     expect(direct).toContain("window.__demoRumVariant = 'stock'");
     expect(direct).not.toContain("__airlockOwnsRum");
     expect(direct).toContain('src="/scripts/scripts-direct.js"');

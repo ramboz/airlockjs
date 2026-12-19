@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="242" font-family="sans-serif" font-size="11">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="22" font-size="14" font-weight="bold">EDS Target demo: airlock vs direct alloy (e2min25, cold loads)</text>
+<text x="20" y="44" font-weight="bold">LCP (ms)</text>
+<text x="20" y="68" fill="#555">mobile</text>
+<text x="24" y="86">airlock</text>
+<rect x="80" y="76" width="139.1502276176024" height="14" fill="#1f6feb"/>
+<line x1="218.72534142640365" x2="220" y1="83" y2="83" stroke="#000"/>
+<text x="224" y="87">2620</text>
+<text x="24" y="106">direct</text>
+<rect x="80" y="96" width="130.4400606980273" height="14" fill="#bf8700"/>
+<line x1="209.80273141122913" x2="211.71471927162366" y1="103" y2="103" stroke="#000"/>
+<text x="215.71471927162366" y="107">2456</text>
+<text x="20" y="130" fill="#555">desktop</text>
+<text x="24" y="148">airlock</text>
+<rect x="80" y="138" width="46.949924127465856" height="14" fill="#1f6feb"/>
+<line x1="126.31259484066769" x2="127.58725341426404" y1="145" y2="145" stroke="#000"/>
+<text x="131.58725341426404" y="149">884</text>
+<text x="24" y="168">direct</text>
+<rect x="80" y="158" width="44.825493171471926" height="14" fill="#bf8700"/>
+<line x1="124.40060698027314" x2="125.25037936267071" y1="165" y2="165" stroke="#000"/>
+<text x="129.2503793626707" y="169">844</text>
+<text x="300" y="44" font-weight="bold">Hero visible, any arm (ms)</text>
+<text x="300" y="68" fill="#555">mobile</text>
+<text x="304" y="86">airlock</text>
+<rect x="360" y="76" width="139.2736786064912" height="14" fill="#1f6feb"/>
+<line x1="498.7460092201951" x2="500" y1="83" y2="83" stroke="#000"/>
+<text x="504" y="87">2244</text>
+<text x="304" y="106">direct</text>
+<rect x="360" y="96" width="129.14242639034717" height="14" fill="#bf8700"/>
+<line x1="488.4036892510128" x2="490.1915572900265" y1="103" y2="103" stroke="#000"/>
+<text x="494.1915572900265" y="107">2080</text>
+<text x="300" y="130" fill="#555">desktop</text>
+<text x="304" y="148">airlock</text>
+<rect x="360" y="138" width="47.98066690436276" height="14" fill="#1f6feb"/>
+<line x1="407.27917701360565" x2="408.6821567914197" y1="145" y2="145" stroke="#000"/>
+<text x="412.6821567914197" y="149">773</text>
+<text x="304" y="168">direct</text>
+<rect x="360" y="158" width="45.35473572240829" height="14" fill="#bf8700"/>
+<line x1="405.16849946842143" x2="405.8451578564269" y1="165" y2="165" stroke="#000"/>
+<text x="409.8451578564269" y="169">731</text>
+<text x="580" y="44" font-weight="bold">Personalized hero visible, filled loads (ms)</text>
+<text x="580" y="68" fill="#555">mobile</text>
+<text x="584" y="86">airlock</text>
+<rect x="640" y="76" width="139.2736786064912" height="14" fill="#1f6feb"/>
+<line x1="778.7460092201951" x2="780" y1="83" y2="83" stroke="#000"/>
+<text x="784" y="87">2244</text>
+<text x="584" y="106">direct</text>
+<rect x="640" y="96" width="129.14242639034717" height="14" fill="#bf8700"/>
+<line x1="768.4036892510128" x2="770.1915572900265" y1="103" y2="103" stroke="#000"/>
+<text x="774.1915572900265" y="107">2080</text>
+<text x="580" y="130" fill="#555">desktop</text>
+<text x="584" y="148">airlock</text>
+<rect x="640" y="138" width="47.98066690436276" height="14" fill="#1f6feb"/>
+<line x1="687.2791770136056" x2="688.6821567914197" y1="145" y2="145" stroke="#000"/>
+<text x="692.6821567914197" y="149">773</text>
+<text x="584" y="168">direct</text>
+<rect x="640" y="158" width="45.35473572240829" height="14" fill="#bf8700"/>
+<line x1="685.1684994684215" x2="685.8451578564269" y1="165" y2="165" stroke="#000"/>
+<text x="689.8451578564269" y="169">731</text>
+<text x="860" y="44" font-weight="bold">TBT (ms)</text>
+<text x="860" y="68" fill="#555">mobile</text>
+<text x="864" y="86">airlock</text>
+<rect x="920" y="76" width="1" height="14" fill="#1f6feb"/>
+<line x1="920" x2="920" y1="83" y2="83" stroke="#000"/>
+<text x="924" y="87">0</text>
+<text x="864" y="106">direct</text>
+<rect x="920" y="96" width="1" height="14" fill="#bf8700"/>
+<line x1="920" x2="920" y1="103" y2="103" stroke="#000"/>
+<text x="924" y="107">0</text>
+<text x="860" y="130" fill="#555">desktop</text>
+<text x="864" y="148">airlock</text>
+<rect x="920" y="138" width="1" height="14" fill="#1f6feb"/>
+<line x1="920" x2="920" y1="145" y2="145" stroke="#000"/>
+<text x="924" y="149">0</text>
+<text x="864" y="168">direct</text>
+<rect x="920" y="158" width="1" height="14" fill="#bf8700"/>
+<line x1="920" x2="920" y1="165" y2="165" stroke="#000"/>
+<text x="924" y="169">0</text>
+<text x="1140" y="44" font-weight="bold">Click to next frame (ms)</text>
+<text x="1140" y="68" fill="#555">mobile</text>
+<text x="1144" y="86">airlock</text>
+<rect x="1200" y="76" width="69.07894742259771" height="14" fill="#1f6feb"/>
+<line x1="1240.5263161506514" x2="1299.4736843983387" y1="83" y2="83" stroke="#000"/>
+<text x="1303.4736843983387" y="87">8</text>
+<text x="1144" y="106">direct</text>
+<rect x="1200" y="96" width="71.84210542929965" height="14" fill="#bf8700"/>
+<line x1="1251.578947628469" x2="1328.026315670285" y1="103" y2="103" stroke="#000"/>
+<text x="1332.026315670285" y="107">8</text>
+<text x="1140" y="130" fill="#555">desktop</text>
+<text x="1144" y="148">airlock</text>
+<rect x="1200" y="138" width="94.86842123683222" height="14" fill="#1f6feb"/>
+<line x1="1224.868420962337" x2="1340" y1="145" y2="145" stroke="#000"/>
+<text x="1344" y="149">10</text>
+<text x="1144" y="168">direct</text>
+<rect x="1200" y="158" width="77.36842089371338" height="14" fill="#bf8700"/>
+<line x1="1245.1315787631677" x2="1305.9210527146497" y1="165" y2="165" stroke="#000"/>
+<text x="1309.9210527146497" y="169">8</text>
+<text x="20" y="232" fill="#555">Bar: median. Line: p25 to p75.</text>
+</svg>

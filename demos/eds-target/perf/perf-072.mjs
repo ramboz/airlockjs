@@ -26,6 +26,7 @@ import { connect } from "node:net";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { gzipSync } from "node:zlib";
+import { createHash, createPublicKey } from "node:crypto";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -35,6 +36,9 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const DEMO = join(ROOT, "demos/eds-target");
+// --tree min serves the fully minified mirror (build.mjs .min/): both arms are minified or neither (spec 072-08).
+const WARM = process.argv.includes("--warm");
+const SITE_ROOT = process.argv.includes("--tree") && process.argv[process.argv.indexOf("--tree") + 1] === "min" ? join(DEMO, ".min") : DEMO;
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const LIVE_ORIGIN = "https://main--airlock-eds-demo--adobe-rnd.aem.page";
 const OFFLINE_HOST = "airlock-perf.test";
@@ -145,8 +149,8 @@ export async function startOfflineServers({ edgeDelayMs }) {
   const tls = selfSignedCert(dir);
   const site = createHttpsServer(tls, (req, res) => {
     const path = decodeURIComponent(new URL(req.url, "https://x").pathname);
-    const file = join(DEMO, path === "/" ? "/index.html" : path);
-    if (!file.startsWith(DEMO) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    const file = join(SITE_ROOT, path === "/" ? "/index.html" : path);
+    if (!file.startsWith(SITE_ROOT) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     // gzip like the hosted CDN (aem.page answers gzip for these types), so transfer sizes match the live site.
     const type = TYPES[extname(file)] || "application/octet-stream";
     const gz = TYPES[extname(file)] && /\bgzip\b/.test(req.headers["accept-encoding"] || "");
@@ -171,6 +175,7 @@ export async function startOfflineServers({ edgeDelayMs }) {
   await Promise.all([site, stub].map((s) => new Promise((r) => s.listen(0, "127.0.0.1", r))));
   return {
     origin: `https://${OFFLINE_HOST}`,
+    spki: createHash("sha256").update(createPublicKey(tls.cert).export({ type: "spki", format: "der" })).digest("base64"),
     route: (host) => {
       if (host === OFFLINE_HOST) return { host: "127.0.0.1", port: site.address().port };
       if (STUB_HOSTS.test(host)) return { host: "127.0.0.1", port: stub.address().port };
@@ -212,6 +217,7 @@ async function launchChrome(args) {
 // Installed before any page script. Times are performance.now() (ms from the navigation's time origin).
 const PROBE = `(() => {
   const P = window.__perf = { lcp: null, lcpEl: null, fcp: null, shifts: [], longTasks: [], events: [], click: null, clickLatency: null, heroFilled: null, heroShown: null, heroPersonalized: null };
+  try { const W = window.Worker; window.Worker = function (...a) { P.workerCreated = performance.now(); return new W(...a); }; window.Worker.prototype = W.prototype; } catch (e) {}
   const obs = (type, cb, extra) => { try { new PerformanceObserver((l) => l.getEntries().forEach(cb)).observe({ type, buffered: true, ...extra }); } catch (e) {} };
   obs('largest-contentful-paint', (e) => { P.lcp = e.renderTime || e.startTime; P.lcpEl = e.element ? (e.element.tagName + (e.element.id ? '#' + e.element.id : '')) : null; });
   obs('paint', (e) => { if (e.name === 'first-contentful-paint') P.fcp = e.startTime; });
@@ -252,10 +258,10 @@ async function readStream(cdp, handle) {
 }
 
 /** One cold load of one variant under one profile. Returns a metrics row with no URL in it. */
-export async function runOnce({ origin, variant, profile, proxyPort, offline }) {
+export async function runOnce({ origin, variant, profile, proxyPort, offline, spki }) {
   const prof = PROFILES[profile];
   const cdp = await launchChrome([`--proxy-server=http://127.0.0.1:${proxyPort}`, "--proxy-bypass-list=<-loopback>", `--user-agent=${prof.ua}`,
-    `--window-size=${prof.viewport.width},${prof.viewport.height}`, ...(offline ? ["--ignore-certificate-errors"] : [])]);
+    `--window-size=${prof.viewport.width},${prof.viewport.height}`, ...(offline ? [spki ? `--ignore-certificate-errors-spki-list=${spki}` : "--ignore-certificate-errors"] : [])]);
   try {
     const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
     const { sessionId: page } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
@@ -281,7 +287,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline }) 
         });
       } else if (m.method === "Network.responseReceived") {
         const r = reqs.get(`${m.sessionId}:${m.params.requestId}`) || [...reqs.entries()].find(([k, v]) => k.endsWith(`:${m.params.requestId}`) && v.status === undefined)?.[1];
-        if (r) r.status = m.params.response.status;
+        if (r) { r.status = m.params.response.status; r.cached = !!(m.params.response.fromDiskCache || m.params.response.fromPrefetchCache || m.params.response.fromServiceWorker); }
       } else if (m.method === "Network.loadingFinished" || m.method === "Network.loadingFailed") {
         // A worker's own script is requested by the page session but may finish on the worker's session.
         const r = reqs.get(`${m.sessionId}:${m.params.requestId}`) || [...reqs.entries()].find(([k, v]) => k.endsWith(`:${m.params.requestId}`) && v.end === undefined)?.[1];
@@ -297,6 +303,19 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline }) 
     if (prof.viewport.mobile) await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 }, page);
     if (prof.cpu > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: prof.cpu }, page);
 
+    if (WARM) {
+      // Warm pass (072-08): one priming load fills the HTTP cache and cookies, then the measured load is a repeat visit.
+      await cdp.send("Page.navigate", { url: `${origin}${VARIANTS[variant]}` }, page);
+      const w0 = Date.now();
+      while (Date.now() - w0 < prof.capMs) {
+        await sleep(250);
+        const r = await cdp.send("Runtime.evaluate", { expression: "!!(window.__demo && window.__demo.done)", returnByValue: true }, page).catch(() => null);
+        if (r && r.result && r.result.value) break;
+      }
+      await sleep(300);
+      reqs.clear();
+      pageErrors.length = 0;
+    }
     const traceDone = new Promise((r) => { const off = cdp.on((m) => { if (m.method === "Tracing.tracingComplete") { off(); r(m.params.stream); } }); });
     await cdp.send("Tracing.start", { categories: TRACE_CATEGORIES, transferMode: "ReturnAsStream" });
     const t0 = Date.now();
@@ -333,7 +352,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline }) 
     await clickAt;
     await sleep(4000); // martechDelayed fires 3 s after loadDelayed
     const probe = (await cdp.send("Runtime.evaluate", {
-      expression: `JSON.stringify({ p: window.__perf, demo: { failed: window.__demo && window.__demo.martechFailed || null, events: window.__demo && window.__demo.events || [] }, h1: (document.querySelector('main .hero h1') || {}).textContent || null, filledOffer: !!document.querySelector('main .offer[data-airlock-filled="1"]'), alloyOnMain: typeof window.alloy === 'function', end: performance.now() })`,
+      expression: `JSON.stringify({ p: window.__perf, navStart: performance.timeOrigin, demo: { failed: window.__demo && window.__demo.martechFailed || null, events: window.__demo && window.__demo.events || [] }, h1: (document.querySelector('main .hero h1') || {}).textContent || null, filledOffer: !!document.querySelector('main .offer[data-airlock-filled="1"]'), alloyOnMain: typeof window.alloy === 'function', end: performance.now() })`,
       returnByValue: true,
     }, page)).result.value;
     await cdp.send("Tracing.end");
@@ -346,6 +365,16 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline }) 
     const all = [...reqs.values()];
     if (process.env.PERF072_DEBUG) for (const r of all) console.error(`  ${variant} ${r.who} ${r.type} ${r.path} ${r.bytes} ${Math.round(((r.end || r.start) - r.start) * 1000)}ms @${Math.round((r.start - all[0].start) * 1000)}`);
     const jsBytes = (pred) => all.filter((r) => r.js && pred(r)).reduce((s, r) => s + (r.bytes || 0), 0);
+    // E1 (072-08), offline only: a navigation-relative timeline of every fetch and mark, in ms. Paths are the demo's own.
+    const timeline = !offline ? undefined : (() => {
+      const t0r = all.find((r) => r.type === "Document") || all[0];
+      const rel = (x) => Math.round((x - t0r.start) * 1000);
+      const kind = (r) => (r.edge ? (r.interact ? "edge:interact" : /set-consent/.test(r.path) ? "edge:consent" : "edge:other") : r.path.split("/").pop() || r.path);
+      const rows = all.filter((r) => r.end !== undefined).map((r) => ({ what: `${r.who}:${kind(r)}`, start: rel(r.start), end: rel(r.end), bytes: r.bytes, ...(r.cached ? { cached: true } : {}) }));
+      const marks = [["worker-created", p.workerCreated], ["hero-filled", p.heroFilled], ["hero-personalized", p.heroPersonalized], ["lcp", p.lcp], ["fcp", p.fcp], ...demo.events.map((e) => [`mark:${e.name}`, e.t])]
+        .filter(([, v]) => typeof v === "number").map(([what, v]) => ({ what, at: Math.round(v) }));
+      return { requests: rows.sort((a, b) => a.start - b.start), marks: marks.sort((a, b) => a.at - b.at) };
+    })();
     const interact = all.filter((r) => r.interact && r.end).sort((a, b) => a.start - b.start)[0];
     const eventMax = p.events.length ? Math.max(...p.events.map((e) => e.duration)) : null;
     return {
@@ -367,6 +396,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline }) 
       heroWorkerBound: p.heroPersonalized === null || !toHero ? null : p.heroPersonalized + (PROFILES[profile].cpu - 1) * toHero.worker.cpuMs,
       workerBusyMs: trace.worker.busyMs, workerParseCompileMs: trace.worker.parseCompileMs, workerScriptEvalMs: trace.worker.scriptEvalMs,
       events: demo.events.map((e) => ({ name: e.name, t: Math.round(e.t) })),
+      ...(timeline ? { timeline } : {}),
     };
   } finally {
     await cdp.close();
@@ -494,7 +524,7 @@ async function main() {
     const proxy = await startShapingProxy({ ...PROFILES[step.profile], route });
     let row;
     try {
-      row = await runOnce({ origin, variant: step.variant, profile: step.profile, proxyPort: proxy.port, offline: !!offline });
+      row = await runOnce({ origin, variant: step.variant, profile: step.profile, proxyPort: proxy.port, offline: !!offline, spki: offline?.spki });
     } catch (e) {
       // Live: only the error class, since Alloy/Edge messages can carry request URLs.
       row = { profile: step.profile, variant: step.variant, done: false, error: offline ? String(e.message || e).slice(0, 200) : (e && e.name) || "Error" };

@@ -1957,9 +1957,17 @@ export async function bootAlloy(pageOpts = {}) {
   // asserts it); `workerUrl` is the rig/test override. The literal `new Worker(new
   // URL("./alloy-chamber.worker.js", import.meta.url))` is load-bearing for the build
   // assertion (build.mjs scans for it) — keep it verbatim in the else branch.
-  const worker = workerUrl
-    ? new Worker(workerUrl)
-    : new Worker(new URL("./alloy-chamber.worker.js", import.meta.url));
+  // Spec 072-08: a page may start the chamber worker at first parse with the head snippet (`prestart.snippet.js`), so its
+  // own fetches overlap the page's. The snippet's one-shot `claim` hands that worker over only for the exact `workerUrl`
+  // it was started with; nothing else is adopted, and everything after construction is unchanged.
+  const prestart = typeof window !== "undefined" ? window.__airlockPrestart : undefined;
+  let chamberHref = "";
+  try { chamberHref = workerUrl ? new URL(workerUrl, location.href).href : new URL("./alloy-chamber.worker.js", import.meta.url).href; } catch (e) { /* no adoption */ }
+  const early = chamberHref && prestart && typeof prestart.claim === "function" ? prestart.claim(String(chamberHref)) : null;
+  const worker = early
+    || (workerUrl
+      ? new Worker(workerUrl)
+      : new Worker(new URL("./alloy-chamber.worker.js", import.meta.url)));
 
   // The chamber transport the host drives. `addEventListener` (not the single-slot
   // `onmessage`) so a future decisions listener (033-03) can coexist independently.

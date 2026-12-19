@@ -1,0 +1,36 @@
+# 072-08 report: closing the airlock LCP gap
+
+Offline only (Edge stubbed, 150 ms), Chrome 159, Apple M2 Max. Tables in [results/](results/). Full method and fairness record: [slice 08](../../specs/072-eds-target-demo/slice-08-lcp-parity.md).
+
+## E1 attribution (mobile, ms from the document request, 072-07 code)
+
+| Segment | Direct | Airlock | Gap |
+|---|---|---|---|
+| Plugin/runtime script (`index.js` vs `martech.js`, unminified) done | 996 | 1376 | +380 |
+| Worker created | — | 1412 | worker waited for martech |
+| Worker script fetch | — | 1412→1680 | +268 |
+| Alloy fetch (direct: page; airlock: in the worker) done | 1262 | 2081 | +819 (worker chain starts late and runs serially) |
+| Chamber config fetch | — | 2092→2252 | +160 |
+| Consent sent | 1359 | 2262 | +903 |
+| Consent → interact | 1696−1359 | 2618−2262 | equal (shared Alloy behaviour) |
+| Hero personalized | 2042 | ~2969 | +927 |
+
+The serial worker chain (script 268 + Alloy 400 + config 160 + gaps) is about 850 ms of the 927 ms: 92%. The rest is the main-thread hop (about 24 ms) and unminified bytes.
+
+## After (25 interleaved cold loads per arm per profile; warm column n=10)
+
+Before = 072-07 code; after = this slice. Direct − airlock median of the personalized hero.
+
+| | mobile before | mobile after (min) | desktop before | desktop after (min) | warm min (mobile / desktop) |
+|---|---|---|---|---|---|
+| gap, ms (95% CI) | 928 (910–937) | 163 (152–174) | 219 (216–225) | 42 (32–49) | 22 / 38 (n=10, one load excluded) |
+| target | | ≤100 | | ≤50 | ≤100 / ≤50 |
+
+Desktop and warm meet the target. Mobile cold improved by 765 ms (82%), of which about 576 ms comes from the code changes (plain tree, 928 → 352) and about 189 ms from minifying both arms (352 → 163). It misses by 63 ms, bytes bound (see slice 08). Plain-tree after: mobile 352, desktop 61.
+
+Note: the E1 timeline and the 120 vs 63 KiB estimate come from local timeline traces that are not committed (the harness `timeline` field is in each run's raw output under rig/out, gitignored); the 120 KiB figure is gzip transfer incl. worker script and unminified bundle of the 072-07 code, not the minified arm. `mainJsBytes` counts main-thread script bytes (Alloy now included through the preload).
+
+## Not done
+
+- No Alloy-in-worker spike (would save about 15 ms now that the worker import is cached). No handshake pipelining (at most about 30 ms, touches seal/consent ordering). No lazy split.
+- No live run.

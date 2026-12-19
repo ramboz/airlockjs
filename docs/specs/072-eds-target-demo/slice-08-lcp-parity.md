@@ -1,0 +1,58 @@
+---
+status: done
+dependencies: [072-07]
+last_verified: 2026-12-19
+---
+
+## Slice 072-08 — Close the airlock LCP gap, with a fair comparison
+
+**Goal:** Bring the airlock arm's personalized hero / LCP to parity with the direct arm, with no ADR change, and keep the comparison apples to apples.
+
+**Why.** The owner, after 072-07 measured airlock about 1 s slower on mobile: "The whole point of this airlock initiative was to reduce the impact of INP by removing most of the logic from the main thread. the expectation is also mostly same LCP as direct instrumentation or better, and definitely not a 1s slowdown. this is not acceptable, so we need to address the issue. We also need to be objective and fair in the comparison. if we minify on one side, we need to do it on both sides. we have to compare apples to apples".
+
+**Parity target** (the coordinator's working number): median gap of at most 50 ms on desktop and 100 ms on mobile, with the 95% CI upper bound at most twice that.
+
+### What changed (no ADR change)
+
+1. **Worker starts at first parse.** `adapters/eds/prestart.snippet.js` is inlined (nonce'd) in `index.html`'s head, before the stylesheet (an inline script after a pending stylesheet would wait for it). It creates the chamber `Worker` through its own Trusted Types policy (`airlock-prestart`, which only mints the exact worker path) and exposes a frozen, non-configurable `window.__airlockPrestart.claim(url)`. `bootAlloy` adopts the worker only for the exact resolved worker URL, once; otherwise it creates its own, as before. The boot message, config phase, seal and consent are unchanged. No blob worker; no main-thread interact.
+2. **Cache warming.** Two `preload as=script` hints in the document (Alloy, chamber config) put the bytes in the HTTP cache, so the worker's two `importScripts` calls are cache hits (verified: `cached: true`, 0 bytes, 1 ms in the timeline).
+3. **Symmetric minify.** `build.mjs` also writes `demos/eds-target/.min/` (gitignored): every demo and plugin script, and the Airlock bundles, minified by esbuild (already-minified Alloy/acdl left as they are). `perf-072.mjs --tree min` serves it. Both arms are measured plain-vs-plain and min-vs-min.
+4. **Harness fix (both arms).** The offline TLS used `--ignore-certificate-errors`, and Chrome does not store responses served under a certificate error, so nothing could be cached. It now trusts the self-signed key by SPKI hash (`--ignore-certificate-errors-spki-list`). Re-running the 072-07 product code under both certificate modes (local runs, not committed) gave the same hero medians (about 2990 vs 2060 mobile), so the cache change does not move the baseline; it only lets the new preloads work.
+5. **Harness additions.** Navigation-relative timeline (requests, worker creation, marks), `--tree plain|min`, `--warm` (a priming load, then the measured repeat visit).
+
+### Fairness record (symmetric changes)
+
+| Item | airlock arm | direct arm |
+|---|---|---|
+| Build treatment | plain tree or fully minified tree | same switch: the page scripts, the aem-martech plugin and its blocks are minified in `.min/` too |
+| Alloy / acdl bytes | pinned `alloy.min.js` (already minified) | same file, byte-identical |
+| Cache headers | `max-age=60, must-revalidate`, gzip | same server, same headers |
+| Reveal / prehide | reserved boxes only plus the body-appear gate | unchanged: the same policy |
+| Hints | preload Alloy and the chamber config; modulepreload martech and reserve; preconnect | preload plugin `index.js` and Alloy; preconnect (nothing in the direct arm's hints was removed) |
+| Worker start | head snippet (airlock only; the direct arm has no worker) | n/a |
+
+Asymmetries left standing, disclosed: the airlock arm ships the Airlock runtime (about 50 KiB gzipped `martech.js` plus a 12 KiB gzipped worker) where the direct arm ships a 3.8 KiB plugin; the worker CPU is unthrottled on mobile (072-07 bias, unchanged). The offline harness shapes all connections with one shared bandwidth bucket and no HTTP/2 prioritisation, which favours the arm with fewer bytes.
+
+### Result (offline, Edge stubbed at 150 ms, 25 interleaved cold loads per arm per profile)
+
+Personalized hero, median ms (95% CI of direct − airlock):
+
+| Profile | Before (072-07 code) airlock / direct | After, plain tree | After, minified tree | Target |
+|---|---|---|---|---|
+| mobile | 2990 / 2062 (−928) | 2418 / 2066 (−352) | 2244 / 2080 (−163 [−174, −152]) | ≤100 ms |
+| desktop | 949 / 731 (−219) | 792 / 730 (−61) | 773 / 731 (−42 [−49, −32]) | ≤50 ms |
+| warm repeat, min tree (n=10, one load excluded) mobile / desktop | — | — | −22 [−25, 134] / −38 [−41, −34] | ≤100 / ≤50 |
+
+LCP shows the same pattern (mobile −164 ms, desktop −40 ms). Main-thread busy time, long tasks, CLS and the INP proxy are unchanged or equal. **Desktop and warm loads meet parity; mobile cold does not** (163 ms against 100 ms, CI upper bound 174 ms, which is within the 200 ms bound but the median misses).
+
+**Attribution of the remaining mobile gap.** Consent is sent about 210 ms later (from local timeline traces, not committed) in the airlock arm (1583 vs 1373 ms from the document request). The whole chain now waits for bytes, not for round trips: before the worker script and `martech.js` land, the airlock arm needs about 120 KiB gzipped against about 63 KiB for the direct arm, which at 1.6 Mbps is the 200 ms. After consent, both arms take the same time to the hero (consent to interact 364 vs 375 ms, response to paint equal). So the shipped size of the airlock runtime on the critical path is the lever left. See the [report](../../delivery/perf-072-08/report.md) for the E1 attribution table.
+
+### Next options (owner decision)
+
+- Bundle Alloy into the worker script (ADR-0016/0074): not worth it now. The worker's Alloy import is already a cache hit, so it saves about 15 ms, not the remaining 65.
+- Lazy-split the non-critical airlock modules (link-click 9.6 KiB, data layer 7 KiB, renderer 12 KiB of the 146 KiB minified `martech.js`): estimated 30–60 ms, a refactor of boot-time wiring inside `bootAlloy`/`martech.js`. Not done here.
+- A full build system that bundles and minifies the whole airlock setup and chambers: parked (docs/inbox.md).
+
+### Live run
+
+Not requested: the offline mobile result misses parity. A live-run plan stays blocked on the owner (and on the gates in the [072-07 plan](../../delivery/perf-072-07/live-run-plan.md)).
