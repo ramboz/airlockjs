@@ -1,6 +1,6 @@
 # 072-08 live-run plan: airlock+alloy vs direct alloy, after the LCP fixes
 
-**Status: plan only. Nothing has been pushed or run.** It needs, in this order: (1) the hosted-repo commit below with an Opus delta review, (2) a 96fe GO naming the hosted SHA (cc coordinator29 958af7a6), (3) owner approval of the run via `ask_user`.
+**Status: plan only. Nothing has been pushed or run.** Prepared: the hosted commit below (local) with its Opus delta review. Still needed, in this order: (1) a separate 96fe GO naming the hosted SHA (cc coordinator29 958af7a6), (2) the push, (3) owner approval of the run via `ask_user`.
 
 **Ask.** Approve about 100 cold page loads of the hosted demo (cap 200 including smoke and retries) against the `airlock-072-demo` datastream, to confirm the offline 072-08 result live: the airlock personalized hero within about 150 ms of direct on mobile and 50 ms on desktop (offline: 163 ms and 42 ms; the 072-07 live run measured about 1000 ms).
 
@@ -8,9 +8,11 @@
 
 ## What changes on the hosted repo
 
+- **Hosted commit (local, not pushed):** `519a05d98a0a555e1858ee528293e28fe44f0c54`, parent `9373f891868f2784efafc3d6a098e3db0abcf2e4`, generated from airlockjs@`8cce203d`. Opus delta review: [hosted-delta-review.md](hosted-delta-review.md) (GO, two rounds). A separate 96fe GO naming this SHA, co-signed by coordinator29, is required before the push.
+
 - The hosted copy is regenerated from this repo with `AIRLOCK_ALLOY_BUNDLE=<pinned alloy> node demos/eds-target/generate-hosted.mjs <dir> --tree min` (new `--tree min` option), so **both pages are served minified** (page scripts, aem-martech plugin and Airlock bundles). Alloy and acdl are the unchanged upstream bytes.
 - `index.html` also carries the head prestart snippet (nonce'd, own Trusted Types policy) and two preload hints; `direct.html` is unchanged. Everything else is the symmetric 072-08 fairness record in [slice 08](../../specs/072-eds-target-demo/slice-08-lcp-parity.md).
-- Push to `adobe-rnd/airlock-eds-demo` with `GH_TOKEN="$(gh auth token --user ramboz -h github.com)"` (never printed). Real IDs stay in `~/.airlock/demo-072.env` and appear only in the hosted `scripts/demo-config.js`. The delta review (Opus) covers the diff against hosted `9373f891`: CSP/nonce on the new inline snippet, the CSP `script-src`/preload allowance for the two preloads, the Trusted Types policy, and the ID/leak check.
+- Push to `adobe-rnd/airlock-eds-demo` with `GH_TOKEN="$(gh auth token --user ramboz -h github.com)"` (never printed). Real IDs stay in `~/.airlock/demo-072.env` and appear only in the hosted `scripts/demo-config.js`. The delta review (Opus, done) covered the diff against hosted `9373f891`: CSP/nonce on the new inline snippet, the CSP `script-src`/preload allowance for the two preloads, the Trusted Types policy, and the ID/leak check.
 - Hosted CSP note: the `.page` host answers gzip, so the live run measures gzip (the offline gzip numbers are the comparable ones, not brotli).
 
 ## What runs
