@@ -1,4 +1,4 @@
-// Spec 072-08 lean loader: the build check that bounds the critical-path (first-paint-blocking) main-thread JS.
+// Spec 072-08 lean loader: the build check that bounds the Airlock JS awaited before the reveal.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,7 @@ import { CRITICAL_ENTRIES, HARD_LIMIT_BYTES, TARGET_BYTES, assertCriticalPath, i
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const scriptsJs = readFileSync(join(ROOT, "demos/eds-target/scripts/scripts.js"), "utf8");
 
-describe("072-08 lean loader (critical-path main-thread JS)", () => {
+describe("072-08 lean loader (Airlock JS awaited before the reveal)", () => {
   it("AC1: stays within the 20 KiB gzip hard limit", async () => {
     const report = await measureCriticalPath();
     expect(report.hardLimit).toBe(20 * 1024);

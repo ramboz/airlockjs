@@ -37,7 +37,7 @@ function decorateMain(main) {
   decorateBlocks(main);
 }
 
-// Spec 072-08: only the lean loader and the reserve module are awaited before the reveal (the first-paint critical path,
+// Spec 072-08: only the lean loader and the reserve module are awaited before the reveal (the Airlock JS awaited before the reveal,
 // measured by rig/critical-path-budget.mjs). The loader fetches the full library as one extra request in parallel; the
 // init, consent and eager calls are queued behind it and replayed in order, and the prehidden hero fills when they settle.
 async function loadMartechEager() {

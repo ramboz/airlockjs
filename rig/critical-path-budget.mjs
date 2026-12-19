@@ -1,7 +1,7 @@
 // Airlock JS awaited before the reveal (martech-core and eds.js are not counted) budget (spec 072-08, lean loader). Offline: builds the Airlock modules the demo's eager
-// phase awaits before the first-paint reveal, plus the inline head scripts, and gzips them. Nothing leaves the machine.
+// phase awaits before the reveal, plus the inline head scripts, and gzips them. Nothing leaves the machine.
 //
-// Critical path = the inline <script> blocks of demos/eds-target/index.html (Airlock's worker prestart) + the static-import
+// Airlock JS awaited before the reveal = the inline <script> blocks of demos/eds-target/index.html (Airlock's worker prestart) + the static-import
 // closure of each module `scripts.js` awaits before `body.appear` (esbuild bundle, minified, gzip level 9, summed).
 // Workers, Alloy and any `import()` the page does not await before the reveal are not counted (they are extra requests).
 //
