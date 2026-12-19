@@ -20,6 +20,7 @@ describe("072-08 loader call order", () => {
     vi.resetModules();
     const loader = await import("../adapters/eds/martech-loader.js");
     const p = [loader.updateUserConsent({}), loader.pushToDataLayer({}), loader.sendEvent({}), loader.pushEventToDataLayer({})];
+    expect(calls).toEqual([]);
     await Promise.all(p);
     await new Promise((r) => setTimeout(r, 0));
     expect(calls).toEqual(["updateUserConsent", "pushToDataLayer", "sendEvent", "pushEventToDataLayer"]);

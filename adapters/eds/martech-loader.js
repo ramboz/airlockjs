@@ -4,8 +4,8 @@
  */
 // The lean main-thread loader of the Airlock martech library (spec 072-08). It is what a page imports (served as
 // `martech.js`): the aem-martech-shaped exports as thin forwarders. The full library (./martech-core.js: boot,
-// host, bridge, render, data layer) is fetched in parallel as one extra request, so the first-paint critical path
-// carries only this file. The main thread still only captures and enqueues: a call made before the library has
+// host, bridge, render, data layer) is fetched in parallel as one extra request, so the JS awaited before the
+// reveal is only this file (the library is modulepreloaded and still runs on the main thread right after). The main thread still only captures and enqueues: a call made before the library has
 // arrived waits for it and is replayed in call order, then the library's own held queue and consent gate apply.
 let loaded = null;
 let core = null;

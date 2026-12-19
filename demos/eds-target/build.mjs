@@ -98,9 +98,9 @@ const minifyTree = async (dir) => {
   }
 };
 await minifyTree(minRoot);
-// Spec 072-08: the build check. The critical-path main-thread JS (the lean loader, the reserve module and the inline head
+// Spec 072-08: the build check. The Airlock JS awaited before the reveal (the lean loader, the reserve module and the inline head
 // scripts) must stay within 20 KiB gzip; the 8 KiB target is reported.
 const critical = await measureCriticalPath();
-console.log(`critical-path main-thread JS: ${critical.total} B gzip (hard limit ${critical.hardLimit}, target ${critical.target}, ${critical.targetMet ? "met" : "not met"})`);
+console.log(`Airlock JS awaited before the reveal (martech-core and eds.js not counted): ${critical.total} B gzip (hard limit ${critical.hardLimit}, target ${critical.target}, ${critical.targetMet ? "met" : "not met"})`);
 assertCriticalPath(critical);
 console.log("demo build ok ->", out, "and", minRoot);

@@ -1,4 +1,4 @@
-// Critical-path main-thread JS budget (spec 072-08, lean loader). Offline: builds the Airlock modules the demo's eager
+// Airlock JS awaited before the reveal (martech-core and eds.js are not counted) budget (spec 072-08, lean loader). Offline: builds the Airlock modules the demo's eager
 // phase awaits before the first-paint reveal, plus the inline head scripts, and gzips them. Nothing leaves the machine.
 //
 // Critical path = the inline <script> blocks of demos/eds-target/index.html (Airlock's worker prestart) + the static-import
@@ -53,7 +53,7 @@ export async function measureCriticalPath({ entries = CRITICAL_ENTRIES, indexHtm
 
 export function assertCriticalPath(report) {
   if (!report.withinLimit) {
-    throw new Error(`critical-path main-thread JS is ${report.total} B gzip, over the ${report.hardLimit} B (20 KiB) hard limit: ${report.modules.map((m) => `${m.name} ${m.gzip}`).join(", ")}, inline ${report.inlineGzip}`);
+    throw new Error(`Airlock JS awaited before the reveal (martech-core and eds.js not counted) is ${report.total} B gzip, over the ${report.hardLimit} B (20 KiB) hard limit: ${report.modules.map((m) => `${m.name} ${m.gzip}`).join(", ")}, inline ${report.inlineGzip}`);
   }
 }
 
