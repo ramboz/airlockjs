@@ -64,16 +64,18 @@ export function createEgressPump({
   function send(req, purposes, reqGen, onResponse, ctl, exempt = false) {
     if (typeof reqGen !== "number") return drop({ kind: "bad-gen", reason: "request carries no opt-out generation", destination: originPath(req.url) });
     // Coarse-consent split (034-01, as core/wrapped-sdk-host.js `applyConsent`): personalization un-granted while another governing purpose remains
-    // is dropped from the gated set and its per-event query stripped below; read from main's own vector, never from the hub.
-    const split = Array.isArray(purposes) && purposes.includes("personalization") && resolveConsent(vector, "personalization") !== "granted" && purposes.some((p) => p !== "personalization");
+    // is dropped from the gated set and its per-event query stripped below. The decision reads main's own vector and main's own required
+    // purposes for the endpoint (never the hub's claim), so a padded claim cannot change it.
+    const need = registry ? requiredFor(req.url) : null;
     const claimedAll = purposes;
-    if (split) purposes = purposes.filter((p) => p !== "personalization");
+    const basis = registry ? need : purposes;
+    const split = Array.isArray(basis) && basis.includes("personalization") && resolveConsent(vector, "personalization") !== "granted" && basis.some((p) => p !== "personalization");
+    if (split && Array.isArray(purposes)) purposes = purposes.filter((p) => p !== "personalization");
     // A stale generation is exempt only for purposes that are default-granted AND still granted (RUM); gated data is purged.
     if (reqGen < gen && (purposes || []).some((p) => !DEFAULT_GRANTED_PURPOSES.includes(p) || resolveConsent(vector, p) !== "granted")) {
       return drop({ kind: "stale-gen", reason: `opt-out generation ${reqGen} < current ${gen}`, destination: originPath(req.url) });
     }
     if (registry) {
-      const need = requiredFor(req.url);
       const claimed = Array.isArray(claimedAll) ? claimedAll : [];
       if (!need) return drop({ kind: "purposes-unregistered", reason: "no purposes are registered on main for this endpoint — fail closed", destination: originPath(req.url) });
       if (need.length === 0 || need.some((p) => !claimed.includes(p))) {
@@ -87,13 +89,19 @@ export function createEgressPump({
       const forwarded = edgeForward(req, consentEdge, edgeExpected);
       if (forwarded) { req = forwarded; v = "send"; if (onResponse) { const inner = onResponse; onResponse = (res) => { inner(res); reportEdge(req, res); }; } }
     }
-    if (v === "send" && split && typeof req.body === "string") {
-      const body = stripPersonalizationQuery(req.body, () => diagnose({ level: "warn", kind: "consent", disposition: "personalization-stripped", purpose: "personalization", reason: "personalization un-granted — per-event query stripped; analytics-only interact dispatched", destination: originPath(req.url) }));
-      if (body !== req.body) req = { ...req, body };
-    }
     if (v !== "send") return drop({ kind: "consent", purpose: (purposes || []).join(","), reason: `pump re-check: verdict ${v}`, destination: originPath(req.url) });
     const c = checkEndpointCeiling(req.url, ceiling);
     if (c.verdict !== "allow") return drop({ kind: "endpoint-ceiling", destination: c.destination, reason: c.reason });
+    if (split && req.body != null) {
+      // Fail closed: a body the strip cannot verify (not a string, or not clean JSON) never leaves while personalization is un-granted.
+      let ok = typeof req.body === "string";
+      if (ok) { try { ok = !!JSON.parse(req.body) && typeof JSON.parse(req.body) === "object"; } catch (e) { ok = false; } }
+      if (!ok) return drop({ kind: "personalization-unverifiable", purpose: "personalization", reason: "personalization un-granted and the body cannot be verified to carry no personalization query — fail closed", destination: originPath(req.url) });
+      const body = stripPersonalizationQuery(req.body, () => diagnose({ level: "warn", kind: "consent", disposition: "personalization-stripped", purpose: "personalization", reason: "personalization un-granted — per-event query stripped; analytics-only interact dispatched", destination: originPath(req.url) }));
+      if (body !== req.body) req = { ...req, body };
+      v = egressVerdict(vector, purposes, { strict, holdOnDenied });
+      if (v !== "send") return drop({ kind: "consent", purpose: (purposes || []).join(","), reason: `pump re-check after strip: verdict ${v}`, destination: originPath(req.url) });
+    }
     const bytes = req.method === "GET" || req.body == null ? 0 : ENCODER.encode(req.body).length;
     // A hub-hosted handler carries the 064-18 transport init; the pump re-sanitizes it (never trusts it) and, when one is present
     // (even empty), keepalive is opt-in as on the main-thread engine. Without an init (RUM, unload cache) keepalive stays the default.

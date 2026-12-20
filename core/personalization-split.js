@@ -42,10 +42,18 @@ export function stripPersonalizationQuery(rawBody, onStripped) {
   } catch (e) {
     return rawBody; // not JSON — leave untouched, never throw
   }
-  if (!parsed || !Array.isArray(parsed.events)) return rawBody;
+  if (!parsed || typeof parsed !== "object") return rawBody;
 
   let changed = false;
-  const events = parsed.events.map((evt) => {
+  // Hardening: a request-scoped `query.personalization` is removed as well (alloy never writes it there; a hub could).
+  let top = parsed.query;
+  if (top && typeof top === "object" && Object.prototype.hasOwnProperty.call(top, "personalization")) {
+    changed = true;
+    if (typeof onStripped === "function") onStripped();
+    top = { ...top };
+    delete top.personalization;
+  }
+  const events = (Array.isArray(parsed.events) ? parsed.events : []).map((evt) => {
     if (!evt || typeof evt !== "object" || evt.query == null || typeof evt.query !== "object") return evt;
     if (!Object.prototype.hasOwnProperty.call(evt.query, "personalization")) return evt;
     changed = true;
@@ -62,5 +70,9 @@ export function stripPersonalizationQuery(rawBody, onStripped) {
     return { ...evt, query: nextQuery };
   });
 
-  return changed ? JSON.stringify({ ...parsed, events }) : rawBody;
+  if (!changed) return rawBody;
+  const out = { ...parsed };
+  if (Array.isArray(parsed.events)) out.events = events;
+  if (parsed.query !== top) { if (Object.keys(top).length === 0) delete out.query; else out.query = top; }
+  return JSON.stringify(out);
 }

@@ -368,6 +368,49 @@ describe("coarse-consent split (034-01 parity)", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["Uint8Array", () => new TextEncoder().encode(body)],
+    ["ArrayBuffer", () => new TextEncoder().encode(body).buffer],
+    ["Blob", () => new Blob([body])],
+    ["BOM-prefixed string", () => "\uFEFF" + body],
+    ["non-JSON string", () => "not json"],
+  ])("fail closed: a %s body the strip cannot verify is dropped while personalization is un-granted", (_n, mkBody) => {
+    const { pump, fetchImpl, diags } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 0);
+    expect(pump.onEgressReq(r({ body: mkBody() }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(diags.some((d) => d.kind === "personalization-unverifiable")).toBe(true);
+  });
+
+  it("the same unverifiable bodies are untouched when personalization is granted", () => {
+    const { pump, fetchImpl } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: "granted" }, 0);
+    expect(pump.onEgressReq(r({ body: new TextEncoder().encode(body) }))).toBe("sent");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("a claim padded with personalization where main requires only analytics is not split: the extra purpose just gates it (main's required purposes decide)", () => {
+    const { pump, fetchImpl } = mk({ requiredPurposes: [{ endpoint: ALLOY, purposes: ["analytics_storage"] }] });
+    pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 0);
+    expect(pump.onEgressReq(r({ purposes: ["analytics_storage", "personalization"] }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("a top-level query.personalization is stripped too, query.identity kept", () => {
+    const { pump, fetchImpl } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 0);
+    const b = JSON.stringify({ query: { identity: { fetch: ["ECID"] }, personalization: { x: 1 } }, events: [{ xdm: {} }] });
+    expect(pump.onEgressReq(r({ body: b }))).toBe("sent");
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ query: { identity: { fetch: ["ECID"] } }, events: [{ xdm: {} }] });
+  });
+
+  it("no personalization-stripped diagnostic is emitted for a request the endpoint check refuses", () => {
+    const { pump, diags } = mk({ ceiling: ["https://other.example/x"] });
+    pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 0);
+    expect(pump.onEgressReq(r())).toBe("dropped");
+    expect(diags.some((d) => d.disposition === "personalization-stripped")).toBe(false);
+  });
+
   it("a stale opt-out generation still purges the split request, gated analytics included", () => {
     const { pump, fetchImpl } = mk();
     pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 1);
