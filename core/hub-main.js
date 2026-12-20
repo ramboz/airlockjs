@@ -1,7 +1,8 @@
-// Main-side router for hub -> main messages (spec 072-08 S6c-2, ADR-0075). Egress requests and cancels go ONLY to the
-// egress pump, which re-checks consent and the endpoint ceiling on main before any fetch; host command results go to the
-// RemoteHost; render and flush-ack go to sinks (the render applier is a later step); cookie/storage write-backs and diagnostics go to named sinks. Anything else is dropped, so the hub has no
-// path to the network or the page except these.
+// Main-side router for hub -> main messages (spec 072-08 S6c-2, ADR-0075). Egress requests and cancels go ONLY to
+// the egress pump, which re-checks consent and the endpoint ceiling on main before any fetch. Host command results go
+// to the RemoteHost. Render, flush-ack and stats go to sinks (the render applier is a later step), as do cookie and
+// storage write-backs and diagnostics. Anything else is dropped and counted, so the hub has no path to the network
+// or the page except these.
 export function createHubMainRouter({ pump, remoteHost, onCookieWrite = () => {}, onStorageWrite = () => {}, onDiag = () => {}, onRender = () => {}, onFlushAck = () => {}, onStats = () => {} } = {}) {
   const dropped = {};
   const count = (k) => { dropped[k] = (dropped[k] || 0) + 1; };

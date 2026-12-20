@@ -29,22 +29,33 @@ export function createHubSession({
   stock = {}, pumpOptions = {},
   onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats, now = Date.now,
 } = {}) {
+  // Resolve both grants first: a bad narrowing throws before any listener or port is wired.
+  const cookieNamesGranted = resolveCookieGrant(cookieNames, cookieGrantNarrowing).names;
+  const storageAreas = resolveStorageGrant(storageStock, storageGrantNarrowing).areas;
+
   const post = (m, transfer) => hubWorker.postMessage(m, transfer);
   const renders = [];
-  const pump = createEgressPump({ ...pumpOptions, respond: (m) => post(m) });
+  const extraDrops = {};
+  const bump = (k) => { extraDrops[k] = (extraDrops[k] || 0) + 1; };
+  const userDiagnose = pumpOptions.diagnose;
+  const diagnose = (d) => {
+    if (d && d.disposition === "dropped") bump(`pump:${d.kind || "dropped"}`);
+    if (typeof userDiagnose === "function") userDiagnose(d);
+  };
+  const pump = createEgressPump({ ...pumpOptions, diagnose, respond: (m) => post(m) });
   const remote = createRemoteHost({ post: (m) => post(m), now });
   const router = createHubMainRouter({
     pump, remoteHost: remote, onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats,
-    onRender: (m) => { if (renders.length < MAX_RENDERS) renders.push(m); },
+    onRender: (m) => { if (renders.length < MAX_RENDERS) renders.push(m); else bump("render-overflow"); },
   });
   hubWorker.addEventListener("message", (e) => router.handle(e.data));
 
-  linkHubAndChamber(hubWorker, chamberWorker, makeChannel);
-
-  const cookies = parseJar(scopeSeedCookies(cookieJar, resolveCookieGrant(cookieNames, cookieGrantNarrowing).names));
-  const storage = scopeSeedStorage(storages, resolveStorageGrant(storageStock, storageGrantNarrowing).areas);
+  const cookies = parseJar(scopeSeedCookies(cookieJar, cookieNamesGranted));
+  const storage = scopeSeedStorage(storages, storageAreas);
   pump.setConsent(consent, 0);
+  // hello first (arch-08 §4.2); the hub's late chamber port queues anything for the chamber until the link below lands.
   post({ v: 1, t: "hello", ts: now(), page, config, consent, cookies, storage, stock });
+  linkHubAndChamber(hubWorker, chamberWorker, makeChannel);
 
   return {
     pump,
@@ -55,6 +66,10 @@ export function createHubSession({
     },
     /** Hands over the queued `render` messages (the render applier is S7). */
     takeRenders: () => renders.splice(0),
-    drops: () => router.drops(),
+    drops: () => {
+      const out = { ...router.drops() };
+      for (const [k, v] of Object.entries(extraDrops)) out[k] = (out[k] || 0) + v;
+      return out;
+    },
   };
 }

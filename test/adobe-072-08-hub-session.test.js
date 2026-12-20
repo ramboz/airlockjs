@@ -29,16 +29,16 @@ function make(extra = {}) {
 }
 
 describe("createHubSession", () => {
-  it("links the hub and the chamber, then posts hello first", () => {
+  it("posts hello first, then links the hub and the chamber", () => {
     const { hub, chamber } = make();
+    expect(hub.sent[0].m.t).toBe("hello");
+    expect(hub.sent[1].m).toEqual({ t: "chamber-port" });
     expect(chamber.sent[0].m).toEqual({ type: "connect-port" });
-    expect(hub.sent[0].m).toEqual({ t: "chamber-port" });
-    expect(hub.sent[1].m.t).toBe("hello");
   });
 
   it("hello carries only the grant-scoped cookies and storage plus config and consent", () => {
     const { hub } = make();
-    const hello = hub.sent[1].m;
+    const hello = hub.sent[0].m;
     expect(hello.cookies).toEqual({ kndctr_x_AdobeOrg_identity: "abc", kndctr_x_AdobeOrg_cluster: "or2" });
     expect(JSON.stringify(hello)).not.toMatch(/secret|private_k|s_secret/);
     expect(hello.storage).toEqual({ localStorage: { granted_k: "1" }, sessionStorage: {} });
@@ -49,7 +49,7 @@ describe("createHubSession", () => {
 
   it("no cookie grant and no storage stock sends nothing", () => {
     const { hub } = make({ cookieNames: undefined, storageStock: undefined });
-    const hello = hub.sent[1].m;
+    const hello = hub.sent[0].m;
     expect(hello.cookies).toEqual({});
     expect(hello.storage).toEqual({ localStorage: {}, sessionStorage: {} });
   });
@@ -89,10 +89,36 @@ describe("createHubSession", () => {
     expect(s.drops()).toEqual({ unknown: 1, malformed: 2 });
   });
 
-  it("hub egress-req goes through the pump re-check, never straight to fetch", () => {
+  const reqMsg = (url) => ({ v: 1, t: "egress-req", ts: 1, id: "alloy-1", gen: 0, purposes: [], url, method: "POST", headers: {}, body: "{}", keepalive: true });
+
+  it("an allowed egress-req reaches fetch through hub-main and the pump", () => {
+    const fetchImpl = vi.fn(() => Promise.resolve({ ok: true }));
+    const { hub } = make({ pumpOptions: { fetchImpl, ceiling: ["https://px.example/c"] } });
+    hub.emit(reqMsg("https://px.example/c"));
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("an off-ceiling egress-req never reaches fetch, and the pump drop is counted", () => {
     const fetchImpl = vi.fn();
-    const { hub } = make({ pumpOptions: { fetchImpl, ceiling: [] } });
-    hub.emit({ v: 1, t: "egress-req", ts: 1, id: "alloy-1", gen: 0, purposes: ["analytics"], request: { url: "https://evil.example/x", method: "POST", body: "{}" } });
+    const { s, hub } = make({ pumpOptions: { fetchImpl, ceiling: ["https://px.example/c"] } });
+    hub.emit(reqMsg("https://evil.example/x"));
     expect(fetchImpl).not.toHaveBeenCalled();
+    expect(Object.keys(s.drops()).some((k) => k.startsWith("pump:"))).toBe(true);
+  });
+
+  it("counts render-queue overflow", () => {
+    const { s, hub } = make();
+    for (let i = 0; i < 101; i++) hub.emit({ v: 1, t: "render", ts: 1, id: `r${i}`, view: "v", ops: [] });
+    expect(s.takeRenders()).toHaveLength(100);
+    expect(s.drops()["render-overflow"]).toBe(1);
+  });
+
+  it("a bad grant narrowing throws before anything is wired", () => {
+    const hub = mkWorker(), chamber = mkWorker();
+    expect(() => createHubSession({ hubWorker: hub, chamberWorker: chamber, cookieNames: ["a"], cookieGrantNarrowing: ["not_in_stock"] })).toThrow();
+    expect(() => createHubSession({ hubWorker: hub, chamberWorker: chamber, storageStock: { localStorage: ["a"] }, storageGrantNarrowing: { localStorage: ["b"] } })).toThrow();
+    expect(hub.sent).toEqual([]);
+    expect(chamber.sent).toEqual([]);
+    expect(hub.listeners).toEqual([]);
   });
 });
