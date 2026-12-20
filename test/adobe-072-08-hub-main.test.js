@@ -43,4 +43,18 @@ describe("createHubMainRouter", () => {
     expect(() => router.handle(env("cookie-write", { value: "a=1" }))).not.toThrow();
     expect(sinks.onDiag).toHaveBeenCalledWith(expect.objectContaining({ code: "main-sink-error" }));
   });
+
+  it("routes render and flush-ack to their sinks, stats to the stats sink, and counts every silent drop", () => {
+    const pump = { onEgressReq: vi.fn(), onEgressCancel: vi.fn(), onUnloadCache: vi.fn() };
+    const k = { onRender: vi.fn(), onFlushAck: vi.fn(), onStats: vi.fn() };
+    const router = createHubMainRouter({ pump, remoteHost: { onResult: vi.fn() }, ...k });
+    router.handle(env("render", { id: "r" }));
+    router.handle(env("flush-ack", { id: "f" }));
+    router.handle(env("stats", { snapshot: {} }));
+    router.handle(env("nope"));
+    router.handle(null);
+    router.handle({ v: 9, t: "diag" });
+    expect([k.onRender, k.onFlushAck, k.onStats].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
+    expect(router.drops()).toEqual({ unknown: 1, malformed: 2 });
+  });
 });
