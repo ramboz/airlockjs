@@ -19,7 +19,7 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
   const report = (e) => {
     if (typeof onDiagnostic === "function") onDiagnostic({ level: "warn", kind: "hub-session", disposition: "not-bridged", reason: `the hub session refused a host command: ${e && e.message}` });
   };
-  return {
+  const api = {
     configSettled,
     /** Fire-and-forget like the real host: the config outcome arrives through `configSettled`. */
     init(args) {
@@ -32,7 +32,7 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
       for (const w of waiting.splice(0)) w();
     },
     async driveEvent(e) {
-      if (!started) return new Promise((resolve, reject) => { waiting.push(() => this.driveEvent(e).then(resolve, reject)); });
+      if (!started) return new Promise((resolve, reject) => { waiting.push(() => api.driveEvent(e).then(resolve, reject)); });
       // Defence in depth: only a refusal stops here. Unset or pending consent goes on to the hub's seal, which holds the event until a grant.
       if (live && resolveConsent(live, "analytics_storage") === "denied") {
         if (typeof onDiagnostic === "function") onDiagnostic({ level: "warn", kind: "hub-session", disposition: "dropped", reason: "an event was not driven: the page's consent is denied" });
@@ -50,4 +50,5 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
     getState: () => state,
     dispose() { remote.dispose().catch(report); },
   };
+  return api;
 }

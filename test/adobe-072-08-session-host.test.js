@@ -28,4 +28,14 @@ describe("session host ordering", () => {
     await Promise.all([a, b]);
     expect(log).toEqual(["init", "event:1", "event:2"]);
   });
+
+  it("N5: the queued replay does not depend on `this`", async () => {
+    const log = [];
+    const h = createSessionHost(mkRemote(log), {});
+    const { driveEvent, init } = h;
+    const a = driveEvent({ n: 1 });
+    init({});
+    await a;
+    expect(log).toEqual(["init", "event:1"]);
+  });
 });

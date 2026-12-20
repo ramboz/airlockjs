@@ -185,4 +185,29 @@ describe("072-08 loader keeps call order behind an unawaited hub-session init", 
     expect(order).toEqual(["init-start", "init-end", "sendEvent", "updateUserConsent", "pushToDataLayer"]);
     vi.doUnmock("../adapters/eds/martech-core.js");
   });
+
+  it("N2: a pushToDataLayer gated behind a failed init that then throws reports instead of rejecting unhandled", async () => {
+    globalThis.location = { href: "https://site.test/page" };
+    globalThis.document = { cookie: "", referrer: "" };
+    globalThis.window = { __airlockPrestart: { claim: () => mkWorker() } };
+    const unhandled = [];
+    const onUnhandled = (e) => unhandled.push(e);
+    process.on("unhandledRejection", onUnhandled);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.resetModules();
+    vi.doMock("../adapters/eds/martech-core.js", () => ({
+      initMartech: async () => { throw new Error("init failed"); },
+      pushToDataLayer: () => { throw new Error("push failed"); },
+    }));
+    const loader = await import("../adapters/eds/martech-loader.js");
+    const init = loader.initMartech({ datastreamId: "ds", orgId: "ORG@AdobeOrg" }, { airlock: { hubSession: true } });
+    loader.pushToDataLayer({});
+    await init.catch(() => {});
+    await new Promise((r) => setTimeout(r, 30));
+    process.off("unhandledRejection", onUnhandled);
+    expect(unhandled).toEqual([]);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+    vi.doUnmock("../adapters/eds/martech-core.js");
+  });
 });

@@ -2131,7 +2131,7 @@ export async function bootAlloy(pageOpts = {}) {
     chamberNarrowing = { ...storageGrantNarrowing, sessionStorage: storageGrantNarrowing.sessionStorage.filter((k) => k !== clickKey) };
   }
   // Adopting the hub session: the host (and the egress behind it) lives in the hub; this one only drives it.
-  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }) }) : createWrappedSdkHost({
+  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }, opts.onDiagnostic) }) : createWrappedSdkHost({
     chamber,
     caps,
     // spec 028: thread the inspector's diagnostic sink onto THIS seam — critically,
@@ -3510,12 +3510,17 @@ export default bootEdsAnalytics;
  * fails closed: init is then refused and bootAlloy rejects with `hub-hello-config-invalid`). A narrowing the loader already sent is not repeated;
  * one the chamber file does not set leaves hello's in place.
  */
-function sendHubHelloConfig(session, narrowings) {
+function sendHubHelloConfig(session, narrowings, onDiagnostic) {
   if (typeof session.helloConfig !== "function") return;
   const known = session.narrowing || {};
   const update = {};
   for (const k of ["cookieGrantNarrowing", "storageGrantNarrowing"]) {
     if (narrowings[k] !== undefined && JSON.stringify(narrowings[k]) !== JSON.stringify(known[k])) update[k] = narrowings[k];
   }
-  if (Object.keys(update).length) session.helloConfig(update);
+  if (!Object.keys(update).length) return;
+  // A false return means the one hello-config was already used, so the narrowing cannot be applied: fail closed rather than run with the wider grants.
+  if (session.helloConfig(update) === false) {
+    if (typeof onDiagnostic === "function") onDiagnostic({ level: "error", kind: "hub-session", disposition: "refused", reason: "the hub session's hello-config was already used, so the chamber-file narrowing cannot be applied" });
+    throw Object.assign(new Error("airlock bootAlloy: the hub session could not take the chamber-file narrowing (hello-config already used)"), { code: "hub-hello-config-unavailable" });
+  }
 }

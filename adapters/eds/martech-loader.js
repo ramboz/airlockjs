@@ -60,7 +60,7 @@ export const martechLazy = forward("martechLazy");
 export const martechDelayed = forward("martechDelayed");
 
 const enqueue = (name) => (...args) => {
-  if (gate) { gate.then(() => enqueue(name)(...args)); return undefined; }
+  if (gate) { gate.then(() => enqueue(name)(...args)).catch(report); return undefined; }
   if (core) return core[name](...args);
   load().then((m) => m[name](...args)).catch(report);
   return undefined;
