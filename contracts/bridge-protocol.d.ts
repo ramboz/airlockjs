@@ -122,6 +122,8 @@ export interface EgressReqMessage extends BridgeEnvelope<"egress-req"> {
   gen: number;
   /** When true the pump answers with an `egress-res` carrying the id (round-trip egress.dispatch); absent: fire and forget. */
   reply?: boolean;
+  /** The seam-sanitized 064-18 transport init (cache / credentials / referrerPolicy / keepalive). The pump re-sanitizes it; when present, keepalive is opt-in. */
+  init?: { cache?: string; credentials?: string; referrerPolicy?: string; keepalive?: boolean };
 }
 
 /** Pre-mapped unload bodies cached on main; sent synchronously on pagehide after the same re-check. */

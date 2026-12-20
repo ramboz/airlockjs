@@ -1,7 +1,7 @@
 // Spec 072-08 S6b (ADR-0075): the Alloy handler hosted in the hub. The wrapped-SDK host and the DOM-free engine run in the
 // hub; the hub has no network, so every request goes handler -> egress-req(reply) -> main pump (re-check) -> egress-res.
 import { describe, expect, it, vi } from "vitest";
-import { createHub } from "../core/hub.js";
+import { createHub, lockHubNetwork } from "../core/hub.js";
 import { createEgressPump } from "../core/egress-pump.js";
 import { createAlloyHubHandler } from "../connectors/alloy/hub-handler.js";
 import { createRemoteHost } from "../connectors/alloy/remote-host.js";
@@ -23,7 +23,7 @@ function rig({ pumpOpts = {} } = {}) {
   const replies = [];
   const pump = createEgressPump({ ceiling: [EDGE.split("?")[0] + "?configId=abc"], strict: true, fetchImpl, respond: (m) => replies.push(m), ...pumpOpts });
   const hello = (consent) => hub.handle({ v: 1, t: "hello", ts: 1, consent });
-  const chamberFetch = (id = "f1", url = EDGE) => chamberCb({ type: "intercepted-fetch", id, url, method: "POST", headers: {}, body: JSON.stringify({ events: [{ xdm: {} }] }) });
+  const chamberFetch = (id = "f1", url = EDGE, init) => chamberCb({ type: "intercepted-fetch", id, url, method: "POST", headers: {}, ...(init ? { init } : {}), body: JSON.stringify({ events: [{ xdm: {} }] }) });
   return { hub, handler, toMain, toChamber, hello, chamberFetch, pump, fetchImpl, replies };
 }
 const tick = () => new Promise((r) => setTimeout(r, 10));
@@ -76,6 +76,67 @@ describe("hub Alloy handler: egress only through the main pump", () => {
     expect(r.replies[0]).toMatchObject({ t: "egress-res", id: req.id, status: 0 });
   });
 
+  it("the sanitized transport init survives the round trip: the pump fetches with credentials include and no forced keepalive", async () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.chamberFetch("f4", EDGE, { credentials: "include", cache: "no-store", mode: "no-cors", keepalive: false });
+    await tick();
+    const req = r.toMain.find((m) => m.t === "egress-req");
+    expect(req.init).toEqual({ credentials: "include", cache: "no-store", keepalive: false });
+    r.pump.setConsent(GRANT, 0);
+    r.pump.onEgressReq(req);
+    const init = r.fetchImpl.mock.calls[0][1];
+    expect(init).toMatchObject({ credentials: "include", cache: "no-store", method: "POST" });
+    expect(init.keepalive).toBeUndefined();
+    expect(init.mode).toBeUndefined();
+  });
+
+  it("the pump never trusts the hub's init: it re-sanitizes it", () => {
+    const fetchImpl = vi.fn(() => Promise.resolve({ ok: true }));
+    const pump = createEgressPump({ ceiling: [EDGE], fetchImpl, respond: () => {} });
+    pump.onEgressReq({ id: "x", url: EDGE, method: "POST", headers: {}, body: "{}", keepalive: true, purposes: [], gen: 0, reply: true, init: { credentials: "include", mode: "no-cors", redirect: "manual", signal: 1, referrerPolicy: "bogus" } });
+    const init = fetchImpl.mock.calls[0][1];
+    expect(init.credentials).toBe("include");
+    expect(init.mode).toBeUndefined();
+    expect(init.redirect).toBeUndefined();
+    expect(init.signal).toBeUndefined();
+    expect(init.referrerPolicy).toBeUndefined();
+  });
+
+  it("the pump consent re-check at the SAME generation: a denial on main refuses a reply request", async () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.chamberFetch();
+    await tick();
+    const req = r.toMain.find((m) => m.t === "egress-req");
+    r.pump.setConsent({ analytics_storage: "denied", personalization: "denied" }, req.gen);
+    expect(r.pump.onEgressReq(req)).toBe("dropped");
+    expect(r.fetchImpl).not.toHaveBeenCalled();
+    expect(r.replies[0]).toMatchObject({ id: req.id, status: 0 });
+  });
+
+  it("the pump ceiling re-check: an off-ceiling reply request is refused with status 0", () => {
+    const r = rig();
+    r.pump.setConsent(GRANT, 0);
+    expect(r.pump.onEgressReq({ id: "alloy-9", url: "https://evil.example/x", method: "POST", headers: {}, body: "{}", keepalive: false, purposes: ["analytics_storage"], gen: 0, reply: true })).toBe("dropped");
+    expect(r.fetchImpl).not.toHaveBeenCalled();
+    expect(r.replies[0]).toMatchObject({ id: "alloy-9", status: 0 });
+  });
+
+  it("under lockHubNetwork a whole round trip makes no real fetch in the hub", async () => {
+    const scope = { fetch: () => { throw new Error("real fetch"); } };
+    const record = lockHubNetwork(scope);
+    const r = rig();
+    r.hello(GRANT);
+    r.chamberFetch();
+    await tick();
+    const req = r.toMain.find((m) => m.t === "egress-req");
+    r.hub.handle({ v: 1, t: "egress-res", ts: 3, id: req.id, status: 200, headers: {}, body: "{}" });
+    await tick();
+    expect(r.toChamber.find((m) => m.type === "intercepted-fetch-response")).toMatchObject({ status: 200 });
+    expect(record.hubRealFetchCalls).toBe(0);
+  });
+
   it("an off-ceiling destination is held at the hub (never an egress-req)", async () => {
     const r = rig();
     r.hello(GRANT);
@@ -112,6 +173,22 @@ describe("pump reply mode", () => {
   });
 });
 
+describe("egress-res routing and RemoteHost timeouts", () => {
+  it("routes by the exact handler id, not a shared prefix", () => {
+    const a = vi.fn();
+    const b = vi.fn();
+    const hub = createHub({ post: () => {}, handlers: [{ id: "alloy", accepts: [], decide() {}, onEgressRes: a }, { id: "alloy-x", accepts: [], decide() {}, onEgressRes: b }] });
+    hub.handle({ v: 1, t: "egress-res", ts: 1, id: "alloy-x-4", status: 200, headers: {}, body: "" });
+    expect(b).toHaveBeenCalledTimes(1);
+    expect(a).not.toHaveBeenCalled();
+  });
+
+  it("a RemoteHost call that gets no result rejects after its timeout", async () => {
+    const remote = createRemoteHost({ post: () => {}, timeoutMs: 20 });
+    await expect(remote.init({})).rejects.toThrow(/timed out/);
+  });
+});
+
 describe("RemoteHost proxy over the bridge", () => {
   it("a main-side call becomes a cmd, runs on the hub-side host, and its result resolves the call", async () => {
     const toChamber = [];
@@ -123,8 +200,7 @@ describe("RemoteHost proxy over the bridge", () => {
     hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT });
     await remote.init({ config: { a: 1 } });
     expect(toChamber.find((m) => m.type === "init")).toMatchObject({ config: { a: 1 } });
-    await remote.setConsent({ analytics_storage: "denied" });
-    expect(toChamber.find((m) => m.type === "setConsent")).toBeTruthy();
+    await expect(remote.call("setConsent", {})).rejects.toThrow();
     await expect(remote.call("nope")).rejects.toThrow();
   });
 

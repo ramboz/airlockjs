@@ -24,6 +24,15 @@ describe("connectors/alloy/engine.js seam (072-08 S6a)", () => {
     }
   });
 
+  it.each(["hub-handler.js", "remote-host.js"])("%s names no DOM global either", (f) => {
+    const src = readFileSync(fileURLToPath(new URL(`../connectors/alloy/${f}`, import.meta.url)), "utf8");
+    const c = src.split("\n").filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*") && !l.trim().startsWith("/*")).join("\n");
+    for (const g of DOM_GLOBALS) {
+      expect(new RegExp(`(?<![\\w.])${g}\\b`).test(c), `${f} ${g}`).toBe(false);
+      expect(qualified(g).test(c), `${f} qualified ${g}`).toBe(false);
+    }
+  });
+
   it("imports only the DOM-free consent module", () => {
     expect([...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1])).toEqual(["../../core/consent.js"]);
   });

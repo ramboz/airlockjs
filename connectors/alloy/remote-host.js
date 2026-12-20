@@ -4,14 +4,15 @@
  */
 // Main-side proxy for the wrapped-SDK host that now lives in the hub (spec 072-08 S6b, ADR-0075). Each call is one `cmd`
 // message to the hub's Alloy handler; the matching `result` (id echoed) settles it. DOM-free: the transport is injected.
-const METHODS = ["init", "driveEvent", "setConsent", "reconsider", "expectEdgeConsent", "expectOptOutConsent"];
+const METHODS = ["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent"];
 
-export function createRemoteHost({ post, sdk = "alloy", now = Date.now } = {}) {
+export function createRemoteHost({ post, sdk = "alloy", now = Date.now, timeoutMs = 30000 } = {}) {
   let seq = 0;
   const pending = new Map();
   const call = (name, ...args) => new Promise((resolve, reject) => {
     const id = `${sdk}-cmd-${++seq}`;
-    pending.set(id, { resolve, reject });
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`host command ${name} timed out`)); }, timeoutMs);
+    pending.set(id, { resolve, reject, timer });
     post({ v: 1, t: "cmd", ts: now(), id, sdk, name, args });
   });
   const remote = {
@@ -21,6 +22,7 @@ export function createRemoteHost({ post, sdk = "alloy", now = Date.now } = {}) {
       const p = pending.get(m.id);
       if (!p) return;
       pending.delete(m.id);
+      clearTimeout(p.timer);
       if (m.ok) p.resolve(m.value); else p.reject(new Error(m.error || "host command failed"));
     },
   };

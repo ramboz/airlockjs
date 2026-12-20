@@ -14,9 +14,11 @@ import { shapeAlloyConsent } from "./consent.js";
 import { createAlloyEngine } from "./engine.js";
 import { ALLOY_EGRESS_PURPOSES } from "./connector.js";
 
+const INIT_KEYS = ["cache", "credentials", "referrerPolicy", "keepalive"];
+
 const MAX_HELD = 200;
 const noop = () => {};
-const HOST_METHODS = Object.freeze(["init", "driveEvent", "setConsent", "reconsider", "expectEdgeConsent", "expectOptOutConsent"]);
+const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent"]);
 
 /**
  * @param {object} o
@@ -51,6 +53,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         headers: init.headers || {},
         ...(init.body == null ? {} : { body: init.body }),
         keepalive: init.keepalive === true,
+        init: Object.fromEntries(INIT_KEYS.filter((k) => init[k] !== undefined).map((k) => [k, init[k]])),
         purposes: [...ALLOY_EGRESS_PURPOSES],
         gen,
       });
@@ -129,8 +132,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       if (!host) throw new Error("alloy host not ready: no consent snapshot yet");
       if (!HOST_METHODS.includes(m.name)) throw new Error(`unknown host method: ${String(m.name)}`);
       const args = Array.isArray(m.args) ? m.args : [];
-      // A consent update takes the engine path (seam ref + opt-out generation + chamber message), exactly as on main.
-      if (m.name === "setConsent") { engine.applyVector(args[0]); return {}; }
+      // Consent is deliberately not a command: it arrives as a `consent` message (onConsent) so the hub has one consent path.
       return { value: await host[m.name](...args) };
     },
     decide: noop,

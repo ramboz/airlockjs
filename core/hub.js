@@ -112,9 +112,9 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
     decide(evt);
   }
 
-  // A round-trip answer goes to the handler that issued the request: ids are prefixed with the handler id ("alloy-3").
+  // A round-trip answer goes to the handler that issued the request: ids are the handler id plus "-N" ("alloy-3"), matched exactly.
   function routeEgressRes(m) {
-    const h = handlers.find((x) => typeof x.onEgressRes === "function" && typeof m.id === "string" && m.id.startsWith(x.id + "-"));
+    const h = handlers.find((x) => typeof x.onEgressRes === "function" && typeof m.id === "string" && m.id.slice(0, m.id.lastIndexOf("-")) === x.id);
     if (!h) { diag("unrouted-egress-res", { id: m.id }); return; }
     try { h.onEgressRes(m); } catch (e) { diag("handler-error", { handler: h.id, message: String(e && e.message) }); }
   }
