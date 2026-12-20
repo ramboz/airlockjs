@@ -36,8 +36,10 @@ describe("startHubSession", () => {
     const n = count();
     send({ analytics_storage: "granted" });
     expect(count()).toBe(n);
+    send({ personalization: "granted" });
+    expect(hub.posts.filter((m) => m.t === "consent").at(-1).vector).toEqual({ analytics_storage: "granted", personalization: "granted" });
     send({ analytics_storage: "denied" });
-    expect(count()).toBe(n + 1);
+    expect(count()).toBe(n + 2);
   });
 
   it("hello carries only granted cookies; sets the page marker", () => {

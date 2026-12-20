@@ -95,6 +95,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   let consentRef = null;
   let helloInvalid = false;
   let host = null;
+  let retire = noop;
   let engine = null;
   const pending = new Map(); // egress-req id -> { resolve, reject, timer }
   let booted = false;
@@ -134,17 +135,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       if (!derived) { helloInvalid = true; diag("hello-config-invalid", { reason: "no datastream id to pin, an unsafe edgeBasePath, a malformed edgeDomain or an invalid grant narrowing" }); return; }
     }
     booted = true;
-    // The seed filter does not depend on how the host was configured: an injected host config without grants still filters by what hello derives.
-    const eff = { ...derived, ...hostConfig };
-    const gsrc = eff.grantedCookieNames ? eff : hostOptionsFromHello(hello && hello.config);
-    if (gsrc && gsrc.grantedCookieNames) {
-      grants = {
-        cookieNames: resolveCookieGrant(gsrc.grantedCookieNames, gsrc.cookieGrantNarrowing).names,
-        storageAreas: resolveStorageGrant(gsrc.grantedStorage, gsrc.storageGrantNarrowing).areas,
-      };
-    } else {
-      grants = { cookieNames: [], storageAreas: [] }; // no grant to seed from: seed nothing
-    }
+    grants = grantsFor(derived);
     const warn = engineDeps.warnDiagnostic || ((d) => diag("host-diagnostic", d));
     engine = createAlloyEngine({
       consentRef,
@@ -165,9 +156,31 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       ...engineDeps,
       fetch: roundTripFetch,
     });
-    // After dispose nothing more reaches the chamber, whatever the host still holds.
-    const gated = { ...chamber, [CHAMBER_SEND]: (m, t) => (disposed ? undefined : chamber[CHAMBER_SEND](m, t)) };
-    host = createWrappedSdkHost({
+    ({ host, retire } = makeHost(derived));
+  }
+
+  // The seed filter does not depend on how the host was configured: an injected host config without grants still filters by what hello derives.
+  function grantsFor(derived) {
+    const eff = { ...derived, ...hostConfig };
+    const gsrc = eff.grantedCookieNames ? eff : hostOptionsFromHello(hello && hello.config);
+    if (gsrc && gsrc.grantedCookieNames) {
+      return {
+        cookieNames: resolveCookieGrant(gsrc.grantedCookieNames, gsrc.cookieGrantNarrowing).names,
+        storageAreas: resolveStorageGrant(gsrc.grantedStorage, gsrc.storageGrantNarrowing).areas,
+      };
+    }
+    return { cookieNames: [], storageAreas: [] }; // no grant to seed from: seed nothing
+  }
+
+  // The wrapped host over a chamber port that goes quiet once the host is retired or the handler disposed. The engine is not rebuilt with it.
+  function makeHost(derived) {
+    const state = { retired: false };
+    const gated = {
+      ...chamber,
+      [CHAMBER_SEND]: (m, t) => (disposed || state.retired ? undefined : chamber[CHAMBER_SEND](m, t)),
+      onMessage: (cb, ...r) => chamber.onMessage((m, ...x) => (state.retired ? undefined : cb(m, ...x)), ...r),
+    };
+    const h = createWrappedSdkHost({
       chamber: gated,
       caps: {
         egress: engine.egress,
@@ -181,6 +194,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       ...derived,
       ...hostConfig,
     });
+    return { host: h, retire: () => { state.retired = true; } };
   }
 
   // `init` fills the keys the caller left out from hello: the grant-scoped cookie jar, the config and the scoped storage.
@@ -219,7 +233,15 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
      */
     onHelloConfig(m) {
       const refuse = (reason) => diag("hello-config-rejected", { reason });
-      const failClosed = (reason) => { refuse(reason); helloInvalid = true; host = null; booted = true; };
+      const failClosed = (reason) => {
+        refuse(reason);
+        helloInvalid = true;
+        booted = true;
+        retire();
+        const old = host;
+        host = null;
+        if (old) Promise.resolve().then(() => old.dispose()).catch(noop);
+      };
       if (helloConfigSeen) { refuse("a second hello-config"); return; }
       helloConfigSeen = true;
       if (!hello || !booted || helloInvalid || disposed) { refuse("no built hello to narrow"); return; }
@@ -227,7 +249,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       if (hostConfig.configIntegrity) { refuse("the host config is injected, there is nothing to narrow"); return; }
       const upd = m && m.config;
       if (!upd || typeof upd !== "object" || Array.isArray(upd)) { failClosed("hello-config carries no config object"); return; }
-      if (Object.keys(m).some((k) => !["v", "t", "ts", "config"].includes(k))) { failClosed("hello-config carries fields other than config (consent is never updated here)"); return; }
+      if (Object.keys(m).some((k) => !["v", "t", "ts", "id", "config"].includes(k))) { failClosed("hello-config carries fields other than config (consent is never updated here)"); return; }
       if (Object.keys(upd).some((k) => !HELLO_CONFIG_KEYS.includes(k))) { failClosed("hello-config may only set edgeBasePath and the grant narrowings"); return; }
       const next = { ...hello.config, ...upd };
       const before = hostOptionsFromHello(hello.config);
@@ -239,15 +261,28 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         resolveCookieGrant(oldNames, resolveCookieGrant(after.grantedCookieNames, after.cookieGrantNarrowing).names);
         const oldAreas = resolveStorageGrant(before.grantedStorage, before.storageGrantNarrowing).areas;
         const newAreas = resolveStorageGrant(after.grantedStorage, after.storageGrantNarrowing).areas;
-        for (const area of STORAGE_AREAS) resolveCookieGrant(oldAreas[area] || [], newAreas[area] || []);
+        for (const area of STORAGE_AREAS) {
+          try { resolveCookieGrant(oldAreas[area] || [], newAreas[area] || []); }
+          catch (e) { throw new Error(`storageGrantNarrowing.${area}: ${e.message}`, { cause: e }); }
+        }
       } catch (e) { failClosed(`hello-config would widen the hello grant: ${e.message}`); return; }
+      // Only the host is rebuilt: the engine keeps the consent state already applied (opt-out generations, Edge registrations, epoch).
+      let made;
+      try { made = makeHost(after); } catch (e) { failClosed(`the narrowed host could not be built: ${e.message}`); return; }
+      retire();
+      const old = host;
+      host = made.host;
+      retire = made.retire;
       hello = { ...hello, config: next };
-      booted = false;
-      build();
+      grants = grantsFor(after);
+      Promise.resolve().then(() => old.dispose()).catch(noop);
+      engine.syncEdgeRegs();
+      engine.registerOptOutConsent();
     },
     /** The hub's first consent snapshot (hello) builds the host with the live ref; later ones are CMP updates. */
     onConsent({ vector, gen: g }) {
       gen = g;
+      if (helloInvalid && booted) { if (consentRef) Object.assign(consentRef, vector); return; } // failed closed: no host to drive
       if (!booted) {
         consentRef = { ...vector };
         build();

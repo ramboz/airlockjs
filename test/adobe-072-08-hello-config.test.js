@@ -3,24 +3,30 @@
 import { describe, expect, it } from "vitest";
 import { createHub } from "../core/hub.js";
 import { createAlloyHubHandler } from "../connectors/alloy/hub-handler.js";
+import { shapeAlloyConsent } from "../connectors/alloy/consent.js";
 
 const GRANT = { analytics_storage: "granted", personalization: "granted" };
 const ID = "kndctr_ORG_AdobeOrg_identity";
 const CL = "kndctr_ORG_AdobeOrg_cluster";
 const tick = () => new Promise((r) => setTimeout(r, 10));
 
-function rig(helloConfig = { datastreamId: "dsid", orgId: "ORG@AdobeOrg" }) {
+function rig(helloConfig = { datastreamId: "dsid", orgId: "ORG@AdobeOrg" }, handlerOpts = {}) {
   const toMain = [];
   const toChamber = [];
   const chamber = { postMessage: (m) => toChamber.push(m), onMessage: () => {} };
-  const handler = createAlloyHubHandler({ chamber });
+  const listeners = []; // like the real port: every host that registers keeps listening
+  const chamberCb = (m) => listeners.slice().forEach((cb) => cb(m));
+  chamber.onMessage = (cb) => { listeners.push(cb); };
+  const handler = createAlloyHubHandler({ chamber, ...handlerOpts });
   const hub = createHub({ post: (m) => toMain.push(m), handlers: [handler] });
   hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: helloConfig, cookies: { [ID]: "a", [CL]: "va6" }, storage: {} });
   const hc = (config, over = {}) => hub.handle({ v: 1, t: "hello-config", ts: 2, config, ...over });
   const init = async (id = "c1") => { hub.handle({ v: 1, t: "cmd", ts: 3, id, sdk: "alloy", name: "init", args: [] }); await tick(); };
   const diag = (code) => toMain.find((m) => m.t === "diag" && m.code === code);
   const result = (id) => toMain.find((m) => m.t === "result" && m.id === id);
-  return { hub, handler, toMain, toChamber, hc, init, diag, result };
+  const refusal = (id = "r1") => chamberCb({ type: "intercepted-fetch", id, url: "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=dsid", method: "POST", headers: {}, body: JSON.stringify({ consent: shapeAlloyConsent({ analytics_storage: "denied", personalization: "denied" }).consent }) });
+  const consent = (vector, gen) => hub.handle({ v: 1, t: "consent", ts: 4, vector, gen });
+  return { hub, handler, toMain, toChamber, hc, init, diag, result, refusal, consent, chamberCb };
 }
 
 describe("hello-config narrows what hello granted", () => {
@@ -129,5 +135,86 @@ describe("the hub session can send hello-config", () => {
     const s = createHubSession({ hubWorker: worker, chamberWorker: { postMessage() {}, addEventListener() {} }, makeChannel: () => ({ port1: {}, port2: {} }), cookieNames: [ID] });
     s.sendHelloConfig({ edgeBasePath: "ee" });
     expect(posts.find((m) => m.t === "hello-config")).toMatchObject({ v: 1, config: { edgeBasePath: "ee" } });
+  });
+});
+
+describe("review v1 closures", () => {
+  const DENY = { analytics_storage: "denied", personalization: "denied" };
+  const egress = (r) => r.toMain.filter((m) => m.t === "egress-req");
+
+  it("B1: a refusal given before hello-config is still forwarded once (the engine keeps its consent state)", async () => {
+    const control = rig();
+    control.consent(DENY, 1);
+    await control.init();
+    control.refusal();
+    await tick();
+    expect(egress(control)).toHaveLength(1);
+    const r = rig();
+    r.consent(DENY, 1);
+    r.hc({ cookieGrantNarrowing: [ID] });
+    expect(r.diag("hello-config-rejected")).toBeUndefined();
+    await r.init();
+    r.refusal();
+    await tick();
+    expect(egress(r)).toHaveLength(1);
+  });
+
+  it("B1: the retired host no longer answers the chamber, so one fetch is handled once", async () => {
+    const r = rig();
+    r.hc({ cookieGrantNarrowing: [ID] });
+    await r.init();
+    r.chamberCb({ type: "intercepted-fetch", id: "f1", url: "https://edge.adobedc.net/ee/v1/interact?configId=dsid", method: "POST", headers: {}, body: JSON.stringify({ events: [{ xdm: {} }] }) });
+    await tick();
+    expect(egress(r)).toHaveLength(1);
+  });
+
+  it("B2: a storage narrowing may not widen back what hello narrowed (both keys stock)", async () => {
+    const stock = (await import("../connectors/alloy/connector.js")).alloyStorageGrant("ORG@AdobeOrg", {}).names;
+    const [k0, k1] = stock.localStorage;
+    expect(k1).toBeTruthy();
+    const r = rig({ datastreamId: "dsid", orgId: "ORG@AdobeOrg", storageGrantNarrowing: { localStorage: [k0] } });
+    r.hc({ storageGrantNarrowing: { localStorage: [k0, k1] } });
+    const d = r.diag("hello-config-rejected");
+    expect(d).toBeTruthy();
+    expect(JSON.stringify(d)).toContain("localStorage");
+    await r.init();
+    expect(r.result("c1")).toMatchObject({ ok: false });
+    expect(r.toChamber.find((m) => m.type === "init")).toBeUndefined();
+  });
+
+  it("N1: after a fail-closed update a later consent raises no handler error and nothing reaches the chamber", async () => {
+    const r = rig();
+    await new Promise((x) => x());
+    r.hc({ cookieGrantNarrowing: [ID, "nope"] });
+    const before = r.toChamber.length;
+    r.consent(DENY, 1);
+    await tick();
+    expect(r.toMain.find((m) => m.t === "diag" && m.code === "handler-error")).toBeUndefined();
+    expect(r.toChamber.length).toBe(before);
+  });
+
+  it("N4: the envelope id is allowed", async () => {
+    const r = rig();
+    r.hc({ cookieGrantNarrowing: [ID] }, { id: "x1" });
+    expect(r.diag("hello-config-rejected")).toBeUndefined();
+  });
+
+  it("N7: a hello-config after dispose, and one on a handler with an injected host config, are refused without changing anything", async () => {
+    const r = rig();
+    r.hub.handle({ v: 1, t: "cmd", ts: 3, id: "d1", sdk: "alloy", name: "dispose", args: [] });
+    await tick();
+    r.hc({ cookieGrantNarrowing: [ID] });
+    expect(r.diag("hello-config-rejected")).toBeTruthy();
+    const inj = rig({ datastreamId: "dsid", orgId: "ORG@AdobeOrg" }, { hostConfig: { configIntegrity: { pinnedHost: "edge.adobedc.net", extraHosts: [], tenantKey: "configId", pinnedTenant: "dsid", disposition: "hold" } } });
+    inj.hc({ cookieGrantNarrowing: [ID] });
+    expect(inj.diag("hello-config-rejected")).toBeTruthy();
+    await inj.init();
+    expect(inj.result("c1")).toMatchObject({ ok: true });
+  });
+
+  it("N7: a hello-config on a handler whose hello was refused is refused", () => {
+    const r = rig({ orgId: "ORG@AdobeOrg" });
+    r.hc({ cookieGrantNarrowing: [ID] });
+    expect(r.diag("hello-config-rejected")).toBeTruthy();
   });
 });

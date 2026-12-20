@@ -86,7 +86,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     last = merged;
     sent = true;
     // The loader and core both announce the same consent; a repeat of what the hub already holds is not sent again.
-    if (!unchanged) session.sendConsent(vector, gen);
+    if (!unchanged) session.sendConsent(merged, gen);
   };
   win.__airlockHub = { remote: session.remote, chamber: chamberWorker, consent: sendVector };
   return {

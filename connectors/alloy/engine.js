@@ -336,5 +336,5 @@ export function createAlloyEngine(deps) {
     }
   };
 
-  return { state: s, canon, egress, applyVector, entryHashes, syncEdgeRegs, addOptOutGeneration, cacheAppliedResponse, drainDisplaysUntil, pump, place };
+  return { state: s, canon, egress, applyVector, entryHashes, syncEdgeRegs, registerOptOutConsent, addOptOutGeneration, cacheAppliedResponse, drainDisplaysUntil, pump, place };
 }
