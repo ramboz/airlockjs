@@ -39,6 +39,7 @@ import { unloadMapper as pixelUnloadMapper } from "../../connectors/pixel/unload
 import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host.js";
 import { ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
 import { shapeAlloyConsent, storedAlloyConsentIn } from "../../connectors/alloy/consent.js";
+import { createAlloyEngine } from "../../connectors/alloy/engine.js";
 import { hostOf } from "../../core/config-integrity.js";
 import { resolveConsent } from "../../core/consent.js";
 import { resolveOnetrustBootConsent, subscribeOnetrustConsentChanges } from "../../drivers/consent/onetrust.js";
@@ -1888,7 +1889,6 @@ export async function bootAlloy(pageOpts = {}) {
   // the gate is off and alloy sends as stock does.
   const consentHoldOff = consentHold === false;
   const consentRef = consent ? { ...consent } : consentHoldOff ? null : {};
-  let consentInputWired = Boolean(consent);
   // Replaced when the click listener is installed; until then (or without a document) it is inert.
   let chamberLinkFilter = null;
   let uninstallClicks = Object.assign(() => {}, { recall: (e) => ({ event: e }), restore: () => false, clear() {} });
@@ -1903,148 +1903,33 @@ export async function bootAlloy(pageOpts = {}) {
     });
   }
 
-  // The vector half of a consent update (also the whole of `handle.setConsent`): (a) the seam's live ref,
-  // (b) the chamber message that drives Alloy's own setConsent.
-  const applyVector = (v) => {
-    if (!consentRef || !v) return;
-    consentInputWired = true;
-    Object.assign(consentRef, v);
-    if (resolveConsent(consentRef, "analytics_storage") !== "granted") uninstallClicks.clear();
-    // 071-53: a page-side refusal outranks any Edge answer still in flight; the registrations stay (hashes, outstanding()) but can no longer grant.
-    if (consentRef.analytics_storage === "denied") {
-      consentEpoch += 1;
-      for (const x of edgeRegs) x.stale = true;
-    }
-    addOptOutGeneration();
-    host.setConsent(consentRef);
-  };
-
-  // ADR-0070 (TCF / Adobe 1.0 consent, vector boots): the Edge's own consent state decides. Registered arrays
-  // (oldest first) are the requests the seal lets out while pending; the mirror follows stock's per
-  // `standard.version` last-sent hashes (updated at call time, rolled back to the last saved on failure).
-  let edgeRegs = [];
-  let consentEpoch = 0;
-  let sentHashes = new Map();
-  const savedHashes = new Map();
-  const entryHashes = (array) => new Map(array.filter((c) => c && typeof c === "object").map((c) => [`${c.standard}.${c.version}`, canon(c)]));
-  const syncEdgeRegs = () => host.expectEdgeConsent(edgeRegs.map((x) => x.array));
-  const rollbackEdgeHashes = () => { sentHashes = new Map(savedHashes); };
-  // A failed exempt request leaves no verdict: consent stays pending and events held (ADR-0070 residual) unless stock's own retry or a later changed call re-sends.
-  const edgeRequestFailed = (req, why) => {
-    if (!req.edgeConsent) return;
-    rollbackEdgeHashes();
-    warnDiagnostic({ level: "warn", kind: "consent", disposition: "consent-request-failed", reason: `the TCF / Adobe 1.0 consent request failed (${why}) — consent stays pending and events stay held until stock retries or the page makes a changed call` });
-  };
-  const readEdgeVerdict = (parsed) => {
-    for (const h of Array.isArray(parsed && parsed.handle) ? parsed.handle : []) {
-      if (!h || h.type !== "state:store" || !Array.isArray(h.payload)) continue;
-      for (const e of h.payload) {
-        const m = e && typeof e.key === "string" && /^kndctr_.+_consent$/.test(e.key) && typeof e.value === "string" ? /(?:^|;)general=(in|out)(?:;|$)/.exec(e.value) : null;
-        if (m) return m[1];
-      }
-    }
-    return null;
-  };
-  // Seal-only: mutate the live ref and re-run parked requests; the chamber is never messaged, so Alloy sends no second set-consent.
-  const applyEdgeVerdict = (reg, verdict) => {
-    if (!consentRef) return;
-    if (verdict === "in") {
-      if (reg.stale || reg.epoch !== consentEpoch) {
-        warnDiagnostic({ level: "warn", kind: "consent", disposition: "consent-verdict-ignored", reason: "the Edge answered in after the page refused consent — the refusal stands" });
-        return;
-      }
-      consentRef.analytics_storage = "granted";
-      if (reg.vector && reg.vector.personalization) consentRef.personalization = reg.vector.personalization;
-    } else {
-      consentRef.analytics_storage = "denied";
-      consentRef.personalization = "denied";
-      uninstallClicks.clear();
-      addOptOutGeneration();
-    }
-    host.reconsider();
-  };
-  // The exempt response: the verdict (only from the latest registration's answer) is applied first, then only the consent
-  // cookie entry is relayed, whatever the verdict, so the stripped request's fresh ECID never replaces the visitor's.
-  const relayConsentOnly = (rawBody) => {
-    let parsed;
-    try { parsed = JSON.parse(rawBody); } catch { return rawBody; }
-    if (!parsed || !Array.isArray(parsed.handle)) return rawBody;
-    const handle = parsed.handle
-      .filter((h) => !(h && h.type === "identity:result"))
-      .map((h) => (h && h.type === "state:store" && Array.isArray(h.payload) ? { ...h, payload: h.payload.filter((e) => e && typeof e.key === "string" && /^kndctr_.+_consent$/.test(e.key)) } : h));
-    return JSON.stringify({ ...parsed, handle });
-  };
-  const finishEdgeResponse = (req, rawBody) => {
-    let sentConsent;
-    try { sentConsent = JSON.parse(req.body).consent; } catch { sentConsent = undefined; }
-    const at = edgeRegs.findIndex((x) => x.key === canon(sentConsent));
-    let parsed;
-    try { parsed = JSON.parse(rawBody); } catch { parsed = null; }
-    if (at >= 0) {
-      const reg = edgeRegs[at];
-      for (const [k, h] of entryHashes(reg.array)) savedHashes.set(k, h);
-      const latest = at === edgeRegs.length - 1;
-      edgeRegs = edgeRegs.slice(at + 1);
-      syncEdgeRegs();
-      if (latest) {
-        const verdict = readEdgeVerdict(parsed);
-        if (verdict) applyEdgeVerdict(reg, verdict);
-        else warnDiagnostic({ level: "warn", kind: "consent", disposition: "consent-verdict-missing", reason: "the Edge answered without a consent cookie entry — consent stays pending, events stay held" });
-      }
-    }
-    return relayConsentOnly(rawBody);
-  };
+  // 064-24: a redirect proposition's display notification (documentUnloading) goes out before it navigates;
+  // `redirectWatches` sees it leave through the main-thread dispatch (the engine's egress).
+  const redirectWatches = new Set();
+  // 064-23: the SPA view cache.
+  const viewCache = createViewCache();
+  // 072-08 S6a: the DOM-free engine (consent vector + seal state, ADR-0070 verdict, opt-out generations, view-cache feed, egress.dispatch, queue).
+  const engine = createAlloyEngine({
+    consentRef,
+    consentInputWired: Boolean(consent),
+    getHost: () => host,
+    warnDiagnostic,
+    clicks: { clear: () => uninstallClicks.clear() },
+    pickContained,
+    shapeAlloyConsent,
+    viewCache,
+    isViewProposition,
+    redirectWatches,
+    maxHeld: MAX_HELD_BEACONS,
+    purposes: ALLOY_EGRESS_PURPOSES.join(","),
+    runEntry: (entry) => runEntry(entry),
+    onDisplayRan: (ctx) => { currentEvent = ctx || null; },
+    acceptPageName: (rec) => acceptPageName(rec),
+  });
+  const { state: engineState, canon, applyVector, entryHashes, syncEdgeRegs, addOptOutGeneration, cacheAppliedResponse } = engine;
 
   const caps = {
-    egress: {
-      // The ADR-0010 capability's orchestrator-side implementation: the REAL
-      // main-thread fetch (ADR-0004). The host runs the endpoint/consent/config
-      // gates BEFORE calling this, so a held interact never reaches the network.
-      // 064-34: the host's own timeout answered the chamber while this request was still pending, so Alloy saw a failure
-      // and may resend: restore the generation now (once; a late failure of the same request then restores nothing).
-      onTimeout(req) { restoreOnTimeout.get(req)?.(); },
-      async dispatch(req) {
-        const matchedGeneration = retireOptOutGenerations(req.body);
-        let restored = false;
-        const restoreOnce = () => { if (restored) return; restored = true; restoreAfterFailure(matchedGeneration); };
-        if (matchedGeneration) restoreOnTimeout.set(req, restoreOnce);
-        const watch = redirectWatches.size ? [...redirectWatches].find((w) => w.matches(req.body)) : undefined;
-        if (watch) redirectWatches.delete(watch);
-        // 064-18 (AC1/AC3): the seam-sanitized transport init (cache / credentials / referrerPolicy /
-        // keepalive) is applied, and every response header the page can read is handed back
-        // (`x-adobe-edge` and `Retry-After` drive Alloy's edge-cluster state and retry delay).
-        let res;
-        try {
-          const sent = fetch(req.url, { method: req.method || "POST", headers: req.headers || {}, body: req.body, ...(req.init || {}) });
-          // The display's own watch resolves at issue only for a keepalive request, which the browser may finish after the navigation; any other waits for its answer (bounded by the renderer's timer). No claim that a started plain request survives the navigation.
-          if (watch && req.init && req.init.keepalive === true) watch.issued();
-          res = await sent;
-          if (watch) watch.issued();
-        } catch (e) {
-          if (watch) watch.failed(e);
-          restoreOnce();
-          edgeRequestFailed(req, "the request threw");
-          throw e;
-        }
-        // Any rejection after the answer (body read, headers, view cache) is also a failure Alloy never stores.
-        try {
-          if (res.ok === false) { restoreOnce(); edgeRequestFailed(req, `HTTP ${res.status}`); }
-          if (watch && res.ok === false) watch.failed(new Error(`HTTP ${res.status}`));
-          const body = typeof res.text === "function" ? await res.text() : "";
-          const headers = {};
-          if (res.headers && typeof res.headers.forEach === "function") res.headers.forEach((v, k) => { headers[k] = v; });
-          if (!headers["content-type"]) headers["content-type"] = "application/json";
-          if (res.ok !== false) cacheViewPropositions(req.body, body);
-          // Whatever the status, only the consent entry leaves an exempt response; only an OK one is a verdict.
-          if (req.edgeConsent) return { status: res.status, statusText: res.statusText, headers, body: res.ok !== false ? finishEdgeResponse(req, body) : relayConsentOnly(body) };
-          return { status: res.status, statusText: res.statusText, headers, body };
-        } catch (e) {
-          restoreOnce();
-          edgeRequestFailed(req, "the request threw");
-          throw e;
-        }
-      },
-    },
+    egress: engine.egress,
     cookies: {
       // The chamber's async cookie write-back (the server-assigned ECID). `reconciled` is the plain-http-safe form
       // (Domain/Secure/SameSite dropped); `withAttrs` adds only the allowlisted server-given SameSite/Secure
@@ -2080,13 +1965,9 @@ export async function bootAlloy(pageOpts = {}) {
     (Array.isArray(opts.placements) && opts.placements.length > 0) || Object.keys(reserved).length > 0 || typeof opts.onDecisions === "function";
   // 064-20 (B4): the host-side personalization surface. Rendering, prehiding and click collection run on
   // the main thread (ADR-0014); every notification they produce goes through the same mediated `enqueue`.
-  // 064-24: a redirect proposition's display notification (documentUnloading) goes out before it navigates;
-  // `redirectWatches` sees it leave through the main-thread dispatch below.
-  const redirectWatches = new Set();
   let redirectDisplay = () => Promise.resolve({ sent: false, reason: "not wired" });
   const renderer = createPropositionRenderer({ diagnose, redirectDisplay: (displayed) => redirectDisplay(displayed), navigationGate: () => navigationGate(), redirectTimeoutMs: opts.redirectDisplayTimeoutMs, autoCollectPropositionInteractions: opts.autoCollectPropositionInteractions });
   // 064-23: the SPA view cache and the event in flight (events run one at a time through the pump below).
-  const viewCache = createViewCache();
   let currentEvent = null;
   // 071-32: display propositions a direct `sendDisplayEvent:false` call held back; the next direct `includeRenderedPropositions:true` event carries them once.
   let heldDisplays = [];
@@ -2097,28 +1978,6 @@ export async function bootAlloy(pageOpts = {}) {
   };
   // 071-18: the in-flight event's `activation:pull` payloads (stock's `destinations`), folded as data before any render path.
   let destSlot = null;
-  // The Edge answer carries every view's propositions, but the chamber's Alloy hands back only the page-wide
-  // and current-view ones; the main thread reads the rest here, off the response it already relays.
-  const viewPropositionsOf = (handles) => {
-    const found = [];
-    for (const h of Array.isArray(handles) ? handles : []) {
-      if (h && h.type === "personalization:decisions" && Array.isArray(h.payload)) found.push(...h.payload.filter(isViewProposition));
-    }
-    return found;
-  };
-  const cacheViewPropositions = (requestBody, responseBody) => {
-    try {
-      const asked = JSON.parse(requestBody);
-      if (!(asked && asked.events && asked.events.some((ev) => ev && ev.query && ev.query.personalization))) return;
-      viewCache.store(viewPropositionsOf(JSON.parse(responseBody).handle));
-    } catch (e) { /* not a personalization exchange */ }
-  };
-  // 064-28: stock's `applyResponse` runs the personalization `onBeforeEvent`, so an applied response warms the view cache
-  // (and initializes it, even with nothing view-scoped in it) exactly as a fetched one does.
-  // 064-29: it merges into the cache but is not the "latest" fetched storage a named view is answered from.
-  const cacheAppliedResponse = (responseBody) => {
-    viewCache.store(viewPropositionsOf(responseBody && responseBody.handle), { fetched: false });
-  };
   // Bug 009: `onBeforeLinkClickSend` runs on the main thread (link-click.js), so the chamber's `getLibraryInfo` reports Alloy's default
   // for it; report the page's function as stock does. A boot-option `onBeforeEventSend` is never forwarded (warned above), so it is
   // not reported; the bridge reports the one set through `alloy("configure")`. Nested `filterClickDetails` is not a stock top-level entry.
@@ -2398,99 +2257,11 @@ export async function bootAlloy(pageOpts = {}) {
     if (!Array.isArray(array) || !array.every(isExplicitGrant)) return;
     for (const c of array) {
       const k = `${c.standard}.${c.version}`;
-      if (sentHashes.has(k) || storedConsentHashes.get(k) !== stockConsentHash(c)) continue;
-      sentHashes.set(k, canon(c));
-      savedHashes.set(k, canon(c));
+      if (engineState.sentHashes.has(k) || storedConsentHashes.get(k) !== stockConsentHash(c)) continue;
+      engineState.sentHashes.set(k, canon(c));
+      engineState.savedHashes.set(k, canon(c));
     }
   };
-  // 068-03: the consent value Alloy's refusal request carries on the wire, registered so the
-  // host forwards an opt-out only when it matches.
-  // 064-33: while a page object is posted to the chamber, it is registered too (the vector-shaped consent
-  // stays registered for the chamber's one retry after Alloy rejects the object).
-  // 064-34: each update adds a generation instead of replacing the last, so a request still in flight for an
-  // update a newer one superseded keeps its registration. Every value is one the page itself gave, and the host
-  // forwards an opt-out only while consent is denied, so a stale value cannot widen what leaves.
-  // Lifetime is request-correlated: Alloy runs setConsent through a serialized task queue and sends a request only
-  // when the consent differs from the last one it stored, so a request leaving means its update is settled (an object
-  // Alloy rejects sends none; the chamber's vector retry is then the request). When a request leaves, the oldest
-  // generation holding its value and every older one are consumed, so a value already sent is held when replayed.
-  // A page that gives the same update twice in a row adds no generation, even after the first was consumed
-  // (Alloy sends no request for it). Alloy stores a consent only once its request succeeds, so when a request fails
-  // (network error, non-ok answer, or any throw reading the answer) the generation it consumed is put back: Alloy's own fallback to its other host
-  // and the page's identical repeat both send the same consent again and match it. A failed request for an older
-  // update restores only its own generation and leaves a newer one untouched; the host's own timeout (core 068-04, `caps.egress.onTimeout`) restores it the same way, once per request. No timer of ours, no cap;
-  // only updates whose request never left linger, and the next request matching a later generation clears them.
-  // A value no update produced is in no generation, so it is held as before.
-  let pageConsentObject = null;
-  let optOutGenerations = [];
-  let lastUpdateKey = null; // survives consumption: Alloy stores the last consent it sent and sends nothing for a repeat
-  // 071-52 (ADR-0062 amendment): the page-validated identity maps (wire form, oldest first) registered beside a generation's page object.
-  // A same-consent repeat appends to the generation `lastUpdateKey` last produced, even once it was consumed: a failed request restores that very
-  // object, and stock then sends the later map's queued task.
-  const genMaps = new WeakMap();
-  let lastGeneration = null;
-  let pendingIdentityMap = null;
-  const registerOptOutConsent = () => {
-    const values = [];
-    const companions = [];
-    for (const g of optOutGenerations) {
-      const maps = genMaps.get(g) || [];
-      g.forEach((v, i) => { values.push(v); companions.push(i === 0 && g.length === 2 && maps.length ? { identityMap: maps } : null); });
-    }
-    host.expectOptOutConsent(values, companions);
-  };
-  // Key-order-free, like the host's own comparison, so a re-serialised value still matches.
-  const canon = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
-  const addOptOutGeneration = () => {
-    const values = consentRef ? [...(pageConsentObject ? [pageConsentObject] : []), shapeAlloyConsent(consentRef).consent] : [];
-    const key = canon(values);
-    const map = pendingIdentityMap;
-    pendingIdentityMap = null;
-    if (key === lastUpdateKey) {
-      if (map && lastGeneration) {
-        const maps = genMaps.get(lastGeneration) || [];
-        if (!maps.some((x) => canon(x) === canon(map))) maps.push(map);
-        genMaps.set(lastGeneration, maps);
-        if (optOutGenerations.includes(lastGeneration)) registerOptOutConsent();
-      }
-      return;
-    }
-    lastUpdateKey = key;
-    lastGeneration = values;
-    genMaps.set(values, map ? [map] : []);
-    optOutGenerations.push(values);
-    registerOptOutConsent();
-  };
-  const retireOptOutGenerations = (body) => {
-    if (!optOutGenerations.length || typeof body !== "string") return null;
-    let sent;
-    let sentMap;
-    try { const parsed = JSON.parse(body); sent = parsed.consent; sentMap = parsed.identityMap; } catch { return null; }
-    if (sent === undefined) return null;
-    const want = canon(sent);
-    const matching = [];
-    optOutGenerations.forEach((g, i) => { if (g.some((v) => canon(v) === want)) matching.push(i); });
-    if (!matching.length) return null;
-    // The seal forwards the maximal (ties: newest) registered map the request's map contains; retire the generation that holds it, so an
-    // Alloy-added ECID on the wire still pairs. With no such map, the oldest holder of the value, as before.
-    let at = matching[0];
-    if (sentMap && typeof sentMap === "object") {
-      const entries = matching.flatMap((i) => (genMaps.get(optOutGenerations[i]) || []).map((m) => ({ i, m })));
-      const chosen = pickContained(entries.map((e) => e.m), sentMap);
-      if (chosen !== undefined) at = entries.filter((e) => e.m === chosen).pop().i;
-    }
-    const matched = optOutGenerations[at];
-    optOutGenerations = optOutGenerations.slice(at + 1);
-    registerOptOutConsent();
-    return matched;
-  };
-  // The request failed, so Alloy stored nothing and sends the same consent again: put its generation back (oldest, by identity).
-  const restoreAfterFailure = (matched) => {
-    if (!matched || optOutGenerations.includes(matched)) return;
-    optOutGenerations.unshift(matched);
-    registerOptOutConsent();
-  };
-  const restoreOnTimeout = new WeakMap(); // request object -> its one-shot restore, for the host's timeout hook
   // Bug 011 / ADR-0071: the per-event `edgeConfigOverrides` that may cross, under the host's `allowEdgeConfigOverrides` only. A page cannot reach this
   // setting; everything not allowed is dropped and diagnosed (`unsupported-option`).
   const allowedEdgeConfigOverrides = (given, scope = "per-event") => {
@@ -2526,7 +2297,7 @@ export async function bootAlloy(pageOpts = {}) {
   if (consentRef && !consent && typeof document !== "undefined" && storedAlloyConsentIn(document.cookie, orgId)) {
     consentRef.analytics_storage = "granted";
     consentRef.personalization = "granted";
-    consentInputWired = true;
+    engineState.consentInputWired = true;
   }
 
   // Serialize push/pushCritical through the single-slot driveEvent: events run one at a time
@@ -2534,8 +2305,6 @@ export async function bootAlloy(pageOpts = {}) {
   // While consent is not granted the first event waits inside alloy's own pending queue, so the
   // rest wait here; that wait is bounded by 02's `MAX_HELD_BEACONS` (oldest waiting event dropped,
   // `disposition: "dropped"`). A granted consent is never capped.
-  const waiting = [];
-  let running = false;
   /** Per-event personalization context (064-23): the view it names, whether it renders, and the cache state when it started. */
   const eventContext = (event, cacheWarm, origin, coldQuery = false) => {
     if (isRenderlessNotification(event) && !coldQuery) return null;
@@ -2609,7 +2378,6 @@ export async function bootAlloy(pageOpts = {}) {
     if (isNotificationDescriptor(event)) return pageColdNotification ? { ...event, params: { ...params, viewCacheCold: true } } : { ...event, params };
     return { ...event, params: cacheWarm ? { ...params, viewCacheWarm: true } : cacheCold ? { ...params, viewCacheCold: true } : params };
   };
-  let wake = null;
   // 064-32: stock runs commands in call order, so a push is warm only for what was applied before it was called (or fetched by an earlier push);
   // an apply issued after it was queued must not warm it, even if that apply finishes first.
   // `calledWarm` is a function of the call's own history: the cache was initialized when it was called, or an apply that was in flight then has since succeeded. A failed apply warms nothing.
@@ -2709,27 +2477,8 @@ export async function bootAlloy(pageOpts = {}) {
   // Wait for the event's deliveries. A redirect display is tracked as a delivery (064-29) and queued behind this
   // event, so while waiting the pump sends any display queued at the front itself, or the wait could never end.
   const settleDeliveries = (ctx) => drainDisplaysUntil(deliveries.settled(), ctx);
-  // Waits for `promise`, sending any front-queued display meanwhile: a display queued by a command (applyResponse)
-  // that the head entry is gated on must not wait behind that gate (064-29).
-  const drainDisplaysUntil = async (promise, ctx) => {
-    let done = false;
-    const all = promise.then(() => { done = true; });
-    while (!done) {
-      if (waiting.length && waiting[0].display) {
-        await runEntry(waiting.shift());
-        currentEvent = ctx || null;
-        continue;
-      }
-      await Promise.race([all, new Promise((r) => { wake = r; })]);
-      wake = null;
-    }
-  };
-  const pump = async () => {
-    if (running) return;
-    running = true;
-    while (waiting.length) await runEntry(waiting.shift());
-    running = false;
-  };
+  const drainDisplaysUntil = (promise, ctx) => engine.drainDisplaysUntil(promise, ctx);
+  const pump = () => engine.pump();
   // Stock Alloy remembers the last page name (`webPageDetails.name`) and reuses it as the link-click `activitymap.page`.
   // 071-38: one record per named call, linked newest-last. A rejected record is unlinked; a validated one cuts the older chain.
   let pageNameHead = null;
@@ -2745,7 +2494,7 @@ export async function bootAlloy(pageOpts = {}) {
     rec.prev = null;
   };
   const warnNoConsentInput = () => {
-    if (consentRef && !consentInputWired && !noInputWarned) {
+    if (consentRef && !engineState.consentInputWired && !noInputWarned) {
       noInputWarned = true;
       warnDiagnostic({
         level: "warn",
@@ -2794,26 +2543,7 @@ export async function bootAlloy(pageOpts = {}) {
         pendingIssue.add(entry);
         entry.issued.then(() => pendingIssue.delete(entry));
       }
-      if (front) waiting.unshift(entry); else waiting.push(entry);
-      if (wake) wake();
-      if (consentRef && !consentOpen()) {
-        while (waiting.length > MAX_HELD_BEACONS) {
-          // A redirect display (always at the front) is kept: the oldest held event goes instead (064-29); with only displays held, the oldest display.
-          const at = waiting.findIndex((w) => !w.display);
-          const dropped = waiting.splice(at < 0 ? waiting.length - 1 : at, 1)[0];
-          dropped.resolve(undefined);
-          if (dropped.markIssued) dropped.markIssued();
-          if (dropped.pageRec) acceptPageName(dropped.pageRec);
-          if (typeof dropped.onDrop === "function") dropped.onDrop();
-          warnDiagnostic({
-            level: "warn",
-            kind: "consent",
-            disposition: "dropped",
-            purpose: ALLOY_EGRESS_PURPOSES.join(","),
-            reason: `consent hold ring full (cap ${MAX_HELD_BEACONS}) — oldest held event dropped`,
-          });
-        }
-      }
+      engine.place(entry, front);
     });
     // Attach a handler so a per-event fatal is never an unhandled rejection (push discards it).
     run.catch(() => {});
@@ -3036,7 +2766,7 @@ export async function bootAlloy(pageOpts = {}) {
     // Gated on `consentRef`: only a `consentHold: false` boot with no consent vector has none,
     // leaves the gate off and posts NO chamber message.
     setConsent: (v) => {
-      if (v) pageConsentObject = null; // applyVector ignores a falsy vector, so the registration stays as it was
+      if (v) engineState.pageConsentObject = null; // applyVector ignores a falsy vector, so the registration stays as it was
       applyVector(v);
     },
     // 064-30 (ADR-0064): the page's Adobe 2.0 object. ONE synchronous call: post the object to the chamber first
@@ -3061,8 +2791,8 @@ export async function bootAlloy(pageOpts = {}) {
       if ((r.kind === "edge" || r.kind === "send") && r.vector && r.vector.analytics_storage === "denied" && isEdgeConsent(r.consent)) {
         // [.., Adobe 2.0 n, ..] beside a TCF / Adobe 1.0 entry: the refusal decides at once (deny-early); the Edge's answer cannot grant it,
         // so every earlier registration is dropped (its stale `in` must not widen the refusal).
-        for (const [k, h] of entryHashes(r.consent)) { sentHashes.set(k, h); savedHashes.set(k, h); }
-        edgeRegs = [];
+        for (const [k, h] of entryHashes(r.consent)) { engineState.sentHashes.set(k, h); engineState.savedHashes.set(k, h); }
+        engineState.edgeRegs = [];
         syncEdgeRegs();
         r = { kind: "send", vector: r.vector, consent: r.consent };
       }
@@ -3085,26 +2815,26 @@ export async function bootAlloy(pageOpts = {}) {
         adoptStoredHashes(r.consent);
         const hashes = entryHashes(r.consent);
         // A last-saved difference is no reset while an outstanding registration already carries that very hash (an identical repeat in flight).
-        const outstanding = (k, h) => edgeRegs.some((x) => entryHashes(x.array).get(k) === h);
-        if (![...hashes].some(([k, h]) => sentHashes.get(k) !== h || (savedHashes.get(k) !== h && !outstanding(k, h)))) return Promise.resolve({});
+        const outstanding = (k, h) => engineState.edgeRegs.some((x) => entryHashes(x.array).get(k) === h);
+        if (![...hashes].some(([k, h]) => engineState.sentHashes.get(k) !== h || (engineState.savedHashes.get(k) !== h && !outstanding(k, h)))) return Promise.resolve({});
         const { waitId, o } = awaitOutcome();
-        const reg = { array: r.consent, key: canon(r.consent), vector: r.vector, epoch: consentEpoch, stale: false };
-        const before = new Map(sentHashes);
-        for (const [k, h] of hashes) sentHashes.set(k, h);
+        const reg = { array: r.consent, key: canon(r.consent), vector: r.vector, epoch: engineState.consentEpoch, stale: false };
+        const before = new Map(engineState.sentHashes);
+        for (const [k, h] of hashes) engineState.sentHashes.set(k, h);
         // A dead earlier registration with the same value (its request failed) must not shadow this one in finishEdgeResponse.
-        edgeRegs = edgeRegs.filter((x) => x.key !== reg.key);
-        edgeRegs.push(reg);
+        engineState.edgeRegs = engineState.edgeRegs.filter((x) => x.key !== reg.key);
+        engineState.edgeRegs.push(reg);
         syncEdgeRegs();
         dropMap("the identity map is not sent with a TCF / Adobe 1.0 consent call");
         try { worker.postMessage({ type: "adobeConsent", id: waitId, consent: r.consent, ...(carriedOverrides ? { edgeConfigOverrides: carriedOverrides } : {}) }); } catch (e) {
-          edgeRegs = edgeRegs.filter((x) => x !== reg);
+          engineState.edgeRegs = engineState.edgeRegs.filter((x) => x !== reg);
           syncEdgeRegs();
-          sentHashes = before;
+          engineState.sentHashes = before;
           const od = consentOutcomes.get(waitId); consentOutcomes.delete(waitId); if (od) clearTimeout(od.timer);
           return refuse(`the consent object could not be posted (${e && e.message})`);
         }
-        pageConsentObject = r.consent;
-        consentInputWired = true;
+        engineState.pageConsentObject = r.consent;
+        engineState.consentInputWired = true;
         // The reset: pending until the Edge answers. One pending vector message (no applyVector: no clear(), no opt-out generation).
         consentRef.analytics_storage = "pending";
         if (r.vector && r.vector.personalization) consentRef.personalization = "pending";
@@ -3140,9 +2870,9 @@ export async function bootAlloy(pageOpts = {}) {
         warnDiagnostic({ level: "warn", kind: "consent-object-fallback", reason: `${r.reason}; the chamber drives Alloy's setConsent from the consent vector instead` });
         if (id !== null) { const o = consentOutcomes.get(id); consentOutcomes.delete(id); if (o) { clearTimeout(o.timer); o.resolve({}); } }
       }
-      pageConsentObject = sent ? r.consent : null;
-      pendingIdentityMap = sent ? wireMap : null;
-      try { applyVector(r.vector); } finally { pendingIdentityMap = null; }
+      engineState.pageConsentObject = sent ? r.consent : null;
+      engineState.pendingIdentityMap = sent ? wireMap : null;
+      try { applyVector(r.vector); } finally { engineState.pendingIdentityMap = null; }
       return outcome;
     },
     getState: () => ({ ...host.getState(), sdkConfig: structuredClone(config) }),
