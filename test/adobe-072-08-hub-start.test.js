@@ -114,3 +114,16 @@ describe("bootAlloy beside the hub session", () => {
     } finally { delete globalThis.window; delete globalThis.Worker; }
   });
 });
+
+describe("3c-2b-iii-b: the page marker carries the one hello-config sender", () => {
+  it("sends a hello-config once, and publishes the started base path and narrowing", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d", orgId: "ORG@AdobeOrg", edgeBasePath: "ee-x" }, { airlock: { cookieGrantNarrowing: ["kndctr_ORG_AdobeOrg_identity"] } }, e);
+    const m = e.win.__airlockHub;
+    expect(m.edgeBasePath).toBe("ee-x");
+    expect(m.narrowing.cookieGrantNarrowing).toEqual(["kndctr_ORG_AdobeOrg_identity"]);
+    expect(m.helloConfig({ cookieGrantNarrowing: [] })).toBe(true);
+    expect(m.helloConfig({ cookieGrantNarrowing: ["b"] })).toBe(false);
+    expect(hub.posts.filter((p) => p.t === "hello-config")).toHaveLength(1);
+  });
+});

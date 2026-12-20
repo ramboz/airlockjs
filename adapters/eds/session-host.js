@@ -4,11 +4,14 @@ import { resolveConsent } from "../../core/consent.js";
 
 const EMPTY_STATE = Object.freeze({ phases: [], mainDispatch: { requests: [] } });
 
-export function createSessionHost(remote, { onDiagnostic, sendConsent } = {}) {
+export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConfig } = {}) {
   let state = EMPTY_STATE;
   let live = null; // main's live consent ref (the strict gate reads it); its every change reaches the hub as a `consent` message
   const pushConsent = () => { if (live && typeof sendConsent === "function") sendConsent({ ...live }); };
   let settle;
+  let started = false;
+  // Events handed over before `init` went out wait here and are sent in call order right after it (hello-config, init, then the events).
+  const waiting = [];
   // A real promise (bootAlloy races it): it settles from the hub's answer once `init` has been sent.
   const configSettled = new Promise((resolve, reject) => { settle = { resolve, reject }; });
   configSettled.catch(() => {});
@@ -22,9 +25,14 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent } = {}) {
     init(args) {
       const { consent: ref, ...rest } = args || {}; // consent reaches the hub as its own message, never inside init
       if (ref && typeof ref === "object") live = ref;
+      // The hub takes hello-config only after it holds a consent snapshot, so consent goes first.
+      if (typeof helloConfig === "function") { pushConsent(); helloConfig(); }
+      started = true;
       remote.init(rest).then(() => remote.configSettled()).then(settle.resolve, settle.reject);
+      for (const w of waiting.splice(0)) w();
     },
     async driveEvent(e) {
+      if (!started) return new Promise((resolve, reject) => { waiting.push(() => this.driveEvent(e).then(resolve, reject)); });
       // Defence in depth: only a refusal stops here. Unset or pending consent goes on to the hub's seal, which holds the event until a grant.
       if (live && resolveConsent(live, "analytics_storage") === "denied") {
         if (typeof onDiagnostic === "function") onDiagnostic({ level: "warn", kind: "hub-session", disposition: "dropped", reason: "an event was not driven: the page's consent is denied" });

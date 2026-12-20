@@ -88,7 +88,18 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     // The loader and core both announce the same consent; a repeat of what the hub already holds is not sent again.
     if (!unchanged) session.sendConsent(merged, gen);
   };
-  win.__airlockHub = { remote: session.remote, chamber: chamberWorker, consent: sendVector };
+  // The one narrowing core may send once it resolves the chamber file; the base path it was started with is fixed (the pump's ceiling).
+  let helloConfigSent = false;
+  const helloConfig = (update) => {
+    if (helloConfigSent) return false;
+    helloConfigSent = true;
+    session.sendHelloConfig(update);
+    return true;
+  };
+  win.__airlockHub = {
+    remote: session.remote, chamber: chamberWorker, consent: sendVector, helloConfig, edgeBasePath: basePath,
+    narrowing: { cookieGrantNarrowing: config.cookieGrantNarrowing, storageGrantNarrowing: config.storageGrantNarrowing },
+  };
   return {
     session,
     /** A consent call (before or after martech-core loads). */

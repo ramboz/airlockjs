@@ -249,8 +249,9 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         if (old) Promise.resolve().then(() => old.dispose()).catch(noop);
       };
       if (helloConfigSeen) { refuse("a second hello-config"); return; }
-      helloConfigSeen = true;
+      // A premature message (no built hello yet, or the handler already failed or disposed) changes nothing and does not use up the one allowed.
       if (!hello || !booted || helloInvalid || disposed) { refuse("no built hello to narrow"); return; }
+      helloConfigSeen = true;
       if (interacted) { refuse("the first interact has already started"); return; }
       if (hostConfig.configIntegrity) { refuse("the host config is injected, there is nothing to narrow"); return; }
       const upd = m && m.config;

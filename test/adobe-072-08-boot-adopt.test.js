@@ -180,5 +180,24 @@ describe("072-08 bootAlloy adopts the hub session", () => {
       expect(calls).not.toContain("drive");
     });
   });
-});
 
+  it("3c-2b-iii-b: fails closed with hub-config-mismatch when the resolved base path differs from the one the hub started with", async () => {
+    const { remote } = setup();
+    window.__airlockHub.edgeBasePath = "ee";
+    await expect(boot({ edgeBasePath: "ee-other" })).rejects.toMatchObject({ code: "hub-config-mismatch" });
+    expect(remote.init).not.toHaveBeenCalled();
+  });
+
+  it("3c-2b-iii-b: sends the chamber-file narrowing to the hub before init, and not the one the loader already sent", async () => {
+    const { remote } = setup();
+    const log = [];
+    window.__airlockHub.edgeBasePath = "ee";
+    window.__airlockHub.narrowing = { cookieGrantNarrowing: ["kndctr_ORG_AdobeOrg_identity", "kndctr_ORG_AdobeOrg_cluster"] };
+    window.__airlockHub.consent = () => log.push("consent");
+    window.__airlockHub.helloConfig = (u) => log.push(["hello-config", u]);
+    remote.init.mockImplementation(async () => { log.push("init"); });
+    await boot({ cookieGrantNarrowing: ["kndctr_ORG_AdobeOrg_identity"] });
+    expect(log.map((x) => (Array.isArray(x) ? x[0] : x))).toEqual(["consent", "hello-config", "init"]);
+    expect(log[1][1]).toEqual({ cookieGrantNarrowing: ["kndctr_ORG_AdobeOrg_identity"] });
+  });
+});

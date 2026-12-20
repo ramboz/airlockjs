@@ -159,3 +159,30 @@ describe("072-08 loader hub session (opt-in)", () => {
     vi.doUnmock("../adapters/eds/martech-core.js");
   });
 });
+
+describe("072-08 loader keeps call order behind an unawaited hub-session init", () => {
+  const mkWorker = () => ({ postMessage() {}, addEventListener() {}, terminate() {} });
+  afterEach(() => { delete globalThis.window; delete globalThis.location; delete globalThis.document; });
+  it("sendEvent, updateUserConsent and pushToDataLayer wait for the init, in call order", async () => {
+    globalThis.location = { href: "https://site.test/page" };
+    globalThis.document = { cookie: "", referrer: "" };
+    globalThis.window = { __airlockPrestart: { claim: () => mkWorker() } };
+    const order = [];
+    vi.resetModules();
+    vi.doMock("../adapters/eds/martech-core.js", () => ({
+      initMartech: async () => { order.push("init-start"); await new Promise((r) => setTimeout(r, 20)); order.push("init-end"); },
+      sendEvent: async () => { order.push("sendEvent"); },
+      updateUserConsent: async () => { order.push("updateUserConsent"); },
+      pushToDataLayer: () => { order.push("pushToDataLayer"); },
+    }));
+    const loader = await import("../adapters/eds/martech-loader.js");
+    const init = loader.initMartech({ datastreamId: "ds", orgId: "ORG@AdobeOrg" }, { airlock: { hubSession: true } });
+    loader.sendEvent({});
+    loader.updateUserConsent({ collect: true });
+    loader.pushToDataLayer({});
+    await init;
+    await new Promise((r) => setTimeout(r, 10));
+    expect(order).toEqual(["init-start", "init-end", "sendEvent", "updateUserConsent", "pushToDataLayer"]);
+    vi.doUnmock("../adapters/eds/martech-core.js");
+  });
+});

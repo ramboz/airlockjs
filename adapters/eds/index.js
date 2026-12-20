@@ -1872,6 +1872,11 @@ export async function bootAlloy(pageOpts = {}) {
   if (typeof window !== "undefined" && window.__airlockHubSession === true && !(adoptedSession && adoptedSession.remote && adoptedSession.chamber)) {
     throw new Error("airlock bootAlloy: the hub session (airlock.hubSession) owns the chamber but is not adoptable; a second chamber is never started");
   }
+  // The hub session's egress ceiling was fixed from the base path it started with and a ceiling only narrows, so a different resolved base path
+  // (a chamber-file value the loader never saw) fails closed here, before any message is sent or the chamber used.
+  if (adoptedSession && typeof adoptedSession.edgeBasePath === "string" && adoptedSession.edgeBasePath !== basePath) {
+    throw Object.assign(new Error(`airlock bootAlloy: the hub session started with edgeBasePath "${adoptedSession.edgeBasePath}" but the resolved config has "${basePath}"; set the same edgeBasePath on the page's initMartech config`), { code: "hub-config-mismatch" });
+  }
   let chamberHref = "";
   try { chamberHref = workerUrl ? new URL(workerUrl, location.href).href : new URL("./alloy-chamber.worker.js", import.meta.url).href; } catch (e) { /* no adoption */ }
   const early = !adoptedSession && chamberHref && prestart && typeof prestart.claim === "function" ? prestart.claim(String(chamberHref)) : null;
@@ -2126,7 +2131,7 @@ export async function bootAlloy(pageOpts = {}) {
     chamberNarrowing = { ...storageGrantNarrowing, sessionStorage: storageGrantNarrowing.sessionStorage.filter((k) => k !== clickKey) };
   }
   // Adopting the hub session: the host (and the egress behind it) lives in the hub; this one only drives it.
-  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent }) : createWrappedSdkHost({
+  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }) }) : createWrappedSdkHost({
     chamber,
     caps,
     // spec 028: thread the inspector's diagnostic sink onto THIS seam — critically,
@@ -3499,3 +3504,18 @@ export async function boot(config = {}, opts = {}) {
 }
 
 export default bootEdsAnalytics;
+
+/**
+ * The narrowings the resolved chamber config sets, sent once to the hub before the first interact (the hub refuses anything wider than hello and
+ * fails closed: init is then refused and bootAlloy rejects with `hub-hello-config-invalid`). A narrowing the loader already sent is not repeated;
+ * one the chamber file does not set leaves hello's in place.
+ */
+function sendHubHelloConfig(session, narrowings) {
+  if (typeof session.helloConfig !== "function") return;
+  const known = session.narrowing || {};
+  const update = {};
+  for (const k of ["cookieGrantNarrowing", "storageGrantNarrowing"]) {
+    if (narrowings[k] !== undefined && JSON.stringify(narrowings[k]) !== JSON.stringify(known[k])) update[k] = narrowings[k];
+  }
+  if (Object.keys(update).length) session.helloConfig(update);
+}

@@ -302,3 +302,21 @@ describe("review v2 closures", () => {
     expect(await optOutOnce(true, pre)).toBe(1);
   });
 });
+
+describe("3c-2b-iii-b: a premature hello-config does not use up the one allowed", () => {
+  it("refused before hello, then the real one after hello is accepted", async () => {
+    const toMain = [];
+    const toChamber = [];
+    const handler = createAlloyHubHandler({ chamber: { postMessage: (m) => toChamber.push(m), onMessage() {} } });
+    const hub = createHub({ post: (m) => toMain.push(m), handlers: [handler] });
+    hub.handle({ v: 1, t: "hello-config", ts: 1, config: { cookieGrantNarrowing: [ID] } });
+    expect(toMain.find((m) => m.t === "diag" && m.code === "hello-config-rejected")).toBeTruthy();
+    hub.handle({ v: 1, t: "hello", ts: 2, consent: GRANT, config: { datastreamId: "dsid", orgId: "ORG@AdobeOrg" }, cookies: { [ID]: "a", [CL]: "va6" }, storage: {} });
+    toMain.length = 0;
+    hub.handle({ v: 1, t: "hello-config", ts: 3, config: { cookieGrantNarrowing: [ID] } });
+    expect(toMain.find((m) => m.t === "diag" && m.code === "hello-config-rejected")).toBeFalsy();
+    hub.handle({ v: 1, t: "cmd", ts: 4, id: "c1", sdk: "alloy", name: "init", args: [] });
+    await tick();
+    expect(toChamber.find((m) => m.type === "init").cookie).toBe(`${ID}=a`);
+  });
+});

@@ -13,7 +13,9 @@ let personalization = false;
 const load = () => loaded || (loaded = import("./martech-core.js").then((m) => (core = m)));
 // Once the library is loaded a call goes straight to it (synchronously), so order holds across every export, and
 // the library's own synchronous state (the pending consent gate) is seen by the next call.
-const forward = (name) => (...args) => (core ? core[name](...args) : load().then((m) => m[name](...args)));
+// With the hub session on, `initMartech` waits for the hub; `gate` holds that wait so a call made right after the unawaited init keeps its call order behind it.
+let gate = null;
+const forward = (name) => (...args) => (gate ? gate.then(() => forward(name)(...args)) : core ? core[name](...args) : load().then((m) => m[name](...args)));
 const report = (e) => console.warn(e);
 // Opt-in (`airlock.hubSession`, default off; dev/rig-only until the default flips in S6c-3c-3; core's bootAlloy adopts the session): start the prestarted hub and post it the consent before the library initializes. S6c-3b replays
 // consent only; sendEvent/push replay into the session moves to S6c-3c (see docs/refinement-todo.md, adapters/eds/hub-start.js).
@@ -34,7 +36,11 @@ export const initMartech = (webSDKConfig, martechConfig = {}) => {
     preInitConsent = [];
     // Core adopts the session, so it initializes only once the session is published (the hub itself is already running).
     const cfg = martechConfig;
-    return hub.then(() => forward("initMartech")(webSDKConfig, cfg));
+    const run = hub.then(() => (core ? core.initMartech(webSDKConfig, cfg) : load().then((m) => m.initMartech(webSDKConfig, cfg))));
+    const mine = run.catch(() => {});
+    gate = mine;
+    mine.then(() => { if (gate === mine) gate = null; });
+    return run;
   }
   preInitConsent = [];
   return forward("initMartech")(webSDKConfig, martechConfig);
@@ -54,6 +60,7 @@ export const martechLazy = forward("martechLazy");
 export const martechDelayed = forward("martechDelayed");
 
 const enqueue = (name) => (...args) => {
+  if (gate) { gate.then(() => enqueue(name)(...args)); return undefined; }
   if (core) return core[name](...args);
   load().then((m) => m[name](...args)).catch(report);
   return undefined;
