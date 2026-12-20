@@ -1,7 +1,7 @@
 {
   "schema": "airlock-sink-ledger/1",
   "boundAddress": "127.0.0.1",
-  "port": 49804,
+  "port": 54808,
   "received": 4,
   "relayed": 4,
   "served": 4,
