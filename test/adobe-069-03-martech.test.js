@@ -369,6 +369,15 @@ describe("069-03 AC4: every export", () => {
     expect(diags.filter((d) => d.kind === "unsupported-option").map((d) => d.option).sort()).toEqual(["idMigrationEnabled", "prehidingStyle"]);
   });
 
+  it("the grant narrowings in martechConfig.airlock reach bootAlloy unchanged", async () => {
+    const boot = vi.fn(async () => mockHandle());
+    const m = createMartech(undefined, { boot, onDiagnostic() {} });
+    const cookieGrantNarrowing = ["kndctr_ORG_AdobeOrg_identity"];
+    const storageGrantNarrowing = { localStorage: [] };
+    await m.initMartech(CFG, { airlock: { ...AIRLOCK, cookieGrantNarrowing, storageGrantNarrowing } });
+    expect(boot.mock.calls[0][0]).toMatchObject({ cookieGrantNarrowing, storageGrantNarrowing });
+  });
+
   it("boot timing: at initMartech with personalization on, at martechLazy with it off", async () => {
     const on = vi.fn(async () => mockHandle());
     const a = createMartech(undefined, { boot: on, onDiagnostic() {} });

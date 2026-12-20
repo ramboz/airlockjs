@@ -14,7 +14,7 @@ import { shapeAlloyConsent } from "./consent.js";
 import { createAlloyEngine } from "./engine.js";
 import { createViewCache, isViewProposition } from "../../adapters/eds/personalization-render.js";
 import { hostOf } from "../../core/config-integrity.js";
-import { resolveCookieGrant, scopeSeedCookies } from "../../core/cookie-scope.js";
+import { resolveCookieGrant, matchesGrantedName } from "../../core/cookie-scope.js";
 import { STORAGE_AREAS, resolveStorageGrant, scopeSeedStorage } from "../../core/storage-scope.js";
 import {
   ALLOY_EGRESS_PURPOSES, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPES, ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE,
@@ -75,7 +75,7 @@ function hostOptionsFromHello(config) {
     storagePurposes: storage.purposes,
   };
 }
-const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent"]);
+const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "dispose"]);
 
 /**
  * @param {object} o
@@ -128,10 +128,13 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       if (!derived) { diag("hello-config-invalid", { reason: "no datastream id to pin, an unsafe edgeBasePath, a malformed edgeDomain or an invalid grant narrowing" }); return; }
     }
     booted = true;
-    if (derived.grantedCookieNames) {
+    // The seed filter does not depend on how the host was configured: an injected host config without grants still filters by what hello derives.
+    const eff = { ...derived, ...hostConfig };
+    const gsrc = eff.grantedCookieNames ? eff : hostOptionsFromHello(hello && hello.config);
+    if (gsrc && gsrc.grantedCookieNames) {
       grants = {
-        cookieNames: resolveCookieGrant(derived.grantedCookieNames, derived.cookieGrantNarrowing).names,
-        storageAreas: resolveStorageGrant(derived.grantedStorage, derived.storageGrantNarrowing).areas,
+        cookieNames: resolveCookieGrant(gsrc.grantedCookieNames, gsrc.cookieGrantNarrowing).names,
+        storageAreas: resolveStorageGrant(gsrc.grantedStorage, gsrc.storageGrantNarrowing).areas,
       };
     }
     const warn = engineDeps.warnDiagnostic || ((d) => diag("host-diagnostic", d));
@@ -175,8 +178,10 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     const a = arg && typeof arg === "object" ? { ...arg } : {};
     if (!hello) return a;
     if (a.cookie === undefined && hello.cookies && typeof hello.cookies === "object") {
-      const jar = grants ? scopeSeedCookies(Object.entries(hello.cookies).map(([k, v]) => `${k}=${v}`).join("; "), grants.cookieNames) : Object.entries(hello.cookies).map(([k, v]) => `${k}=${v}`).join("; ");
-      a.cookie = jar;
+      // Entries are kept as name/value pairs (never re-split): a name or value that could break out of the jar is dropped.
+      const ok = (x) => typeof x === "string" && !/[;\r\n]/.test(x);
+      const entries = Object.entries(hello.cookies).filter(([k, v]) => ok(k) && !k.includes("=") && ok(v) && (!grants || matchesGrantedName(k, grants.cookieNames)));
+      a.cookie = entries.map(([k, v]) => `${k}=${v}`).join("; ");
     }
     if (a.config === undefined && hello.config) {
       // The grant narrowings are the hub's own settings, not Alloy options (configure rejects unknown fields).
@@ -228,7 +233,10 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       const args = Array.isArray(m.args) ? m.args.slice() : [];
       if (m.name === "init") args[0] = initFromHello(args[0]);
       // Consent is deliberately not a command: it arrives as a `consent` message (onConsent) so the hub has one consent path.
-      return { value: await host[m.name](...args) };
+      // `configSettled` is a promise on the host, not a method; a getState snapshot crosses as plain data.
+      if (m.name === "configSettled") { await host.configSettled; return { value: undefined }; }
+      const value = await host[m.name](...args);
+      return { value: m.name === "getState" ? JSON.parse(JSON.stringify(value)) : value };
     },
     decide: noop,
     get viewCache() { return viewCache; },

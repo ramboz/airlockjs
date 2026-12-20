@@ -44,6 +44,26 @@ describe("hub filters hello cookies and storage through the derived grant (N2)",
   });
 });
 
+describe("hub filter holds with an injected host config and for odd jars (N2, N3)", () => {
+  it("N2: an injected configIntegrity does not switch the filter off", async () => {
+    const toChamber = [];
+    const chamber = { postMessage: (m) => toChamber.push(m), onMessage() {} };
+    const handler = createAlloyHubHandler({ chamber, hostConfig: { configIntegrity: { pinnedHost: "edge.adobedc.net", extraHosts: [], tenantKey: "configId", pinnedTenant: "dsid", disposition: "hold" } } });
+    const hub = createHub({ post() {}, handlers: [handler] });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: CFG, cookies: { [ID]: "a", session_cookie: "leak" }, storage: {} });
+    hub.handle({ v: 1, t: "cmd", ts: 2, id: "c1", sdk: "alloy", name: "init", args: [] });
+    await tick();
+    expect(toChamber.find((m) => m.type === "init").cookie).toBe(`${ID}=a`);
+  });
+
+  it("N3: a cookie whose value carries a ';' is dropped, not cut short or used to smuggle a name", async () => {
+    const r = rig();
+    r.hello(CFG, { cookies: { [ID]: "a; session_cookie=leak", kndctr_ORG_AdobeOrg_cluster: "va6" } });
+    const init = await r.init();
+    expect(init.cookie).toBe("kndctr_ORG_AdobeOrg_cluster=va6");
+  });
+});
+
 describe("grant narrowings carried in the hello config", () => {
   it("the narrowings are not forwarded to the chamber's Alloy config", async () => {
     const r = rig();

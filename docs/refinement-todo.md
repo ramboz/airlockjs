@@ -1469,3 +1469,9 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 - `defaultConsent:"in"` stays refused, the same as bootAlloy (accepted parity).
 - Still open: chamber-config-file `edgeBasePath` and file-sourced narrowings cannot reach hello from the loader (they resolve in bootAlloy) so they land in 3c-2b; edge/TCF consent (`setAdobeConsent`), getState/command/applyPropositions parity are 3c-2c; `runEntry` stays a stub until S7 render.
 - From the 3c-2a review: N2 the hub-side hello filter is skipped when a `hostConfig.configIntegrity` is injected (tests/rigs only; production never injects); N3 hello cookies are joined then re-split, so a value containing `;` is cut short (never widens the grant); fix both in 3c-2b.
+
+## S6c-3c-2b-i hub host surface (072-08)
+
+- Closed: 3c-2a N2 (the hello seed filter no longer depends on how the host was configured) and N3 (cookies are kept as pairs; a name or value with `;`, CR/LF or `=` in a name is dropped), N5 (CHANGELOG line), N6 (core forwards the narrowings to `bootAlloy`, tested). `RemoteHost` and the hub handler carry `getState`, `configSettled` and `dispose` (`setConsent` stays a `consent` message).
+- Next: b-ii (bootAlloy adopts the session) and b-iii (call-order replay and the one-shot, narrow-only `hello-config` update for chamber-file `edgeBasePath`/narrowings).
+

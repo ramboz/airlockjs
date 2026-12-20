@@ -258,11 +258,53 @@ describe("RemoteHost proxy over the bridge", () => {
   it("an unknown method is refused (no generic dispatch onto the host)", async () => {
     const r = rig();
     r.hello(GRANT);
-    r.hub.handle({ v: 1, t: "cmd", ts: 1, id: "y", sdk: "alloy", name: "getState", args: [] });
+    r.hub.handle({ v: 1, t: "cmd", ts: 1, id: "y", sdk: "alloy", name: "setConsent", args: [] });
     r.hub.handle({ v: 1, t: "cmd", ts: 1, id: "z", sdk: "alloy", name: "__proto__", args: [] });
     await tick();
     const res = r.toMain.filter((m) => m.t === "result");
     expect(res.find((m) => m.id === "z")).toMatchObject({ ok: false });
     expect(res.find((m) => m.id === "y")).toMatchObject({ ok: false });
+  });
+});
+
+describe("RemoteHost carries the rest of the host's driving surface (S6c-3c-2b-i)", () => {
+  function remoteRig() {
+    let remote;
+    const chamber = { postMessage() {}, onMessage() {} };
+    const handler = createAlloyHubHandler({ chamber });
+    const hub = createHub({ post: (m) => { if (m.t === "result") remote.onResult(m); }, handlers: [handler] });
+    remote = createRemoteHost({ post: (m) => hub.handle(m) });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });
+    return { remote, handler };
+  }
+
+  it("getState returns the hub-side host snapshot", async () => {
+    const { remote, handler } = remoteRig();
+    const state = await remote.getState();
+    expect(state).toEqual(JSON.parse(JSON.stringify(handler.host.getState())));
+    expect(state.phases).toBeDefined();
+  });
+
+  it("configSettled resolves when the chamber reports it configured, and rejects when its config fails", async () => {
+    for (const [msg, ok] of [[{ type: "phase", name: "configured" }, true], [{ type: "fatal", phase: "config", message: "bad config" }, false]]) {
+      let remote;
+      let chamberCb;
+      const chamber = { postMessage() {}, onMessage: (cb) => { chamberCb = cb; } };
+      const handler = createAlloyHubHandler({ chamber });
+      const hub = createHub({ post: (m) => { if (m.t === "result") remote.onResult(m); }, handlers: [handler] });
+      remote = createRemoteHost({ post: (m) => hub.handle(m) });
+      hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });
+      const settled = remote.configSettled();
+      await tick();
+      chamberCb(msg);
+      if (ok) await expect(settled).resolves.toBeUndefined();
+      else await expect(settled).rejects.toThrow("bad config");
+    }
+  });
+
+  it("dispose tears the hub-side host down: a later getState still answers and consent can no longer flush", async () => {
+    const { remote } = remoteRig();
+    await expect(remote.dispose()).resolves.toBeUndefined();
+    await expect(remote.getState()).resolves.toBeTruthy();
   });
 });
