@@ -18,6 +18,28 @@ describe("consentVectorOf", () => {
 });
 
 describe("startHubSession", () => {
+  it("N1: a purpose seen in an earlier partial vector and withdrawn later still bumps the generation", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    const send = e.win.__airlockHub.consent;
+    const gens = [];
+    for (const v of [{ analytics_storage: "granted" }, { personalization: "granted" }, { analytics_storage: "denied" }]) { send(v); gens.push(hub.posts.filter((m) => m.t === "consent").at(-1).gen); }
+    expect(gens).toEqual([0, 0, 1]);
+  });
+
+  it("N2: an unchanged vector (the loader and core announcing the same consent) is sent once", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    const send = e.win.__airlockHub.consent;
+    const count = () => hub.posts.filter((m) => m.t === "consent").length;
+    send({ analytics_storage: "granted" });
+    const n = count();
+    send({ analytics_storage: "granted" });
+    expect(count()).toBe(n);
+    send({ analytics_storage: "denied" });
+    expect(count()).toBe(n + 1);
+  });
+
   it("hello carries only granted cookies; sets the page marker", () => {
     const hub = mk(); const chamber = mk(); const e = env(hub, chamber);
     const s = startHubSession({ datastreamId: "d", orgId: "ORG@AdobeOrg" }, {}, e);

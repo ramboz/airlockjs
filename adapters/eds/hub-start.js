@@ -65,6 +65,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
 
   let gen = 0;
   let last = {};
+  let sent = false;
   const session = createHubSession({
     hubWorker, chamberWorker,
     page: { url: loc.href, ref: (doc && doc.referrer) || "" },
@@ -80,8 +81,12 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   // One consent entry for the loader and for bootAlloy's session host: the generation bumps on any move to denied from a state that was not denied.
   const sendVector = (vector) => {
     if (Object.keys(vector).some((p) => last[p] !== undefined && last[p] !== "denied" && vector[p] === "denied")) gen++;
-    last = vector;
-    session.sendConsent(vector, gen);
+    const merged = { ...last, ...vector };
+    const unchanged = sent && JSON.stringify(merged) === JSON.stringify(last);
+    last = merged;
+    sent = true;
+    // The loader and core both announce the same consent; a repeat of what the hub already holds is not sent again.
+    if (!unchanged) session.sendConsent(vector, gen);
   };
   win.__airlockHub = { remote: session.remote, chamber: chamberWorker, consent: sendVector };
   return {

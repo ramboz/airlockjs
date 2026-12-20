@@ -146,6 +146,13 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
         }
         setConsent(m.consent || {}, 0);
         break;
+      case "hello-config":
+        // A one-shot narrowing of what hello configured; the handler owns the guards (narrow-only, once, before the first interact).
+        for (const h of handlers) {
+          if (typeof h.onHelloConfig !== "function") continue;
+          try { h.onHelloConfig(m); } catch (e) { diag("handler-error", { handler: h.id, message: String(e && e.message) }); }
+        }
+        break;
       case "consent": setConsent(m.vector || {}, m.gen | 0); break;
       case "evt": onEvt(m); break;
       case "egress-res": routeEgressRes(m); break;

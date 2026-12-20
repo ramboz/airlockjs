@@ -44,6 +44,19 @@ export interface HelloMessage extends BridgeEnvelope<"hello"> {
   stock: Record<string, unknown>;
 }
 
+/**
+ * One-shot, additive: narrows what `hello` configured, before the first interact. Only `edgeBasePath` and the grant narrowings are
+ * accepted; the hub refuses anything that would widen the endpoint ceiling or the grants, any consent field, a second message and a
+ * late one (diag `hello-config-rejected`).
+ */
+export interface HelloConfigMessage extends BridgeEnvelope<"hello-config"> {
+  config: {
+    edgeBasePath?: string;
+    cookieGrantNarrowing?: string[];
+    storageGrantNarrowing?: Record<string, string[]>;
+  };
+}
+
 /** Normalised capture envelope. */
 export interface EvtMessage extends BridgeEnvelope<"evt"> {
   kind: string;
@@ -191,6 +204,7 @@ export interface ConnectPortMessage { type: "connect-port" }
 
 export type MainToHubMessage =
   | HelloMessage
+  | HelloConfigMessage
   | EvtMessage
   | ConsentMessage
   | CmdMessage

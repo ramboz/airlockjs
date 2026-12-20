@@ -75,6 +75,7 @@ function hostOptionsFromHello(config) {
     storagePurposes: storage.purposes,
   };
 }
+const HELLO_CONFIG_KEYS = Object.freeze(["edgeBasePath", "cookieGrantNarrowing", "storageGrantNarrowing"]);
 const CHAMBER_SEND = "post" + "Message"; // the chamber transport method; spelled so the DOM-global seam guard stays exact
 const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "dispose"]);
 
@@ -99,6 +100,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   let booted = false;
   let disposed = false;
   let hello = null;
+  let helloConfigSeen = false;
+  let interacted = false;
   let grants = null; // the effective (narrowed) cookie names and storage areas: what hello may seed into init
   const viewCache = createViewCache();
 
@@ -208,6 +211,40 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     attach(api) { send = api.send; diag = api.diag; },
     /** The whole `hello`, seen before the first consent snapshot builds the host. The first one wins: a later hello never reconfigures. */
     onHello(m) { if (!hello) hello = m; },
+    /**
+     * `hello-config`: main narrows what hello configured (the page's `edgeBasePath` and the grant narrowings), once, before the first
+     * interact. It is rebuilt from hello + this message and kept only if the endpoint ceiling and the cookie/storage grants are not
+     * wider than hello's; any other key, consent included, or an unsafe base path fails closed and is diagnosed. A late, repeated or
+     * premature message is refused and changes nothing.
+     */
+    onHelloConfig(m) {
+      const refuse = (reason) => diag("hello-config-rejected", { reason });
+      const failClosed = (reason) => { refuse(reason); helloInvalid = true; host = null; booted = true; };
+      if (helloConfigSeen) { refuse("a second hello-config"); return; }
+      helloConfigSeen = true;
+      if (!hello || !booted || helloInvalid || disposed) { refuse("no built hello to narrow"); return; }
+      if (interacted) { refuse("the first interact has already started"); return; }
+      if (hostConfig.configIntegrity) { refuse("the host config is injected, there is nothing to narrow"); return; }
+      const upd = m && m.config;
+      if (!upd || typeof upd !== "object" || Array.isArray(upd)) { failClosed("hello-config carries no config object"); return; }
+      if (Object.keys(m).some((k) => !["v", "t", "ts", "config"].includes(k))) { failClosed("hello-config carries fields other than config (consent is never updated here)"); return; }
+      if (Object.keys(upd).some((k) => !HELLO_CONFIG_KEYS.includes(k))) { failClosed("hello-config may only set edgeBasePath and the grant narrowings"); return; }
+      const next = { ...hello.config, ...upd };
+      const before = hostOptionsFromHello(hello.config);
+      const after = hostOptionsFromHello(next);
+      if (!before || !after) { failClosed("the narrowed config is invalid (unsafe edgeBasePath or a narrowing outside the stock grant)"); return; }
+      try {
+        if (!after.endpointCeiling.every((e) => before.endpointCeiling.includes(e))) throw new Error("the endpoint ceiling would widen");
+        const oldNames = resolveCookieGrant(before.grantedCookieNames, before.cookieGrantNarrowing).names;
+        resolveCookieGrant(oldNames, resolveCookieGrant(after.grantedCookieNames, after.cookieGrantNarrowing).names);
+        const oldAreas = resolveStorageGrant(before.grantedStorage, before.storageGrantNarrowing).areas;
+        const newAreas = resolveStorageGrant(after.grantedStorage, after.storageGrantNarrowing).areas;
+        for (const area of STORAGE_AREAS) resolveCookieGrant(oldAreas[area] || [], newAreas[area] || []);
+      } catch (e) { failClosed(`hello-config would widen the hello grant: ${e.message}`); return; }
+      hello = { ...hello, config: next };
+      booted = false;
+      build();
+    },
     /** The hub's first consent snapshot (hello) builds the host with the live ref; later ones are CMP updates. */
     onConsent({ vector, gen: g }) {
       gen = g;
@@ -242,6 +279,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       }
       if (!HOST_METHODS.includes(m.name)) throw new Error(`unknown host method: ${String(m.name)}`);
       const args = Array.isArray(m.args) ? m.args.slice() : [];
+      if (m.name === "init" || m.name === "driveEvent") interacted = true;
       if (m.name === "init") args[0] = initFromHello(args[0]);
       // Consent is deliberately not a command: it arrives as a `consent` message (onConsent) so the hub has one consent path.
       // `configSettled` is a promise on the host, not a method; a getState snapshot crosses as plain data.

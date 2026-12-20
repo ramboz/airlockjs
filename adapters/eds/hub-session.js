@@ -64,6 +64,8 @@ export function createHubSession({
       pump.setConsent(vector, gen);
       post({ v: 1, t: "consent", ts: now(), vector, gen });
     },
+    /** The one-shot narrowing of hello (`edgeBasePath`, grant narrowings); the hub refuses anything wider. */
+    sendHelloConfig(config) { post({ v: 1, t: "hello-config", ts: now(), config }); },
     /** Hands over the queued `render` messages (the render applier is S7). */
     takeRenders: () => renders.splice(0),
     drops: () => {
