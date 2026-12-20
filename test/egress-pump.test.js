@@ -266,7 +266,28 @@ describe("main-derived required purposes", () => {
     pump.setConsent({ analytics_storage: "granted", personalization: "granted" }, 0);
     expect(pump.onEgressReq(alloyReq(claimed))).toBe("dropped");
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect(diags[0]).toMatchObject({ kind: "purposes-narrower", disposition: "dropped" });
+    expect(diags[0]).toMatchObject({ kind: "purposes-narrower", disposition: "dropped", claimed: (claimed || []).join(",") });
+  });
+
+  it("overlapping registry entries add up: every matching entry's purposes are required", () => {
+    const { pump, fetchImpl } = make({ ceiling: [ALLOY], requiredPurposes: [{ endpoint: ALLOY, purposes: ["analytics_storage"] }, { endpoint: ALLOY, purposes: ["personalization"] }] });
+    pump.setConsent({ analytics_storage: "granted", personalization: "granted" }, 0);
+    expect(pump.onEgressReq(alloyReq(["analytics_storage"]))).toBe("dropped");
+    expect(pump.onEgressReq(alloyReq(["personalization"]))).toBe("dropped");
+    expect(pump.onEgressReq(alloyReq(REQUIRED))).toBe("sent");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("the registry is copied at construction: mutating the caller's array afterwards changes nothing", () => {
+    const reg = [{ endpoint: ALLOY, purposes: [...REQUIRED] }];
+    const { pump, fetchImpl } = make({ ceiling: [ALLOY], requiredPurposes: reg });
+    pump.setConsent({ analytics_storage: "granted", personalization: "granted" }, 0);
+    reg[0].purposes.length = 0;
+    reg[0].endpoint = "https://other.example/x";
+    reg.push({ endpoint: ALLOY, purposes: [] });
+    expect(pump.onEgressReq(alloyReq(["analytics_storage"]))).toBe("dropped");
+    expect(pump.onEgressReq(alloyReq(REQUIRED))).toBe("sent");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("a round trip refused for narrower purposes is answered as dropped", () => {

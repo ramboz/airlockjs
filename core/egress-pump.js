@@ -2,7 +2,8 @@
  * Main-thread egress pump (spec 072-08 S5, ADR-0075): the ONLY network path once the hub owns the logic. The hub
  * has no network, so every `egress-req` and every cached unload body ends here. The pump never trusts the hub's
  * pre-filter: per send it RE-RUNS `egressVerdict` on its own current consent vector and `checkEndpointCeiling` on
- * the url, and drops a stale opt-out `gen`. A `hold` verdict is a drop here (the pump has no buffer; the hub holds).
+ * the url, and drops a stale opt-out `gen`. With a `requiredPurposes` registry (main's own, copied at construction) it also requires every
+ * request to claim at least the purposes registered for its endpoint, and refuses an unregistered endpoint: the hub's claim is never the source. A `hold` verdict is a drop here (the pump has no buffer; the hub holds).
  * A seal that guards data leaving the page runs in the realm that sends (arch-08 §4.1).
  *
  * Wire shapes: contracts/bridge-protocol.d.ts (experimental). Wiring `flushUnload` to pagehide /
@@ -28,6 +29,10 @@ export function createEgressPump({
   consentEdge: edgeDecl = null, // the connector's declared ADR-0070 Edge-verdict request (path, drop paths, state-entry filter); absent: no exemption
   onEdgeResponse: edgeSink = null, // main's own read of an exempt request's outcome: ({ request, ok, body }); the verdict is never taken from the hub
 } = {}) {
+  // Copied and frozen: main's registry cannot be moved after construction through the caller's array.
+  const registry = Array.isArray(requiredPurposes)
+    ? Object.freeze(requiredPurposes.map((r) => Object.freeze({ endpoint: r && r.endpoint, purposes: Object.freeze(Array.isArray(r && r.purposes) ? [...r.purposes] : []) })))
+    : null;
   let vector = {};
   let consentEdge = edgeDecl;
   let onEdgeResponse = edgeSink;
@@ -47,7 +52,7 @@ export function createEgressPump({
   // The purposes main requires for a url: the union over every registry entry whose endpoint admits it; null when none does.
   const requiredFor = (url) => {
     let need = null;
-    for (const r of requiredPurposes) {
+    for (const r of registry) {
       if (!r || typeof r.endpoint !== "string" || !Array.isArray(r.purposes)) continue;
       if (checkEndpointCeiling(url, [r.endpoint]).verdict === "allow") need = [...new Set([...(need || []), ...r.purposes])];
     }
@@ -61,12 +66,12 @@ export function createEgressPump({
     if (reqGen < gen && (purposes || []).some((p) => !DEFAULT_GRANTED_PURPOSES.includes(p) || resolveConsent(vector, p) !== "granted")) {
       return drop({ kind: "stale-gen", reason: `opt-out generation ${reqGen} < current ${gen}`, destination: originPath(req.url) });
     }
-    if (Array.isArray(requiredPurposes)) {
+    if (registry) {
       const need = requiredFor(req.url);
       const claimed = Array.isArray(purposes) ? purposes : [];
       if (!need) return drop({ kind: "purposes-unregistered", reason: "no purposes are registered on main for this endpoint — fail closed", destination: originPath(req.url) });
       if (need.length === 0 || need.some((p) => !claimed.includes(p))) {
-        return drop({ kind: "purposes-narrower", purpose: claimed.join(","), reason: `claimed purposes [${claimed.join(",")}] do not cover the [${need.join(",")}] main requires — fail closed`, destination: originPath(req.url) });
+        return drop({ kind: "purposes-narrower", claimed: claimed.join(","), reason: `claimed purposes [${claimed.join(",")}] do not cover the [${need.join(",")}] main requires — fail closed`, destination: originPath(req.url) });
       }
     }
     let v = egressVerdict(vector, purposes, { strict, holdOnDenied });
