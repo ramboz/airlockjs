@@ -5,7 +5,7 @@
 // The DOM-free Alloy host engine (spec 072-08 S6a, ADR-0075): the consent vector and seal state, the ADR-0070 Edge verdict,
 // opt-out generations, the view-cache feed, the `egress.dispatch` capability and the serial event queue. It lived inline in
 // `bootAlloy` (adapters/eds/index.js); moving it here changes no behaviour. It names no DOM global: everything realm-bound is
-// injected, so the same module can run on the main thread or in the hub worker. The only network access is the injected
+// injected, so the same module can run on the main thread or in the hub worker. The only network access is the realm's own
 // `fetch`; the host's seams run before `egress.dispatch` is ever called.
 import { resolveConsent } from "../../core/consent.js";
 
@@ -21,7 +21,6 @@ import { resolveConsent } from "../../core/consent.js";
  * @param {{ store: Function }} deps.viewCache
  * @param {(p: unknown) => boolean} deps.isViewProposition
  * @param {Set<{ matches: Function, issued: Function, failed: Function }>} deps.redirectWatches
- * @param {typeof fetch} [deps.fetch]
  * @param {number} deps.maxHeld  the consent-hold ring cap
  * @param {string} deps.purposes  the egress purposes named in the ring-overflow diagnostic
  * @param {(entry: object) => Promise<void>} deps.runEntry  runs one queued event (renderer/DOM bound, stays on the caller's side)
@@ -30,7 +29,7 @@ import { resolveConsent } from "../../core/consent.js";
  */
 export function createAlloyEngine(deps) {
   const { consentRef, getHost, warnDiagnostic, clicks, pickContained, shapeAlloyConsent, viewCache, isViewProposition, redirectWatches, maxHeld, purposes, runEntry, onDisplayRan, acceptPageName } = deps;
-  const doFetch = (...a) => (deps.fetch || globalThis.fetch)(...a);
+  const doFetch = (...a) => fetch(...a);
   const host = {
     setConsent: (...a) => getHost().setConsent(...a),
     expectEdgeConsent: (...a) => getHost().expectEdgeConsent(...a),
@@ -129,7 +128,7 @@ export function createAlloyEngine(deps) {
 
   const egress = {
       // The ADR-0010 capability's orchestrator-side implementation: the REAL
-      // main-thread fetch (ADR-0004). The host runs the endpoint/consent/config
+      // fetch of whichever realm runs the engine (ADR-0004). The host runs the endpoint/consent/config
       // gates BEFORE calling this, so a held interact never reaches the network.
       // 064-34: the host's own timeout answered the chamber while this request was still pending, so Alloy saw a failure
       // and may resend: restore the generation now (once; a late failure of the same request then restores nothing).
@@ -336,5 +335,5 @@ export function createAlloyEngine(deps) {
     }
   };
 
-  return { state: s, canon, egress, applyVector, entryHashes, syncEdgeRegs, addOptOutGeneration, cacheAppliedResponse, waiting, drainDisplaysUntil, pump, place };
+  return { state: s, canon, egress, applyVector, entryHashes, syncEdgeRegs, addOptOutGeneration, cacheAppliedResponse, drainDisplaysUntil, pump, place };
 }
