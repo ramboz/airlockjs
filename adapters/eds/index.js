@@ -1874,7 +1874,14 @@ export async function bootAlloy(pageOpts = {}) {
   }
   // The hub session's egress ceiling was fixed from the base path it started with and a ceiling only narrows, so a different resolved base path
   // (a chamber-file value the loader never saw) fails closed here, before any message is sent or the chamber used.
+  // Nothing else will end the adopted workers once boot throws before a handle exists.
+  const abandonAdopted = () => {
+    if (!adoptedSession) return;
+    try { if (typeof adoptedSession.release === "function") adoptedSession.release(); } catch (e) { /* already gone */ }
+    try { if (adoptedSession.chamber && typeof adoptedSession.chamber.terminate === "function") adoptedSession.chamber.terminate(); } catch (e) { /* already gone */ }
+  };
   if (adoptedSession && typeof adoptedSession.edgeBasePath === "string" && adoptedSession.edgeBasePath !== basePath) {
+    abandonAdopted();
     throw Object.assign(new Error(`airlock bootAlloy: the hub session started with edgeBasePath "${adoptedSession.edgeBasePath}" but the resolved config has "${basePath}"; set the same edgeBasePath on the page's initMartech config`), { code: "hub-config-mismatch" });
   }
   let chamberHref = "";
@@ -2304,7 +2311,9 @@ export async function bootAlloy(pageOpts = {}) {
   if (carriedConfigOverrides) config.edgeConfigOverrides = carriedConfigOverrides;
   addOptOutGeneration();
   const apex = probeApexDomain(resolveCookieGrant(cookieNames, cookieGrantNarrowing).narrowed ? resolveCookieGrant(cookieNames, cookieGrantNarrowing).names : null);
-  host.init({ cookie: seedCookie, config, ...(Object.keys(pageRaw).length ? { pageRaw } : {}), ...(chamberEnvironment !== undefined ? { environment: chamberEnvironment } : {}), bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
+  try {
+    host.init({ cookie: seedCookie, config, ...(Object.keys(pageRaw).length ? { pageRaw } : {}), ...(chamberEnvironment !== undefined ? { environment: chamberEnvironment } : {}), bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
+  } catch (e) { abandonAdopted(); throw e; }
   // 071-94 (SR-27.2, ADR-0007 amendment, owner decision): with no page consent vector, a stored Alloy consent cookie
   // of `general=in` for the configured org opens the seam, as it does stock. Applied after `host.init` so the chamber still boots with the unchanged vector (seal-only, like an Edge verdict: Alloy sends no set-consent). Only `in` is read; everything else waits.
   if (consentRef && !consent && typeof document !== "undefined" && storedAlloyConsentIn(document.cookie, orgId)) {

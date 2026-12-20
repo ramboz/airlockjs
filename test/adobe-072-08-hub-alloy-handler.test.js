@@ -333,6 +333,12 @@ describe("RemoteHost carries the rest of the host's driving surface (S6c-3c-2b-i
 });
 
 describe("hub Alloy handler: dispose is final", () => {
+  it("3c-2c-a N3: a dispose before the host exists is answered, and later commands are refused as disposed", async () => {
+    const r = rig();
+    await expect(r.handler.cmd({ name: "dispose", args: [] })).resolves.toBeUndefined();
+    await expect(r.handler.cmd({ name: "getState", args: [] })).rejects.toThrow(/disposed/);
+  });
+
   it("an egress-req left outstanding at dispose is cancelled: the pending count goes 1 -> 0", async () => {
     const r = rig();
     r.hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });

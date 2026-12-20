@@ -90,6 +90,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   };
   // The one narrowing core may send once it resolves the chamber file; the base path it was started with is fixed (the pump's ceiling).
   let helloConfigSent = false;
+  let released = false;
   const helloConfig = (update) => {
     if (helloConfigSent) return false;
     helloConfigSent = true;
@@ -100,7 +101,14 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     remote: session.remote, chamber: chamberWorker, consent: sendVector, helloConfig, edgeBasePath: basePath,
     narrowing: { cookieGrantNarrowing: config.cookieGrantNarrowing, storageGrantNarrowing: config.storageGrantNarrowing },
     // The hub worker's lifetime ends here: bootAlloy's dispose calls this once the hub has answered (the chamber is terminated by bootAlloy itself).
-    release: () => { try { hubWorker.terminate(); } catch (e) { /* already gone */ } },
+    // It also clears the marker, so a later boot starts fresh instead of adopting a dead session.
+    release: () => {
+      if (released) return;
+      released = true;
+      try { hubWorker.terminate(); } catch (e) { /* already gone */ }
+      delete win.__airlockHub;
+      delete win.__airlockHubSession;
+    },
   };
   return {
     session,

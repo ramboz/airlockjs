@@ -137,6 +137,17 @@ describe("3c-2c-a: hub worker lifetime", () => {
     expect(chamber.posts).not.toContain("terminated");
   });
 
+  it("N2: release clears the marker, so a re-boot cannot adopt the dead session, and a second release is a no-op", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    const { release } = e.win.__airlockHub;
+    release();
+    expect(e.win.__airlockHubSession).toBeUndefined();
+    expect(e.win.__airlockHub).toBeUndefined();
+    release();
+    expect(hub.posts.filter((p) => p === "terminated")).toHaveLength(1);
+  });
+
   it("a partial vector is never dropped as a duplicate: only a repeat of what the hub holds is", () => {
     const hub = mk(); const e = env(hub, mk());
     startHubSession({ datastreamId: "d" }, {}, e);

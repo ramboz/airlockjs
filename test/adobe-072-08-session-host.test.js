@@ -1,6 +1,7 @@
 // 072-08 S6c-3c-2b-iii-b: the session host sends consent, hello-config and init in that order, and holds events handed over before init.
 import { describe, expect, it, vi } from "vitest";
 import { createSessionHost } from "../adapters/eds/session-host.js";
+import { createRemoteHost } from "../connectors/alloy/remote-host.js";
 
 const mkRemote = (log) => ({
   init: vi.fn(async () => { log.push("init"); }),
@@ -62,7 +63,7 @@ describe("3c-2c-a: lifecycle", () => {
     const h = createSessionHost(remote, {});
     const a = h.driveEvent({ n: 1 });
     h.dispose();
-    await expect(a).rejects.toThrow("disposed");
+    await expect(a).rejects.toThrow(/^session host disposed$/);
     await expect(h.configSettled).rejects.toThrow("disposed");
     await expect(h.driveEvent({ n: 2 })).rejects.toThrow("disposed");
   });
@@ -76,6 +77,24 @@ describe("3c-2c-a: lifecycle", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(remote.dispose).toHaveBeenCalledTimes(1);
     expect(onDisposed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("3c-2c-a v1 N5: a hub that never answers dispose", () => {
+  it("the 30 s command timeout bounds it: onDisposed still runs, with a diagnostic", async () => {
+    vi.useFakeTimers();
+    try {
+      const posts = [];
+      const rh = createRemoteHost({ post: (m) => posts.push(m) });
+      const onDisposed = vi.fn(); const diags = [];
+      const h = createSessionHost(rh, { onDisposed, onDiagnostic: (d) => diags.push(d) });
+      h.dispose();
+      await vi.advanceTimersByTimeAsync(29000);
+      expect(onDisposed).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(onDisposed).toHaveBeenCalledTimes(1);
+      expect(diags.some((d) => /timed out/.test(JSON.stringify(d)))).toBe(true);
+    } finally { vi.useRealTimers(); }
   });
 });
 

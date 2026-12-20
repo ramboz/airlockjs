@@ -61,7 +61,7 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
     dispose() {
       if (disposed) return;
       disposed = true;
-      const err = new Error("session host disposed before init completed");
+      const err = new Error("session host disposed");
       failWaiting(err);
       settle.reject(err);
       remote.dispose().catch(report).finally(() => { if (typeof onDisposed === "function") onDisposed(); });

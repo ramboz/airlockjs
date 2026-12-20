@@ -315,6 +315,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     /** An aem-martech call from the main-thread RemoteHost: only the host's driving methods, by name (no generic dispatch). */
     async cmd(m) {
       if (disposed) throw new Error("alloy host disposed");
+      if (!host && m.name === "dispose") { disposed = true; return undefined; }
       if (!host) {
         const code = helloInvalid ? "hub-hello-config-invalid" : "hub-not-ready";
         throw Object.assign(new Error(helloInvalid ? "alloy host not started: the hello config was refused (see the hello-config-invalid diagnostic)" : "alloy host not ready: no consent snapshot yet"), { detail: { code } });

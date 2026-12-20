@@ -221,4 +221,53 @@ describe("072-08 bootAlloy adopts the hub session", () => {
     expect(diags.some((d) => d.kind === "hub-session" && d.disposition === "refused")).toBe(true);
     expect(remote.init).not.toHaveBeenCalled();
   });
+
+  describe("3c-2c-a v1: the hub worker's end of life", () => {
+    const withRelease = (over) => {
+      const s = setup(over);
+      window.__airlockHub.release = vi.fn();
+      return s;
+    };
+
+    it("B1: handle.dispose() releases the hub worker once the hub answered dispose, exactly once", async () => {
+      let answer;
+      withRelease({ dispose: vi.fn(() => new Promise((r) => { answer = r; })) });
+      const handle = await boot();
+      handle.dispose();
+      await new Promise((r) => setTimeout(r, 5));
+      expect(window.__airlockHub.release).not.toHaveBeenCalled();
+      answer();
+      await new Promise((r) => setTimeout(r, 5));
+      expect(window.__airlockHub.release).toHaveBeenCalledTimes(1);
+      handle.dispose();
+      await new Promise((r) => setTimeout(r, 5));
+      expect(window.__airlockHub.release).toHaveBeenCalledTimes(1);
+    });
+
+    it("B1: a failed hub dispose still releases the hub worker", async () => {
+      withRelease({ dispose: vi.fn(() => Promise.reject(new Error("gone"))) });
+      const handle = await boot({ onDiagnostic: () => {} });
+      handle.dispose();
+      await new Promise((r) => setTimeout(r, 5));
+      expect(window.__airlockHub.release).toHaveBeenCalledTimes(1);
+    });
+
+    it("N1: a base-path mismatch releases the hub worker and ends the chamber", async () => {
+      const { chamber } = withRelease();
+      window.__airlockHub.edgeBasePath = "other";
+      await expect(boot()).rejects.toMatchObject({ code: "hub-config-mismatch" });
+      expect(window.__airlockHub.release).toHaveBeenCalledTimes(1);
+      expect(chamber.terminated).toBe(true);
+    });
+
+    it("N1: a hello-config refusal releases the hub worker and ends the chamber", async () => {
+      const { chamber } = withRelease();
+      window.__airlockHub.edgeBasePath = "ee";
+      window.__airlockHub.narrowing = { cookieGrantNarrowing: ["kndctr_ORG_AdobeOrg_identity", "kndctr_ORG_AdobeOrg_cluster"] };
+      window.__airlockHub.helloConfig = () => false;
+      await expect(boot({ cookieGrantNarrowing: ["kndctr_ORG_AdobeOrg_identity"], onDiagnostic: () => {} })).rejects.toMatchObject({ code: "hub-hello-config-unavailable" });
+      expect(window.__airlockHub.release).toHaveBeenCalledTimes(1);
+      expect(chamber.terminated).toBe(true);
+    });
+  });
 });
