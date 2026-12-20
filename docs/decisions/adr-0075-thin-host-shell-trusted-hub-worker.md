@@ -50,7 +50,7 @@ Rejected, as ADR-0004 rejected worker dispatch (155 of 300 beacons lost at teard
 
 We will add a trusted, vendor-neutral hub worker and move the trusted logic into it, driven by per-SDK handler configs (RUM, Alloy). The main thread keeps a thin host shell (reserve and prehide, loader queue, capture listeners, consent forwarder, cookie and storage I/O with the cookie scope filter, stock-context collection, the synchronous `getState` projection, the render applier and sanitizer, and the egress pump). The pump is the only code that sends, and it re-runs the consent verdict and endpoint ceiling on its own current state before every send and at unload. The hub has no network: its `fetch`, XHR and `sendBeacon` are locked and counted like the Alloy chamber's. The messages between main, hub and chambers are written down in `contracts/bridge-protocol.d.ts`, experimental and not part of the ADR-0017 frozen surface. Chambers keep their existing messages and cannot tell the hub from today's `bootAlloy`.
 
-Handler config (experimental, a `handlers` block in the instrumentation config): `id`, `accepts`, `sample`, `purposes` (`[]` means not consent-gated, as RUM today), `ceiling`, `chamber`, `map`, `unload`, `batch`, `render`. Routing an SDK through the seals later is a change to `purposes` and `ceiling` only.
+Handler config (experimental, a `handlers` block in the instrumentation config): `id`, `accepts`, `sample`, `purposes` (`[]` means not consent-gated; RUM declares `measurement`, granted by default, and an explicit deny blocks it, as today since 067-11), `ceiling`, `chamber`, `map`, `unload`, `batch`, `render`. Routing an SDK through the seals later is a change to `purposes` and `ceiling` only.
 
 ### Seal table (no bypasses)
 
