@@ -25,7 +25,7 @@
 // commands with `getAirlockHandle().command(name, options)`.
 //
 // Differences from `aem-martech`, each pinned by a test (test/adobe-069-03-martech.test.js):
-//   - `martechConfig.airlock` ({ bundleUrl, workerUrl, reservedPlacements } only; spec 072-02: `reservedPlacements` is the scope -> reserve-handle
+//   - `martechConfig.airlock` ({ bundleUrl, workerUrl, reservedPlacements, cookieGrantNarrowing, storageGrantNarrowing } only; the two narrowings (064-18) can only shrink the stock cookie/storage grant, are passed to `bootAlloy` and, with `airlock.hubSession`, also to the hub session; spec 072-02: `reservedPlacements` is the scope -> reserve-handle
 //     map of `bootAlloy`, passed on unchanged, and the eager `renderDecisions:false` fetch fills those scopes itself, once) or `martechConfig.handle` is how the chamber is reached;
 //     `dataLayerUrl` does not exist. `alloyInstanceName` is inert (other than "alloy" it is diagnosed).
 //   - `defaultConsent: "in"` is not honoured (diagnosed `defaultConsent-in-not-honoured`); `"out"` sends nothing and drops
@@ -70,7 +70,7 @@ export const DEFAULT_CONFIG = {
   decisionScopes: [],
 };
 
-const AIRLOCK_KEYS = new Set(["bundleUrl", "workerUrl", "reservedPlacements"]);
+const AIRLOCK_KEYS = new Set(["bundleUrl", "workerUrl", "reservedPlacements", "cookieGrantNarrowing", "storageGrantNarrowing"]);
 // Passed on to `bootAlloy`, or consumed by the library itself.
 const CARRIED_WEBSDK = new Set(["orgId", "datastreamId", "edgeConfigId", "edgeDomain", "context", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "defaultConsent", "targetMigrationEnabled"]);
 const INERT_WEBSDK = new Set(["debugEnabled", "autoCollectPropositionInteractions"]);
@@ -358,7 +358,7 @@ export function createMartech(handle, opts = {}) {
       throw new Error("martechConfig.airlock.reservedPlacements must be an object mapping a decision scope to its reserved placement handle promise");
     }
     for (const key of Object.keys(airlock)) {
-      if (!AIRLOCK_KEYS.has(key)) throw new Error(`martechConfig.airlock.${key} is not allowed: only bundleUrl, workerUrl and reservedPlacements can be set (consent is decided by updateUserConsent, never at boot)`);
+      if (!AIRLOCK_KEYS.has(key)) throw new Error(`martechConfig.airlock.${key} is not allowed: only bundleUrl, workerUrl, reservedPlacements, cookieGrantNarrowing and storageGrantNarrowing can be set (consent is decided by updateUserConsent, never at boot)`);
     }
   }
 

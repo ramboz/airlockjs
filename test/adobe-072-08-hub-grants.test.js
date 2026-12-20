@@ -45,6 +45,15 @@ describe("hub filters hello cookies and storage through the derived grant (N2)",
 });
 
 describe("grant narrowings carried in the hello config", () => {
+  it("the narrowings are not forwarded to the chamber's Alloy config", async () => {
+    const r = rig();
+    r.hello({ ...CFG, cookieGrantNarrowing: [ID], storageGrantNarrowing: { localStorage: [] } });
+    const init = await r.init();
+    expect(init.config).toEqual(expect.objectContaining({ datastreamId: "dsid" }));
+    expect(init.config).not.toHaveProperty("cookieGrantNarrowing");
+    expect(init.config).not.toHaveProperty("storageGrantNarrowing");
+  });
+
   it("a cookie narrowing restricts the seeded jar and the host's write grant", async () => {
     const r = rig();
     r.hello({ ...CFG, cookieGrantNarrowing: [ID] }, { cookies: { [ID]: "a", kndctr_ORG_AdobeOrg_cluster: "va6" } });

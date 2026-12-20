@@ -135,4 +135,16 @@ describe("072-08 loader hub session (opt-in)", () => {
     expect(seen.personalization).toBe(false);
     vi.doUnmock("../adapters/eds/martech-core.js");
   });
+
+  it("keeps the grant narrowings in the core-bound config, so a failed hub start falls back no wider than the page asked", async () => {
+    setup({});
+    let seen;
+    vi.resetModules();
+    vi.doMock("../adapters/eds/martech-core.js", () => ({ initMartech: async (_w, m) => { seen = m; } }));
+    const loader = await import("../adapters/eds/martech-loader.js");
+    const n = ["kndctr_ORG_AdobeOrg_identity"];
+    await loader.initMartech(cfg, { airlock: { hubSession: true, cookieGrantNarrowing: n } });
+    expect(seen.airlock).toEqual({ cookieGrantNarrowing: n });
+    vi.doUnmock("../adapters/eds/martech-core.js");
+  });
 });

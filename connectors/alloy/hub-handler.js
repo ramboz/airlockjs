@@ -178,7 +178,11 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       const jar = grants ? scopeSeedCookies(Object.entries(hello.cookies).map(([k, v]) => `${k}=${v}`).join("; "), grants.cookieNames) : Object.entries(hello.cookies).map(([k, v]) => `${k}=${v}`).join("; ");
       a.cookie = jar;
     }
-    if (a.config === undefined && hello.config) a.config = hello.config;
+    if (a.config === undefined && hello.config) {
+      // The grant narrowings are the hub's own settings, not Alloy options (configure rejects unknown fields).
+      const { cookieGrantNarrowing: _c, storageGrantNarrowing: _s, ...cfg } = hello.config;
+      a.config = cfg;
+    }
     if (a.storage === undefined && hello.storage) {
       const st = hello.storage;
       a.storage = grants ? scopeSeedStorage(Object.fromEntries(STORAGE_AREAS.map((area) => [area, asStore(st[area])])), grants.storageAreas) : st;
