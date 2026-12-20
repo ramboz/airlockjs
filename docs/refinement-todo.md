@@ -1441,3 +1441,7 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 ## handle.sendEvent settle robustness (069-01 round 2, 2026-11-22)
 
 - **Open, Low.** In `adapters/eds/index.js` `runEntry`, `endPrehiding` is skipped when `settleDeliveries`/`finishEvent` throws, and a throwing page `onDiagnostic` inside the new catch can leave the pump stuck `running=true`; bounded by the prehide backstop timeout, pre-existing. Test gap: the settle test "queue keeps going" accepts a rejection and does not show a later event completing, and covers the last-step throw only. Owner: a later production-code slice (a change now would reopen 069-01 review rounds).
+
+## Hub round-trip timeout vs main send (072-08 S6b, 2026-12-19)
+
+- **Open, Low.** When the hub's `egress-req` round trip times out (`fetchTimeoutMs`), the pump on main may still send the request, while the engine has already restored the opt-out generation (064-34 path). Worst case: one duplicate Edge request, which still passed the pump's consent and endpoint-ceiling re-check. Trigger: S6c (the loader sends interact to the hub). Fix: a `cancel` message from the hub that the pump honours for an unsent request, or aligning `fetchTimeoutMs` with the host's `timeoutMs`.

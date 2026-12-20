@@ -43,8 +43,8 @@ export function createEgressPump({
     const c = checkEndpointCeiling(req.url, ceiling);
     if (c.verdict !== "allow") return drop({ kind: "endpoint-ceiling", destination: c.destination, reason: c.reason });
     const bytes = req.method === "GET" || req.body == null ? 0 : ENCODER.encode(req.body).length;
-    // A hub-hosted handler carries the 064-18 transport init; the pump re-sanitizes it (never trusts it) and, when one is present,
-    // keepalive is opt-in as on the main-thread engine. Without an init (RUM, unload cache) keepalive stays the default.
+    // A hub-hosted handler carries the 064-18 transport init; the pump re-sanitizes it (never trusts it) and, when one is present
+    // (even empty), keepalive is opt-in as on the main-thread engine. Without an init (RUM, unload cache) keepalive stays the default.
     const extra = req.init ? sanitizeFetchInit(req.init) : null;
     const wantKeepalive = !extra || extra.keepalive === true;
     const slot = wantKeepalive ? keepaliveTracker.reserve(bytes) : { keepalive: false, release() {} };
