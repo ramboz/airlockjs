@@ -7,9 +7,9 @@ const SRC = readFileSync(new URL("../adapters/eds/prestart.snippet.js", import.m
 const CHAMBER = "/scripts/airlock/alloy-chamber.worker.js";
 const HUB = "/scripts/airlock/hub.worker.js";
 
-function run({ tt = true } = {}) {
+function run({ tt = true, hubThrows = false } = {}) {
   const workers = [];
-  class W { constructor(u, o) { this.u = String(u); this.o = o; workers.push(this); } addEventListener() {} }
+  class W { constructor(u, o) { if (hubThrows && o) throw new Error("hub boom"); this.u = String(u); this.o = o; workers.push(this); } addEventListener() {} }
   const policies = [];
   const window = { trustedTypes: tt ? { createPolicy: (n, p) => { policies.push(p); return { createScriptURL: p.createScriptURL }; } } : undefined };
   runInNewContext(SRC, { window, Worker: W, URL, location: { href: "https://site.example/page" }, setTimeout, ErrorEvent: class {} });
@@ -41,6 +41,14 @@ describe("prestart snippet", () => {
     expect(allow(CHAMBER)).toBe(CHAMBER);
     expect(allow(HUB)).toBe(HUB);
     expect(() => allow("/scripts/evil.js")).toThrow(/unexpected worker URL/);
+  });
+
+  it("a hub construction failure still hands the chamber over once", () => {
+    const { window, workers } = run({ hubThrows: true });
+    expect(workers.map((w) => w.u)).toEqual([CHAMBER]);
+    expect(window.__airlockPrestart.claim("https://site.example" + CHAMBER)).toBeTruthy();
+    expect(window.__airlockPrestart.claim("https://site.example" + CHAMBER)).toBeNull();
+    expect(window.__airlockPrestart.claim("https://site.example" + HUB)).toBeNull();
   });
 
   it("stays under 1.1 KiB", () => {

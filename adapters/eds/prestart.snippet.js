@@ -4,8 +4,8 @@
     var t = window.trustedTypes, p = t && t.createPolicy && t.createPolicy("airlock-prestart", { createScriptURL: function (s) { if (s !== u && s !== g) throw new TypeError("airlock prestart: unexpected worker URL"); return s; } });
     var mk = function (s, o) { return new Worker(p ? p.createScriptURL(s) : s, o); };
     ws[new URL(u, location.href).href] = mk(u);
-    ws[new URL(g, location.href).href] = mk(g, { type: "module" });
     ws[new URL(u, location.href).href].addEventListener("error", function (e) { failed = e; });
+    try { ws[new URL(g, location.href).href] = mk(g, { type: "module" }); } catch (e) {}
   } catch (e) { return; }
   Object.defineProperty(window, "__airlockPrestart", { value: Object.freeze({ claim: function (url) {
     var w = ws[url];

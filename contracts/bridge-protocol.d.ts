@@ -179,6 +179,14 @@ export interface DiagMessage extends BridgeEnvelope<"diag"> {
   detail?: unknown;
 }
 
+/**
+ * Worker-level (non-envelope) messages main sends once, each carrying one MessagePort in `ports[0]`.
+ * `chamber-port` goes main -> hub; `connect-port` goes main -> the Alloy chamber. After attach, chamber
+ * traffic crosses only the hub; further attaches are ignored.
+ */
+export interface ChamberPortMessage { t: "chamber-port" }
+export interface ConnectPortMessage { type: "connect-port" }
+
 export type MainToHubMessage =
   | HelloMessage
   | EvtMessage
