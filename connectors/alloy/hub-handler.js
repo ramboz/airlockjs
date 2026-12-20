@@ -43,7 +43,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   function roundTripFetch(url, init = {}) {
     const reqId = `${id}-${++seq}`;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { pending.delete(reqId); reject(new Error("egress round trip timed out")); }, fetchTimeoutMs);
+      const timer = setTimeout(() => { pending.delete(reqId); send("egress-cancel", { id: reqId }); reject(new Error("egress round trip timed out")); }, fetchTimeoutMs);
       pending.set(reqId, { resolve, reject, timer });
       send("egress-req", {
         id: reqId,

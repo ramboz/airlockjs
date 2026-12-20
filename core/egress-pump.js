@@ -26,13 +26,14 @@ export function createEgressPump({
 } = {}) {
   let vector = {};
   let gen = 0;
+  const inflight = new Map(); // reply request id -> AbortController, so a hub-side timeout can cancel the fetch
   const caches = new Map(); // handler -> { requests, gen }
   const stat = { sent: 0, dropped: 0 };
 
   const drop = (diag) => { stat.dropped++; diagnose({ level: "warn", disposition: "dropped", ...diag }); return "dropped"; };
 
   // The one send path: stale gen -> consent verdict -> endpoint ceiling -> one fetch, no retry.
-  function send(req, purposes, reqGen, onResponse) {
+  function send(req, purposes, reqGen, onResponse, ctl) {
     if (typeof reqGen !== "number") return drop({ kind: "bad-gen", reason: "request carries no opt-out generation", destination: originPath(req.url) });
     // A stale generation is exempt only for purposes that are default-granted AND still granted (RUM); gated data is purged.
     if (reqGen < gen && (purposes || []).some((p) => !DEFAULT_GRANTED_PURPOSES.includes(p) || resolveConsent(vector, p) !== "granted")) {
@@ -52,6 +53,7 @@ export function createEgressPump({
     if (extra) { const { keepalive, ...rest } = extra; Object.assign(init, rest); }
     if (!slot.keepalive) delete init.keepalive;
     if (req.headers && Object.keys(req.headers).length) init.headers = { ...req.headers };
+    if (ctl) init.signal = ctl.signal;
     try {
       const p = fetchImpl(req.url, init);
       if (p && typeof p.then === "function") {
@@ -81,9 +83,19 @@ export function createEgressPump({
     onEgressReq(m) {
       if (m.reply !== true || typeof respond !== "function") return send(m, m.purposes, m.gen);
       // Round trip: the same send path, then the answer (status 0 for a refusal or a failure) goes back to the hub.
-      const outcome = send(m, m.purposes, m.gen, (res) => respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, ...res }));
+      const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      if (ctl) inflight.set(m.id, ctl);
+      const outcome = send(m, m.purposes, m.gen, (res) => { inflight.delete(m.id); respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, ...res }); }, ctl);
+      if (outcome !== "sent") inflight.delete(m.id);
       if (outcome !== "sent") respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, status: 0, statusText: "dropped at the pump", headers: {}, body: "" });
       return outcome;
+    },
+    /** The hub gave up waiting for a round trip: abort the fetch if it is still in flight (a no-op once answered). */
+    onEgressCancel(m) {
+      const ctl = inflight.get(m && m.id);
+      if (!ctl) return;
+      inflight.delete(m.id);
+      ctl.abort();
     },
     onUnloadCache(m) {
       caches.set(m.handler, { requests: Array.isArray(m.requests) ? m.requests : [], gen: typeof m.gen === "number" ? m.gen : gen, purposes: m.purposes });

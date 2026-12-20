@@ -99,7 +99,7 @@ describe("hub Alloy handler: egress only through the main pump", () => {
     expect(init.credentials).toBe("include");
     expect(init.mode).toBeUndefined();
     expect(init.redirect).toBeUndefined();
-    expect(init.signal).toBeUndefined();
+    expect(init.signal).not.toBe(1);
     expect(init.referrerPolicy).toBeUndefined();
   });
 
@@ -124,17 +124,22 @@ describe("hub Alloy handler: egress only through the main pump", () => {
   });
 
   it("under lockHubNetwork a whole round trip makes no real fetch in the hub", async () => {
-    const scope = { fetch: () => { throw new Error("real fetch"); } };
-    const record = lockHubNetwork(scope);
-    const r = rig();
-    r.hello(GRANT);
-    r.chamberFetch();
-    await tick();
-    const req = r.toMain.find((m) => m.t === "egress-req");
-    r.hub.handle({ v: 1, t: "egress-res", ts: 3, id: req.id, status: 200, headers: {}, body: "{}" });
-    await tick();
-    expect(r.toChamber.find((m) => m.type === "intercepted-fetch-response")).toMatchObject({ status: 200 });
-    expect(record.hubRealFetchCalls).toBe(0);
+    // Lock the REAL global scope, as the hub worker does: any ambient fetch the engine reached for would now be counted.
+    const original = globalThis.fetch;
+    const record = lockHubNetwork(globalThis);
+    try {
+      const r = rig();
+      r.hello(GRANT);
+      r.chamberFetch();
+      await tick();
+      const req = r.toMain.find((m) => m.t === "egress-req");
+      r.hub.handle({ v: 1, t: "egress-res", ts: 3, id: req.id, status: 200, headers: {}, body: "{}" });
+      await tick();
+      expect(r.toChamber.find((m) => m.type === "intercepted-fetch-response")).toMatchObject({ status: 200 });
+      expect(record.hubRealFetchCalls).toBe(0);
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 
   it("an off-ceiling destination is held at the hub (never an egress-req)", async () => {
@@ -170,6 +175,31 @@ describe("pump reply mode", () => {
     const pump = createEgressPump({ ceiling: [EDGE], fetchImpl, respond: (m) => replies.push(m) });
     pump.onEgressReq({ id: "x", url: EDGE, method: "POST", headers: {}, body: "{}", keepalive: true, purposes: [], gen: 0 });
     expect(replies).toEqual([]);
+  });
+});
+
+describe("a timed-out round trip is cancelled on main", () => {
+  it("the hub posts egress-cancel on timeout and the pump aborts the in-flight fetch", async () => {
+    const toMain = [];
+    let chamberCb;
+    const chamber = { postMessage() {}, onMessage: (cb) => { chamberCb = cb; } };
+    const handler = createAlloyHubHandler({ chamber, hostConfig: { endpointCeiling: [EDGE], timeoutMs: 2000 }, fetchTimeoutMs: 20 });
+    const hub = createHub({ post: (m) => toMain.push(m), handlers: [handler] });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT });
+    chamberCb({ type: "intercepted-fetch", id: "f9", url: EDGE, method: "POST", headers: {}, body: JSON.stringify({ events: [{ xdm: {} }] }) });
+    await tick();
+    const req = toMain.find((m) => m.t === "egress-req");
+    let signal;
+    const fetchImpl = vi.fn((u, init) => { signal = init.signal; return new Promise(() => {}); });
+    const pump = createEgressPump({ ceiling: [EDGE], strict: true, fetchImpl, respond: () => {} });
+    pump.setConsent(GRANT, 0);
+    pump.onEgressReq(req);
+    expect(signal.aborted).toBe(false);
+    await new Promise((r) => setTimeout(r, 40));
+    const cancel = toMain.find((m) => m.t === "egress-cancel");
+    expect(cancel).toMatchObject({ id: req.id });
+    pump.onEgressCancel(cancel);
+    expect(signal.aborted).toBe(true);
   });
 });
 

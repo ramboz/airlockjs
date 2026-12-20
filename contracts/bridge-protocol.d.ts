@@ -126,6 +126,11 @@ export interface EgressReqMessage extends BridgeEnvelope<"egress-req"> {
   init?: { cache?: string; credentials?: string; referrerPolicy?: string; keepalive?: boolean };
 }
 
+/** The hub gave up waiting for a round-trip `egress-req`; the pump aborts that fetch if it is still in flight. */
+export interface EgressCancelMessage extends BridgeEnvelope<"egress-cancel"> {
+  id: string;
+}
+
 /** Pre-mapped unload bodies cached on main; sent synchronously on pagehide after the same re-check. */
 export interface UnloadCacheMessage extends BridgeEnvelope<"unload-cache"> {
   handler: string;
@@ -185,6 +190,7 @@ export type MainToHubMessage =
 
 export type HubToMainMessage =
   | EgressReqMessage
+  | EgressCancelMessage
   | UnloadCacheMessage
   | RenderMessage
   | CookieWriteMessage
