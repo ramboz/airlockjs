@@ -4,7 +4,7 @@ import { resolveConsent } from "../../core/consent.js";
 
 const EMPTY_STATE = Object.freeze({ phases: [], mainDispatch: { requests: [] } });
 
-export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConfig } = {}) {
+export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConfig, onDisposed } = {}) {
   let state = EMPTY_STATE;
   let live = null; // main's live consent ref (the strict gate reads it); its every change reaches the hub as a `consent` message
   const pushConsent = () => { if (live && typeof sendConsent === "function") sendConsent({ ...live }); };
@@ -12,6 +12,9 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
   let started = false;
   // Events handed over before `init` went out wait here and are sent in call order right after it (hello-config, init, then the events).
   const waiting = [];
+  let disposed = false;
+  // Queued events that will never be sent (init threw, or the host was disposed first) settle with the reason instead of hanging.
+  const failWaiting = (err) => { for (const w of waiting.splice(0)) w(err); };
   // A real promise (bootAlloy races it): it settles from the hub's answer once `init` has been sent.
   const configSettled = new Promise((resolve, reject) => { settle = { resolve, reject }; });
   configSettled.catch(() => {});
@@ -23,16 +26,23 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
     configSettled,
     /** Fire-and-forget like the real host: the config outcome arrives through `configSettled`. */
     init(args) {
+      if (disposed) throw new Error("session host disposed");
       const { consent: ref, ...rest } = args || {}; // consent reaches the hub as its own message, never inside init
       if (ref && typeof ref === "object") live = ref;
-      // The hub takes hello-config only after it holds a consent snapshot, so consent goes first.
-      if (typeof helloConfig === "function") { pushConsent(); helloConfig(); }
+      try {
+        // The hub takes hello-config only after it holds a consent snapshot, so consent goes first.
+        if (typeof helloConfig === "function") { pushConsent(); helloConfig(); }
+      } catch (err) { failWaiting(err); throw err; }
       started = true;
-      remote.init(rest).then(() => remote.configSettled()).then(settle.resolve, settle.reject);
+      remote.init(rest).then(
+        () => remote.configSettled().then(settle.resolve, settle.reject),
+        settle.reject, // events queued before init were already sent behind it; the hub answers them itself
+      );
       for (const w of waiting.splice(0)) w();
     },
     async driveEvent(e) {
-      if (!started) return new Promise((resolve, reject) => { waiting.push(() => api.driveEvent(e).then(resolve, reject)); });
+      if (disposed) throw new Error("session host disposed");
+      if (!started) return new Promise((resolve, reject) => { waiting.push((err) => (err ? reject(err) : api.driveEvent(e).then(resolve, reject))); });
       // Defence in depth: only a refusal stops here. Unset or pending consent goes on to the hub's seal, which holds the event until a grant.
       if (live && resolveConsent(live, "analytics_storage") === "denied") {
         if (typeof onDiagnostic === "function") onDiagnostic({ level: "warn", kind: "hub-session", disposition: "dropped", reason: "an event was not driven: the page's consent is denied" });
@@ -48,7 +58,14 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
     setConsent(ref) { if (ref && typeof ref === "object") live = ref; pushConsent(); },
     /** The last snapshot the hub answered (it is refreshed after each event); exact live reads are S6c-3c-2c. */
     getState: () => state,
-    dispose() { remote.dispose().catch(report); },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      const err = new Error("session host disposed before init completed");
+      failWaiting(err);
+      settle.reject(err);
+      remote.dispose().catch(report).finally(() => { if (typeof onDisposed === "function") onDisposed(); });
+    },
   };
   return api;
 }

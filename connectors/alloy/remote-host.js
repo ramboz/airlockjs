@@ -8,12 +8,14 @@ const METHODS = ["init", "driveEvent", "reconsider", "expectEdgeConsent", "expec
 
 export function createRemoteHost({ post, sdk = "alloy", now = Date.now, timeoutMs = 30000 } = {}) {
   let seq = 0;
+  let closed = false;
   const pending = new Map();
   const call = (name, ...args) => new Promise((resolve, reject) => {
+    if (closed) { reject(new Error(`host command ${name} refused: the host is disposed`)); return; }
     const id = `${sdk}-cmd-${++seq}`;
     // `configSettled` waits on the chamber's config phase, which has no timeout on the old path either.
     const timer = name === "configSettled" ? null : setTimeout(() => { pending.delete(id); reject(new Error(`host command ${name} timed out`)); }, timeoutMs);
-    pending.set(id, { resolve, reject, timer });
+    pending.set(id, { resolve, reject, timer, name });
     post({ v: 1, t: "cmd", ts: now(), id, sdk, name, args });
   });
   const remote = {
@@ -28,5 +30,18 @@ export function createRemoteHost({ post, sdk = "alloy", now = Date.now, timeoutM
     },
   };
   for (const name of METHODS) remote[name] = (...args) => call(name, ...args);
+  // Whatever is still in flight when dispose goes out settles with a clear reason instead of hanging until its timeout (or forever, for configSettled);
+  // the dispose call itself still settles from the hub's answer.
+  remote.dispose = (...args) => {
+    const done = call("dispose", ...args);
+    closed = true;
+    for (const [id, p] of pending) {
+      if (p.name === "dispose") continue;
+      pending.delete(id);
+      if (p.timer) clearTimeout(p.timer);
+      p.reject(new Error(`host command ${p.name} abandoned: the host was disposed`));
+    }
+    return done;
+  };
   return remote;
 }

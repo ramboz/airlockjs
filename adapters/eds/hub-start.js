@@ -99,6 +99,8 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   win.__airlockHub = {
     remote: session.remote, chamber: chamberWorker, consent: sendVector, helloConfig, edgeBasePath: basePath,
     narrowing: { cookieGrantNarrowing: config.cookieGrantNarrowing, storageGrantNarrowing: config.storageGrantNarrowing },
+    // The hub worker's lifetime ends here: bootAlloy's dispose calls this once the hub has answered (the chamber is terminated by bootAlloy itself).
+    release: () => { try { hubWorker.terminate(); } catch (e) { /* already gone */ } },
   };
   return {
     session,

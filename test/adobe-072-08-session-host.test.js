@@ -39,3 +39,58 @@ describe("session host ordering", () => {
     expect(log).toEqual(["init", "event:1"]);
   });
 });
+
+describe("3c-2c-a: lifecycle", () => {
+  it("N4: when init rejects, configSettled rejects and an event queued before it settles from the hub's own answer", async () => {
+    const remote = { ...mkRemote([]), init: vi.fn(async () => { throw new Error("init boom"); }), driveEvent: vi.fn(async () => { throw new Error("hub: init failed"); }) };
+    const h = createSessionHost(remote, {});
+    const a = h.driveEvent({ n: 1 });
+    h.init({});
+    await expect(a).rejects.toThrow("hub: init failed");
+    await expect(h.configSettled).rejects.toThrow("init boom");
+  });
+
+  it("N4: queued events settle when init throws synchronously (hello-config unavailable)", async () => {
+    const h = createSessionHost(mkRemote([]), { helloConfig: () => { throw new Error("no hello"); } });
+    const a = h.driveEvent({ n: 1 });
+    expect(() => h.init({})).toThrow("no hello");
+    await expect(a).rejects.toThrow("no hello");
+  });
+
+  it("N4: queued events and configSettled settle when the host is disposed before init", async () => {
+    const remote = { ...mkRemote([]), dispose: vi.fn(async () => undefined) };
+    const h = createSessionHost(remote, {});
+    const a = h.driveEvent({ n: 1 });
+    h.dispose();
+    await expect(a).rejects.toThrow("disposed");
+    await expect(h.configSettled).rejects.toThrow("disposed");
+    await expect(h.driveEvent({ n: 2 })).rejects.toThrow("disposed");
+  });
+
+  it("calls onDisposed once the hub answered dispose, also when it failed, and only once", async () => {
+    const onDisposed = vi.fn();
+    const remote = { ...mkRemote([]), dispose: vi.fn(async () => { throw new Error("gone"); }) };
+    const h = createSessionHost(remote, { onDisposed });
+    h.dispose();
+    h.dispose();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(remote.dispose).toHaveBeenCalledTimes(1);
+    expect(onDisposed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("3c-2c-a: the remote host settles what is in flight at dispose", () => {
+  it("rejects pending commands and configSettled with a clear reason, and refuses later calls", async () => {
+    const { createRemoteHost } = await import("../connectors/alloy/remote-host.js");
+    const posts = [];
+    const remote = createRemoteHost({ post: (m) => posts.push(m), timeoutMs: 60000 });
+    const pending = remote.driveEvent({});
+    const cs = remote.configSettled();
+    const d = remote.dispose();
+    await expect(pending).rejects.toThrow("disposed");
+    await expect(cs).rejects.toThrow("disposed");
+    await expect(remote.getState()).rejects.toThrow("disposed");
+    remote.onResult({ id: posts.at(-1).id, ok: true });
+    await expect(d).resolves.toBeUndefined();
+  });
+});

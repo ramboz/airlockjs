@@ -2131,7 +2131,7 @@ export async function bootAlloy(pageOpts = {}) {
     chamberNarrowing = { ...storageGrantNarrowing, sessionStorage: storageGrantNarrowing.sessionStorage.filter((k) => k !== clickKey) };
   }
   // Adopting the hub session: the host (and the egress behind it) lives in the hub; this one only drives it.
-  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }, opts.onDiagnostic) }) : createWrappedSdkHost({
+  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, onDisposed: () => { if (typeof adoptedSession.release === "function") adoptedSession.release(); }, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }, opts.onDiagnostic) }) : createWrappedSdkHost({
     chamber,
     caps,
     // spec 028: thread the inspector's diagnostic sink onto THIS seam — critically,

@@ -127,3 +127,27 @@ describe("3c-2b-iii-b: the page marker carries the one hello-config sender", () 
     expect(hub.posts.filter((p) => p.t === "hello-config")).toHaveLength(1);
   });
 });
+
+describe("3c-2c-a: hub worker lifetime", () => {
+  it("release terminates the hub worker, and only the hub worker", () => {
+    const hub = mk(); const chamber = mk(); const e = env(hub, chamber);
+    startHubSession({ datastreamId: "d" }, {}, e);
+    e.win.__airlockHub.release();
+    expect(hub.posts).toContain("terminated");
+    expect(chamber.posts).not.toContain("terminated");
+  });
+
+  it("a partial vector is never dropped as a duplicate: only a repeat of what the hub holds is", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    const send = e.win.__airlockHub.consent;
+    const sent = () => hub.posts.filter((m) => m.t === "consent");
+    send({ analytics_storage: "granted", personalization: "granted" });
+    const n = sent().length;
+    send({ analytics_storage: "granted" });
+    expect(sent().length).toBe(n);
+    send({ personalization: "denied" });
+    expect(sent().length).toBe(n + 1);
+    expect(sent().at(-1).vector).toEqual({ analytics_storage: "granted", personalization: "denied" });
+  });
+});
