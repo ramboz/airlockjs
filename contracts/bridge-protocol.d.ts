@@ -171,6 +171,8 @@ export interface ResultMessage extends BridgeEnvelope<"result"> {
   ok: boolean;
   value?: unknown;
   error?: string;
+  /** Plain-data detail of a failure (for example a chamber config error); additive. */
+  detail?: unknown;
 }
 
 /** Diagnostics, phases and fatal errors. */

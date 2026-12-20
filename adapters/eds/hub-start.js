@@ -61,6 +61,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   const chamberWorker = prestart.claim(abs("alloy-chamber.worker.js"));
   if (!chamberWorker) { try { hubWorker.terminate(); } catch (e) { /* already gone */ } return null; }
   win.__airlockHubSession = true;
+  // bootAlloy adopts exactly this chamber and RemoteHost: it never claims a second chamber.
 
   let gen = 0;
   let last = {};
@@ -76,6 +77,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     storageGrantNarrowing: config.storageGrantNarrowing,
     pumpOptions: { strict: true, ceiling },
   });
+  win.__airlockHub = { remote: session.remote, chamber: chamberWorker };
   return {
     session,
     /** A consent call (before or after martech-core loads); the generation bumps only when a granted purpose is withdrawn. */

@@ -23,7 +23,7 @@ export function createRemoteHost({ post, sdk = "alloy", now = Date.now, timeoutM
       if (!p) return;
       pending.delete(m.id);
       clearTimeout(p.timer);
-      if (m.ok) p.resolve(m.value); else p.reject(new Error(m.error || "host command failed"));
+      if (m.ok) p.resolve(m.value); else p.reject(Object.assign(new Error(m.error || "host command failed"), m.detail ? { detail: m.detail } : {}));
     },
   };
   for (const name of METHODS) remote[name] = (...args) => call(name, ...args);

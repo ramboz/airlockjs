@@ -56,6 +56,19 @@ describe("hub filter holds with an injected host config and for odd jars (N2, N3
     expect(toChamber.find((m) => m.type === "init").cookie).toBe(`${ID}=a`);
   });
 
+  it("N5: an injected host config with no grants and a hello that derives none seeds no cookie and no storage (fail closed)", async () => {
+    const toChamber = [];
+    const chamber = { postMessage: (m) => toChamber.push(m), onMessage() {} };
+    const handler = createAlloyHubHandler({ chamber, hostConfig: { configIntegrity: { pinnedHost: "edge.adobedc.net", extraHosts: [], tenantKey: "configId", pinnedTenant: "x", disposition: "hold" } } });
+    const hub = createHub({ post() {}, handlers: [handler] });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: {}, cookies: { [ID]: "a" }, storage: { localStorage: { k: "v" } } });
+    hub.handle({ v: 1, t: "cmd", ts: 2, id: "c1", sdk: "alloy", name: "init", args: [] });
+    await tick();
+    const init = toChamber.find((m) => m.type === "init");
+    expect(init.cookie).toBe("");
+    expect(init.storage === undefined || Object.keys(init.storage.localStorage || {}).length === 0).toBe(true);
+  });
+
   it("N3: a cookie whose value carries a ';' is dropped, not cut short or used to smuggle a name", async () => {
     const r = rig();
     r.hello(CFG, { cookies: { [ID]: "a; session_cookie=leak", kndctr_ORG_AdobeOrg_cluster: "va6" } });

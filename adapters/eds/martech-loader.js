@@ -15,8 +15,7 @@ const load = () => loaded || (loaded = import("./martech-core.js").then((m) => (
 // the library's own synchronous state (the pending consent gate) is seen by the next call.
 const forward = (name) => (...args) => (core ? core[name](...args) : load().then((m) => m[name](...args)));
 const report = (e) => console.warn(e);
-// Opt-in (`airlock.hubSession`, default off; dev/rig-only until S6c-3c adopts the session in core, and while set it disables Adobe calls:
-// bootAlloy refuses a second chamber): start the prestarted hub and post it the consent before the library initializes. S6c-3b replays
+// Opt-in (`airlock.hubSession`, default off; dev/rig-only until the default flips in S6c-3c-3; core's bootAlloy adopts the session): start the prestarted hub and post it the consent before the library initializes. S6c-3b replays
 // consent only; sendEvent/push replay into the session moves to S6c-3c (see docs/refinement-todo.md, adapters/eds/hub-start.js).
 let hub = null;
 let initCalled = false;
@@ -32,6 +31,10 @@ export const initMartech = (webSDKConfig, martechConfig = {}) => {
     hub = import("./hub-start.js").then((m) => m.startHubSession(webSDKConfig, { ...martechConfig, airlock: { cookieGrantNarrowing: airlock.cookieGrantNarrowing, storageGrantNarrowing: airlock.storageGrantNarrowing } }), () => null);
     for (const c of preInitConsent) hub = hub.then((s) => { if (s) s.consent(c); return s; });
     martechConfig = { ...martechConfig, airlock };
+    preInitConsent = [];
+    // Core adopts the session, so it initializes only once the session is published (the hub itself is already running).
+    const cfg = martechConfig;
+    return hub.then(() => forward("initMartech")(webSDKConfig, cfg));
   }
   preInitConsent = [];
   return forward("initMartech")(webSDKConfig, martechConfig);

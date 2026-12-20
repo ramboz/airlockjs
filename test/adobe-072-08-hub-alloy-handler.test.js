@@ -302,9 +302,32 @@ describe("RemoteHost carries the rest of the host's driving surface (S6c-3c-2b-i
     }
   });
 
-  it("dispose tears the hub-side host down: a later getState still answers and consent can no longer flush", async () => {
-    const { remote } = remoteRig();
+  it("a rejected configSettled keeps its detail across the hub", async () => {
+    let remote, chamberCb;
+    const chamber = { postMessage() {}, onMessage: (cb) => { chamberCb = cb; } };
+    const handler = createAlloyHubHandler({ chamber });
+    const hub = createHub({ post: (m) => { if (m.t === "result") remote.onResult(m); }, handlers: [handler] });
+    remote = createRemoteHost({ post: (m) => hub.handle(m) });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });
+    const settled = remote.configSettled();
+    await tick();
+    chamberCb({ type: "fatal", phase: "config", message: "bad", detail: { name: "TypeError", message: "bad" } });
+    await expect(settled).rejects.toMatchObject({ detail: { name: "TypeError", message: "bad" } });
+  });
+
+  it("dispose answers, then the hub forwards nothing more to the chamber, refuses later commands and cancels pending round trips", async () => {
+    const posted = [];
+    let remote;
+    const chamber = { postMessage: (m) => posted.push(m), onMessage() {} };
+    const handler = createAlloyHubHandler({ chamber, fetchTimeoutMs: 60000 });
+    const hub = createHub({ post: (m) => { if (m.t === "result") remote.onResult(m); }, handlers: [handler] });
+    remote = createRemoteHost({ post: (m) => hub.handle(m) });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });
+    await remote.init({});
     await expect(remote.dispose()).resolves.toBeUndefined();
-    await expect(remote.getState()).resolves.toBeTruthy();
+    const n = posted.length;
+    await expect(remote.init({})).rejects.toThrow(/disposed/);
+    expect(posted.length).toBe(n);
+    expect(handler.stats().pendingRoundTrips).toBe(0);
   });
 });

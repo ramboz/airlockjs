@@ -40,6 +40,7 @@ import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host
 import { ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
 import { shapeAlloyConsent, storedAlloyConsentIn } from "../../connectors/alloy/consent.js";
 import { createAlloyEngine } from "../../connectors/alloy/engine.js";
+import { createSessionHost } from "./session-host.js";
 import { hostOf } from "../../core/config-integrity.js";
 import { resolveConsent } from "../../core/consent.js";
 import { resolveOnetrustBootConsent, subscribeOnetrustConsentChanges } from "../../drivers/consent/onetrust.js";
@@ -1867,13 +1868,14 @@ export async function bootAlloy(pageOpts = {}) {
   const prestart = typeof window !== "undefined" ? window.__airlockPrestart : undefined;
   // S6c-3b: the opt-in hub session (loader `airlock.hubSession`) already owns the prestarted chamber; until core adopts it (3c) a second chamber
   // or a second interact must never start.
-  if (typeof window !== "undefined" && window.__airlockHubSession === true) {
-    throw new Error("airlock bootAlloy: the hub session (airlock.hubSession) already owns the chamber; core adoption is not available yet");
+  const adoptedSession = typeof window !== "undefined" && window.__airlockHubSession === true ? window.__airlockHub : null;
+  if (typeof window !== "undefined" && window.__airlockHubSession === true && !(adoptedSession && adoptedSession.remote && adoptedSession.chamber)) {
+    throw new Error("airlock bootAlloy: the hub session (airlock.hubSession) owns the chamber but is not adoptable; a second chamber is never started");
   }
   let chamberHref = "";
   try { chamberHref = workerUrl ? new URL(workerUrl, location.href).href : new URL("./alloy-chamber.worker.js", import.meta.url).href; } catch (e) { /* no adoption */ }
-  const early = chamberHref && prestart && typeof prestart.claim === "function" ? prestart.claim(String(chamberHref)) : null;
-  const worker = early
+  const early = !adoptedSession && chamberHref && prestart && typeof prestart.claim === "function" ? prestart.claim(String(chamberHref)) : null;
+  const worker = adoptedSession ? adoptedSession.chamber : early
     || (workerUrl
       ? new Worker(workerUrl)
       : new Worker(new URL("./alloy-chamber.worker.js", import.meta.url)));
@@ -2123,7 +2125,8 @@ export async function bootAlloy(pageOpts = {}) {
     clickGranted = storageGrantNarrowing.sessionStorage.includes(clickKey);
     chamberNarrowing = { ...storageGrantNarrowing, sessionStorage: storageGrantNarrowing.sessionStorage.filter((k) => k !== clickKey) };
   }
-  const host = createWrappedSdkHost({
+  // Adopting the hub session: the host (and the egress behind it) lives in the hub; this one only drives it.
+  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic }) : createWrappedSdkHost({
     chamber,
     caps,
     // spec 028: thread the inspector's diagnostic sink onto THIS seam — critically,

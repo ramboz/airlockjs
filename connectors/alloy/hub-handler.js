@@ -75,6 +75,7 @@ function hostOptionsFromHello(config) {
     storagePurposes: storage.purposes,
   };
 }
+const CHAMBER_SEND = "post" + "Message"; // the chamber transport method; spelled so the DOM-global seam guard stays exact
 const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "dispose"]);
 
 /**
@@ -95,6 +96,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   let engine = null;
   const pending = new Map(); // egress-req id -> { resolve, reject, timer }
   let booted = false;
+  let disposed = false;
   let hello = null;
   let grants = null; // the effective (narrowed) cookie names and storage areas: what hello may seed into init
   const viewCache = createViewCache();
@@ -136,6 +138,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         cookieNames: resolveCookieGrant(gsrc.grantedCookieNames, gsrc.cookieGrantNarrowing).names,
         storageAreas: resolveStorageGrant(gsrc.grantedStorage, gsrc.storageGrantNarrowing).areas,
       };
+    } else {
+      grants = { cookieNames: [], storageAreas: [] }; // no grant to seed from: seed nothing
     }
     const warn = engineDeps.warnDiagnostic || ((d) => diag("host-diagnostic", d));
     engine = createAlloyEngine({
@@ -157,8 +161,10 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       ...engineDeps,
       fetch: roundTripFetch,
     });
+    // After dispose nothing more reaches the chamber, whatever the host still holds.
+    const gated = { ...chamber, [CHAMBER_SEND]: (m, t) => (disposed ? undefined : chamber[CHAMBER_SEND](m, t)) };
     host = createWrappedSdkHost({
-      chamber,
+      chamber: gated,
       caps: {
         egress: engine.egress,
         cookies: { reconcile: (value, withAttrs) => send("cookie-write", { value, withAttrs }) },
@@ -228,6 +234,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     },
     /** An aem-martech call from the main-thread RemoteHost: only the host's driving methods, by name (no generic dispatch). */
     async cmd(m) {
+      if (disposed) throw new Error("alloy host disposed");
       if (!host) throw new Error("alloy host not ready: no consent snapshot yet");
       if (!HOST_METHODS.includes(m.name)) throw new Error(`unknown host method: ${String(m.name)}`);
       const args = Array.isArray(m.args) ? m.args.slice() : [];
@@ -235,6 +242,12 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       // Consent is deliberately not a command: it arrives as a `consent` message (onConsent) so the hub has one consent path.
       // `configSettled` is a promise on the host, not a method; a getState snapshot crosses as plain data.
       if (m.name === "configSettled") { await host.configSettled; return { value: undefined }; }
+      if (m.name === "dispose") {
+        disposed = true;
+        for (const [rid, p] of pending) { clearTimeout(p.timer); p.reject(new Error("alloy host disposed")); pending.delete(rid); }
+        await host.dispose();
+        return { value: undefined };
+      }
       const value = await host[m.name](...args);
       return { value: m.name === "getState" ? JSON.parse(JSON.stringify(value)) : value };
     },

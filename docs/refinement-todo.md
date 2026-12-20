@@ -1475,3 +1475,5 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 - Closed: 3c-2a N2 (the hello seed filter no longer depends on how the host was configured) and N3 (cookies are kept as pairs; a name or value with `;`, CR/LF or `=` in a name is dropped), N5 (CHANGELOG line), N6 (core forwards the narrowings to `bootAlloy`, tested). `RemoteHost` and the hub handler carry `getState`, `configSettled` and `dispose` (`setConsent` stays a `consent` message).
 - Next: b-ii (bootAlloy adopts the session) and b-iii (call-order replay and the one-shot, narrow-only `hello-config` update for chamber-file `edgeBasePath`/narrowings).
 
+
+- **S6c-3c-2b-ii (072-08)**: bootAlloy adopts the hub session (flag off). Closed N1 (real `configSettled` promise), N2 (`detail` across hub), N3 (dispose stops forwarding, cancels pending), N5 (no derivable grants => seed nothing). Open for 3c-2c: session host serves a cached `getState` (not live-sync), consent outcome does not return to main, `command`/`applyPropositions` parity, `defaultConsent:"in"` stays refused. 3c-2b-iii: `hello-config` narrow-only update.

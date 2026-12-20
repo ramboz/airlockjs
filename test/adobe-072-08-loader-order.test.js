@@ -98,6 +98,17 @@ describe("072-08 loader hub session (opt-in)", () => {
     vi.doUnmock("../adapters/eds/martech-core.js");
   });
 
+  it("core's initMartech runs only after the session is published for adoption (no race with the marker)", async () => {
+    setup({ "hub.worker.js": mkWorker("hub"), "alloy-chamber.worker.js": mkWorker("chamber") });
+    let seen;
+    vi.resetModules();
+    vi.doMock("../adapters/eds/martech-core.js", () => ({ initMartech: async () => { seen = { marker: globalThis.window.__airlockHubSession, hub: !!globalThis.window.__airlockHub }; } }));
+    const loader = await import("../adapters/eds/martech-loader.js");
+    await loader.initMartech(cfg, { airlock: { hubSession: true } });
+    expect(seen).toEqual({ marker: true, hub: true });
+    vi.doUnmock("../adapters/eds/martech-core.js");
+  });
+
   it("claims nothing and starts no session without the flag", async () => {
     log.length = 0;
     setup({ "hub.worker.js": mkWorker("hub"), "alloy-chamber.worker.js": mkWorker("chamber") });

@@ -125,7 +125,7 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
     if (!h) { send("result", { id: m.id, ok: false, error: "no-handler" }); return; }
     Promise.resolve().then(() => h.cmd(m)).then(
       (r) => send("result", { id: m.id, ok: true, ...(r && r.value !== undefined ? { value: r.value } : {}) }),
-      (e) => send("result", { id: m.id, ok: false, error: String((e && e.message) || e) }),
+      (e) => send("result", { id: m.id, ok: false, error: String((e && e.message) || e), ...(e && e.detail && typeof e.detail === "object" ? { detail: JSON.parse(JSON.stringify(e.detail)) } : {}) }),
     );
   }
 
