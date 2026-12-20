@@ -353,12 +353,14 @@ describe("072-08 bootAlloy adopts the hub session", () => {
 
       it("a failed exempt request leaves consent pending and sends no grant", async () => {
         const { hubMsgs } = withHub();
-        const handle = await boot({ consent: PENDING });
+        const diags = [];
+        const handle = await boot({ consent: PENDING, onDiagnostic: (d) => diags.push(d) });
         handle.setAdobeConsent(TCF).catch(() => {});
         await new Promise((r) => setTimeout(r, 5));
         const { onEdgeResponse } = window.__airlockHub.configureEdge.mock.calls[0][0];
         onEdgeResponse({ request: { body: JSON.stringify({ consent: TCF }) }, ok: false, body: "" });
         await new Promise((r) => setTimeout(r, 5));
+        expect(diags.some((d) => d.disposition === "consent-request-failed")).toBe(true);
         expect(hubMsgs.some((m) => m.vector && m.vector.analytics_storage === "granted")).toBe(false);
       });
     });
