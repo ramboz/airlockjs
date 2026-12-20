@@ -29,6 +29,20 @@ describe("startHubSession", () => {
     expect(hub.posts.at(-1)).toMatchObject({ t: "consent", vector: { analytics_storage: "granted" } });
   });
 
+  it("pump runs strict: a denied purpose does not reach fetch", () => {
+    const calls = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = (...a) => { calls.push(a); return Promise.resolve(new Response("{}")); };
+    try {
+      const hub = mk(); const e = env(hub, mk());
+      const s = startHubSession({ datastreamId: "d" }, {}, e);
+      s.consent({ collect: false });
+      s.session.pump.onEgressReq({ v: 1, t: "egress-req", ts: 1, id: "1", gen: 0, purposes: ["analytics_storage"], url: "https://edge.adobedc.net/ee/v1/interact", method: "POST", headers: {}, body: "{}" });
+      expect(calls).toEqual([]);
+      expect(s.session.pump.stats().sent).toBe(0);
+    } finally { globalThis.fetch = real; }
+  });
+
   it("bumps the opt-out generation only when a granted purpose is withdrawn", () => {
     const hub = mk(); const e = env(hub, mk());
     const s = startHubSession({ datastreamId: "d" }, {}, e);

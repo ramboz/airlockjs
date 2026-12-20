@@ -1,7 +1,7 @@
 // Early hub start (spec 072-08 S6c-3b, ADR-0075). The lean loader imports this ONLY when a page opts in with
 // `martechConfig.airlock.hubSession: true`. It claims the prestarted hub + chamber, links them, and posts `hello`
 // (grant-scoped cookies and storage only, 064-18) so consent can reach the hub before martech-core is fetched.
-// Until core adopts the session (S6c-3c) the page marker below makes bootAlloy refuse a second chamber.
+// Event/push replay into the session is S6c-3c (3b replays consent only). Until core adopts the session (S6c-3c) the page marker below makes bootAlloy refuse a second chamber.
 import { createHubSession } from "./hub-session.js";
 import { alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain } from "../../connectors/alloy/connector.js";
 
@@ -44,7 +44,7 @@ export function startHubSession(webSDKConfig = {}, _martechConfig = {}, env = {}
     cookieNames: alloyCookieNames(false),
     storages: { localStorage: storageOf("localStorage"), sessionStorage: storageOf("sessionStorage") },
     storageStock: alloyStorageGrant(webSDKConfig.orgId).names,
-    pumpOptions: { ceiling: [...stockEndpointsForBasePath(basePath), ...(edgeDomain ? allowlistForEdgeDomain(edgeDomain, basePath) : [])] },
+    pumpOptions: { strict: true, ceiling: [...stockEndpointsForBasePath(basePath), ...(edgeDomain ? allowlistForEdgeDomain(edgeDomain, basePath) : [])] },
   });
   return {
     session,

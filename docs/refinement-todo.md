@@ -1445,3 +1445,8 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 ## Hub round-trip timeout vs main send (072-08 S6b, 2026-12-19)
 
 - **Mitigated in 072-08 S6c-1.** On a timeout the hub posts `egress-cancel` and the pump aborts the still-in-flight fetch (`onEgressCancel`); a request already answered is untouched. Residual: a main thread busy past the timeout may start the request before the cancel is processed, then abort it. S6c-2 wires delivery of `egress-cancel` to `onEgressCancel`. Original finding: when the hub's `egress-req` round trip times out (`fetchTimeoutMs`), the pump on main may still send the request, while the engine has already restored the opt-out generation (064-34 path). Worst case: one duplicate Edge request, which still passed the pump's consent and endpoint-ceiling re-check. Trigger: S6c (the loader sends interact to the hub). Fix: a `cancel` message from the hub that the pump honours for an unsent request, or aligning `fetchTimeoutMs` with the host's `timeoutMs`.
+
+## S6c-3b hub opt-in flag and deferred replay (072-08, 2026-12-19)
+
+- `martechConfig.airlock.hubSession: true` (default off) makes the lean loader claim the prestarted hub and chamber and post `hello` plus consent (including consent made before `initMartech`) to the hub before the library initializes. Interim and dev/rig-only: while it is set, `bootAlloy` refuses a second chamber, so Adobe calls are disabled until S6c-3c adopts the session in core.
+- Deferred to S6c-3c: replaying `sendEvent`/`push*` into the session, edge (ADR-0070) consent and `defaultConsent:"in"` in the loader's vector (derive it from `buildConsentObject`), and running core's `initMartech` only after the hub claim settles.

@@ -1,5 +1,5 @@
 // Spec 072-08 (review B1): the lean loader keeps call order before and after the full library has loaded.
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const calls = [];
 vi.mock("../adapters/eds/martech-core.js", () => {
@@ -59,8 +59,22 @@ describe("072-08 loader hub session (opt-in)", () => {
     };
   };
   const cfg = { datastreamId: "ds", orgId: "ORG@AdobeOrg" };
+  afterEach(() => { delete globalThis.window; delete globalThis.location; delete globalThis.document; });
 
-  it("posts hello + consent to the hub before martech-core is fetched", async () => {
+  it("replays a consent made before initMartech to the hub, after hello", async () => {
+    log.length = 0;
+    setup({ "hub.worker.js": mkWorker("hub"), "alloy-chamber.worker.js": mkWorker("chamber") });
+    vi.resetModules();
+    vi.doMock("../adapters/eds/martech-core.js", () => ({ initMartech: async () => {}, updateUserConsent: async () => {} }));
+    const loader = await import("../adapters/eds/martech-loader.js");
+    loader.updateUserConsent({ collect: true });
+    await loader.initMartech(cfg, { airlock: { hubSession: true } });
+    await vi.waitFor(() => expect(log).toContain("hub:consent"));
+    expect(log.indexOf("hub:hello")).toBeLessThan(log.indexOf("hub:consent"));
+    vi.doUnmock("../adapters/eds/martech-core.js");
+  });
+
+  it("posts hello + consent to the hub before martech-core initializes", async () => {
     log.length = 0;
     const hub = mkWorker("hub");
     setup({ "hub.worker.js": hub, "alloy-chamber.worker.js": mkWorker("chamber") });
