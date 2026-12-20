@@ -5,8 +5,8 @@
 // The DOM-free Alloy host engine (spec 072-08 S6a, ADR-0075): the consent vector and seal state, the ADR-0070 Edge verdict,
 // opt-out generations, the view-cache feed, the `egress.dispatch` capability and the serial event queue. It lived inline in
 // `bootAlloy` (adapters/eds/index.js); moving it here changes no behaviour. It names no DOM global: everything realm-bound is
-// injected, so the same module can run on the main thread or in the hub worker. The only network access is the realm's own
-// `fetch`; the host's seams run before `egress.dispatch` is ever called.
+// injected, so the same module can run on the main thread or in the hub worker. The only network access is the injected
+// `fetch` (default: the realm's own); the host's seams run before `egress.dispatch` is ever called.
 import { resolveConsent } from "../../core/consent.js";
 
 /**
@@ -21,6 +21,7 @@ import { resolveConsent } from "../../core/consent.js";
  * @param {{ store: Function }} deps.viewCache
  * @param {(p: unknown) => boolean} deps.isViewProposition
  * @param {Set<{ matches: Function, issued: Function, failed: Function }>} deps.redirectWatches
+ * @param {typeof fetch} [deps.fetch]  the realm's transport; the hub worker has no network, so it injects a round trip to the main-thread pump (ADR-0075)
  * @param {number} deps.maxHeld  the consent-hold ring cap
  * @param {string} deps.purposes  the egress purposes named in the ring-overflow diagnostic
  * @param {(entry: object) => Promise<void>} deps.runEntry  runs one queued event (renderer/DOM bound, stays on the caller's side)
@@ -29,7 +30,7 @@ import { resolveConsent } from "../../core/consent.js";
  */
 export function createAlloyEngine(deps) {
   const { consentRef, getHost, warnDiagnostic, clicks, pickContained, shapeAlloyConsent, viewCache, isViewProposition, redirectWatches, maxHeld, purposes, runEntry, onDisplayRan, acceptPageName } = deps;
-  const doFetch = (...a) => fetch(...a);
+  const doFetch = (...a) => (deps.fetch || fetch)(...a);
   const host = {
     setConsent: (...a) => getHost().setConsent(...a),
     expectEdgeConsent: (...a) => getHost().expectEdgeConsent(...a),

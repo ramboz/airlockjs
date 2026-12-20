@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createHub } from "../core/hub.js";
 import { createEgressPump } from "../core/egress-pump.js";
 import { createAlloyHubHandler } from "../connectors/alloy/hub-handler.js";
+import { createRemoteHost } from "../connectors/alloy/remote-host.js";
 
 const EDGE = "https://edge.adobedc.net/ee/v2/interact?configId=abc";
 const GRANT = { analytics_storage: "granted", personalization: "granted" };
@@ -108,5 +109,33 @@ describe("pump reply mode", () => {
     const pump = createEgressPump({ ceiling: [EDGE], fetchImpl, respond: (m) => replies.push(m) });
     pump.onEgressReq({ id: "x", url: EDGE, method: "POST", headers: {}, body: "{}", keepalive: true, purposes: [], gen: 0 });
     expect(replies).toEqual([]);
+  });
+});
+
+describe("RemoteHost proxy over the bridge", () => {
+  it("a main-side call becomes a cmd, runs on the hub-side host, and its result resolves the call", async () => {
+    const toChamber = [];
+    let remote;
+    const chamber = { postMessage: (m) => toChamber.push(m), onMessage() {} };
+    const handler = createAlloyHubHandler({ chamber, hostConfig: {} });
+    const hub = createHub({ post: (m) => { if (m.t === "result") remote.onResult(m); }, handlers: [handler] });
+    remote = createRemoteHost({ post: (m) => hub.handle(m) });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT });
+    await remote.init({ config: { a: 1 } });
+    expect(toChamber.find((m) => m.type === "init")).toMatchObject({ config: { a: 1 } });
+    await remote.setConsent({ analytics_storage: "denied" });
+    expect(toChamber.find((m) => m.type === "setConsent")).toBeTruthy();
+    await expect(remote.call("nope")).rejects.toThrow();
+  });
+
+  it("an unknown method is refused (no generic dispatch onto the host)", async () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.hub.handle({ v: 1, t: "cmd", ts: 1, id: "y", sdk: "alloy", name: "getState", args: [] });
+    r.hub.handle({ v: 1, t: "cmd", ts: 1, id: "z", sdk: "alloy", name: "__proto__", args: [] });
+    await tick();
+    const res = r.toMain.filter((m) => m.t === "result");
+    expect(res.find((m) => m.id === "z")).toMatchObject({ ok: false });
+    expect(res.find((m) => m.id === "y")).toMatchObject({ ok: false });
   });
 });

@@ -16,6 +16,7 @@ import { ALLOY_EGRESS_PURPOSES } from "./connector.js";
 
 const MAX_HELD = 200;
 const noop = () => {};
+const HOST_METHODS = Object.freeze(["init", "driveEvent", "setConsent", "reconsider", "expectEdgeConsent", "expectOptOutConsent"]);
 
 /**
  * @param {object} o
@@ -122,6 +123,15 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         headers: { forEach: (cb) => { for (const k of Object.keys(headers)) cb(headers[k], k); } },
         text: () => Promise.resolve(m.body == null ? "" : String(m.body)),
       });
+    },
+    /** An aem-martech call from the main-thread RemoteHost: only the host's driving methods, by name (no generic dispatch). */
+    async cmd(m) {
+      if (!host) throw new Error("alloy host not ready: no consent snapshot yet");
+      if (!HOST_METHODS.includes(m.name)) throw new Error(`unknown host method: ${String(m.name)}`);
+      const args = Array.isArray(m.args) ? m.args : [];
+      // A consent update takes the engine path (seam ref + opt-out generation + chamber message), exactly as on main.
+      if (m.name === "setConsent") { engine.applyVector(args[0]); return {}; }
+      return { value: await host[m.name](...args) };
     },
     decide: noop,
     /** The boot handle of the host, for the later steps that drive init / events / host commands. */
