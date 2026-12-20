@@ -10,7 +10,7 @@ const ID = "kndctr_ORG_AdobeOrg_identity";
 const CL = "kndctr_ORG_AdobeOrg_cluster";
 const tick = () => new Promise((r) => setTimeout(r, 10));
 
-function rig(helloConfig = { datastreamId: "dsid", orgId: "ORG@AdobeOrg" }, handlerOpts = {}) {
+function rig(helloConfig = { datastreamId: "dsid", orgId: "ORG@AdobeOrg" }, handlerOpts = {}, helloConsent = GRANT) {
   const toMain = [];
   const toChamber = [];
   const chamber = { postMessage: (m) => toChamber.push(m), onMessage: () => {} };
@@ -19,7 +19,7 @@ function rig(helloConfig = { datastreamId: "dsid", orgId: "ORG@AdobeOrg" }, hand
   chamber.onMessage = (cb) => { listeners.push(cb); };
   const handler = createAlloyHubHandler({ chamber, ...handlerOpts });
   const hub = createHub({ post: (m) => toMain.push(m), handlers: [handler] });
-  hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: helloConfig, cookies: { [ID]: "a", [CL]: "va6" }, storage: {} });
+  hub.handle({ v: 1, t: "hello", ts: 1, consent: helloConsent, config: helloConfig, cookies: { [ID]: "a", [CL]: "va6" }, storage: {} });
   const hc = (config, over = {}) => hub.handle({ v: 1, t: "hello-config", ts: 2, config, ...over });
   const init = async (id = "c1") => { hub.handle({ v: 1, t: "cmd", ts: 3, id, sdk: "alloy", name: "init", args: [] }); await tick(); };
   const diag = (code) => toMain.find((m) => m.t === "diag" && m.code === code);
@@ -216,5 +216,62 @@ describe("review v1 closures", () => {
     const r = rig({ orgId: "ORG@AdobeOrg" });
     r.hc({ cookieGrantNarrowing: [ID] });
     expect(r.diag("hello-config-rejected")).toBeTruthy();
+  });
+});
+
+describe("review v2 closures", () => {
+  const TCF = [{ standard: "IAB TCF", version: "2.0", value: "CPxyz", gdprApplies: true }];
+  const egress = (r) => r.toMain.filter((m) => m.t === "egress-req");
+  const cmd = (r, name, args) => { r.hub.handle({ v: 1, t: "cmd", ts: 5, id: `k-${name}`, sdk: "alloy", name, args }); return tick(); };
+  const edgeFetch = (r, id) => r.chamberCb({ type: "intercepted-fetch", id, url: "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=dsid", method: "POST", headers: {}, body: JSON.stringify({ consent: TCF }) });
+
+  it("B1 control: without a registration the same fetch is held", async () => {
+    const r = rig(undefined, {}, { analytics_storage: "pending", personalization: "pending" });
+    await r.init();
+    edgeFetch(r, "e0");
+    await tick();
+    expect(egress(r)).toHaveLength(0);
+  });
+
+  it("B1 control: an Edge consent registered through cmd forwards the set-consent once", async () => {
+    const r = rig(undefined, {}, { analytics_storage: "pending", personalization: "pending" });
+    await cmd(r, "expectEdgeConsent", [[TCF]]);
+    await r.init();
+    edgeFetch(r, "e1");
+    await tick();
+    expect(egress(r)).toHaveLength(1);
+  });
+
+  it("B1: it still forwards once after a hello-config swapped the host (the registration is replayed)", async () => {
+    const r = rig(undefined, {}, { analytics_storage: "pending", personalization: "pending" });
+    await cmd(r, "expectEdgeConsent", [[TCF]]);
+    r.hc({ cookieGrantNarrowing: [ID] });
+    expect(r.diag("hello-config-rejected")).toBeUndefined();
+    await r.init();
+    edgeFetch(r, "e1");
+    await tick();
+    expect(egress(r)).toHaveLength(1);
+  });
+
+  it("N1: after a fail-closed update a chamber fetch is not served by the old host", async () => {
+    const r = rig();
+    r.hc({ cookieGrantNarrowing: [ID, "nope"] });
+    r.chamberCb({ type: "intercepted-fetch", id: "n1", url: "https://edge.adobedc.net/ee/v1/interact?configId=dsid", method: "POST", headers: {}, body: "{}" });
+    await tick();
+    expect(egress(r)).toHaveLength(0);
+  });
+
+  it("N2: the response of a request the old host sent is not relayed to the chamber from the retired host", async () => {
+    const r = rig();
+    r.chamberCb({ type: "intercepted-fetch", id: "h1", url: "https://edge.adobedc.net/ee/v1/interact?configId=dsid", method: "POST", headers: {}, body: "{}" });
+    await tick();
+    const req = egress(r)[0];
+    expect(req).toBeTruthy();
+    r.hc({ cookieGrantNarrowing: [ID] });
+    await tick();
+    const n = r.toChamber.length;
+    r.hub.handle({ v: 1, t: "egress-res", ts: 6, id: req.id, status: 200, headers: {}, body: "{}" });
+    await tick();
+    expect(r.toChamber.length).toBe(n);
   });
 });
