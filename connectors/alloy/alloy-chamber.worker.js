@@ -79,6 +79,7 @@ import { shapeAlloyBoot, mergeDefaultConsent } from "./consent.js";
 import { createSyncStorage } from "./sync-storage.js";
 import { CONFIG_FILE_PATH, CALLBACK_THREW_KIND, ChamberConfigError, resolveDefined, validateChamberConfig, mergeChamberConfig, wrapCallbacks } from "./chamber-config.js";
 import { createElementLoads, LOAD_REASONS } from "./chamber-element-loads.js";
+import { createChamberTransport } from "./chamber-port.js";
 import { routeDebugLog } from "./debug-route.js";
 import { runLinkFilter } from "./click-filter.js";
 import { COMMAND_MESSAGE, COMMAND_RESULT_MESSAGE, errorEnvelope, isAllowedCommand, plainDataProblem, refusalMessage } from "./host-commands.js";
@@ -103,7 +104,9 @@ const summary = {
   egressConfinement: null, // AC5: the record of what was withheld and how
 };
 
-function post(type, payload) { self.postMessage({ type, ...payload }); }
+// 072-08 S6c-2: all traffic goes through one transport so the hub can connect the chamber over a MessagePort.
+const transport = createChamberTransport(self, (e) => onChamberMessage(e));
+function post(type, payload) { transport.post({ type, ...payload }); }
 function shortStack() {
   return (new Error().stack || "").split("\n").slice(3, 8).map((l) => l.trim());
 }
@@ -866,7 +869,7 @@ async function runEgressProbe(remoteLoaderUrl) {
  *      stock queue function and answers with plain data or an error envelope. `applyResponse`
  *      always runs headless: rendering is the main thread's (064-20), never this worker's. ---- */
 async function runHostCommand(m) {
-  const reply = (payload) => self.postMessage({ type: COMMAND_RESULT_MESSAGE, id: m.id, ...payload });
+  const reply = (payload) => transport.post({ type: COMMAND_RESULT_MESSAGE, id: m.id, ...payload });
   try {
     if (!isAllowedCommand(m.command)) throw new Error(refusalMessage(m.command));
     const problem = plainDataProblem(m.options);
@@ -892,7 +895,7 @@ function runLinkFilterRequest(m) {
   post("link-filter-result", { id: m.id, verdict });
 }
 
-self.onmessage = (e) => {
+function onChamberMessage(e) {
   const m = e.data || {};
   if (m.type === "init") return void boot(m);
   if (m.type === "event") return void drive(m.event);
@@ -916,4 +919,5 @@ self.onmessage = (e) => {
   if (m.type === "intercepted-fetch-response") return void resolveInterceptedFetch(m);
   // AC5: the harness asks the chamber to run the adversarial egress self-probe.
   if (m.type === "probe-egress") return void runEgressProbe(m.remoteLoaderUrl);
-};
+}
+self.onmessage = transport.onMessage;

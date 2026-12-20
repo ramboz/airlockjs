@@ -32,6 +32,7 @@ const SIBLING_WORKERS = [
   "ga4-gtag-chamber.worker.js", // 041-01: the gtag-protocol chamber (connector:"ga4-gtag")
   "google-ads-chamber.worker.js", // 048-01: the Google Ads (AW) ccm/collect chamber (connector:"google-ads")
   "floodlight-chamber.worker.js", // 048-02: the Floodlight (DC) ccm/collect + activity chamber (connector:"floodlight")
+  "hub.worker.js", // 072-08 S6c-2: the trusted hub worker
   "alloy-chamber.worker.js",
 ];
 

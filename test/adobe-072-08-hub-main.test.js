@@ -1,0 +1,46 @@
+// 072-08 S6c-2: main's side of the hub link: every hub -> main message lands on the pump or a named sink, never anywhere else.
+import { describe, it, expect, vi } from "vitest";
+import { createHubMainRouter } from "../core/hub-main.js";
+
+function rig() {
+  const pump = { onEgressReq: vi.fn(() => "sent"), onEgressCancel: vi.fn(), onUnloadCache: vi.fn() };
+  const remoteHost = { onResult: vi.fn() };
+  const sinks = { onCookieWrite: vi.fn(), onStorageWrite: vi.fn(), onDiag: vi.fn() };
+  return { pump, remoteHost, sinks, router: createHubMainRouter({ pump, remoteHost, ...sinks }) };
+}
+const env = (t, rest = {}) => ({ v: 1, t, ts: 1, ...rest });
+
+describe("createHubMainRouter", () => {
+  it("routes egress-req, egress-cancel and unload-cache to the pump", () => {
+    const { pump, router } = rig();
+    router.handle(env("egress-req", { id: "alloy-1" }));
+    router.handle(env("egress-cancel", { id: "alloy-1" }));
+    router.handle(env("unload-cache", { handler: "rum" }));
+    expect(pump.onEgressReq).toHaveBeenCalledTimes(1);
+    expect(pump.onEgressCancel).toHaveBeenCalledWith(expect.objectContaining({ id: "alloy-1" }));
+    expect(pump.onUnloadCache).toHaveBeenCalledTimes(1);
+  });
+
+  it("routes host command results to the RemoteHost and write-backs / diagnostics to their sinks", () => {
+    const { remoteHost, sinks, router } = rig();
+    router.handle(env("result", { id: "alloy-cmd-1", ok: true }));
+    router.handle(env("cookie-write", { value: "a=1", withAttrs: false }));
+    router.handle(env("storage-write", { area: "localStorage", key: "k", value: null }));
+    router.handle(env("diag", { code: "x" }));
+    expect(remoteHost.onResult).toHaveBeenCalledTimes(1);
+    expect(sinks.onCookieWrite).toHaveBeenCalledWith(expect.objectContaining({ value: "a=1" }));
+    expect(sinks.onStorageWrite).toHaveBeenCalledWith(expect.objectContaining({ key: "k" }));
+    expect(sinks.onDiag).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops malformed and unknown messages instead of acting on them (and a throwing sink cannot break the router)", () => {
+    const { pump, sinks, router } = rig();
+    router.handle(null);
+    router.handle({ t: "egress-req" });
+    router.handle(env("fetch-now", { url: "https://evil.example" }));
+    expect(pump.onEgressReq).not.toHaveBeenCalled();
+    sinks.onCookieWrite.mockImplementation(() => { throw new Error("boom"); });
+    expect(() => router.handle(env("cookie-write", { value: "a=1" }))).not.toThrow();
+    expect(sinks.onDiag).toHaveBeenCalledWith(expect.objectContaining({ code: "main-sink-error" }));
+  });
+});

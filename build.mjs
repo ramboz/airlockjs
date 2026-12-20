@@ -79,6 +79,7 @@ export const WORKER_ENTRIES = [
   "core/ga4-gtag-chamber.worker.js", // 041-01: the gtag-protocol chamber (connector:"ga4-gtag")
   "core/google-ads-chamber.worker.js", // 048-01: the Google Ads (AW) ccm/collect chamber (connector:"google-ads")
   "core/floodlight-chamber.worker.js", // 048-02: the Floodlight (DC) ccm/collect + activity chamber (connector:"floodlight")
+  "core/hub.worker.js", // 072-08 S6c-2: the trusted hub (ADR-0075); a module worker the prestart snippet spawns
 ];
 
 // 033-02: airlock's CLASSIC alloy chamber worker. It is an `importScripts` worker
