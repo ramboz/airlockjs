@@ -99,7 +99,8 @@ describe("hub Alloy handler: egress only through the main pump", () => {
     expect(init.credentials).toBe("include");
     expect(init.mode).toBeUndefined();
     expect(init.redirect).toBeUndefined();
-    expect(init.signal).not.toBe(1);
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.signal.aborted).toBe(false);
     expect(init.referrerPolicy).toBeUndefined();
   });
 
@@ -125,7 +126,9 @@ describe("hub Alloy handler: egress only through the main pump", () => {
 
   it("under lockHubNetwork a whole round trip makes no real fetch in the hub", async () => {
     // Lock the REAL global scope, as the hub worker does: any ambient fetch the engine reached for would now be counted.
-    const original = globalThis.fetch;
+    const NAMES = ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "Worker", "WebSocketStream", "caches"];
+    const saved = NAMES.map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)]);
+    const beacon = globalThis.navigator && Object.getOwnPropertyDescriptor(globalThis.navigator, "sendBeacon");
     const record = lockHubNetwork(globalThis);
     try {
       const r = rig();
@@ -138,7 +141,8 @@ describe("hub Alloy handler: egress only through the main pump", () => {
       expect(r.toChamber.find((m) => m.type === "intercepted-fetch-response")).toMatchObject({ status: 200 });
       expect(record.hubRealFetchCalls).toBe(0);
     } finally {
-      globalThis.fetch = original;
+      for (const [n, d] of saved) { if (d) Object.defineProperty(globalThis, n, d); else delete globalThis[n]; }
+      if (beacon) Object.defineProperty(globalThis.navigator, "sendBeacon", beacon);
     }
   });
 
@@ -179,6 +183,22 @@ describe("pump reply mode", () => {
 });
 
 describe("a timed-out round trip is cancelled on main", () => {
+  it("a cancel gives exactly one reply (status 0) and a cancel for an answered request does nothing", async () => {
+    const replies = [];
+    const fetchImpl = vi.fn((u, init) => new Promise((_, rej) => init.signal.addEventListener("abort", () => rej(new Error("aborted")))));
+    const pump = createEgressPump({ ceiling: [EDGE], strict: true, fetchImpl, respond: (m) => replies.push(m) });
+    pump.setConsent(GRANT, 0);
+    const base = { url: EDGE, method: "POST", headers: {}, body: "{}", keepalive: false, init: {}, purposes: ["analytics_storage"], gen: 0, reply: true };
+    expect(pump.onEgressReq({ ...base, id: "alloy-1" })).toBe("sent");
+    pump.onEgressCancel({ id: "alloy-1" });
+    await tick();
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({ id: "alloy-1", status: 0 });
+    pump.onEgressCancel({ id: "alloy-1" });
+    await tick();
+    expect(replies).toHaveLength(1);
+  });
+
   it("the hub posts egress-cancel on timeout and the pump aborts the in-flight fetch", async () => {
     const toMain = [];
     let chamberCb;
@@ -200,6 +220,7 @@ describe("a timed-out round trip is cancelled on main", () => {
     expect(cancel).toMatchObject({ id: req.id });
     pump.onEgressCancel(cancel);
     expect(signal.aborted).toBe(true);
+    pump.onEgressCancel(cancel); // idempotent
   });
 });
 
