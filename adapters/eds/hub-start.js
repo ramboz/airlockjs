@@ -3,7 +3,7 @@
 // (grant-scoped cookies and storage only, 064-18) so consent can reach the hub before martech-core initializes.
 // Event/push replay into the session is S6c-3c (3b replays consent only). Until core adopts the session (S6c-3c) the page marker below makes bootAlloy refuse a second chamber.
 import { createHubSession } from "./hub-session.js";
-import { alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain } from "../../connectors/alloy/connector.js";
+import { alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
 
 const BASE = "/scripts/airlock/";
 const PURPOSES = { collect: "analytics_storage", personalize: "personalization" };
@@ -14,6 +14,19 @@ export const consentVectorOf = (consent) => {
   for (const [k, p] of Object.entries(PURPOSES)) out[p] = consent && consent[k] === true ? "granted" : "denied";
   return out;
 };
+
+// The options the library carries into the Alloy boot (martech.js CARRIED_WEBSDK). `defaultConsent` is deliberately absent: "in" is
+// not honoured (consent stays pending until a call grants it) and "out" is the library's own gate.
+const HELLO_KEYS = ["orgId", "datastreamId", "edgeConfigId", "edgeDomain", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "targetMigrationEnabled"];
+
+/** The `hello` config: carried keys only, the library's default context, and an `edgeBasePath` only when it is one safe segment. */
+export function helloConfigOf(webSDKConfig = {}) {
+  const out = {};
+  for (const k of HELLO_KEYS) if (webSDKConfig[k] !== undefined) out[k] = webSDKConfig[k];
+  out.context = Array.isArray(webSDKConfig.context) ? [...webSDKConfig.context] : ["web", "device", "environment"];
+  if (isSafeEdgeBasePath(webSDKConfig.edgeBasePath)) out.edgeBasePath = webSDKConfig.edgeBasePath;
+  return JSON.parse(JSON.stringify(out));
+}
 
 const storageOf = (name) => { try { return globalThis[name]; } catch { return undefined; } };
 
@@ -31,19 +44,19 @@ export function startHubSession(webSDKConfig = {}, _martechConfig = {}, env = {}
   if (!chamberWorker) { try { hubWorker.terminate(); } catch (e) { /* already gone */ } return null; }
   win.__airlockHubSession = true;
 
-  const basePath = webSDKConfig.edgeBasePath || "ee";
-  const edgeDomain = webSDKConfig.edgeDomain;
+  const config = helloConfigOf(webSDKConfig);
+  const basePath = config.edgeBasePath || "ee";
+  const edgeDomain = config.edgeDomain;
   let gen = 0;
   let last = {};
-  const config = JSON.parse(JSON.stringify(webSDKConfig));
   const session = createHubSession({
     hubWorker, chamberWorker,
     page: { url: loc.href, ref: (doc && doc.referrer) || "" },
     config,
     cookieJar: (doc && doc.cookie) || "",
-    cookieNames: alloyCookieNames(false),
+    cookieNames: alloyCookieNames(config.targetMigrationEnabled === true),
     storages: { localStorage: storageOf("localStorage"), sessionStorage: storageOf("sessionStorage") },
-    storageStock: alloyStorageGrant(webSDKConfig.orgId).names,
+    storageStock: alloyStorageGrant(config.orgId, { personalizationStorageEnabled: webSDKConfig.personalizationStorageEnabled === true }).names,
     pumpOptions: { strict: true, ceiling: [...stockEndpointsForBasePath(basePath), ...(edgeDomain ? allowlistForEdgeDomain(edgeDomain, basePath) : [])] },
   });
   return {

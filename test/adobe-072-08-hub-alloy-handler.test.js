@@ -22,7 +22,7 @@ function rig({ pumpOpts = {} } = {}) {
   const fetchImpl = vi.fn(() => Promise.resolve({ ok: true, status: 200, statusText: "OK", headers: new Map([["content-type", "application/json"]]), text: () => Promise.resolve("{\"handle\":[]}") }));
   const replies = [];
   const pump = createEgressPump({ ceiling: [EDGE.split("?")[0] + "?configId=abc"], strict: true, fetchImpl, respond: (m) => replies.push(m), ...pumpOpts });
-  const hello = (consent) => hub.handle({ v: 1, t: "hello", ts: 1, consent });
+  const hello = (consent) => hub.handle({ v: 1, t: "hello", ts: 1, consent, config: { datastreamId: "abc" } });
   const chamberFetch = (id = "f1", url = EDGE, init) => chamberCb({ type: "intercepted-fetch", id, url, method: "POST", headers: {}, ...(init ? { init } : {}), body: JSON.stringify({ events: [{ xdm: {} }] }) });
   return { hub, handler, toMain, toChamber, hello, chamberFetch, pump, fetchImpl, replies };
 }
@@ -205,7 +205,7 @@ describe("a timed-out round trip is cancelled on main", () => {
     const chamber = { postMessage() {}, onMessage: (cb) => { chamberCb = cb; } };
     const handler = createAlloyHubHandler({ chamber, hostConfig: { endpointCeiling: [EDGE], timeoutMs: 2000 }, fetchTimeoutMs: 20 });
     const hub = createHub({ post: (m) => toMain.push(m), handlers: [handler] });
-    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });
     chamberCb({ type: "intercepted-fetch", id: "f9", url: EDGE, method: "POST", headers: {}, body: JSON.stringify({ events: [{ xdm: {} }] }) });
     await tick();
     const req = toMain.find((m) => m.t === "egress-req");
@@ -248,7 +248,7 @@ describe("RemoteHost proxy over the bridge", () => {
     const handler = createAlloyHubHandler({ chamber, hostConfig: {} });
     const hub = createHub({ post: (m) => { if (m.t === "result") remote.onResult(m); }, handlers: [handler] });
     remote = createRemoteHost({ post: (m) => hub.handle(m) });
-    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });
     await remote.init({ config: { a: 1 } });
     expect(toChamber.find((m) => m.type === "init")).toMatchObject({ config: { a: 1 } });
     await expect(remote.call("setConsent", {})).rejects.toThrow();

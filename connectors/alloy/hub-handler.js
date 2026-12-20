@@ -12,12 +12,51 @@
 import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host.js";
 import { shapeAlloyConsent } from "./consent.js";
 import { createAlloyEngine } from "./engine.js";
-import { ALLOY_EGRESS_PURPOSES } from "./connector.js";
+import { createViewCache, isViewProposition } from "../../adapters/eds/personalization-render.js";
+import { hostOf } from "../../core/config-integrity.js";
+import {
+  ALLOY_EGRESS_PURPOSES, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPES, ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE,
+  alloyCookieNames, alloyCookiePurposes, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath,
+} from "./connector.js";
 
 const INIT_KEYS = ["cache", "credentials", "referrerPolicy", "keepalive"];
 
 const MAX_HELD = 200;
 const noop = () => {};
+const isStr = (v) => typeof v === "string" && v.length > 0;
+
+/**
+ * The host options bootAlloy derives on main, from the `hello` config the hub is given: the config-integrity pin, the endpoint
+ * ceiling, the known handle types, the opt-out/edge consent shapes and the grant-scoped cookie/storage names. Returns null when
+ * the config cannot pin a datastream or names an unsafe base path, so the caller fails closed instead of running unpinned.
+ */
+function hostOptionsFromHello(config) {
+  const c = config && typeof config === "object" ? config : {};
+  const tenant = isStr(c.datastreamId) ? c.datastreamId : isStr(c.edgeConfigId) ? c.edgeConfigId : null;
+  if (!tenant) return null;
+  if (c.edgeBasePath !== undefined && !isSafeEdgeBasePath(c.edgeBasePath)) return null;
+  const basePath = c.edgeBasePath || "ee";
+  const edgeDomainHost = isStr(c.edgeDomain) ? c.edgeDomain : null;
+  const migration = c.targetMigrationEnabled === true;
+  const storage = alloyStorageGrant(c.orgId, { personalizationStorageEnabled: c.personalizationStorageEnabled === true });
+  return {
+    configIntegrity: {
+      pinnedHost: hostOf(ALLOY_INTERACT_ENDPOINT),
+      extraHosts: ["edge.adobedc.net", ...(edgeDomainHost ? [edgeDomainHost] : [])],
+      tenantKey: "configId",
+      pinnedTenant: tenant,
+      disposition: "hold",
+    },
+    endpointCeiling: [...stockEndpointsForBasePath(basePath), ...(edgeDomainHost ? allowlistForEdgeDomain(edgeDomainHost, basePath) : [])],
+    knownHandleTypes: ALLOY_KNOWN_HANDLE_TYPES,
+    consentOptOut: ALLOY_CONSENT_OPT_OUT,
+    consentEdge: ALLOY_CONSENT_EDGE,
+    grantedCookieNames: alloyCookieNames(migration),
+    cookiePurposes: alloyCookiePurposes(migration),
+    grantedStorage: storage.names,
+    storagePurposes: storage.purposes,
+  };
+}
 const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent"]);
 
 /**
@@ -38,6 +77,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   let engine = null;
   const pending = new Map(); // egress-req id -> { resolve, reject, timer }
   let booted = false;
+  let hello = null;
+  const viewCache = createViewCache();
 
   // The engine's only network access: ask main. Resolves a Response-like value the engine already knows how to read.
   function roundTripFetch(url, init = {}) {
@@ -62,6 +103,11 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
 
   function build() {
     if (booted) return;
+    let derived = {};
+    if (!hostConfig.configIntegrity) {
+      derived = hostOptionsFromHello(hello && hello.config);
+      if (!derived) { diag("hello-config-invalid", { reason: "no datastream id to pin, or an unsafe edgeBasePath" }); return; }
+    }
     booted = true;
     const warn = engineDeps.warnDiagnostic || ((d) => diag("host-diagnostic", d));
     engine = createAlloyEngine({
@@ -72,8 +118,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       clicks: { clear: noop },
       pickContained,
       shapeAlloyConsent,
-      viewCache: { store: noop },
-      isViewProposition: () => false,
+      viewCache,
+      isViewProposition,
       redirectWatches: new Set(),
       maxHeld: MAX_HELD,
       purposes: ALLOY_EGRESS_PURPOSES.join(","),
@@ -94,14 +140,29 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       consent: consentRef,
       egressPurposes: [...ALLOY_EGRESS_PURPOSES],
       flushOnGrant: true,
+      ...derived,
       ...hostConfig,
     });
+  }
+
+  // `init` fills the keys the caller left out from hello: the grant-scoped cookie jar, the config and the scoped storage.
+  function initFromHello(arg) {
+    const a = arg && typeof arg === "object" ? { ...arg } : {};
+    if (!hello) return a;
+    if (a.cookie === undefined && hello.cookies && typeof hello.cookies === "object") {
+      a.cookie = Object.entries(hello.cookies).map(([k, v]) => `${k}=${v}`).join("; ");
+    }
+    if (a.config === undefined && hello.config) a.config = hello.config;
+    if (a.storage === undefined && hello.storage) a.storage = hello.storage;
+    return a;
   }
 
   return {
     id,
     accepts: [],
     attach(api) { send = api.send; diag = api.diag; },
+    /** The whole `hello`, seen before the first consent snapshot builds the host. */
+    onHello(m) { hello = m; },
     /** The hub's first consent snapshot (hello) builds the host with the live ref; later ones are CMP updates. */
     onConsent({ vector, gen: g }) {
       gen = g;
@@ -131,11 +192,13 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     async cmd(m) {
       if (!host) throw new Error("alloy host not ready: no consent snapshot yet");
       if (!HOST_METHODS.includes(m.name)) throw new Error(`unknown host method: ${String(m.name)}`);
-      const args = Array.isArray(m.args) ? m.args : [];
+      const args = Array.isArray(m.args) ? m.args.slice() : [];
+      if (m.name === "init") args[0] = initFromHello(args[0]);
       // Consent is deliberately not a command: it arrives as a `consent` message (onConsent) so the hub has one consent path.
       return { value: await host[m.name](...args) };
     },
     decide: noop,
+    get viewCache() { return viewCache; },
     /** The boot handle of the host, for the later steps that drive init / events / host commands. */
     get host() { return host; },
     get engine() { return engine; },

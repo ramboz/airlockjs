@@ -132,7 +132,14 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
   function handle(m) {
     if (!validateEnvelope(m)) { diag("bad-envelope"); return; }
     switch (m.t) {
-      case "hello": setConsent(m.consent || {}, 0); break;
+      case "hello":
+        // A handler sees the whole hello (config, scoped cookies and storage) before the first consent snapshot builds its seams.
+        for (const h of handlers) {
+          if (typeof h.onHello !== "function") continue;
+          try { h.onHello(m); } catch (e) { diag("handler-error", { handler: h.id, message: String(e && e.message) }); }
+        }
+        setConsent(m.consent || {}, 0);
+        break;
       case "consent": setConsent(m.vector || {}, m.gen | 0); break;
       case "evt": onEvt(m); break;
       case "egress-res": routeEgressRes(m); break;

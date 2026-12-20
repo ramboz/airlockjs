@@ -50,6 +50,9 @@ export const ALLOY_STOCK_ENDPOINTS = Object.freeze([
   "https://dpm.demdex.net/ibs:dpid=411&dpuuid={id}",
 ]);
 
+/** 071-87: an `edgeBasePath` is one path segment of letters, digits, "-", "_" or "." (it shapes the egress ceiling, so nothing wider is taken). */
+export const isSafeEdgeBasePath = (v) => typeof v === "string" && /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(v);
+
 /**
  * 071-87 (ADR-0074 D3): the stock endpoints on a non-default `edgeBasePath`. Every Edge and demdex path that starts with the default
  * `/ee/` moves to `/<base>/`; the ID-sync GETs do not use the base path and stay as they are. The default base returns the stock list.

@@ -1450,3 +1450,8 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 
 - `martechConfig.airlock.hubSession: true` (default off) makes the lean loader claim the prestarted hub and chamber and post `hello` plus consent (including consent made before `initMartech`) to the hub before the library initializes. Interim and dev/rig-only: while it is set, `bootAlloy` refuses a second chamber, so Adobe calls are disabled until S6c-3c adopts the session in core.
 - Deferred to S6c-3c: replaying `sendEvent`/`push*` into the session, edge (ADR-0070) consent and `defaultConsent:"in"` in the loader's vector (derive it from `buildConsentObject`), and running core's `initMartech` only after the hub claim settles.
+
+## S6c-3c-1 hub handler config from hello (072-08, 2026-12-19)
+
+- Closed: the hub's Alloy handler now builds its host seams from `hello` (config-integrity pin, endpoint ceiling incl. `edgeDomain`/`edgeBasePath`, known handle types, opt-out/edge consent shapes, grant-scoped cookie/storage names), owns a real view cache, and fills `init` from hello. With no datastream id (or an unsafe `edgeBasePath`) it fails closed (`hello-config-invalid`, commands refused). The loader's hello carries only library-carried keys, so `defaultConsent` never reaches the hub.
+- Still open for S6c-3c-2: the cookie/storage grant *narrowings* (`martechConfig.airlock`) and chamber-config-file values such as `edgeBasePath` are resolved on main and are not yet in `hello` (the hub enforces the stock grant on writes); edge/TCF consent (`setAdobeConsent`) and `defaultConsent:"in"` stay "not honoured" until the handle adopts the session; `runEntry` is still a stub (the event queue is driven in 3c-2).

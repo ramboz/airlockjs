@@ -12,7 +12,7 @@ async function load() {
 }
 const saved = {};
 afterEach(() => { for (const k of Object.keys(saved)) { if (saved[k]) Object.defineProperty(globalThis, k, saved[k]); else delete globalThis[k]; } });
-const hello = { v: 1, t: "hello", ts: 1, consent: {} };
+const hello = { v: 1, t: "hello", ts: 1, consent: {}, config: { datastreamId: "abc" } };
 
 describe("hub worker entry", () => {
   it("installs a message handler and attaches a late chamber port once", async () => {
