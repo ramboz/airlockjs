@@ -94,11 +94,12 @@ export function createEgressPump({
     if (c.verdict !== "allow") return drop({ kind: "endpoint-ceiling", destination: c.destination, reason: c.reason });
     if (split && req.body != null) {
       // Fail closed: a body the strip cannot verify (not a string, or not clean JSON) never leaves while personalization is un-granted.
-      let ok = typeof req.body === "string";
-      if (ok) { try { ok = !!JSON.parse(req.body) && typeof JSON.parse(req.body) === "object"; } catch (e) { ok = false; } }
-      if (!ok) return drop({ kind: "personalization-unverifiable", purpose: "personalization", reason: "personalization un-granted and the body cannot be verified to carry no personalization query — fail closed", destination: originPath(req.url) });
-      const body = stripPersonalizationQuery(req.body, () => diagnose({ level: "warn", kind: "consent", disposition: "personalization-stripped", purpose: "personalization", reason: "personalization un-granted — per-event query stripped; analytics-only interact dispatched", destination: originPath(req.url) }));
-      if (body !== req.body) req = { ...req, body };
+      let parsed = null;
+      if (typeof req.body === "string") { try { parsed = JSON.parse(req.body); } catch (e) { parsed = null; } }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return drop({ kind: "personalization-unverifiable", purpose: "personalization", reason: "personalization un-granted and the body cannot be verified to carry no personalization query — fail closed", destination: originPath(req.url) });
+      // Always send the re-serialized copy: the parse the strip verified is the parse that leaves, so duplicate keys cannot differ downstream.
+      const body = stripPersonalizationQuery(JSON.stringify(parsed), () => diagnose({ level: "warn", kind: "consent", disposition: "personalization-stripped", purpose: "personalization", reason: "personalization un-granted — per-event query stripped; analytics-only interact dispatched", destination: originPath(req.url) }));
+      req = { ...req, body };
       v = egressVerdict(vector, purposes, { strict, holdOnDenied });
       if (v !== "send") return drop({ kind: "consent", purpose: (purposes || []).join(","), reason: `pump re-check after strip: verdict ${v}`, destination: originPath(req.url) });
     }

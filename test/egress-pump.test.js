@@ -411,6 +411,41 @@ describe("coarse-consent split (034-01 parity)", () => {
     expect(diags.some((d) => d.disposition === "personalization-stripped")).toBe(false);
   });
 
+  it("array / non-object JSON bodies are dropped while personalization is un-granted", () => {
+    for (const b of ["[]", "null", "42", "\"s\""]) {
+      const { pump, fetchImpl } = mk();
+      pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 0);
+      expect(pump.onEgressReq(r({ body: b }))).toBe("dropped");
+      expect(fetchImpl).not.toHaveBeenCalled();
+    }
+  });
+
+  it("the re-serialized copy is always sent, never the original bytes (duplicate keys cannot hide a query from the strip)", () => {
+    const { pump, fetchImpl } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 0);
+    const dup = '{"events":[{"xdm":{},"query":{"personalization":{"a":1},"personalization":{"b":2}}}],"events":[{"xdm":{"k":1}}]}';
+    expect(pump.onEgressReq(r({ body: dup }))).toBe("sent");
+    expect(fetchImpl.mock.calls[0][1].body).toBe('{"events":[{"xdm":{"k":1}}]}');
+  });
+
+  it("consent revoked by the diagnostic sink during the strip drops the request (re-check after strip)", () => {
+    let pumpRef;
+    const diags = [];
+    const { pump, fetchImpl } = mk({ diagnose: (d) => { diags.push(d); if (d.disposition === "personalization-stripped") pumpRef.setConsent({ analytics_storage: "denied", personalization: "pending" }, 0); } });
+    pumpRef = pump;
+    pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 0);
+    expect(pump.onEgressReq(r())).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("the stripped diagnostic comes only after the endpoint check, so it is the last step before the send", () => {
+    const order = [];
+    const { pump } = mk({ diagnose: (d) => order.push(d.disposition || d.kind) });
+    pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 0);
+    pump.onEgressReq(r({ url: "https://evil.example/x" }));
+    expect(order).not.toContain("personalization-stripped");
+  });
+
   it("a stale opt-out generation still purges the split request, gated analytics included", () => {
     const { pump, fetchImpl } = mk();
     pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 1);
