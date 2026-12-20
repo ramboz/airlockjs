@@ -75,6 +75,8 @@ export interface EgressResMessage extends BridgeEnvelope<"egress-res"> {
   status: number;
   headers: Record<string, string>;
   body: string;
+  statusText?: string;
+  networkError?: boolean;
 }
 
 /** Outcome of a render command, feeding the delivery tracker. */
@@ -118,6 +120,8 @@ export interface EgressReqMessage extends BridgeEnvelope<"egress-req"> {
   keepalive: boolean;
   purposes: ConsentPurpose[];
   gen: number;
+  /** When true the pump answers with an `egress-res` carrying the id (round-trip egress.dispatch); absent: fire and forget. */
+  reply?: boolean;
 }
 
 /** Pre-mapped unload bodies cached on main; sent synchronously on pagehide after the same re-check. */

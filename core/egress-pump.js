@@ -21,6 +21,7 @@ export function createEgressPump({
   purposesFor = {}, // handler id -> governing purposes for its unload-cache requests; falls back to the cache message's own `purposes`, else the cache is dropped (fail closed)
   fetchImpl = typeof fetch !== "undefined" ? fetch : null,
   diagnose = () => {},
+  respond = null, // posts an `egress-res` to the hub for a request that asked for a reply (round-trip egress.dispatch)
   keepaliveTracker = createKeepaliveTracker(),
 } = {}) {
   let vector = {};
@@ -31,7 +32,7 @@ export function createEgressPump({
   const drop = (diag) => { stat.dropped++; diagnose({ level: "warn", disposition: "dropped", ...diag }); return "dropped"; };
 
   // The one send path: stale gen -> consent verdict -> endpoint ceiling -> one fetch, no retry.
-  function send(req, purposes, reqGen) {
+  function send(req, purposes, reqGen, onResponse) {
     if (typeof reqGen !== "number") return drop({ kind: "bad-gen", reason: "request carries no opt-out generation", destination: originPath(req.url) });
     // A stale generation is exempt only for purposes that are default-granted AND still granted (RUM); gated data is purged.
     if (reqGen < gen && (purposes || []).some((p) => !DEFAULT_GRANTED_PURPOSES.includes(p) || resolveConsent(vector, p) !== "granted")) {
@@ -48,7 +49,16 @@ export function createEgressPump({
     if (req.headers && Object.keys(req.headers).length) init.headers = { ...req.headers };
     try {
       const p = fetchImpl(req.url, init);
-      if (p && typeof p.then === "function") p.then(slot.release, slot.release);
+      if (p && typeof p.then === "function") {
+        p.then(slot.release, slot.release);
+        if (onResponse) {
+          p.then(async (res) => {
+            const headers = {};
+            if (res.headers && typeof res.headers.forEach === "function") res.headers.forEach((v, k) => { headers[k] = v; });
+            onResponse({ status: res.status || 0, statusText: res.statusText || "", headers, body: typeof res.text === "function" ? await res.text() : "" });
+          }).catch(() => onResponse({ status: 0, statusText: "network error", headers: {}, body: "", networkError: true }));
+        }
+      }
     } catch (e) {
       slot.release();
       return drop({ kind: "egress-failure", destination: originPath(req.url) });
@@ -63,7 +73,13 @@ export function createEgressPump({
       vector = next || {};
       if (typeof nextGen === "number" && nextGen > gen) gen = nextGen;
     },
-    onEgressReq: (m) => send(m, m.purposes, m.gen),
+    onEgressReq(m) {
+      if (m.reply !== true || typeof respond !== "function") return send(m, m.purposes, m.gen);
+      // Round trip: the same send path, then the answer (status 0 for a refusal or a failure) goes back to the hub.
+      const outcome = send(m, m.purposes, m.gen, (res) => respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, ...res }));
+      if (outcome !== "sent") respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, status: 0, statusText: "dropped at the pump", headers: {}, body: "" });
+      return outcome;
+    },
     onUnloadCache(m) {
       caches.set(m.handler, { requests: Array.isArray(m.requests) ? m.requests : [], gen: typeof m.gen === "number" ? m.gen : gen, purposes: m.purposes });
     },

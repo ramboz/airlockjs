@@ -1,0 +1,112 @@
+// Spec 072-08 S6b (ADR-0075): the Alloy handler hosted in the hub. The wrapped-SDK host and the DOM-free engine run in the
+// hub; the hub has no network, so every request goes handler -> egress-req(reply) -> main pump (re-check) -> egress-res.
+import { describe, expect, it, vi } from "vitest";
+import { createHub } from "../core/hub.js";
+import { createEgressPump } from "../core/egress-pump.js";
+import { createAlloyHubHandler } from "../connectors/alloy/hub-handler.js";
+
+const EDGE = "https://edge.adobedc.net/ee/v2/interact?configId=abc";
+const GRANT = { analytics_storage: "granted", personalization: "granted" };
+
+function rig({ pumpOpts = {} } = {}) {
+  const toMain = [];
+  const toChamber = [];
+  let chamberCb = null;
+  const chamber = { postMessage: (m) => toChamber.push(m), onMessage: (cb) => { chamberCb = cb; } };
+  const handler = createAlloyHubHandler({
+    chamber,
+    hostConfig: { endpointCeiling: [EDGE.split("?")[0] + "?configId=abc"], timeoutMs: 2000 },
+  });
+  const hub = createHub({ post: (m) => { toMain.push(m); }, handlers: [handler] });
+  const fetchImpl = vi.fn(() => Promise.resolve({ ok: true, status: 200, statusText: "OK", headers: new Map([["content-type", "application/json"]]), text: () => Promise.resolve("{\"handle\":[]}") }));
+  const replies = [];
+  const pump = createEgressPump({ ceiling: [EDGE.split("?")[0] + "?configId=abc"], strict: true, fetchImpl, respond: (m) => replies.push(m), ...pumpOpts });
+  const hello = (consent) => hub.handle({ v: 1, t: "hello", ts: 1, consent });
+  const chamberFetch = (id = "f1", url = EDGE) => chamberCb({ type: "intercepted-fetch", id, url, method: "POST", headers: {}, body: JSON.stringify({ events: [{ xdm: {} }] }) });
+  return { hub, handler, toMain, toChamber, hello, chamberFetch, pump, fetchImpl, replies };
+}
+const tick = () => new Promise((r) => setTimeout(r, 10));
+
+describe("hub Alloy handler: egress only through the main pump", () => {
+  it("granted consent: the chamber fetch leaves as one reply-egress-req and its answer returns to the chamber", async () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.chamberFetch();
+    await tick();
+    const req = r.toMain.find((m) => m.t === "egress-req");
+    expect(req).toMatchObject({ url: EDGE, method: "POST", reply: true, purposes: ["analytics_storage", "personalization"] });
+    r.pump.setConsent(GRANT, 0);
+    expect(r.pump.onEgressReq(req)).toBe("sent");
+    await tick();
+    expect(r.fetchImpl).toHaveBeenCalledTimes(1);
+    expect(r.replies[0]).toMatchObject({ t: "egress-res", id: req.id, status: 200, body: "{\"handle\":[]}" });
+    r.hub.handle(r.replies[0]);
+    await tick();
+    expect(r.toChamber.find((m) => m.type === "intercepted-fetch-response")).toMatchObject({ id: "f1", status: 200 });
+  });
+
+  it("pending consent: the host seal holds the request at the hub, nothing is posted to main", async () => {
+    const r = rig();
+    r.hello({});
+    r.chamberFetch();
+    await tick();
+    expect(r.toMain.some((m) => m.t === "egress-req")).toBe(false);
+  });
+
+  it("a consent grant releases the parked request", async () => {
+    const r = rig();
+    r.hello({});
+    r.chamberFetch();
+    await tick();
+    r.hub.handle({ v: 1, t: "consent", ts: 2, vector: GRANT, gen: 1 });
+    await tick();
+    expect(r.toMain.filter((m) => m.t === "egress-req")).toHaveLength(1);
+  });
+
+  it("the pump still re-checks: a refusal on main answers the chamber with status 0 and sends nothing", async () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.chamberFetch();
+    await tick();
+    const req = r.toMain.find((m) => m.t === "egress-req");
+    r.pump.setConsent({ analytics_storage: "denied", personalization: "denied" }, 1);
+    expect(r.pump.onEgressReq(req)).toBe("dropped");
+    expect(r.fetchImpl).not.toHaveBeenCalled();
+    expect(r.replies[0]).toMatchObject({ t: "egress-res", id: req.id, status: 0 });
+  });
+
+  it("an off-ceiling destination is held at the hub (never an egress-req)", async () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.chamberFetch("f3", "https://evil.example/x");
+    await tick();
+    expect(r.toMain.some((m) => m.t === "egress-req")).toBe(false);
+    expect(r.toChamber.find((m) => m.type === "intercepted-fetch-response")).toMatchObject({ id: "f3", status: 0 });
+  });
+});
+
+describe("hub routing for the round trip", () => {
+  it("routes egress-res to the owning handler, and cmd to the handler named by sdk", async () => {
+    const onEgressRes = vi.fn();
+    const cmd = vi.fn(() => ({ ok: true, value: 7 }));
+    const toMain = [];
+    const hub = createHub({ post: (m) => toMain.push(m), handlers: [{ id: "alloy", accepts: [], decide() {}, onEgressRes, cmd }] });
+    hub.handle({ v: 1, t: "egress-res", ts: 1, id: "alloy-1", status: 200, headers: {}, body: "" });
+    expect(onEgressRes).toHaveBeenCalledTimes(1);
+    hub.handle({ v: 1, t: "cmd", ts: 2, id: "c1", sdk: "alloy", name: "x", args: [] });
+    await tick();
+    expect(toMain.find((m) => m.t === "result")).toMatchObject({ id: "c1", ok: true, value: 7 });
+    hub.handle({ v: 1, t: "cmd", ts: 3, id: "c2", sdk: "other", name: "x", args: [] });
+    expect(toMain.filter((m) => m.t === "result")[1]).toMatchObject({ id: "c2", ok: false, error: "no-handler" });
+  });
+});
+
+describe("pump reply mode", () => {
+  it("without a reply flag the pump stays fire-and-forget (no egress-res)", () => {
+    const replies = [];
+    const fetchImpl = vi.fn(() => Promise.resolve({ ok: true }));
+    const pump = createEgressPump({ ceiling: [EDGE], fetchImpl, respond: (m) => replies.push(m) });
+    pump.onEgressReq({ id: "x", url: EDGE, method: "POST", headers: {}, body: "{}", keepalive: true, purposes: [], gen: 0 });
+    expect(replies).toEqual([]);
+  });
+});

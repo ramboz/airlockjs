@@ -112,13 +112,31 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
     decide(evt);
   }
 
+  // A round-trip answer goes to the handler that issued the request: ids are prefixed with the handler id ("alloy-3").
+  function routeEgressRes(m) {
+    const h = handlers.find((x) => typeof x.onEgressRes === "function" && typeof m.id === "string" && m.id.startsWith(x.id + "-"));
+    if (!h) { diag("unrouted-egress-res", { id: m.id }); return; }
+    try { h.onEgressRes(m); } catch (e) { diag("handler-error", { handler: h.id, message: String(e && e.message) }); }
+  }
+
+  // An aem-martech API call goes to the handler named by `sdk`; no such handler is an error result, never a throw.
+  function routeCmd(m) {
+    const h = handlers.find((x) => x.id === m.sdk && typeof x.cmd === "function");
+    if (!h) { send("result", { id: m.id, ok: false, error: "no-handler" }); return; }
+    Promise.resolve().then(() => h.cmd(m)).then(
+      (r) => send("result", { id: m.id, ok: true, ...(r && r.value !== undefined ? { value: r.value } : {}) }),
+      (e) => send("result", { id: m.id, ok: false, error: String((e && e.message) || e) }),
+    );
+  }
+
   function handle(m) {
     if (!validateEnvelope(m)) { diag("bad-envelope"); return; }
     switch (m.t) {
       case "hello": setConsent(m.consent || {}, 0); break;
       case "consent": setConsent(m.vector || {}, m.gen | 0); break;
       case "evt": onEvt(m); break;
-      case "cmd": send("result", { id: m.id, ok: false, error: "no-handler" }); break;
+      case "egress-res": routeEgressRes(m); break;
+      case "cmd": routeCmd(m); break;
       default: diag("unknown-type", { t: m.t });
     }
   }
