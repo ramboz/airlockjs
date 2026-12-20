@@ -9,14 +9,14 @@ import { createRemoteHost } from "../connectors/alloy/remote-host.js";
 const EDGE = "https://edge.adobedc.net/ee/v2/interact?configId=abc";
 const GRANT = { analytics_storage: "granted", personalization: "granted" };
 
-function rig({ pumpOpts = {} } = {}) {
+function rig({ pumpOpts = {}, ceilingExtra = [] } = {}) {
   const toMain = [];
   const toChamber = [];
   let chamberCb = null;
   const chamber = { postMessage: (m) => toChamber.push(m), onMessage: (cb) => { chamberCb = cb; } };
   const handler = createAlloyHubHandler({
     chamber,
-    hostConfig: { endpointCeiling: [EDGE.split("?")[0] + "?configId=abc"], timeoutMs: 2000 },
+    hostConfig: { endpointCeiling: [EDGE.split("?")[0] + "?configId=abc", ...ceilingExtra], timeoutMs: 2000 },
   });
   const hub = createHub({ post: (m) => { toMain.push(m); }, handlers: [handler] });
   const fetchImpl = vi.fn(() => Promise.resolve({ ok: true, status: 200, statusText: "OK", headers: new Map([["content-type", "application/json"]]), text: () => Promise.resolve("{\"handle\":[]}") }));
@@ -427,10 +427,21 @@ describe("3c-2c-b: consent object in, consent outcome out", () => {
   });
 
   it("an edge-flagged round trip leaves as exempt:edge, a plain one does not", async () => {
-    const r = rig();
-    r.hello(GRANT);
-    r.chamberFetch("f1");
+    const SETC = "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=abc";
+    const TCF = [{ standard: "IAB TCF", version: "2.0", value: "CPA", gdprApplies: true }];
+    const r = rig({ ceilingExtra: [SETC] });
+    r.hello({ analytics_storage: "pending", personalization: "pending" });
+    await r.handler.cmd({ name: "init", args: [{}] }).catch(() => {});
+    await r.handler.cmd({ name: "expectEdgeConsent", args: [[TCF]] });
+    r.chamberFetch("e1", SETC, undefined);
+    r.chamberMsg({ type: "intercepted-fetch", id: "e2", url: SETC, method: "POST", headers: {}, body: JSON.stringify({ consent: TCF, meta: { state: { entries: [] } } }) });
     await tick();
-    expect(r.toMain.find((m) => m.t === "egress-req").exempt).toBeUndefined();
+    const reqs = r.toMain.filter((m) => m.t === "egress-req");
+    expect(reqs.filter((m) => m.exempt === "edge")).toHaveLength(1);
+    expect(JSON.parse(reqs.find((m) => m.exempt === "edge").body).consent).toEqual(TCF);
+    r.hub.handle({ v: 1, t: "consent", ts: 3, vector: GRANT, gen: 0 });
+    r.chamberFetch("p1");
+    await tick();
+    expect(r.toMain.filter((m) => m.t === "egress-req" && m.url === EDGE).every((m) => m.exempt === undefined)).toBe(true);
   });
 });

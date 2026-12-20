@@ -316,6 +316,61 @@ describe("072-08 bootAlloy adopts the hub session", () => {
       expect(done).toBe(false);
     });
 
+    describe("Edge/TCF end to end: the answer the pump reads on main decides the vector", () => {
+      const TCF = [{ standard: "IAB TCF", version: "2.0", value: "CPA", gdprApplies: true }];
+      const PENDING = { analytics_storage: "pending", personalization: "pending" };
+      const answer = (v) => JSON.stringify({ handle: [{ type: "state:store", payload: [{ key: "kndctr_ORG_AdobeOrg_consent", value: v, maxAge: 1 }] }] });
+      const run = async (verdict) => {
+        const { s, hubMsgs, outcome } = withHub();
+        const handle = await boot({ consent: PENDING });
+        const p = handle.setAdobeConsent(TCF).catch(() => {});
+        await new Promise((r) => setTimeout(r, 5));
+        const registered = window.__airlockHub.expectEdge.mock.calls.at(-1);
+        const { onEdgeResponse } = window.__airlockHub.configureEdge.mock.calls[0][0];
+        const before = hubMsgs.filter((m) => m.vector).length;
+        onEdgeResponse({ request: { body: JSON.stringify({ consent: TCF }) }, ok: true, body: answer(verdict) });
+        await new Promise((r) => setTimeout(r, 5));
+        const am = hubMsgs.find((m) => m.consent);
+        outcome({ id: am.id, ok: true });
+        await p;
+        return { registered, vectors: hubMsgs.filter((m) => m.vector).slice(before).map((m) => m.vector), s };
+      };
+
+      it("main registers the TCF array with the pump before the hub can see the request", async () => {
+        const { registered } = await run("general=in");
+        expect(registered[0]).toEqual([TCF]);
+      });
+
+      it("an Edge answer of general=in grants the vector sent to the hub", async () => {
+        const { vectors } = await run("general=in");
+        expect(vectors.at(-1)).toMatchObject({ analytics_storage: "granted" });
+      });
+
+      it("an Edge answer of general=out denies it", async () => {
+        const { vectors } = await run("general=out");
+        expect(vectors.at(-1)).toMatchObject({ analytics_storage: "denied" });
+      });
+
+      it("a failed exempt request leaves consent pending and sends no grant", async () => {
+        const { hubMsgs } = withHub();
+        const handle = await boot({ consent: PENDING });
+        handle.setAdobeConsent(TCF).catch(() => {});
+        await new Promise((r) => setTimeout(r, 5));
+        const { onEdgeResponse } = window.__airlockHub.configureEdge.mock.calls[0][0];
+        onEdgeResponse({ request: { body: JSON.stringify({ consent: TCF }) }, ok: false, body: "" });
+        await new Promise((r) => setTimeout(r, 5));
+        expect(hubMsgs.some((m) => m.vector && m.vector.analytics_storage === "granted")).toBe(false);
+      });
+    });
+
+    it("N4: a refused Edge declaration is reported, not silent", async () => {
+      withHub();
+      window.__airlockHub.configureEdge = vi.fn(() => false);
+      const diags = [];
+      await boot({ onDiagnostic: (d) => diags.push(d) });
+      expect(diags.some((d) => d.disposition === "edge-consent-unavailable")).toBe(true);
+    });
+
     it("the pump is given the connector's edge declaration and a response sink", async () => {
       withHub();
       await boot();

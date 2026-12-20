@@ -2669,7 +2669,9 @@ export async function bootAlloy(pageOpts = {}) {
   };
   if (adoptedSession) {
     if (typeof adoptedSession.onConsentOutcome === "function") adoptedSession.onConsentOutcome((m) => settleConsentOutcome({ ...m, type: "consent-outcome" }));
-    if (typeof adoptedSession.configureEdge === "function") adoptedSession.configureEdge({ consentEdge: ALLOY_CONSENT_EDGE, onEdgeResponse: (r) => settleEdgeRequest(r.request, r) });
+    if (typeof adoptedSession.configureEdge === "function" && !adoptedSession.configureEdge({ consentEdge: ALLOY_CONSENT_EDGE, onEdgeResponse: (r) => settleEdgeRequest(r.request, r) })) {
+      warnDiagnostic({ level: "warn", kind: "consent", disposition: "edge-consent-unavailable", reason: "the hub session's Edge consent declaration was already set, so a TCF / Adobe 1.0 consent call cannot be answered through the hub" });
+    }
   }
   if (worker && typeof worker.addEventListener === "function") worker.addEventListener("message", onConsentOutcome);
   const pendingSends = new Set();
