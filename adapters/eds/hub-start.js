@@ -97,8 +97,13 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     session.sendHelloConfig(update);
     return true;
   };
-  win.__airlockHub = {
-    remote: session.remote, chamber: chamberWorker, consent: sendVector, helloConfig, edgeBasePath: basePath,
+  const marker = {
+    remote: session.remote, chamber: chamberWorker, consent: sendVector,
+    // Main-side only: the page's Adobe consent object to the hub, the outcome sink, and the pump's edge declaration and registrations.
+    adobeConsent: (m) => session.sendAdobeConsent(m),
+    onConsentOutcome: (fn) => session.setConsentOutcomeSink(fn),
+    configureEdge: (o) => session.pump.configureEdge(o),
+    expectEdge: (values) => session.pump.expectEdge(values), helloConfig, edgeBasePath: basePath,
     narrowing: { cookieGrantNarrowing: config.cookieGrantNarrowing, storageGrantNarrowing: config.storageGrantNarrowing },
     // The hub worker's lifetime ends here: bootAlloy's dispose calls this once the hub has answered (the chamber is terminated by bootAlloy itself).
     // It also clears the marker, so a later boot starts fresh instead of adopting a dead session.
@@ -106,10 +111,11 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
       if (released) return;
       released = true;
       try { hubWorker.terminate(); } catch (e) { /* already gone */ }
-      delete win.__airlockHub;
-      delete win.__airlockHubSession;
+      // Only the session that set the marker clears it: a newer boot's marker is not this one's to delete.
+      if (win.__airlockHub === marker) { delete win.__airlockHub; delete win.__airlockHubSession; }
     },
   };
+  win.__airlockHub = marker;
   return {
     session,
     /** A consent call (before or after martech-core loads). */

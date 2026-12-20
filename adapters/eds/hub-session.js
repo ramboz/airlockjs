@@ -27,7 +27,7 @@ export function createHubSession({
   cookieJar = "", cookieNames, cookieGrantNarrowing,
   storages = {}, storageStock, storageGrantNarrowing,
   stock = {}, pumpOptions = {},
-  onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats, now = Date.now,
+  onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats, onConsentOutcome, now = Date.now,
 } = {}) {
   // Resolve both grants first: a bad narrowing throws before any listener or port is wired.
   const cookieNamesGranted = resolveCookieGrant(cookieNames, cookieGrantNarrowing).names;
@@ -44,8 +44,9 @@ export function createHubSession({
   };
   const pump = createEgressPump({ ...pumpOptions, diagnose, respond: (m) => post(m) });
   const remote = createRemoteHost({ post: (m) => post(m), now });
+  let outcomeSink = onConsentOutcome;
   const router = createHubMainRouter({
-    pump, remoteHost: remote, onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats,
+    pump, onConsentOutcome: (m) => { if (typeof outcomeSink === "function") outcomeSink(m); }, remoteHost: remote, onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats,
     onRender: (m) => { if (renders.length < MAX_RENDERS) renders.push(m); else bump("render-overflow"); },
   });
   hubWorker.addEventListener("message", (e) => router.handle(e.data));
@@ -64,6 +65,10 @@ export function createHubSession({
       pump.setConsent(vector, gen);
       post({ v: 1, t: "consent", ts: now(), vector, gen });
     },
+    /** The page's Adobe consent object, ahead of the consent message that pairs with it; the hub hands it to the chamber. */
+    sendAdobeConsent(m) { post({ v: 1, t: "adobe-consent", ts: now(), ...m }); },
+    /** Where the chamber's setConsent outcomes land on main (bootAlloy settles the page's promise from them). */
+    setConsentOutcomeSink(fn) { outcomeSink = fn; },
     /** The one-shot narrowing of hello (`edgeBasePath`, grant narrowings); the hub refuses anything wider. */
     sendHelloConfig(config) { post({ v: 1, t: "hello-config", ts: now(), config }); },
     /** Hands over the queued `render` messages (the render applier is S7). */

@@ -10,6 +10,7 @@
  */
 import { egressVerdict, resolveConsent, DEFAULT_GRANTED_PURPOSES } from "./consent.js";
 import { checkEndpointCeiling, originPath } from "./endpoint-ceiling.js";
+import { edgeForward } from "./edge-consent.js";
 import { createKeepaliveTracker, fetchInit, sanitizeFetchInit } from "./egress.js";
 
 const ENCODER = new TextEncoder();
@@ -23,8 +24,13 @@ export function createEgressPump({
   diagnose = () => {},
   respond = null, // posts an `egress-res` to the hub for a request that asked for a reply (round-trip egress.dispatch)
   keepaliveTracker = createKeepaliveTracker(),
+  consentEdge: edgeDecl = null, // the connector's declared ADR-0070 Edge-verdict request (path, drop paths, state-entry filter); absent: no exemption
+  onEdgeResponse: edgeSink = null, // main's own read of an exempt request's outcome: ({ request, ok, body }); the verdict is never taken from the hub
 } = {}) {
   let vector = {};
+  let consentEdge = edgeDecl;
+  let onEdgeResponse = edgeSink;
+  let edgeExpected = []; // the consent arrays MAIN registered (oldest first); the hub's claim never widens this
   let gen = 0;
   const inflight = new Map(); // reply request id -> AbortController, so a hub-side timeout can cancel the fetch
   const caches = new Map(); // handler -> { requests, gen }
@@ -32,14 +38,25 @@ export function createEgressPump({
 
   const drop = (diag) => { stat.dropped++; diagnose({ level: "warn", disposition: "dropped", ...diag }); return "dropped"; };
 
+  const reportEdge = (request, res) => {
+    if (typeof onEdgeResponse !== "function") return;
+    try { onEdgeResponse({ request, ok: res.status >= 200 && res.status < 300 && !res.networkError, body: res.body }); } catch { /* a throwing sink must not stop the answer */ }
+  };
+
   // The one send path: stale gen -> consent verdict -> endpoint ceiling -> one fetch, no retry.
-  function send(req, purposes, reqGen, onResponse, ctl) {
+  function send(req, purposes, reqGen, onResponse, ctl, exempt = false) {
     if (typeof reqGen !== "number") return drop({ kind: "bad-gen", reason: "request carries no opt-out generation", destination: originPath(req.url) });
     // A stale generation is exempt only for purposes that are default-granted AND still granted (RUM); gated data is purged.
     if (reqGen < gen && (purposes || []).some((p) => !DEFAULT_GRANTED_PURPOSES.includes(p) || resolveConsent(vector, p) !== "granted")) {
       return drop({ kind: "stale-gen", reason: `opt-out generation ${reqGen} < current ${gen}`, destination: originPath(req.url) });
     }
-    const v = egressVerdict(vector, purposes, { strict, holdOnDenied });
+    let v = egressVerdict(vector, purposes, { strict, holdOnDenied });
+    // ADR-0070: while consent is pending, the one request the Edge must answer before the seal can decide may leave. It is rebuilt from
+    // main's own registration and the declared allowlist here, so nothing the hub added beside it goes out; a refusal never takes this path.
+    if (v !== "send" && exempt && consentEdge && resolveConsent(vector, "analytics_storage") === "pending") {
+      const forwarded = edgeForward(req, consentEdge, edgeExpected);
+      if (forwarded) { req = forwarded; v = "send"; if (onResponse) { const inner = onResponse; onResponse = (res) => { inner(res); reportEdge(req, res); }; } }
+    }
     if (v !== "send") return drop({ kind: "consent", purpose: (purposes || []).join(","), reason: `pump re-check: verdict ${v}`, destination: originPath(req.url) });
     const c = checkEndpointCeiling(req.url, ceiling);
     if (c.verdict !== "allow") return drop({ kind: "endpoint-ceiling", destination: c.destination, reason: c.reason });
@@ -80,12 +97,26 @@ export function createEgressPump({
       vector = next || {};
       if (typeof nextGen === "number" && nextGen > gen) gen = nextGen;
     },
+    /** The adopting adapter declares the connector's edge request and where main reads its outcome; the first declaration wins, the hub cannot reach this. */
+    configureEdge(o) {
+      if (consentEdge || !o || typeof o !== "object") return false;
+      consentEdge = o.consentEdge || null;
+      if (typeof o.onEdgeResponse === "function") onEdgeResponse = o.onEdgeResponse;
+      return !!consentEdge;
+    },
+    /** Main's registered Edge-consent arrays (the hub's host mirrors them); each call replaces the list, empty clears it. */
+    expectEdge(values) {
+      try { edgeExpected = Array.isArray(values) ? structuredClone(values) : []; } catch { edgeExpected = []; }
+    },
     onEgressReq(m) {
       if (m.reply !== true || typeof respond !== "function") return send(m, m.purposes, m.gen);
       // Round trip: the same send path, then the answer (status 0 for a refusal or a failure) goes back to the hub.
       const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
       if (ctl) inflight.set(m.id, ctl);
-      const outcome = send(m, m.purposes, m.gen, (res) => { inflight.delete(m.id); respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, ...res }); }, ctl);
+      const exempt = m.exempt === "edge";
+      const outcome = send(m, m.purposes, m.gen, (res) => { inflight.delete(m.id); respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, ...res }); }, ctl, exempt);
+      // A refused or failed exempt request leaves no verdict: main rolls its sent-hashes back as for any failed one.
+      if (exempt && outcome !== "sent") reportEdge(m, { status: 0, body: "", networkError: true });
       if (outcome !== "sent") inflight.delete(m.id);
       if (outcome !== "sent") respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, status: 0, statusText: "dropped at the pump", headers: {}, body: "" });
       return outcome;

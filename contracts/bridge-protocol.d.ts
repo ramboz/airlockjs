@@ -111,6 +111,21 @@ export interface StatsMessage extends BridgeEnvelope<"stats"> {
   snapshot: Record<string, number>;
 }
 
+/** The page's Adobe consent object, ahead of the `consent` message that pairs with it (never a seal input; ADR-0064). */
+export interface AdobeConsentMessage extends BridgeEnvelope<"adobe-consent"> {
+  id: number;
+  consent: unknown;
+  identityMap?: unknown;
+  edgeConfigOverrides?: unknown;
+}
+
+/** Outcome of Alloy's own setConsent for an `adobe-consent` id; settles the page's promise on main and is never a seal input. */
+export interface ConsentOutcomeMessage extends BridgeEnvelope<"consent-outcome"> {
+  id: number;
+  ok: boolean;
+  message?: string;
+}
+
 /** Resolves `flushNow()` once the main pump has sent or dropped every flushed request. */
 export interface FlushAckMessage extends BridgeEnvelope<"flush-ack"> {
   id: string;
@@ -137,6 +152,12 @@ export interface EgressReqMessage extends BridgeEnvelope<"egress-req"> {
   reply?: boolean;
   /** The seam-sanitized 064-18 transport init (cache / credentials / referrerPolicy / keepalive). The pump re-sanitizes it; when present, keepalive is opt-in. */
   init?: { cache?: string; credentials?: string; referrerPolicy?: string; keepalive?: boolean };
+  /**
+   * ADR-0070: a claim that this is the pending TCF / Adobe 1.0 consent request the Edge must answer before the seal can decide.
+   * Only a claim: the pump lets it past a pending vector solely when the body's `consent` equals an array main registered, on the
+   * connector's declared path, rebuilt in the stripped form; a refusal on main always outranks it. Needs `reply`.
+   */
+  exempt?: "edge";
 }
 
 /** The hub gave up waiting for a round-trip `egress-req`; the pump aborts that fetch if it is still in flight. */
@@ -207,6 +228,7 @@ export type MainToHubMessage =
   | HelloConfigMessage
   | EvtMessage
   | ConsentMessage
+  | AdobeConsentMessage
   | CmdMessage
   | EgressResMessage
   | RenderedMessage
@@ -222,6 +244,7 @@ export type HubToMainMessage =
   | ResultMessage
   | DiagMessage
   | StatsMessage
+  | ConsentOutcomeMessage
   | FlushAckMessage;
 
 export type BridgeMessage = MainToHubMessage | HubToMainMessage;

@@ -122,3 +122,16 @@ describe("createHubSession", () => {
     expect(hub.listeners).toEqual([]);
   });
 });
+
+describe("3c-2c-b: adobe-consent out, consent-outcome in", () => {
+  it("sendAdobeConsent posts one adobe-consent envelope to the hub, and the outcome reaches the sink set later", () => {
+    const { s, hub } = make();
+    s.sendAdobeConsent({ id: 2, consent: [{ a: 1 }] });
+    expect(hub.sent.at(-1).m).toMatchObject({ v: 1, t: "adobe-consent", id: 2, consent: [{ a: 1 }] });
+    const seen = [];
+    s.setConsentOutcomeSink((m) => seen.push(m));
+    hub.emit({ v: 1, t: "consent-outcome", ts: 1, id: 2, ok: true });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ id: 2, ok: true });
+  });
+});

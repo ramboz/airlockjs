@@ -131,7 +131,7 @@ describe("072-08 bootAlloy adopts the hub session", () => {
     it("setAdobeConsent 'n' reaches the hub as a consent message before any later event", async () => {
       const { s, sent } = withConsent();
       const handle = await boot();
-      handle.setAdobeConsent([{ standard: "Adobe", version: "2.0", value: { collect: { val: "n" }, personalize: { content: { val: "n" } } } }]).catch(() => {}); // the chamber answer does not return through the hub yet (3c-2c)
+      handle.setAdobeConsent([{ standard: "Adobe", version: "2.0", value: { collect: { val: "n" }, personalize: { content: { val: "n" } } } }]).catch(() => {});
       expect(sent.some((v) => v.analytics_storage === "denied")).toBe(true);
       handle.push({ event: "later" });
       await new Promise((r) => setTimeout(r, 20));
@@ -268,6 +268,60 @@ describe("072-08 bootAlloy adopts the hub session", () => {
       await expect(boot({ cookieGrantNarrowing: ["kndctr_ORG_AdobeOrg_identity"], onDiagnostic: () => {} })).rejects.toMatchObject({ code: "hub-hello-config-unavailable" });
       expect(window.__airlockHub.release).toHaveBeenCalledTimes(1);
       expect(chamber.terminated).toBe(true);
+    });
+  });
+
+  describe("3c-2c-b: setAdobeConsent through the hub", () => {
+    const NO = [{ standard: "Adobe", version: "2.0", value: { collect: { val: "n" }, personalize: { content: { val: "n" } } } }];
+    const withHub = () => {
+      const s = setup();
+      const hubMsgs = [];
+      let sink = null;
+      Object.assign(window.__airlockHub, {
+        adobeConsent: (m) => hubMsgs.push(m),
+        onConsentOutcome: (fn) => { sink = fn; },
+        configureEdge: vi.fn(),
+        expectEdge: vi.fn(),
+        consent: (v) => hubMsgs.push({ vector: v }),
+      });
+      return { s, hubMsgs, outcome: (m) => sink(m) };
+    };
+
+    it("the consent object goes to the hub, never straight to the chamber, and the hub's outcome settles the promise", async () => {
+      const { s, hubMsgs, outcome } = withHub();
+      const handle = await boot();
+      const p = handle.setAdobeConsent(NO);
+      const am = hubMsgs.find((m) => m.consent);
+      expect(am).toBeTruthy();
+      expect(s.chamber.messages.some((m) => m.type === "adobeConsent")).toBe(false);
+      outcome({ id: am.id, ok: true });
+      await expect(p).resolves.toBeDefined();
+    });
+
+    it("a failed outcome rejects with the hub's message", async () => {
+      const { hubMsgs, outcome } = withHub();
+      const handle = await boot();
+      const p = handle.setAdobeConsent(NO);
+      outcome({ id: hubMsgs.find((m) => m.consent).id, ok: false, message: "bad" });
+      await expect(p).rejects.toThrow("bad");
+    });
+
+    it("an outcome with an unknown id settles nothing", async () => {
+      const { outcome } = withHub();
+      const handle = await boot();
+      const p = handle.setAdobeConsent(NO);
+      let done = false; p.then(() => { done = true; }, () => { done = true; });
+      outcome({ id: 9999, ok: true });
+      await new Promise((r) => setTimeout(r, 10));
+      expect(done).toBe(false);
+    });
+
+    it("the pump is given the connector's edge declaration and a response sink", async () => {
+      withHub();
+      await boot();
+      const arg = window.__airlockHub.configureEdge.mock.calls[0][0];
+      expect(arg.consentEdge).toBeTruthy();
+      expect(typeof arg.onEdgeResponse).toBe("function");
     });
   });
 });

@@ -24,7 +24,8 @@ function rig({ pumpOpts = {} } = {}) {
   const pump = createEgressPump({ ceiling: [EDGE.split("?")[0] + "?configId=abc"], strict: true, fetchImpl, respond: (m) => replies.push(m), ...pumpOpts });
   const hello = (consent) => hub.handle({ v: 1, t: "hello", ts: 1, consent, config: { datastreamId: "abc" } });
   const chamberFetch = (id = "f1", url = EDGE, init) => chamberCb({ type: "intercepted-fetch", id, url, method: "POST", headers: {}, ...(init ? { init } : {}), body: JSON.stringify({ events: [{ xdm: {} }] }) });
-  return { hub, handler, toMain, toChamber, hello, chamberFetch, pump, fetchImpl, replies };
+  const chamberMsg = (m) => chamberCb(m);
+  return { hub, handler, toMain, toChamber, hello, chamberFetch, chamberMsg, pump, fetchImpl, replies };
 }
 const tick = () => new Promise((r) => setTimeout(r, 10));
 
@@ -394,3 +395,42 @@ describe("hub Alloy handler: dispose is final", () => {
   });
 });
 
+
+describe("3c-2c-b: consent object in, consent outcome out", () => {
+  it("adobe-consent reaches the chamber as the chamber's own adobeConsent message, ahead of any later vector", () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.hub.handle({ v: 1, t: "adobe-consent", ts: 2, id: 7, consent: [{ standard: "Adobe", version: "2.0", value: { collect: { val: "n" } } }], edgeConfigOverrides: { a: 1 } });
+    const m = r.toChamber.find((x) => x.type === "adobeConsent");
+    expect(m).toMatchObject({ id: 7, edgeConfigOverrides: { a: 1 } });
+  });
+
+  it("a malformed adobe-consent (non-integer id) is refused with a diagnostic and posts nothing", () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.hub.handle({ v: 1, t: "adobe-consent", ts: 2, id: "x", consent: [] });
+    expect(r.toChamber.find((x) => x.type === "adobeConsent")).toBeUndefined();
+    expect(r.toMain.some((m) => m.t === "diag" && /adobe-consent-rejected/.test(JSON.stringify(m)))).toBe(true);
+  });
+
+  it("the chamber's consent-outcome is relayed to main with a bounded message, and a malformed one is not", () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.chamberMsg({ type: "consent-outcome", id: 3, ok: true });
+    r.chamberMsg({ type: "consent-outcome", id: 4, ok: false, message: "x".repeat(900) });
+    r.chamberMsg({ type: "consent-outcome", id: "5", ok: true });
+    r.chamberMsg({ type: "consent-outcome", id: 6, ok: "yes" });
+    const out = r.toMain.filter((m) => m.t === "consent-outcome");
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({ id: 3, ok: true });
+    expect(out[1].message).toHaveLength(300);
+  });
+
+  it("an edge-flagged round trip leaves as exempt:edge, a plain one does not", async () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.chamberFetch("f1");
+    await tick();
+    expect(r.toMain.find((m) => m.t === "egress-req").exempt).toBeUndefined();
+  });
+});

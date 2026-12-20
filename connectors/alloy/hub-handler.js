@@ -110,7 +110,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   const viewCache = createViewCache();
 
   // The engine's only network access: ask main. Resolves a Response-like value the engine already knows how to read.
-  function roundTripFetch(url, init = {}) {
+  function roundTripFetch(url, init = {}, meta) {
     const reqId = `${id}-${++seq}`;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { pending.delete(reqId); send("egress-cancel", { id: reqId }); reject(new Error("egress round trip timed out")); }, fetchTimeoutMs);
@@ -126,8 +126,16 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         init: Object.fromEntries(INIT_KEYS.filter((k) => init[k] !== undefined).map((k) => [k, init[k]])),
         purposes: [...ALLOY_EGRESS_PURPOSES],
         gen,
+        // ADR-0070: only a claim; main's pump lets it past a pending vector only against a consent array main itself registered.
+        ...(meta && meta.edge === true ? { exempt: "edge" } : {}),
       });
     });
+  }
+
+  // The chamber's answer to Alloy's own setConsent reaches the page's promise on main (the chamber's only other peer is this hub).
+  function relayConsentOutcome(m) {
+    if (!m || m.type !== "consent-outcome" || !Number.isInteger(m.id) || typeof m.ok !== "boolean") return;
+    send("consent-outcome", { id: m.id, ok: m.ok, ...(m.ok || typeof m.message !== "string" ? {} : { message: m.message.slice(0, 300) }) });
   }
 
   function build() {
@@ -181,7 +189,11 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     const gated = {
       ...chamber,
       [CHAMBER_SEND]: (m, t) => (disposed || state.retired ? undefined : chamber[CHAMBER_SEND](m, t)),
-      onMessage: (cb, ...r) => chamber.onMessage((m, ...x) => (state.retired ? undefined : cb(m, ...x)), ...r),
+      onMessage: (cb, ...r) => chamber.onMessage((m, ...x) => {
+        if (state.retired) return undefined;
+        relayConsentOutcome(m);
+        return cb(m, ...x);
+      }, ...r),
     };
     const h = createWrappedSdkHost({
       chamber: gated,
@@ -231,6 +243,17 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     attach(api) { send = api.send; diag = api.diag; },
     /** The whole `hello`, seen before the first consent snapshot builds the host. The first one wins: a later hello never reconfigures. */
     onHello(m) { if (!hello) hello = m; },
+    /**
+     * `adobe-consent`: the page's Adobe 2.0 / TCF / Adobe 1.0 consent object, forwarded to the chamber ahead of the vector message that
+     * pairs with it (same ordered channel from main). It is never a seal input here: only the vector is, and the Edge's answer on main.
+     */
+    onAdobeConsent(m) {
+      if (disposed || !m || !Number.isInteger(m.id) || !m.consent || typeof m.consent !== "object") { diag("adobe-consent-rejected", { reason: disposed ? "the handler is disposed" : "malformed adobe-consent" }); return; }
+      const msg = { type: "adobeConsent", id: m.id, consent: m.consent };
+      if (m.identityMap && typeof m.identityMap === "object") msg.identityMap = m.identityMap;
+      if (m.edgeConfigOverrides && typeof m.edgeConfigOverrides === "object") msg.edgeConfigOverrides = m.edgeConfigOverrides;
+      chamber[CHAMBER_SEND](msg);
+    },
     /**
      * `hello-config`: main narrows what hello configured (the page's `edgeBasePath` and the grant narrowings), once, before the first
      * interact. It is rebuilt from hello + this message and kept only if the endpoint ceiling and the cookie/storage grants are not

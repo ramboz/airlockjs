@@ -1945,7 +1945,7 @@ export async function bootAlloy(pageOpts = {}) {
     onDisplayRan: (ctx) => { currentEvent = ctx || null; },
     acceptPageName: (rec) => acceptPageName(rec),
   });
-  const { state: engineState, canon, applyVector, entryHashes, syncEdgeRegs, addOptOutGeneration, cacheAppliedResponse } = engine;
+  const { state: engineState, canon, applyVector, settleEdgeRequest, entryHashes, syncEdgeRegs, addOptOutGeneration, cacheAppliedResponse } = engine;
 
   const caps = {
     egress: engine.egress,
@@ -2138,7 +2138,7 @@ export async function bootAlloy(pageOpts = {}) {
     chamberNarrowing = { ...storageGrantNarrowing, sessionStorage: storageGrantNarrowing.sessionStorage.filter((k) => k !== clickKey) };
   }
   // Adopting the hub session: the host (and the egress behind it) lives in the hub; this one only drives it.
-  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, onDisposed: () => { if (typeof adoptedSession.release === "function") adoptedSession.release(); }, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }, opts.onDiagnostic) }) : createWrappedSdkHost({
+  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, expectEdge: adoptedSession.expectEdge, onDisposed: () => { if (typeof adoptedSession.release === "function") adoptedSession.release(); }, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }, opts.onDiagnostic) }) : createWrappedSdkHost({
     chamber,
     caps,
     // spec 028: thread the inspector's diagnostic sink onto THIS seam — critically,
@@ -2646,10 +2646,7 @@ export async function bootAlloy(pageOpts = {}) {
   const consentOutcomes = new Map();
   // The chamber's answer is untrusted data: it can only settle the page's promise for a call id still waiting; it never touches the consent ref or the seal.
   // Also the chamber-request observer's host: a second worker listener would change the listener count that 069-01 AC5 pins at dispose.
-  const onConsentOutcome = (e) => {
-    onChamberRequest(e);
-    const m = e && e.data;
-    if (chamberLinkFilter) chamberLinkFilter.accept(m);
+  const settleConsentOutcome = (m) => {
     if (!m || m.type !== "consent-outcome" || typeof m.id !== "number") return;
     const o = consentOutcomes.get(m.id);
     if (!o) return;
@@ -2657,6 +2654,23 @@ export async function bootAlloy(pageOpts = {}) {
     clearTimeout(o.timer);
     if (m.ok === true) o.resolve({}); else o.reject(new Error(typeof m.message === "string" ? m.message : "Alloy rejected setConsent"));
   };
+  const onConsentOutcome = (e) => {
+    onChamberRequest(e);
+    const m = e && e.data;
+    if (chamberLinkFilter) chamberLinkFilter.accept(m);
+    settleConsentOutcome(m);
+  };
+  // Hub session: the chamber talks to the hub only, so the outcome arrives as the hub's `consent-outcome` (its type is the bridge's `t`),
+  // and the page's consent object goes out as `adobe-consent`. The Edge's own answer to a pending TCF request is read here, on main, from the pump.
+  const postAdobeConsent = (msg) => {
+    if (!adoptedSession || typeof adoptedSession.adobeConsent !== "function") return worker.postMessage(msg);
+    const { type: _t, ...rest } = msg;
+    return adoptedSession.adobeConsent(rest);
+  };
+  if (adoptedSession) {
+    if (typeof adoptedSession.onConsentOutcome === "function") adoptedSession.onConsentOutcome((m) => settleConsentOutcome({ ...m, type: "consent-outcome" }));
+    if (typeof adoptedSession.configureEdge === "function") adoptedSession.configureEdge({ consentEdge: ALLOY_CONSENT_EDGE, onEdgeResponse: (r) => settleEdgeRequest(r.request, r) });
+  }
   if (worker && typeof worker.addEventListener === "function") worker.addEventListener("message", onConsentOutcome);
   const pendingSends = new Set();
   /** A promise for one event's settled result: an event the ring drops, or one pending at dispose, resolves `{}`. */
@@ -2850,7 +2864,7 @@ export async function bootAlloy(pageOpts = {}) {
         engineState.edgeRegs.push(reg);
         syncEdgeRegs();
         dropMap("the identity map is not sent with a TCF / Adobe 1.0 consent call");
-        try { worker.postMessage({ type: "adobeConsent", id: waitId, consent: r.consent, ...(carriedOverrides ? { edgeConfigOverrides: carriedOverrides } : {}) }); } catch (e) {
+        try { postAdobeConsent({ type: "adobeConsent", id: waitId, consent: r.consent, ...(carriedOverrides ? { edgeConfigOverrides: carriedOverrides } : {}) }); } catch (e) {
           engineState.edgeRegs = engineState.edgeRegs.filter((x) => x !== reg);
           syncEdgeRegs();
           engineState.sentHashes = before;
@@ -2886,7 +2900,7 @@ export async function bootAlloy(pageOpts = {}) {
       if (r.kind === "send") {
         if (carry) wireMap = wireIdentityMap(pageMap);
         else dropMap("the identity map is not sent with a TCF / Adobe 1.0 consent call");
-        try { worker.postMessage({ type: "adobeConsent", id, consent: r.consent, ...(carry && pageMap ? { identityMap: pageMap } : {}), ...(carriedOverrides ? { edgeConfigOverrides: carriedOverrides } : {}) }); sent = true; } catch (e) { r.reason = `the consent object could not be posted (${e && e.message})`; }
+        try { postAdobeConsent({ type: "adobeConsent", id, consent: r.consent, ...(carry && pageMap ? { identityMap: pageMap } : {}), ...(carriedOverrides ? { edgeConfigOverrides: carriedOverrides } : {}) }); sent = true; } catch (e) { r.reason = `the consent object could not be posted (${e && e.message})`; }
       }
       if (!sent) {
         wireMap = null;

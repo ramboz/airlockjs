@@ -58,3 +58,14 @@ describe("createHubMainRouter", () => {
     expect(router.drops()).toEqual({ unknown: 1, malformed: 2 });
   });
 });
+
+describe("3c-2c-b: the hub's consent outcome", () => {
+  it("routes consent-outcome to its sink only, never to the pump", () => {
+    const pump = { onEgressReq: vi.fn(), onEgressCancel: vi.fn(), onUnloadCache: vi.fn() };
+    const onConsentOutcome = vi.fn();
+    const router = createHubMainRouter({ pump, remoteHost: { onResult: vi.fn() }, onConsentOutcome });
+    router.handle(env("consent-outcome", { id: 4, ok: false, message: "no" }));
+    expect(onConsentOutcome).toHaveBeenCalledWith(expect.objectContaining({ id: 4, ok: false, message: "no" }));
+    expect(pump.onEgressReq).not.toHaveBeenCalled();
+  });
+});

@@ -127,6 +127,13 @@ export function createAlloyEngine(deps) {
     return relayConsentOnly(rawBody);
   };
 
+  // The hub path: the exempt request's real answer is read on main (the pump), and main's engine applies it as it would its own.
+  const settleEdgeRequest = (request, { ok, body }) => {
+    const req = { ...request, edgeConsent: true };
+    if (ok) finishEdgeResponse(req, body);
+    else edgeRequestFailed(req, "the request failed");
+  };
+
   const egress = {
       // The ADR-0010 capability's orchestrator-side implementation: the REAL
       // fetch of whichever realm runs the engine (ADR-0004). The host runs the endpoint/consent/config
@@ -146,7 +153,7 @@ export function createAlloyEngine(deps) {
         // (`x-adobe-edge` and `Retry-After` drive Alloy's edge-cluster state and retry delay).
         let res;
         try {
-          const sent = doFetch(req.url, { method: req.method || "POST", headers: req.headers || {}, body: req.body, ...(req.init || {}) });
+          const sent = doFetch(req.url, { method: req.method || "POST", headers: req.headers || {}, body: req.body, ...(req.init || {}) }, req.edgeConsent ? { edge: true } : undefined);
           // The display's own watch resolves at issue only for a keepalive request, which the browser may finish after the navigation; any other waits for its answer (bounded by the renderer's timer). No claim that a started plain request survives the navigation.
           if (watch && req.init && req.init.keepalive === true) watch.issued();
           res = await sent;
@@ -336,5 +343,5 @@ export function createAlloyEngine(deps) {
     }
   };
 
-  return { state: s, canon, egress, applyVector, entryHashes, syncEdgeRegs, registerOptOutConsent, addOptOutGeneration, cacheAppliedResponse, drainDisplaysUntil, pump, place };
+  return { state: s, canon, egress, applyVector, settleEdgeRequest, entryHashes, syncEdgeRegs, registerOptOutConsent, addOptOutGeneration, cacheAppliedResponse, drainDisplaysUntil, pump, place };
 }

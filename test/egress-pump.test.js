@@ -138,3 +138,100 @@ describe("unload cache", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
+
+// 072-08 S6c-3c-2b (ADR-0070 through the hub): the one exempt request. A pending TCF / Adobe 1.0 consent call may leave while the
+// vector is pending, but only when MAIN itself registered that exact consent array, on the declared path, and only in the stripped form.
+describe("edge consent exemption (ADR-0070)", () => {
+  const EDGE_URL = "https://edge.adobedc.net/ee/v2/privacy/set-consent?configId=ds";
+  const EDGE = { path: "/privacy/set-consent", dropPaths: [["query", "identity", "fetch"], ["identityMap"]], filterEntries: { path: ["meta", "state", "entries"], keyPattern: "^kndctr_.+_consent$" } };
+  const TCF = [{ standard: "IAB TCF", version: "2.0", value: "CPx", gdprApplies: true }];
+  const eq = (over = {}) => req({ id: "e9", url: EDGE_URL, reply: true, exempt: "edge", purposes: ["analytics_storage"], keepalive: false, body: JSON.stringify({ consent: TCF, query: { identity: { fetch: ["ECID"] } }, meta: { state: { entries: [{ key: "kndctr_x_consent", value: "general=in" }, { key: "kndctr_x_identity", value: "SECRET" }] } } }), ...over });
+  function edgeMake(opts = {}) {
+    const answers = [];
+    const edgeResponses = [];
+    const m = make({ ceiling: [EDGE_URL.split("?")[0]], strict: true, consentEdge: EDGE, respond: (x) => answers.push(x), onEdgeResponse: (x) => edgeResponses.push(x), ...opts });
+    m.fetchImpl.mockImplementation(() => Promise.resolve({ ok: true, status: 200, text: async () => "{\"handle\":[]}", headers: new Map() }));
+    return { ...m, answers, edgeResponses };
+  }
+
+  it("without a main-side registration, the exempt request is dropped like any pending one", () => {
+    const { pump, fetchImpl, edgeResponses } = edgeMake();
+    pump.setConsent({ analytics_storage: "pending" }, 0);
+    expect(pump.onEgressReq(eq())).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(edgeResponses).toEqual([expect.objectContaining({ ok: false })]); // main rolls its sent-hashes back
+  });
+
+  it("with main's registration it goes out stripped of identity and without credentials", () => {
+    const { pump, fetchImpl } = edgeMake();
+    pump.setConsent({ analytics_storage: "pending" }, 0);
+    pump.expectEdge([TCF]);
+    expect(pump.onEgressReq(eq())).toBe("sent");
+    const [, init] = fetchImpl.mock.calls[0];
+    expect(init.credentials).toBe("omit");
+    expect(init.body).not.toMatch(/SECRET|ECID/);
+    expect(JSON.parse(init.body).consent).toEqual(TCF);
+  });
+
+  it("a different consent value than the registered one is dropped", () => {
+    const { pump, fetchImpl } = edgeMake();
+    pump.setConsent({ analytics_storage: "pending" }, 0);
+    pump.expectEdge([TCF]);
+    expect(pump.onEgressReq(eq({ body: JSON.stringify({ consent: [{ standard: "IAB TCF", version: "2.0", value: "OTHER" }] }) }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("a request off the declared path is dropped", () => {
+    const { pump, fetchImpl } = edgeMake({ ceiling: ["https://edge.adobedc.net/ee/v2/interact"] });
+    pump.setConsent({ analytics_storage: "pending" }, 0);
+    pump.expectEdge([TCF]);
+    expect(pump.onEgressReq(eq({ url: "https://edge.adobedc.net/ee/v2/interact?configId=ds" }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("a refusal on main outranks the exemption", () => {
+    const { pump, fetchImpl } = edgeMake();
+    pump.setConsent({ analytics_storage: "denied" }, 0);
+    pump.expectEdge([TCF]);
+    expect(pump.onEgressReq(eq())).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("the endpoint ceiling still applies to an exempt request", () => {
+    const { pump, fetchImpl } = edgeMake({ ceiling: ["https://other.example/x"] });
+    pump.setConsent({ analytics_storage: "pending" }, 0);
+    pump.expectEdge([TCF]);
+    expect(pump.onEgressReq(eq())).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("only an `exempt` request that asks for a reply is exempt (a plain pending request stays dropped)", () => {
+    const { pump, fetchImpl } = edgeMake();
+    pump.setConsent({ analytics_storage: "pending" }, 0);
+    pump.expectEdge([TCF]);
+    expect(pump.onEgressReq(eq({ exempt: undefined }))).toBe("dropped");
+    expect(pump.onEgressReq(eq({ reply: false }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("hands main the answer the network gave (the verdict is read on main, not taken from the hub)", async () => {
+    const { pump, fetchImpl, edgeResponses } = edgeMake();
+    fetchImpl.mockImplementation(() => Promise.resolve({ ok: true, status: 200, text: async () => "RAW", headers: new Map() }));
+    pump.setConsent({ analytics_storage: "pending" }, 0);
+    pump.expectEdge([TCF]);
+    pump.onEgressReq(eq());
+    await vi.waitFor(() => expect(edgeResponses).toHaveLength(1));
+    expect(edgeResponses[0]).toMatchObject({ ok: true, body: "RAW" });
+    expect(JSON.parse(edgeResponses[0].request.body).consent).toEqual(TCF);
+  });
+
+  it("a failed exempt request reports the failure (hashes roll back on main)", async () => {
+    const { pump, fetchImpl, edgeResponses } = edgeMake();
+    fetchImpl.mockImplementation(() => Promise.reject(new Error("boom")));
+    pump.setConsent({ analytics_storage: "pending" }, 0);
+    pump.expectEdge([TCF]);
+    pump.onEgressReq(eq());
+    await vi.waitFor(() => expect(edgeResponses).toHaveLength(1));
+    expect(edgeResponses[0]).toMatchObject({ ok: false });
+  });
+});

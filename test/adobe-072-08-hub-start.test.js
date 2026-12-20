@@ -162,3 +162,26 @@ describe("3c-2c-a: hub worker lifetime", () => {
     expect(sent().at(-1).vector).toEqual({ analytics_storage: "granted", personalization: "denied" });
   });
 });
+
+describe("3c-2c-b: marker carries the main-side consent and edge hooks; release checks ownership", () => {
+  it("adobeConsent reaches the hub as adobe-consent, and edge hooks reach the pump", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    const m = e.win.__airlockHub;
+    m.adobeConsent({ id: 1, consent: [] });
+    expect(hub.posts.find((p) => p.t === "adobe-consent")).toMatchObject({ id: 1 });
+    expect(m.configureEdge({ consentEdge: { path: "x" } })).toBe(true);
+    expect(m.configureEdge({ consentEdge: { path: "y" } })).toBe(false);
+    expect(() => m.expectEdge([[{ a: 1 }]])).not.toThrow();
+  });
+
+  it("a release from a replaced marker does not delete the newer session's marker", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    const { release } = e.win.__airlockHub;
+    const newer = { remote: {}, chamber: {} };
+    e.win.__airlockHub = newer;
+    release();
+    expect(e.win.__airlockHub).toBe(newer);
+  });
+});

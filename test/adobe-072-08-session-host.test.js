@@ -113,3 +113,15 @@ describe("3c-2c-a: the remote host settles what is in flight at dispose", () => 
     await expect(d).resolves.toBeUndefined();
   });
 });
+
+describe("3c-2c-b: expectEdgeConsent registers on main's pump too", () => {
+  it("calls the pump registration synchronously, then the remote", async () => {
+    const log = [];
+    const remote = { ...mkRemote(log), expectEdgeConsent: vi.fn(async () => { log.push("remote"); }) };
+    const h = createSessionHost(remote, { expectEdge: (v) => log.push(`pump:${JSON.stringify(v)}`) });
+    const p = h.expectEdgeConsent([[1]]);
+    expect(log[0]).toBe("pump:[[1]]");
+    await p;
+    expect(log).toEqual(["pump:[[1]]", "remote"]);
+  });
+});
