@@ -105,4 +105,55 @@ describe("072-08 bootAlloy adopts the hub session", () => {
     await expect(boot()).rejects.toThrow(/not adoptable/);
     expect(Worker.count).toBe(0);
   });
+
+  describe("B1: consent withdrawn on main reaches the hub before the next event", () => {
+    const withConsent = () => {
+      const sent = [];
+      const s = setup();
+      const order = [];
+      s.remote.driveEvent = vi.fn(async () => { order.push("drive"); });
+      s.remote.reconsider = vi.fn(async () => { order.push("reconsider"); });
+      window.__airlockHub.consent = (v) => { sent.push(v); order.push(`consent:${v.analytics_storage}`); };
+      return { s, sent, order };
+    };
+
+    it("handle.setConsent(denied) sends a consent message, and no event is driven afterwards", async () => {
+      const { s, sent, order } = withConsent();
+      const handle = await boot();
+      handle.setConsent({ analytics_storage: "denied", personalization: "denied" });
+      expect(sent.at(-1)).toMatchObject({ analytics_storage: "denied" });
+      handle.push({ event: "after-denial" });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(s.remote.driveEvent).not.toHaveBeenCalled();
+      expect(order.some((o) => o === "drive")).toBe(false);
+    });
+
+    it("setAdobeConsent 'n' reaches the hub as a consent message before any later event", async () => {
+      const { s, sent } = withConsent();
+      const handle = await boot();
+      handle.setAdobeConsent([{ standard: "Adobe", version: "2.0", value: { collect: { val: "n" }, personalize: { content: { val: "n" } } } }]).catch(() => {}); // the chamber answer does not return through the hub yet (3c-2c)
+      expect(sent.some((v) => v.analytics_storage === "denied")).toBe(true);
+      handle.push({ event: "later" });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(s.remote.driveEvent).not.toHaveBeenCalled();
+    });
+
+    it("the session host's reconsider sends the live ref first (the Edge verdict path)", async () => {
+      const { createSessionHost } = await import("../adapters/eds/session-host.js");
+      const sent = [];
+      const calls = [];
+      const remote = { init: async () => {}, configSettled: async () => {}, reconsider: async () => { calls.push("reconsider"); }, getState: async () => ({}), driveEvent: async () => { calls.push("drive"); }, dispose: async () => {} };
+      const host = createSessionHost(remote, { sendConsent: (v) => { sent.push(v); calls.push("consent"); } });
+      const ref = { analytics_storage: "granted", personalization: "granted" };
+      host.init({ consent: ref });
+      ref.analytics_storage = "denied";
+      await host.reconsider();
+      expect(calls).toEqual(["consent", "reconsider"]);
+      expect(sent[0]).toEqual({ analytics_storage: "denied", personalization: "granted" });
+      expect(sent[0]).not.toBe(ref);
+      await host.driveEvent({});
+      expect(calls).not.toContain("drive");
+    });
+  });
 });
+

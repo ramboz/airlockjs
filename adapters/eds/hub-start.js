@@ -1,7 +1,7 @@
 // Early hub start (spec 072-08 S6c-3b, ADR-0075). The lean loader imports this ONLY when a page opts in with
 // `martechConfig.airlock.hubSession: true`. It claims the prestarted hub + chamber, links them, and posts `hello`
 // (grant-scoped cookies and storage only, 064-18) so consent can reach the hub before martech-core initializes.
-// Event/push replay into the session is S6c-3c (3b replays consent only). Until core adopts the session (S6c-3c) the page marker below makes bootAlloy refuse a second chamber.
+// Event/push replay into the session is S6c-3c (3b replays consent only). The page marker below makes bootAlloy adopt this chamber and RemoteHost instead of starting its own.
 import { createHubSession } from "./hub-session.js";
 import { resolveCookieGrant } from "../../core/cookie-scope.js";
 import { resolveStorageGrant } from "../../core/storage-scope.js";
@@ -61,7 +61,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   const chamberWorker = prestart.claim(abs("alloy-chamber.worker.js"));
   if (!chamberWorker) { try { hubWorker.terminate(); } catch (e) { /* already gone */ } return null; }
   win.__airlockHubSession = true;
-  // bootAlloy adopts exactly this chamber and RemoteHost: it never claims a second chamber.
+  // bootAlloy adopts exactly this chamber, RemoteHost and consent entry: it never claims a second chamber.
 
   let gen = 0;
   let last = {};
@@ -77,15 +77,16 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     storageGrantNarrowing: config.storageGrantNarrowing,
     pumpOptions: { strict: true, ceiling },
   });
-  win.__airlockHub = { remote: session.remote, chamber: chamberWorker };
+  // One consent entry for the loader and for bootAlloy's session host: the generation bumps only when a granted purpose is withdrawn.
+  const sendVector = (vector) => {
+    if (Object.keys(vector).some((p) => last[p] === "granted" && vector[p] === "denied")) gen++;
+    last = vector;
+    session.sendConsent(vector, gen);
+  };
+  win.__airlockHub = { remote: session.remote, chamber: chamberWorker, consent: sendVector };
   return {
     session,
-    /** A consent call (before or after martech-core loads); the generation bumps only when a granted purpose is withdrawn. */
-    consent(consent) {
-      const vector = consentVectorOf(consent);
-      if (Object.keys(vector).some((p) => last[p] === "granted" && vector[p] === "denied")) gen++;
-      last = vector;
-      session.sendConsent(vector, gen);
-    },
+    /** A consent call (before or after martech-core loads). */
+    consent: (consent) => sendVector(consentVectorOf(consent)),
   };
 }

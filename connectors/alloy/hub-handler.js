@@ -92,6 +92,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   let gen = 0;
   let seq = 0;
   let consentRef = null;
+  let helloInvalid = false;
   let host = null;
   let engine = null;
   const pending = new Map(); // egress-req id -> { resolve, reject, timer }
@@ -127,7 +128,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     let derived = {};
     if (!hostConfig.configIntegrity) {
       derived = hostOptionsFromHello(hello && hello.config);
-      if (!derived) { diag("hello-config-invalid", { reason: "no datastream id to pin, an unsafe edgeBasePath, a malformed edgeDomain or an invalid grant narrowing" }); return; }
+      if (!derived) { helloInvalid = true; diag("hello-config-invalid", { reason: "no datastream id to pin, an unsafe edgeBasePath, a malformed edgeDomain or an invalid grant narrowing" }); return; }
     }
     booted = true;
     // The seed filter does not depend on how the host was configured: an injected host config without grants still filters by what hello derives.
@@ -235,7 +236,10 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     /** An aem-martech call from the main-thread RemoteHost: only the host's driving methods, by name (no generic dispatch). */
     async cmd(m) {
       if (disposed) throw new Error("alloy host disposed");
-      if (!host) throw new Error("alloy host not ready: no consent snapshot yet");
+      if (!host) {
+        const code = helloInvalid ? "hub-hello-config-invalid" : "hub-not-ready";
+        throw Object.assign(new Error(helloInvalid ? "alloy host not started: the hello config was refused (see the hello-config-invalid diagnostic)" : "alloy host not ready: no consent snapshot yet"), { detail: { code } });
+      }
       if (!HOST_METHODS.includes(m.name)) throw new Error(`unknown host method: ${String(m.name)}`);
       const args = Array.isArray(m.args) ? m.args.slice() : [];
       if (m.name === "init") args[0] = initFromHello(args[0]);

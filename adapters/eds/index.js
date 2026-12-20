@@ -1866,8 +1866,8 @@ export async function bootAlloy(pageOpts = {}) {
   // own fetches overlap the page's. The snippet's one-shot `claim` hands that worker over only for the exact `workerUrl`
   // it was started with; nothing else is adopted, and everything after construction is unchanged.
   const prestart = typeof window !== "undefined" ? window.__airlockPrestart : undefined;
-  // S6c-3b: the opt-in hub session (loader `airlock.hubSession`) already owns the prestarted chamber; until core adopts it (3c) a second chamber
-  // or a second interact must never start.
+  // The opt-in hub session (loader `airlock.hubSession`) already owns the prestarted chamber: bootAlloy adopts it, and a second chamber
+  // or a second interact never starts.
   const adoptedSession = typeof window !== "undefined" && window.__airlockHubSession === true ? window.__airlockHub : null;
   if (typeof window !== "undefined" && window.__airlockHubSession === true && !(adoptedSession && adoptedSession.remote && adoptedSession.chamber)) {
     throw new Error("airlock bootAlloy: the hub session (airlock.hubSession) owns the chamber but is not adoptable; a second chamber is never started");
@@ -2126,7 +2126,7 @@ export async function bootAlloy(pageOpts = {}) {
     chamberNarrowing = { ...storageGrantNarrowing, sessionStorage: storageGrantNarrowing.sessionStorage.filter((k) => k !== clickKey) };
   }
   // Adopting the hub session: the host (and the egress behind it) lives in the hub; this one only drives it.
-  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic }) : createWrappedSdkHost({
+  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent }) : createWrappedSdkHost({
     chamber,
     caps,
     // spec 028: thread the inspector's diagnostic sink onto THIS seam — critically,
@@ -2921,7 +2921,8 @@ export async function bootAlloy(pageOpts = {}) {
     await Promise.race([host.configSettled, workerFailed]);
   } catch (err) {
     handle.dispose();
-    throw (err && err.workerStart) || chamberConfigBootError(err && err.detail);
+    const hubCode = err && err.detail && typeof err.detail.code === "string" && err.detail.code.startsWith("hub-") ? err.detail.code : null;
+    throw (err && err.workerStart) || (hubCode ? Object.assign(new Error(`airlock bootAlloy: the hub session could not start Alloy (${hubCode}): ${err.message}`), { code: hubCode }) : chamberConfigBootError(err && err.detail));
   }
   return handle;
 }

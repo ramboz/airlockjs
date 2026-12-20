@@ -120,12 +120,18 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
   }
 
   // An aem-martech API call goes to the handler named by `sdk`; no such handler is an error result, never a throw.
+  // The detail is plain data when it clones; an uncloneable one is dropped rather than turning the error reply into a hang.
+  function errDetail(e) {
+    if (!e || !e.detail || typeof e.detail !== "object") return {};
+    try { return { detail: JSON.parse(JSON.stringify(e.detail)) }; } catch { return {}; }
+  }
+
   function routeCmd(m) {
     const h = handlers.find((x) => x.id === m.sdk && typeof x.cmd === "function");
     if (!h) { send("result", { id: m.id, ok: false, error: "no-handler" }); return; }
     Promise.resolve().then(() => h.cmd(m)).then(
       (r) => send("result", { id: m.id, ok: true, ...(r && r.value !== undefined ? { value: r.value } : {}) }),
-      (e) => send("result", { id: m.id, ok: false, error: String((e && e.message) || e), ...(e && e.detail && typeof e.detail === "object" ? { detail: JSON.parse(JSON.stringify(e.detail)) } : {}) }),
+      (e) => send("result", { id: m.id, ok: false, error: String((e && e.message) || e), ...errDetail(e) }),
     );
   }
 

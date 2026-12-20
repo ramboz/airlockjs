@@ -1448,7 +1448,7 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 
 ## S6c-3b hub opt-in flag and deferred replay (072-08, 2026-12-19)
 
-- `martechConfig.airlock.hubSession: true` (default off) makes the lean loader claim the prestarted hub and chamber and post `hello` plus consent (including consent made before `initMartech`) to the hub before the library initializes. Interim and dev/rig-only: while it is set, `bootAlloy` refuses a second chamber, so Adobe calls are disabled until S6c-3c adopts the session in core.
+- `martechConfig.airlock.hubSession: true` (default off) makes the lean loader claim the prestarted hub and chamber and post `hello` plus consent (including consent made before `initMartech`) to the hub before the library initializes. Interim and dev/rig-only: while it is set, `bootAlloy` adopts the session (S6c-3c-2b-ii) and never starts a second chamber.
 - Deferred to S6c-3c: replaying `sendEvent`/`push*` into the session, edge (ADR-0070) consent and `defaultConsent:"in"` in the loader's vector (derive it from `buildConsentObject`), and running core's `initMartech` only after the hub claim settles.
 
 ## S6c-3c-1 hub handler config from hello (072-08, 2026-12-19)
@@ -1477,3 +1477,7 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 
 
 - **S6c-3c-2b-ii (072-08)**: bootAlloy adopts the hub session (flag off). Closed N1 (real `configSettled` promise), N2 (`detail` across hub), N3 (dispose stops forwarding, cancels pending), N5 (no derivable grants => seed nothing). Open for 3c-2c: session host serves a cached `getState` (not live-sync), consent outcome does not return to main, `command`/`applyPropositions` parity, `defaultConsent:"in"` stays refused. 3c-2b-iii: `hello-config` narrow-only update.
+- S6c-3c-2b-ii review v1 closures: consent withdrawn on main (handle.setConsent, setAdobeConsent, the Edge verdict via `reconsider`) is published to the hub through the session's `consent` entry (generation bumps on granted→denied) before the next command; main also refuses to drive an event while its own ref is not granted. Dispose cancels pending round trips and gates the chamber; uncloneable error detail is dropped; `hub-not-ready` / `hub-hello-config-invalid` codes reach boot; `configSettled` has no timeout.
+- Open (3c-2b-iii replay): a call made before the hub settles runs in no guaranteed order against the hub's init; goes with the call-order replay.
+- Open (3c-2c): `command`/`applyPropositions` stay pending until dispose (no fast reject on the adopted path); the consent outcome from the chamber does not return to main, so `setAdobeConsent` waits for its timeout there.
+- Open: the hub worker lifetime after `dispose` is not terminated by bootAlloy (the loader owns it).

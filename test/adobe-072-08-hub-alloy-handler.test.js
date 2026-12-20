@@ -331,3 +331,60 @@ describe("RemoteHost carries the rest of the host's driving surface (S6c-3c-2b-i
     expect(handler.stats().pendingRoundTrips).toBe(0);
   });
 });
+
+describe("hub Alloy handler: dispose is final", () => {
+  it("an egress-req left outstanding at dispose is cancelled: the pending count goes 1 -> 0", async () => {
+    const r = rig();
+    r.hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });
+    r.chamberFetch();
+    await tick();
+    expect(r.handler.stats().pendingRoundTrips).toBe(1);
+    await r.handler.cmd({ name: "dispose", args: [] });
+    expect(r.handler.stats().pendingRoundTrips).toBe(0);
+  });
+
+  it("after dispose a consent change posts nothing more to the chamber (it did before)", async () => {
+    const r = rig();
+    r.hello(GRANT);
+    await r.handler.cmd({ name: "init", args: [{}] }).catch(() => {});
+    const before = r.toChamber.length;
+    r.hub.handle({ v: 1, t: "consent", ts: 2, vector: { analytics_storage: "denied", personalization: "denied" }, gen: 1 });
+    expect(r.toChamber.length).toBeGreaterThan(before);
+    await r.handler.cmd({ name: "dispose", args: [] });
+    const after = r.toChamber.length;
+    r.hub.handle({ v: 1, t: "consent", ts: 3, vector: GRANT, gen: 2 });
+    r.hub.handle({ v: 1, t: "consent", ts: 4, vector: { analytics_storage: "denied", personalization: "denied" }, gen: 3 });
+    expect(r.toChamber.length).toBe(after);
+  });
+
+  it("N3: an uncloneable error detail still answers (no hang)", async () => {
+    const out = [];
+    const handler = { id: "x", accepts: [], attach() {}, cmd: async () => { const c = {}; c.self = c; throw Object.assign(new Error("boom"), { detail: { big: 1n } }); } };
+    const hub = createHub({ post: (m) => out.push(m), handlers: [handler] });
+    hub.handle({ v: 1, t: "cmd", ts: 1, id: "c1", sdk: "x", name: "n", args: [] });
+    await tick();
+    expect(out.find((m) => m.t === "result")).toMatchObject({ id: "c1", ok: false, error: "boom" });
+  });
+
+  it("N5: a command before the host exists carries a hub-specific code, and a refused hello says so", async () => {
+    const r = rig();
+    await expect(r.handler.cmd({ name: "init", args: [{}] })).rejects.toMatchObject({ detail: { code: "hub-not-ready" } });
+    const bad = rig();
+    bad.hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: {} });
+    await expect(bad.handler.cmd({ name: "init", args: [{}] })).rejects.toMatchObject({ detail: { code: "hub-hello-config-invalid" } });
+  });
+
+  it("N4: configSettled has no timeout on the remote host", async () => {
+    vi.useFakeTimers();
+    try {
+      const sent = [];
+      const remote = createRemoteHost({ post: (m) => sent.push(m), timeoutMs: 50 });
+      let state = "pending";
+      remote.configSettled().then(() => { state = "ok"; }, () => { state = "rejected"; });
+      remote.getState().catch(() => {});
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(state).toBe("pending");
+    } finally { vi.useRealTimers(); }
+  });
+});
+

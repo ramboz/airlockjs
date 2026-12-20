@@ -2,8 +2,10 @@
 // wrapped-SDK host, backed by the hub's RemoteHost. The real host lives in the hub; nothing here touches the network.
 const EMPTY_STATE = Object.freeze({ phases: [], mainDispatch: { requests: [] } });
 
-export function createSessionHost(remote, { onDiagnostic } = {}) {
+export function createSessionHost(remote, { onDiagnostic, sendConsent } = {}) {
   let state = EMPTY_STATE;
+  let live = null; // main's live consent ref (the strict gate reads it); its every change reaches the hub as a `consent` message
+  const pushConsent = () => { if (live && typeof sendConsent === "function") sendConsent({ ...live }); };
   let settle;
   // A real promise (bootAlloy races it): it settles from the hub's answer once `init` has been sent.
   const configSettled = new Promise((resolve, reject) => { settle = { resolve, reject }; });
@@ -16,15 +18,24 @@ export function createSessionHost(remote, { onDiagnostic } = {}) {
     configSettled,
     /** Fire-and-forget like the real host: the config outcome arrives through `configSettled`. */
     init(args) {
-      const { consent: _live, ...rest } = args || {}; // consent reaches the hub as its own message, never inside init
+      const { consent: ref, ...rest } = args || {}; // consent reaches the hub as its own message, never inside init
+      if (ref && typeof ref === "object") live = ref;
       remote.init(rest).then(() => remote.configSettled()).then(settle.resolve, settle.reject);
     },
-    async driveEvent(e) { try { return await remote.driveEvent(e); } finally { refresh(); } },
-    reconsider: (...a) => remote.reconsider(...a),
+    async driveEvent(e) {
+      // Defence in depth: the hub and the pump decide too, but main never drives an event while its own consent is not granted.
+      if (live && live.analytics_storage !== "granted") {
+        if (typeof onDiagnostic === "function") onDiagnostic({ level: "warn", kind: "hub-session", disposition: "held-at-main", reason: "an event was not driven: the page's consent is not granted" });
+        return undefined;
+      }
+      try { return await remote.driveEvent(e); } finally { refresh(); }
+    },
+    // The Edge verdict and the opt-out change the ref and then call this: the hub must see the same vector before it reconsiders.
+    reconsider(...a) { pushConsent(); return remote.reconsider(...a); },
     expectEdgeConsent: (...a) => remote.expectEdgeConsent(...a),
     expectOptOutConsent: (...a) => remote.expectOptOutConsent(...a),
-    /** Consent reaches the hub from the loader (`consent` message); the main-side ref is not the hub's. */
-    setConsent() {},
+    /** A vector change on main (handle.setConsent, setAdobeConsent): the hub gets a plain copy before the next command. */
+    setConsent(ref) { if (ref && typeof ref === "object") live = ref; pushConsent(); },
     /** The last snapshot the hub answered (it is refreshed after each event); exact live reads are S6c-3c-2c. */
     getState: () => state,
     dispose() { remote.dispose().catch(report); },
