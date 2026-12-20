@@ -238,7 +238,7 @@ Run: npm run cwv:budget, desktop Chromium, one machine. Commit `dcc1382598f3`, t
 
 Spec 057 and `docs/releases/adobe-compatibility.md` section 4 ask for three arms on equivalent content: no martech, pinned stock `aem-martech` with Alloy 2.31.1, and the same journey through the airlock chamber. The chamber arm is a lab measurement, not a supported deployment: stock `aem-martech`'s own `onBeforeEventSend` is installed on the module-internal library bridge, which a production page cannot reach (the public wrapper still refuses stock `aem-martech`, ADR-0074 failure mode 4). `rig/adobe-path-budget.mjs` runs them offline in desktop Chromium on the recorded `s10-base` page, with the recorded edge answers plus a SYNTHETIC delay. Reproduce with `node rig/adobe-path-budget.mjs`.
 
-Measured source commit `21c49215dbb6`, tree `63d14aa7bb79`, 2026-12-20, N=5 per arm after one discarded warm-up, arms interleaved. Later documentation commits do not change the measured files: the record carries the git object id of every measured source path and the check fails if any differs from the tree it runs on. SYNTHETIC edge latency added to the recorded s10-base answers, identical in both martech arms: 100 ms. SYNTHETIC offer: one dom-action setHtml proposition added to the propositionFetch answer, identical in both martech arms (the corpus has no recorded offer).
+Measured source commit `4705da92cb16`, tree `e8d4ac6e0ac5`, 2026-12-20, N=5 per arm after one discarded warm-up, arms interleaved. Later documentation commits do not change the measured files: the record carries the git object id of every measured source path and the check fails if any differs from the tree it runs on. SYNTHETIC edge latency added to the recorded s10-base answers, identical in both martech arms: 100 ms. SYNTHETIC offer: one dom-action setHtml proposition added to the propositionFetch answer, identical in both martech arms (the corpus has no recorded offer).
 
 **Bands.** The TBT, CLS and INP bands are the ones from `rig/cwv-budget.mjs`, read from it by the checker and reused unchanged. They are **not approved for the Adobe path**: spec 057 is a draft and has approved no band. LCP, journey time, first edge request start and render time are reported with no threshold.
 
@@ -247,8 +247,8 @@ Measured source commit `21c49215dbb6`, tree `63d14aa7bb79`, 2026-12-20, N=5 per 
 | Arm | TBT (ms) | INP upper bound (ms) | INP observed / censored | LCP (ms) | CLS | Journey (ms) | First edge start (ms) | Render (ms) |
 |---|---|---|---|---|---|---|---|---|
 | none | 0 | <16 | 0 / 5 | 16 | 0 | n/a | n/a | n/a |
-| stock | 0 | <16 | 0 / 5 | 16 | 0 | 231.5 | 25 | 1.3 |
-| chamber | 0 | <16 | 0 / 5 | 28 | 0 | 322.6 | 6 | 0.6 |
+| stock | 0 | <16 | 0 / 5 | 16 | 0 | 234.1 | 25 | 1.5 |
+| chamber | 0 | <16 | 0 / 5 | 28 | 0 | 327.4 | 6 | 0.7 |
 
 Medians. Differences between arms:
 
@@ -256,7 +256,7 @@ Medians. Differences between arms:
 |---|---|---|---|---|---|---|---|---|
 | stock-none | 0 | 0 | 0 | 0 | n/a | n/a | n/a | yes |
 | chamber-none | 0 | 0 | 12 | 0 | n/a | n/a | n/a | yes |
-| chamber-stock | 0 | 0 | 12 | 0 | 91.1 | -19 | -0.7 | yes |
+| chamber-stock | 0 | 0 | 12 | 0 | 93.3 | -19 | -0.8 | yes |
 
 **Lab limits.**
 
