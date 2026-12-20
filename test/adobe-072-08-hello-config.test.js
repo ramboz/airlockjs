@@ -274,4 +274,31 @@ describe("review v2 closures", () => {
     await tick();
     expect(r.toChamber.length).toBe(n);
   });
+
+  const DEN = { analytics_storage: "denied", personalization: "denied" };
+  const D = shapeAlloyConsent(DEN).consent;
+  const optOutOnce = async (swap, pre) => {
+    const r = rig(undefined, {}, swap === "n/a" ? DEN : { analytics_storage: "pending", personalization: "pending" });
+    await pre(r);
+    if (swap) r.hc({ cookieGrantNarrowing: [ID] });
+    await r.init();
+    r.refusal();
+    await tick();
+    return egress(r).length;
+  };
+
+  it("B1: an opt-out registered through cmd still forwards the refusal once after the swap (with a control)", async () => {
+    const pre = async (r) => { r.consent(DEN, 1); await cmd(r, "expectOptOutConsent", [[D]]); };
+    expect(await optOutOnce(false, pre)).toBe(1);
+    expect(await optOutOnce(true, pre)).toBe(1);
+  });
+
+  it("N1: a newer opt-out registered by the engine is not overwritten by an older cmd registration at the swap", async () => {
+    const pre = async (r) => {
+      await cmd(r, "expectOptOutConsent", [[{ standard: "Adobe", version: "1.0", value: { general: "out" } }]]);
+      r.consent(DEN, 1);
+    };
+    expect(await optOutOnce(false, pre)).toBe(1);
+    expect(await optOutOnce(true, pre)).toBe(1);
+  });
 });

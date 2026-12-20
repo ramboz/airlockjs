@@ -96,9 +96,9 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   let helloInvalid = false;
   let host = null;
   let retire = noop;
-  // What main registered through the cmd route: it never reaches the engine, so a host swap replays it.
-  let cmdEdge = null;
-  const cmdOptOut = [];
+  // The latest consent registrations on the host, from either route (the engine's or main's cmd): a host swap replays them.
+  let lastEdge = null;
+  let lastOptOut = null;
   let engine = null;
   const pending = new Map(); // egress-req id -> { resolve, reject, timer }
   let booted = false;
@@ -197,6 +197,9 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       ...derived,
       ...hostConfig,
     });
+    const { expectEdgeConsent, expectOptOutConsent } = h;
+    h.expectEdgeConsent = (...a) => { lastEdge = a; return expectEdgeConsent.apply(h, a); };
+    h.expectOptOutConsent = (...a) => { lastOptOut = a; return expectOptOutConsent.apply(h, a); };
     return { host: h, retire: () => { state.retired = true; } };
   }
 
@@ -279,10 +282,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       hello = { ...hello, config: next };
       grants = grantsFor(after);
       Promise.resolve().then(() => old.dispose()).catch(noop);
-      if (cmdEdge) host.expectEdgeConsent(...cmdEdge);
-      else engine.syncEdgeRegs();
-      engine.registerOptOutConsent();
-      for (const a of cmdOptOut) host.expectOptOutConsent(...a);
+      if (lastEdge) host.expectEdgeConsent(...lastEdge);
+      if (lastOptOut) host.expectOptOutConsent(...lastOptOut);
     },
     /** The hub's first consent snapshot (hello) builds the host with the live ref; later ones are CMP updates. */
     onConsent({ vector, gen: g }) {
@@ -330,8 +331,6 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         await host.dispose();
         return { value: undefined };
       }
-      if (m.name === "expectEdgeConsent") cmdEdge = args;
-      if (m.name === "expectOptOutConsent") cmdOptOut.push(args);
       const value = await host[m.name](...args);
       return { value: m.name === "getState" ? JSON.parse(JSON.stringify(value)) : value };
     },
