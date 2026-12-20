@@ -19,6 +19,7 @@ export function createEgressPump({
   ceiling = [],
   strict = false,
   holdOnDenied = false,
+  requiredPurposes = null, // main's own registry: [{ endpoint, purposes }]; when set, a request must claim every purpose registered for its endpoint (never trust the hub's claim), and an unregistered endpoint is refused
   purposesFor = {}, // handler id -> governing purposes for its unload-cache requests; falls back to the cache message's own `purposes`, else the cache is dropped (fail closed)
   fetchImpl = typeof fetch !== "undefined" ? fetch : null,
   diagnose = () => {},
@@ -43,12 +44,30 @@ export function createEgressPump({
     try { onEdgeResponse({ request, ok: res.status >= 200 && res.status < 300 && !res.networkError, body: res.body }); } catch { /* a throwing sink must not stop the answer */ }
   };
 
+  // The purposes main requires for a url: the union over every registry entry whose endpoint admits it; null when none does.
+  const requiredFor = (url) => {
+    let need = null;
+    for (const r of requiredPurposes) {
+      if (!r || typeof r.endpoint !== "string" || !Array.isArray(r.purposes)) continue;
+      if (checkEndpointCeiling(url, [r.endpoint]).verdict === "allow") need = [...new Set([...(need || []), ...r.purposes])];
+    }
+    return need;
+  };
+
   // The one send path: stale gen -> consent verdict -> endpoint ceiling -> one fetch, no retry.
   function send(req, purposes, reqGen, onResponse, ctl, exempt = false) {
     if (typeof reqGen !== "number") return drop({ kind: "bad-gen", reason: "request carries no opt-out generation", destination: originPath(req.url) });
     // A stale generation is exempt only for purposes that are default-granted AND still granted (RUM); gated data is purged.
     if (reqGen < gen && (purposes || []).some((p) => !DEFAULT_GRANTED_PURPOSES.includes(p) || resolveConsent(vector, p) !== "granted")) {
       return drop({ kind: "stale-gen", reason: `opt-out generation ${reqGen} < current ${gen}`, destination: originPath(req.url) });
+    }
+    if (Array.isArray(requiredPurposes)) {
+      const need = requiredFor(req.url);
+      const claimed = Array.isArray(purposes) ? purposes : [];
+      if (!need) return drop({ kind: "purposes-unregistered", reason: "no purposes are registered on main for this endpoint — fail closed", destination: originPath(req.url) });
+      if (need.length === 0 || need.some((p) => !claimed.includes(p))) {
+        return drop({ kind: "purposes-narrower", purpose: claimed.join(","), reason: `claimed purposes [${claimed.join(",")}] do not cover the [${need.join(",")}] main requires — fail closed`, destination: originPath(req.url) });
+      }
     }
     let v = egressVerdict(vector, purposes, { strict, holdOnDenied });
     // ADR-0070: while consent is pending, the one request the Edge must answer before the seal can decide may leave. It is rebuilt from
@@ -114,9 +133,11 @@ export function createEgressPump({
       const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
       if (ctl) inflight.set(m.id, ctl);
       const exempt = m.exempt === "edge";
+      // Only a claim main itself registered owns an outcome; an unregistered claim is just another refused request (no rollback).
+      const registered = exempt && !!consentEdge && !!edgeForward(m, consentEdge, edgeExpected);
       const outcome = send(m, m.purposes, m.gen, (res) => { inflight.delete(m.id); respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, ...res }); }, ctl, exempt);
       // A refused or failed exempt request leaves no verdict: main rolls its sent-hashes back as for any failed one.
-      if (exempt && outcome !== "sent") reportEdge(m, { status: 0, body: "", networkError: true });
+      if (registered && outcome !== "sent") reportEdge(m, { status: 0, body: "", networkError: true });
       if (outcome !== "sent") inflight.delete(m.id);
       if (outcome !== "sent") respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, status: 0, statusText: "dropped at the pump", headers: {}, body: "" });
       return outcome;

@@ -67,6 +67,23 @@ describe("startHubSession", () => {
     } finally { globalThis.fetch = real; }
   });
 
+  it("N2: main's registry makes the pump refuse a hub claim narrower than Alloy's egress purposes", () => {
+    const calls = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = (...a) => { calls.push(a); return Promise.resolve(new Response("{}")); };
+    try {
+      const hub = mk(); const e = env(hub, mk());
+      const s = startHubSession({ datastreamId: "d" }, {}, e);
+      s.consent({ collect: true, personalize: true });
+      const base = { v: 1, t: "egress-req", ts: 1, gen: 0, url: "https://edge.adobedc.net/ee/v1/interact", method: "POST", headers: {}, body: "{}" };
+      expect(s.session.pump.onEgressReq({ ...base, id: "1", purposes: [] })).toBe("dropped");
+      expect(s.session.pump.onEgressReq({ ...base, id: "2", purposes: ["analytics_storage"] })).toBe("dropped");
+      expect(calls).toEqual([]);
+      expect(s.session.pump.onEgressReq({ ...base, id: "3", purposes: ["analytics_storage", "personalization"] })).toBe("sent");
+      expect(calls).toHaveLength(1);
+    } finally { globalThis.fetch = real; }
+  });
+
   it("bumps the opt-out generation only when a granted purpose is withdrawn", () => {
     const hub = mk(); const e = env(hub, mk());
     const s = startHubSession({ datastreamId: "d" }, {}, e);

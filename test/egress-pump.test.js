@@ -2,6 +2,7 @@
 // endpoint ceiling on every send (including unload sends from the cache) and drops a stale opt-out generation.
 import { describe, expect, it, vi } from "vitest";
 import { createEgressPump } from "../core/egress-pump.js";
+import { HELIX_RUM_EGRESS_PURPOSES } from "../connectors/helix-rum/connector.js";
 
 const URL_OK = "https://ot.aem.live/.rum/100";
 const req = (over = {}) => ({ v: 1, t: "egress-req", ts: 1, id: "e1", url: URL_OK, method: "POST", headers: {}, body: "{\"a\":1}", keepalive: true, purposes: [], gen: 0, ...over });
@@ -154,12 +155,21 @@ describe("edge consent exemption (ADR-0070)", () => {
     return { ...m, answers, edgeResponses };
   }
 
-  it("without a main-side registration, the exempt request is dropped like any pending one", () => {
+  it("without a main-side registration, the exempt request is dropped like any pending one and reports no outcome", () => {
     const { pump, fetchImpl, edgeResponses } = edgeMake();
     pump.setConsent({ analytics_storage: "pending" }, 0);
     expect(pump.onEgressReq(eq())).toBe("dropped");
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect(edgeResponses).toEqual([expect.objectContaining({ ok: false })]); // main rolls its sent-hashes back
+    expect(edgeResponses).toEqual([]); // an unregistered claim must not roll main's sent-hashes back
+  });
+
+  it("a registered exempt request that is refused still reports the failure (hashes roll back)", () => {
+    const { pump, fetchImpl, edgeResponses } = edgeMake();
+    pump.setConsent({ analytics_storage: "denied" }, 0);
+    pump.expectEdge([TCF]);
+    expect(pump.onEgressReq(eq())).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(edgeResponses).toEqual([expect.objectContaining({ ok: false })]);
   });
 
   it("with main's registration it goes out stripped of identity and without credentials", () => {
@@ -233,5 +243,63 @@ describe("edge consent exemption (ADR-0070)", () => {
     pump.onEgressReq(eq());
     await vi.waitFor(() => expect(edgeResponses).toHaveLength(1));
     expect(edgeResponses[0]).toMatchObject({ ok: false });
+  });
+});
+
+// 072-08 S6c-3c-2d (N2): the pump never trusts the hub's claimed purposes; main's own registry says what an endpoint requires.
+describe("main-derived required purposes", () => {
+  const ALLOY = "https://edge.adobedc.net/ee/v2/interact";
+  const REQUIRED = ["analytics_storage", "personalization"];
+  const registry = [{ endpoint: ALLOY, purposes: REQUIRED }, { endpoint: URL_OK, purposes: [...HELIX_RUM_EGRESS_PURPOSES] }];
+  const mk = (opts = {}) => make({ ceiling: [ALLOY, URL_OK], requiredPurposes: registry, ...opts });
+  const alloyReq = (purposes) => req({ url: `${ALLOY}?configId=ds`, purposes });
+
+  it("sends a request that claims every required purpose", () => {
+    const { pump, fetchImpl } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: "granted" }, 0);
+    expect(pump.onEgressReq(alloyReq(REQUIRED))).toBe("sent");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([[[]], [["analytics_storage"]], [undefined]])("refuses claimed purposes %j that are empty or narrower, even when everything is granted", (claimed) => {
+    const { pump, fetchImpl, diags } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: "granted" }, 0);
+    expect(pump.onEgressReq(alloyReq(claimed))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(diags[0]).toMatchObject({ kind: "purposes-narrower", disposition: "dropped" });
+  });
+
+  it("a round trip refused for narrower purposes is answered as dropped", () => {
+    const answers = [];
+    const { pump, fetchImpl } = mk({ respond: (x) => answers.push(x) });
+    pump.setConsent({ analytics_storage: "granted", personalization: "granted" }, 0);
+    expect(pump.onEgressReq({ ...alloyReq([]), reply: true })).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(answers).toEqual([expect.objectContaining({ id: "e1", status: 0 })]);
+  });
+
+  it("a request to an endpoint main has no registry entry for is refused", () => {
+    const { pump, fetchImpl, diags } = mk({ ceiling: [ALLOY, URL_OK, "https://other.example/x"] });
+    pump.setConsent({ analytics_storage: "granted", personalization: "granted" }, 0);
+    expect(pump.onEgressReq(req({ url: "https://other.example/x", purposes: REQUIRED }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(diags[0]).toMatchObject({ kind: "purposes-unregistered" });
+  });
+
+  it("an unload-cache request is held to the same registry", () => {
+    const { pump, fetchImpl } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: "granted" }, 0);
+    pump.onUnloadCache({ handler: "alloy", requests: [alloyReq([])], gen: 0, purposes: [] });
+    expect(pump.flushUnload()).toEqual({ sent: 0, dropped: 1 });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("the default-granted RUM purpose still sends with no consent, and a denial still blocks it", () => {
+    const { pump, fetchImpl } = mk({ strict: true });
+    pump.setConsent({}, 0);
+    expect(pump.onEgressReq(req({ purposes: [...HELIX_RUM_EGRESS_PURPOSES] }))).toBe("sent");
+    pump.setConsent({ [HELIX_RUM_EGRESS_PURPOSES[0]]: "denied" }, 0);
+    expect(pump.onEgressReq(req({ purposes: [...HELIX_RUM_EGRESS_PURPOSES] }))).toBe("dropped");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

@@ -5,7 +5,7 @@
 import { createHubSession } from "./hub-session.js";
 import { resolveCookieGrant } from "../../core/cookie-scope.js";
 import { resolveStorageGrant } from "../../core/storage-scope.js";
-import { alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
+import { ALLOY_EGRESS_PURPOSES, alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
 
 const BASE = "/scripts/airlock/";
 const PURPOSES = { collect: "analytics_storage", personalize: "personalization" };
@@ -76,7 +76,8 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     storages: { localStorage: storageOf("localStorage"), sessionStorage: storageOf("sessionStorage") },
     storageStock,
     storageGrantNarrowing: config.storageGrantNarrowing,
-    pumpOptions: { strict: true, ceiling },
+    // Main's own purpose registry: every ceiling endpoint here is Alloy's, and the pump refuses a request that claims fewer than the connector's egress purposes.
+    pumpOptions: { strict: true, ceiling, requiredPurposes: ceiling.map((endpoint) => ({ endpoint, purposes: [...ALLOY_EGRESS_PURPOSES] })) },
   });
   // One consent entry for the loader and for bootAlloy's session host: the generation bumps on any move to denied from a state that was not denied.
   const sendVector = (vector) => {
