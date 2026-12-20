@@ -1,4 +1,4 @@
-// 072-08 S6c-1: the hub's Alloy handler builds its seams from `hello` (config, grant-scoped cookies and storage), runs a real
+// 072-08 S6c-3c-1: the hub's Alloy handler builds its seams from `hello` (config, grant-scoped cookies and storage), runs a real
 // view cache, and the loader's consent mapping matches the handle's. Nothing here lets a request out: egress stays hub -> pump.
 import { describe, expect, it } from "vitest";
 import { createHub } from "../core/hub.js";
@@ -73,6 +73,26 @@ describe("hub Alloy handler derives its seams from hello", () => {
     expect(r.toMain.find((m) => m.t === "diag" && m.code === "hello-config-invalid")).toBeTruthy();
   });
 
+  it("the first hello wins: a later hello cannot reconfigure the handler, even after a fail-closed first one", () => {
+    const bad = rig();
+    bad.hello({ orgId: "ORG@AdobeOrg" });
+    bad.hello({ datastreamId: "dsid", orgId: "ORG@AdobeOrg" });
+    expect(bad.handler.host).toBeNull();
+    const good = rig();
+    good.hello({ datastreamId: "dsid", orgId: "ORG@AdobeOrg" });
+    good.hello({ datastreamId: "other", orgId: "ORG@AdobeOrg" });
+    expect(good.handler.host).toBeTruthy();
+    good.hub.handle({ v: 1, t: "cmd", ts: 2, id: "c1", sdk: "alloy", name: "init", args: [] });
+    return tick().then(() => expect(good.toChamber.find((m) => m.type === "init").config.datastreamId).toBe("dsid"));
+  });
+
+  it("a malformed edgeDomain fails closed with a diagnostic instead of throwing", () => {
+    const r = rig();
+    expect(() => r.hello({ datastreamId: "dsid", orgId: "ORG@AdobeOrg", edgeDomain: "https://bad/path" })).not.toThrow();
+    expect(r.toMain.find((m) => m.t === "diag" && m.code === "hello-config-invalid")).toBeTruthy();
+    expect(r.handler.host).toBeNull();
+  });
+
   it("a denied consent snapshot still holds at the hub even with a valid config", async () => {
     const r = rig();
     r.hello({ datastreamId: "dsid", orgId: "ORG@AdobeOrg" }, { consent: { analytics_storage: "denied", personalization: "denied" } });
@@ -130,8 +150,8 @@ describe("loader side: what hello carries and how consent maps", () => {
     expect(hello.consent).toEqual({});
   });
 
-  it("an unsafe edgeBasePath is dropped from hello and from the main-side ceiling", () => {
-    expect(helloConfigOf({ datastreamId: "d", orgId: "O", edgeBasePath: "a/b" }).edgeBasePath).toBeUndefined();
+  it("an unsafe edgeBasePath still reaches hello (so the hub diagnoses and fails closed) but never widens the main-side ceiling", () => {
+    expect(helloConfigOf({ datastreamId: "d", orgId: "O", edgeBasePath: "a/b" }).edgeBasePath).toBe("a/b");
     expect(helloConfigOf({ datastreamId: "d", orgId: "O", edgeBasePath: "ee2" }).edgeBasePath).toBe("ee2");
   });
 

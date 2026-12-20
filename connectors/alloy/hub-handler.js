@@ -37,6 +37,9 @@ function hostOptionsFromHello(config) {
   if (c.edgeBasePath !== undefined && !isSafeEdgeBasePath(c.edgeBasePath)) return null;
   const basePath = c.edgeBasePath || "ee";
   const edgeDomainHost = isStr(c.edgeDomain) ? c.edgeDomain : null;
+  let ceiling;
+  try { ceiling = [...stockEndpointsForBasePath(basePath), ...(edgeDomainHost ? allowlistForEdgeDomain(edgeDomainHost, basePath) : [])]; }
+  catch { return null; }
   const migration = c.targetMigrationEnabled === true;
   const storage = alloyStorageGrant(c.orgId, { personalizationStorageEnabled: c.personalizationStorageEnabled === true });
   return {
@@ -47,7 +50,7 @@ function hostOptionsFromHello(config) {
       pinnedTenant: tenant,
       disposition: "hold",
     },
-    endpointCeiling: [...stockEndpointsForBasePath(basePath), ...(edgeDomainHost ? allowlistForEdgeDomain(edgeDomainHost, basePath) : [])],
+    endpointCeiling: ceiling,
     knownHandleTypes: ALLOY_KNOWN_HANDLE_TYPES,
     consentOptOut: ALLOY_CONSENT_OPT_OUT,
     consentEdge: ALLOY_CONSENT_EDGE,
@@ -106,7 +109,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     let derived = {};
     if (!hostConfig.configIntegrity) {
       derived = hostOptionsFromHello(hello && hello.config);
-      if (!derived) { diag("hello-config-invalid", { reason: "no datastream id to pin, or an unsafe edgeBasePath" }); return; }
+      if (!derived) { diag("hello-config-invalid", { reason: "no datastream id to pin, an unsafe edgeBasePath or a malformed edgeDomain" }); return; }
     }
     booted = true;
     const warn = engineDeps.warnDiagnostic || ((d) => diag("host-diagnostic", d));
@@ -161,8 +164,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     id,
     accepts: [],
     attach(api) { send = api.send; diag = api.diag; },
-    /** The whole `hello`, seen before the first consent snapshot builds the host. */
-    onHello(m) { hello = m; },
+    /** The whole `hello`, seen before the first consent snapshot builds the host. The first one wins: a later hello never reconfigures. */
+    onHello(m) { if (!hello) hello = m; },
     /** The hub's first consent snapshot (hello) builds the host with the live ref; later ones are CMP updates. */
     onConsent({ vector, gen: g }) {
       gen = g;

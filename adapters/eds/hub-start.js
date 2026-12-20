@@ -19,12 +19,13 @@ export const consentVectorOf = (consent) => {
 // not honoured (consent stays pending until a call grants it) and "out" is the library's own gate.
 const HELLO_KEYS = ["orgId", "datastreamId", "edgeConfigId", "edgeDomain", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "targetMigrationEnabled"];
 
-/** The `hello` config: carried keys only, the library's default context, and an `edgeBasePath` only when it is one safe segment. */
+/** The `hello` config: carried keys only, the library's default context, and the `edgeBasePath` string. */
 export function helloConfigOf(webSDKConfig = {}) {
   const out = {};
   for (const k of HELLO_KEYS) if (webSDKConfig[k] !== undefined) out[k] = webSDKConfig[k];
   out.context = Array.isArray(webSDKConfig.context) ? [...webSDKConfig.context] : ["web", "device", "environment"];
-  if (isSafeEdgeBasePath(webSDKConfig.edgeBasePath)) out.edgeBasePath = webSDKConfig.edgeBasePath;
+  // An unsafe value is passed on as-is so the hub diagnoses it and fails closed; the main-side ceiling below only uses a safe one.
+  if (typeof webSDKConfig.edgeBasePath === "string") out.edgeBasePath = webSDKConfig.edgeBasePath;
   return JSON.parse(JSON.stringify(out));
 }
 
@@ -45,7 +46,7 @@ export function startHubSession(webSDKConfig = {}, _martechConfig = {}, env = {}
   win.__airlockHubSession = true;
 
   const config = helloConfigOf(webSDKConfig);
-  const basePath = config.edgeBasePath || "ee";
+  const basePath = isSafeEdgeBasePath(config.edgeBasePath) ? config.edgeBasePath : "ee";
   const edgeDomain = config.edgeDomain;
   let gen = 0;
   let last = {};
