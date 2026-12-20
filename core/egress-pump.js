@@ -11,6 +11,7 @@
  */
 import { egressVerdict, resolveConsent, DEFAULT_GRANTED_PURPOSES } from "./consent.js";
 import { checkEndpointCeiling, originPath } from "./endpoint-ceiling.js";
+import { stripPersonalizationQuery } from "./personalization-split.js";
 import { edgeForward } from "./edge-consent.js";
 import { createKeepaliveTracker, fetchInit, sanitizeFetchInit } from "./egress.js";
 
@@ -62,13 +63,18 @@ export function createEgressPump({
   // The one send path: stale gen -> consent verdict -> endpoint ceiling -> one fetch, no retry.
   function send(req, purposes, reqGen, onResponse, ctl, exempt = false) {
     if (typeof reqGen !== "number") return drop({ kind: "bad-gen", reason: "request carries no opt-out generation", destination: originPath(req.url) });
+    // Coarse-consent split (034-01, as core/wrapped-sdk-host.js `applyConsent`): personalization un-granted while another governing purpose remains
+    // is dropped from the gated set and its per-event query stripped below; read from main's own vector, never from the hub.
+    const split = Array.isArray(purposes) && purposes.includes("personalization") && resolveConsent(vector, "personalization") !== "granted" && purposes.some((p) => p !== "personalization");
+    const claimedAll = purposes;
+    if (split) purposes = purposes.filter((p) => p !== "personalization");
     // A stale generation is exempt only for purposes that are default-granted AND still granted (RUM); gated data is purged.
     if (reqGen < gen && (purposes || []).some((p) => !DEFAULT_GRANTED_PURPOSES.includes(p) || resolveConsent(vector, p) !== "granted")) {
       return drop({ kind: "stale-gen", reason: `opt-out generation ${reqGen} < current ${gen}`, destination: originPath(req.url) });
     }
     if (registry) {
       const need = requiredFor(req.url);
-      const claimed = Array.isArray(purposes) ? purposes : [];
+      const claimed = Array.isArray(claimedAll) ? claimedAll : [];
       if (!need) return drop({ kind: "purposes-unregistered", reason: "no purposes are registered on main for this endpoint — fail closed", destination: originPath(req.url) });
       if (need.length === 0 || need.some((p) => !claimed.includes(p))) {
         return drop({ kind: "purposes-narrower", claimed: claimed.join(","), reason: `claimed purposes [${claimed.join(",")}] do not cover the [${need.join(",")}] main requires — fail closed`, destination: originPath(req.url) });
@@ -80,6 +86,10 @@ export function createEgressPump({
     if (v !== "send" && exempt && consentEdge && resolveConsent(vector, "analytics_storage") === "pending") {
       const forwarded = edgeForward(req, consentEdge, edgeExpected);
       if (forwarded) { req = forwarded; v = "send"; if (onResponse) { const inner = onResponse; onResponse = (res) => { inner(res); reportEdge(req, res); }; } }
+    }
+    if (v === "send" && split && typeof req.body === "string") {
+      const body = stripPersonalizationQuery(req.body, () => diagnose({ level: "warn", kind: "consent", disposition: "personalization-stripped", purpose: "personalization", reason: "personalization un-granted — per-event query stripped; analytics-only interact dispatched", destination: originPath(req.url) }));
+      if (body !== req.body) req = { ...req, body };
     }
     if (v !== "send") return drop({ kind: "consent", purpose: (purposes || []).join(","), reason: `pump re-check: verdict ${v}`, destination: originPath(req.url) });
     const c = checkEndpointCeiling(req.url, ceiling);

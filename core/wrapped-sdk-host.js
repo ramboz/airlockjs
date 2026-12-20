@@ -148,6 +148,7 @@ import { governPayload, resolveDenylist } from "./payload-governance.js";
 import { MAX_HELD_BEACONS } from "./airlock.js";
 import { isValidCookieName, matchesGrantedName, resolveCookieGrant } from "./cookie-scope.js";
 import { resolveStorageGrant, storageKeyGranted } from "./storage-scope.js";
+import { stripPersonalizationQuery } from "./personalization-split.js";
 
 // Default diagnostics seam (mirrors core/airlock.js's `consoleDiagnostic`):
 // console-backed, so a caller that doesn't inject `onDiagnostic` still
@@ -639,7 +640,7 @@ export function createWrappedSdkHost({
       // `parsed.query.personalization` never exists, so a naive top-level delete
       // is a silent no-op that ships a LEAK. The strip iterates `events[]`.
       if (splitPersonalization && m.body) {
-        const strippedBody = stripInterceptedPersonalizationQuery(
+        const strippedBody = stripPersonalizationQuery(
           m.body,
           () => diagnose({
             level: "warn",
@@ -1218,66 +1219,3 @@ function stripInterceptedXdmBody(rawBody, denylist, onStripped, onError) {
   return changed ? JSON.stringify(Array.isArray(parsed.events) ? { ...top, events } : top) : rawBody;
 }
 
-/**
- * AC2 (spec 034-01) — parse the intercepted alloy interact body and strip the
- * PER-EVENT personalization query (`events[i].query.personalization`) from
- * EVERY event, then re-serialize. This is the coarse-consent-split's TRUSTED
- * seam-side suppression: when personalization is un-granted but analytics is,
- * the interact still egresses (analytics flows) but must carry NO
- * personalization query — the seam removes it (NOT chamber-trust).
- *
- * PATH PRECISION (grounded against @adobe/alloy@2.35.0): the personalization
- * query is written PER-EVENT — alloy-core `utils/event.js`'s `mergeQuery`
- * deep-assigns `{ personalization: {...} }` into each event's `content.query`,
- * so it lands at `events[i].query.personalization`. The ECID
- * `query.identity.fetch` is TOP-LEVEL (request-scoped) and is LEFT UNTOUCHED. A
- * naive top-level `parsed.query.personalization` delete would be a silent no-op
- * that ships a LEAK, so this iterates `events[]` (mirroring
- * `stripInterceptedXdmBody`'s per-event scaffold, operating on `evt.query`
- * instead of `evt.xdm`).
- *
- * BYTE-MATCH: when removing `personalization` empties an event's `query`, the
- * whole `query` key is deleted — alloy's own personalization-off shape omits
- * `events[i].query` entirely (verified: `defaultPersonalizationEnabled:false`
- * on a fresh boot never merges the query), so the stripped body deep-equals
- * alloy's native analytics-off interact (034-01 AC6). Any OTHER per-event query
- * key is preserved (the strip is minimal).
- *
- * Never throws: a body that is not valid JSON, or carries no `events` array, or
- * no per-event personalization query, is returned UNCHANGED (the identical
- * string reference) — mirroring `stripInterceptedXdmBody`'s no-needless-copy
- * contract. Calls `onStripped()` once per event whose personalization query was
- * removed (redacted — names nothing but the field it already knows).
- * @param {string} rawBody
- * @param {() => void} [onStripped]
- * @returns {string}
- */
-function stripInterceptedPersonalizationQuery(rawBody, onStripped) {
-  let parsed;
-  try {
-    parsed = JSON.parse(rawBody);
-  } catch (e) {
-    return rawBody; // not JSON — leave untouched, never throw
-  }
-  if (!parsed || !Array.isArray(parsed.events)) return rawBody;
-
-  let changed = false;
-  const events = parsed.events.map((evt) => {
-    if (!evt || typeof evt !== "object" || evt.query == null || typeof evt.query !== "object") return evt;
-    if (!Object.prototype.hasOwnProperty.call(evt.query, "personalization")) return evt;
-    changed = true;
-    if (typeof onStripped === "function") onStripped();
-    const nextQuery = { ...evt.query };
-    delete nextQuery.personalization;
-    // An emptied per-event `query` is DELETED — byte-match alloy's native
-    // personalization-off event shape (no `events[i].query` at all).
-    if (Object.keys(nextQuery).length === 0) {
-      const nextEvt = { ...evt };
-      delete nextEvt.query;
-      return nextEvt;
-    }
-    return { ...evt, query: nextQuery };
-  });
-
-  return changed ? JSON.stringify({ ...parsed, events }) : rawBody;
-}

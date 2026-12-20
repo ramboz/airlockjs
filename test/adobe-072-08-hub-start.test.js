@@ -84,6 +84,21 @@ describe("startHubSession", () => {
     } finally { globalThis.fetch = real; }
   });
 
+  it("N3: analytics granted with personalization pending sends an analytics-only interact through the pump", () => {
+    const calls = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = (...a) => { calls.push(a); return Promise.resolve(new Response("{}")); };
+    try {
+      const hub = mk(); const e = env(hub, mk());
+      const s = startHubSession({ datastreamId: "d" }, {}, e);
+      e.win.__airlockHub.consent({ analytics_storage: "granted", personalization: "pending" });
+      const body = JSON.stringify({ events: [{ xdm: {}, query: { personalization: { schemas: ["s"] } } }] });
+      const out = s.session.pump.onEgressReq({ v: 1, t: "egress-req", ts: 1, id: "1", gen: 0, purposes: ["analytics_storage", "personalization"], url: "https://edge.adobedc.net/ee/v1/interact", method: "POST", headers: {}, body });
+      expect(out).toBe("sent");
+      expect(JSON.parse(calls[0][1].body)).toEqual({ events: [{ xdm: {} }] });
+    } finally { globalThis.fetch = real; }
+  });
+
   it("bumps the opt-out generation only when a granted purpose is withdrawn", () => {
     const hub = mk(); const e = env(hub, mk());
     const s = startHubSession({ datastreamId: "d" }, {}, e);

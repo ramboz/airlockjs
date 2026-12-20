@@ -324,3 +324,71 @@ describe("main-derived required purposes", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
+
+// 072-08 S6c-3c-2e (2c-b N3): the coarse-consent split. Parity target: core/wrapped-sdk-host.js `applyConsent` (spec 034-01 AC1/AC2, tested in
+// test/wrapped-sdk-host.test.js "analytics-granted + personalization-DENIED"): personalization un-granted while analytics is granted sends an
+// analytics-only interact with `events[i].query.personalization` stripped; analytics un-granted still holds everything.
+describe("coarse-consent split (034-01 parity)", () => {
+  const ALLOY = "https://edge.adobedc.net/ee/v2/interact";
+  const BOTH = ["analytics_storage", "personalization"];
+  const body = JSON.stringify({ query: { identity: { fetch: ["ECID"] } }, events: [{ xdm: { a: 1 }, query: { personalization: { schemas: ["s"] }, other: 1 } }, { xdm: { b: 2 }, query: { personalization: {} } }] });
+  const mk = (opts = {}) => make({ ceiling: [ALLOY], strict: true, requiredPurposes: [{ endpoint: ALLOY, purposes: BOTH }], ...opts });
+  const r = (over = {}) => req({ url: `${ALLOY}?configId=ds`, purposes: BOTH, body, ...over });
+  const stripped = { query: { identity: { fetch: ["ECID"] } }, events: [{ xdm: { a: 1 }, query: { other: 1 } }, { xdm: { b: 2 } }] };
+
+  it.each(["pending", "denied"])("analytics granted + personalization %s: an analytics-only interact goes out, the personalization query stripped per event", (p) => {
+    const { pump, fetchImpl, diags } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: p }, 0);
+    expect(pump.onEgressReq(r())).toBe("sent");
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual(stripped);
+    expect(diags.filter((d) => d.disposition === "personalization-stripped")).toHaveLength(2);
+  });
+
+  it("both granted: the body is sent byte-unchanged", () => {
+    const { pump, fetchImpl, diags } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: "granted" }, 0);
+    expect(pump.onEgressReq(r())).toBe("sent");
+    expect(fetchImpl.mock.calls[0][1].body).toBe(body);
+    expect(diags).toEqual([]);
+  });
+
+  it.each([["pending"], ["denied"]])("analytics %s still holds the whole interact, personalization granted or not", (a) => {
+    const { pump, fetchImpl } = mk();
+    for (const p of ["granted", "pending", "denied"]) {
+      pump.setConsent({ analytics_storage: a, personalization: p }, 0);
+      expect(pump.onEgressReq(r())).toBe("dropped");
+    }
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("the split follows the pump's own consent, never the hub's claim: narrower claims are still refused", () => {
+    const { pump, fetchImpl } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: "denied" }, 0);
+    expect(pump.onEgressReq(r({ purposes: ["analytics_storage"] }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("a stale opt-out generation still purges the split request, gated analytics included", () => {
+    const { pump, fetchImpl } = mk();
+    pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 1);
+    expect(pump.onEgressReq(r({ gen: 0 }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("a round trip answers with the stripped request's response, and unload-cache sends split the same way", () => {
+    const answers = [];
+    const { pump, fetchImpl } = mk({ respond: (x) => answers.push(x) });
+    pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 0);
+    expect(pump.onEgressReq({ ...r(), reply: true })).toBe("sent");
+    pump.onUnloadCache({ handler: "alloy", requests: [r({ id: "u1" })], gen: 0, purposes: BOTH });
+    expect(pump.flushUnload()).toEqual({ sent: 1, dropped: 0 });
+    for (const c of fetchImpl.mock.calls) expect(JSON.parse(c[1].body)).toEqual(stripped);
+  });
+
+  it("a non-personalization purpose set is never split (RUM stays as it was)", () => {
+    const { pump, fetchImpl } = make({ strict: true });
+    pump.setConsent({}, 0);
+    expect(pump.onEgressReq(req({ purposes: [...HELIX_RUM_EGRESS_PURPOSES] }))).toBe("sent");
+    expect(fetchImpl.mock.calls[0][1].body).toBe("{\"a\":1}");
+  });
+});
