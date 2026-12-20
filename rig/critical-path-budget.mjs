@@ -17,7 +17,7 @@ export const HARD_LIMIT_BYTES = 20 * 1024;
 export const TARGET_BYTES = 8 * 1024;
 
 // Imports the loader fetches as extra requests (kept out of the bundle: esbuild `external`); each is a served sibling.
-export const DEFERRED_SIBLINGS = ["./martech-core.js"];
+export const DEFERRED_SIBLINGS = ["./martech-core.js", "./hub-start.js"];
 
 // The served name (scripts/airlock/<name>.js) -> its source entry.
 export const CRITICAL_ENTRIES = {

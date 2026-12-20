@@ -1865,6 +1865,11 @@ export async function bootAlloy(pageOpts = {}) {
   // own fetches overlap the page's. The snippet's one-shot `claim` hands that worker over only for the exact `workerUrl`
   // it was started with; nothing else is adopted, and everything after construction is unchanged.
   const prestart = typeof window !== "undefined" ? window.__airlockPrestart : undefined;
+  // S6c-3b: the opt-in hub session (loader `airlock.hubSession`) already owns the prestarted chamber; until core adopts it (3c) a second chamber
+  // or a second interact must never start.
+  if (typeof window !== "undefined" && window.__airlockHubSession === true) {
+    throw new Error("airlock bootAlloy: the hub session (airlock.hubSession) already owns the chamber; core adoption is not available yet");
+  }
   let chamberHref = "";
   try { chamberHref = workerUrl ? new URL(workerUrl, location.href).href : new URL("./alloy-chamber.worker.js", import.meta.url).href; } catch (e) { /* no adoption */ }
   const early = chamberHref && prestart && typeof prestart.claim === "function" ? prestart.claim(String(chamberHref)) : null;

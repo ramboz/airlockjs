@@ -23,6 +23,7 @@ await build({
   entryPoints: {
     martech: join(root, "adapters/eds/martech-loader.js"), // the lean loader (spec 072-08)
     "martech-core": join(root, "adapters/eds/martech.js"), // the full library, an extra request (fetched by the loader)
+    "hub-start": join(root, "adapters/eds/hub-start.js"), // opt-in early hub session (airlock.hubSession), fetched only on opt-in
     "reserve-personalization": join(root, "adapters/eds/reserve-personalization.js"),
     eds: join(root, "adapters/eds/helix-rum-stub.js"), // the RUM sampling stub (OpTel airlock variant, 072-04; 072-08 S1)
     "eds-rum": join(root, "adapters/eds/eds-rum.js"), // the real RUM boot, fetched only by a sampled page

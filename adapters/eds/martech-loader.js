@@ -15,16 +15,27 @@ const load = () => loaded || (loaded = import("./martech-core.js").then((m) => (
 // the library's own synchronous state (the pending consent gate) is seen by the next call.
 const forward = (name) => (...args) => (core ? core[name](...args) : load().then((m) => m[name](...args)));
 const report = (e) => console.warn(e);
+// Opt-in (`airlock.hubSession`, default off): start the prestarted hub and post it the consent before the library is fetched.
+let hub = null;
 
 load().catch(() => {});
 
 export const initMartech = (webSDKConfig, martechConfig = {}) => {
   personalization = (martechConfig.personalization ?? true) !== false;
+  const { hubSession, ...airlock } = martechConfig.airlock || {};
+  if (hubSession === true) {
+    hub = import("./hub-start.js").then((m) => m.startHubSession(webSDKConfig, martechConfig), () => null);
+    martechConfig = { ...martechConfig, airlock };
+  }
   return forward("initMartech")(webSDKConfig, martechConfig);
 };
 export const sendEvent = forward("sendEvent");
 export const sendAnalyticsEvent = forward("sendAnalyticsEvent");
-export const updateUserConsent = forward("updateUserConsent");
+const forwardConsent = forward("updateUserConsent");
+export const updateUserConsent = (consent) => {
+  if (hub) hub = hub.then((s) => { if (s) s.consent(consent); return s; });
+  return forwardConsent(consent);
+};
 export const getPersonalizationForView = forward("getPersonalizationForView");
 export const applyPersonalization = forward("applyPersonalization");
 export const martechEager = forward("martechEager");

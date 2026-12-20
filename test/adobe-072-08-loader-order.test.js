@@ -38,3 +38,87 @@ describe("072-08 loader call order", () => {
     expect(calls).toEqual(["updateUserConsent", "pushToDataLayer", "sendEvent", "pushEventToDataLayer"]);
   });
 });
+
+// 072-08 S6c-3b: with the explicit `airlock.hubSession` opt-in the loader links the prestarted hub and chamber and posts
+// the consent to the hub BEFORE martech-core is fetched. Off by default: nothing is claimed.
+describe("072-08 loader hub session (opt-in)", () => {
+  const log = [];
+  const mkWorker = (name) => ({
+    name,
+    postMessage: (m) => log.push(`${name}:${m && m.t ? m.t : m && m.type ? m.type : "?"}`),
+    addEventListener: () => {},
+    terminate: () => log.push(`${name}:terminate`),
+  });
+  let claims;
+  const setup = (workers) => {
+    claims = [];
+    globalThis.location = { href: "https://site.test/page" };
+    globalThis.document = { cookie: "", referrer: "" };
+    globalThis.window = {
+      __airlockPrestart: { claim: (u) => { claims.push(u); return workers[u.split("/").pop()] || null; } },
+    };
+  };
+  const cfg = { datastreamId: "ds", orgId: "ORG@AdobeOrg" };
+
+  it("posts hello + consent to the hub before martech-core is fetched", async () => {
+    log.length = 0;
+    const hub = mkWorker("hub");
+    setup({ "hub.worker.js": hub, "alloy-chamber.worker.js": mkWorker("chamber") });
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    vi.resetModules();
+    vi.doMock("../adapters/eds/martech-core.js", async () => {
+      log.push("core-fetched");
+      await gate;
+      return { initMartech: async () => { log.push("core-init"); }, updateUserConsent: async () => { log.push("core-consent"); } };
+    });
+    const loader = await import("../adapters/eds/martech-loader.js");
+    const init = loader.initMartech(cfg, { airlock: { hubSession: true } });
+    const consent = loader.updateUserConsent({ collect: true, personalize: true });
+    await vi.waitFor(() => expect(log).toContain("hub:consent"));
+    expect(log.indexOf("hub:hello")).toBeGreaterThanOrEqual(0);
+    expect(log.indexOf("hub:hello")).toBeLessThan(log.indexOf("hub:consent"));
+    expect(log).not.toContain("core-init");
+    release();
+    await Promise.all([init, consent]);
+    vi.doUnmock("../adapters/eds/martech-core.js");
+  });
+
+  it("claims nothing and starts no session without the flag", async () => {
+    log.length = 0;
+    setup({ "hub.worker.js": mkWorker("hub"), "alloy-chamber.worker.js": mkWorker("chamber") });
+    vi.resetModules();
+    vi.doMock("../adapters/eds/martech-core.js", () => ({ initMartech: async () => {}, updateUserConsent: async () => {} }));
+    const loader = await import("../adapters/eds/martech-loader.js");
+    await loader.initMartech(cfg, {});
+    await loader.updateUserConsent({ collect: true });
+    expect(claims).toEqual([]);
+    expect(log).toEqual([]);
+    expect(globalThis.window.__airlockHubSession).toBeUndefined();
+    vi.doUnmock("../adapters/eds/martech-core.js");
+  });
+
+  it("a failed hub spawn claims no chamber, so bootAlloy still gets the one chamber", async () => {
+    log.length = 0;
+    setup({ "alloy-chamber.worker.js": mkWorker("chamber") });
+    vi.resetModules();
+    vi.doMock("../adapters/eds/martech-core.js", () => ({ initMartech: async () => {} }));
+    const loader = await import("../adapters/eds/martech-loader.js");
+    await loader.initMartech(cfg, { airlock: { hubSession: true } });
+    expect(claims.filter((u) => u.endsWith("alloy-chamber.worker.js"))).toEqual([]);
+    expect(globalThis.window.__airlockHubSession).toBeUndefined();
+    vi.doUnmock("../adapters/eds/martech-core.js");
+  });
+
+  it("strips the flag before martech-core sees the config", async () => {
+    setup({ "hub.worker.js": mkWorker("hub"), "alloy-chamber.worker.js": mkWorker("chamber") });
+    let seen;
+    vi.resetModules();
+    vi.doMock("../adapters/eds/martech-core.js", () => ({ initMartech: async (_w, m) => { seen = m; } }));
+    const loader = await import("../adapters/eds/martech-loader.js");
+    await loader.initMartech(cfg, { airlock: { hubSession: true, workerUrl: "/w.js" }, personalization: false });
+    expect(seen.airlock).toEqual({ workerUrl: "/w.js" });
+    expect(seen.personalization).toBe(false);
+    vi.doUnmock("../adapters/eds/martech-core.js");
+  });
+});

@@ -1,0 +1,69 @@
+// 072-08 S6c-3b: hub-start claims the prestarted workers, sends only grant-scoped data and maps consent to a vector.
+import { describe, expect, it } from "vitest";
+import { bootAlloy } from "../adapters/eds/index.js";
+import { startHubSession, consentVectorOf } from "../adapters/eds/hub-start.js";
+
+const mk = () => { const posts = []; return { posts, postMessage: (m) => posts.push(m), addEventListener() {}, terminate() { posts.push("terminated"); } }; };
+const env = (hub, chamber, extra = {}) => {
+  const claims = [];
+  const win = { __airlockPrestart: { claim: (u) => { claims.push(u); return u.endsWith("hub.worker.js") ? hub : u.endsWith("alloy-chamber.worker.js") ? chamber : null; } } };
+  return { claims, win, location: { href: "https://s.test/p" }, document: { cookie: "kndctr_ORG_AdobeOrg_identity=a; session_secret=zzz", referrer: "" }, ...extra };
+};
+
+describe("consentVectorOf", () => {
+  it("maps collect and personalize to the seal vector", () => {
+    expect(consentVectorOf({ collect: true, personalize: false })).toEqual({ analytics_storage: "granted", personalization: "denied" });
+    expect(consentVectorOf({})).toEqual({ analytics_storage: "denied", personalization: "denied" });
+  });
+});
+
+describe("startHubSession", () => {
+  it("hello carries only granted cookies; sets the page marker", () => {
+    const hub = mk(); const chamber = mk(); const e = env(hub, chamber);
+    const s = startHubSession({ datastreamId: "d", orgId: "ORG@AdobeOrg" }, {}, e);
+    const hello = hub.posts.find((m) => m && m.t === "hello");
+    expect(hello.cookies).toEqual({ kndctr_ORG_AdobeOrg_identity: "a" });
+    expect(JSON.stringify(hello)).not.toContain("zzz");
+    expect(e.win.__airlockHubSession).toBe(true);
+    s.consent({ collect: true });
+    expect(hub.posts.at(-1)).toMatchObject({ t: "consent", vector: { analytics_storage: "granted" } });
+  });
+
+  it("bumps the opt-out generation only when a granted purpose is withdrawn", () => {
+    const hub = mk(); const e = env(hub, mk());
+    const s = startHubSession({ datastreamId: "d" }, {}, e);
+    const gens = [];
+    for (const c of [{ collect: true }, { collect: true, personalize: true }, { collect: false }]) { s.consent(c); gens.push(hub.posts.at(-1).gen); }
+    expect(gens).toEqual([0, 0, 1]);
+  });
+
+  it("returns null and claims no chamber when the hub is missing", () => {
+    const chamber = mk(); const e = env(null, chamber);
+    expect(startHubSession({}, {}, e)).toBeNull();
+    expect(e.claims.every((u) => !u.endsWith("alloy-chamber.worker.js"))).toBe(true);
+    expect(e.win.__airlockHubSession).toBeUndefined();
+  });
+
+  it("terminates the hub and returns null when the chamber was already claimed", () => {
+    const hub = mk(); const e = env(hub, null);
+    expect(startHubSession({}, {}, e)).toBeNull();
+    expect(hub.posts).toContain("terminated");
+    expect(e.win.__airlockHubSession).toBeUndefined();
+  });
+
+  it("returns null without a prestart", () => {
+    expect(startHubSession({}, {}, { win: {}, location: { href: "https://s.test/" }, document: {} })).toBeNull();
+  });
+});
+
+describe("bootAlloy beside the hub session", () => {
+  it("refuses to start a second chamber while the page marker is set", async () => {
+    globalThis.window = { __airlockHubSession: true };
+    let made = 0;
+    globalThis.Worker = class { constructor() { made++; } };
+    try {
+      await expect(bootAlloy({ bundleUrl: "https://x.test/a.js", orgId: "O@AdobeOrg", datastreamId: "d", consentHold: false })).rejects.toThrow(/hub session/);
+      expect(made).toBe(0);
+    } finally { delete globalThis.window; delete globalThis.Worker; }
+  });
+});
