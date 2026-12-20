@@ -440,9 +440,10 @@ describe("coarse-consent split (034-01 parity)", () => {
 
   it("the stripped diagnostic comes only after the endpoint check, so it is the last step before the send", () => {
     const order = [];
-    const { pump } = mk({ diagnose: (d) => order.push(d.disposition || d.kind) });
+    const { pump } = mk({ ceiling: ["https://other.example/x"], diagnose: (d) => order.push(d.disposition || d.kind) });
     pump.setConsent({ analytics_storage: "granted", personalization: "pending" }, 0);
-    pump.onEgressReq(r({ url: "https://evil.example/x" }));
+    expect(pump.onEgressReq(r())).toBe("dropped");
+    expect(order).toContain("endpoint-ceiling");
     expect(order).not.toContain("personalization-stripped");
   });
 
