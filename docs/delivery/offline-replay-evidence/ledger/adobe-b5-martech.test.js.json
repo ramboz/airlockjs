@@ -219,14 +219,6 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
-        },
-        {
-          "kind": "synthetic-fulfil",
           "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
         },
         {
@@ -235,19 +227,27 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3e18b146-49e0-4108-9ee3-4e7b10c138af"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=23b3f9ff-3b9b-49e8-9c6a-0b7255f1f4d1"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3e18b146-49e0-4108-9ee3-4e7b10c138af"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=23b3f9ff-3b9b-49e8-9c6a-0b7255f1f4d1"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a2abb53c-8dc2-486b-983e-3f8dfe5e2dd5"
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a2abb53c-8dc2-486b-983e-3f8dfe5e2dd5"
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=486a03ba-432e-492e-9987-02896ae5f3d9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=486a03ba-432e-492e-9987-02896ae5f3d9"
         }
       ],
       "total": 10
@@ -270,19 +270,19 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
-        },
-        {
-          "kind": "synthetic-fulfil",
           "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
         },
         {
           "kind": "synthetic-fulfil",
           "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
         }
       ],
       "total": 6
@@ -305,19 +305,19 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
-        },
-        {
-          "kind": "synthetic-fulfil",
           "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
         },
         {
           "kind": "synthetic-fulfil",
           "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/acdl.min.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
         }
       ],
       "total": 6
@@ -518,7 +518,11 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=8f9418f1-2a1d-4f27-91c1-139d9344d8cf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=8f9418f1-2a1d-4f27-91c1-139d9344d8cf"
         },
         {
           "kind": "synthetic-fulfil",
@@ -526,29 +530,25 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7b741bcf-737e-48e1-a1cc-a0663a0d9fe0"
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7b741bcf-737e-48e1-a1cc-a0663a0d9fe0"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=dc3969e5-82fa-4927-ac35-a08f0e3f17de"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f4e32bb9-637f-4e5b-9476-90125824954c"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f4e32bb9-637f-4e5b-9476-90125824954c"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=dc3969e5-82fa-4927-ac35-a08f0e3f17de"
         }
       ],
       "total": 8
     },
     "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC1 (069-05): personalization off, martechLazy called before awaiting sendEvent, sends the stock run's requests": {
       "fulfils": {
-        "fixture": 8,
+        "fixture": 4,
         "static": 10,
         "page": 4,
-        "synthetic": 8
+        "synthetic": 12
       },
       "violations": [
         {
@@ -569,22 +569,38 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2eb8610d-ea5f-4fa7-8317-203d24da1743"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=66744f43-ca71-484c-91be-e9e9ca1d49a0"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2eb8610d-ea5f-4fa7-8317-203d24da1743"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=66744f43-ca71-484c-91be-e9e9ca1d49a0"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d1990ffe-d030-4e51-acce-4eccab043868"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=30bbeb53-74d9-4755-9105-1d04f9b94557"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d1990ffe-d030-4e51-acce-4eccab043868"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=30bbeb53-74d9-4755-9105-1d04f9b94557"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d8e372f7-16c0-44bf-b92b-5d32c801141a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d8e372f7-16c0-44bf-b92b-5d32c801141a"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4c217301-7e1c-487c-9ea9-d5c2331a8f55"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4c217301-7e1c-487c-9ea9-d5c2331a8f55"
         }
       ],
-      "total": 8
+      "total": 12
     },
     "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) > AC4 (069-05): personalization off, the event after martechLazy carries stock's events and event order (the page view and the event are independent sends, bug 007)": {
       "fulfils": {
@@ -614,7 +630,11 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=26fa60a3-b1cf-454b-94f3-dfb0777a4515"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=26fa60a3-b1cf-454b-94f3-dfb0777a4515"
         },
         {
           "kind": "synthetic-fulfil",
@@ -622,11 +642,7 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e75c33c4-6108-451a-9cbe-8cd1abb83be9"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e75c33c4-6108-451a-9cbe-8cd1abb83be9"
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
         }
       ],
       "total": 6
@@ -649,15 +665,11 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=417f2e28-65cb-4965-9488-2493023b37c1"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0ea26983-c823-430a-844f-17a3a42e9ccd"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=417f2e28-65cb-4965-9488-2493023b37c1"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0ea26983-c823-430a-844f-17a3a42e9ccd"
         },
         {
           "kind": "synthetic-fulfil",
@@ -665,11 +677,15 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=76afa993-84a6-4a96-9cc5-01ca991b3cb0"
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=76afa993-84a6-4a96-9cc5-01ca991b3cb0"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0a6e4ddb-a38e-455d-bbdd-9070941d63a9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0a6e4ddb-a38e-455d-bbdd-9070941d63a9"
         }
       ],
       "total": 8
@@ -692,15 +708,11 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2eb834ff-8071-4b16-b5f5-e1e5af017ec7"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3ed70d99-6075-4389-aa35-1214711f0154"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2eb834ff-8071-4b16-b5f5-e1e5af017ec7"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3ed70d99-6075-4389-aa35-1214711f0154"
         },
         {
           "kind": "synthetic-fulfil",
@@ -708,11 +720,15 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=40a25ece-4205-4441-a6a6-32dfac9f165a"
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=40a25ece-4205-4441-a6a6-32dfac9f165a"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1ddbccc4-2a33-4c33-b8d3-eebf5ad6b4e8"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=1ddbccc4-2a33-4c33-b8d3-eebf5ad6b4e8"
         }
       ],
       "total": 8
@@ -735,15 +751,11 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d6d1ced2-ce61-4f51-8d00-3c44009558b4"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3278a586-1c14-4f71-a5c9-ab4fcc4e618b"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d6d1ced2-ce61-4f51-8d00-3c44009558b4"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3278a586-1c14-4f71-a5c9-ab4fcc4e618b"
         },
         {
           "kind": "synthetic-fulfil",
@@ -751,11 +763,15 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=8d2bb9ba-83fd-48f3-9866-e6264cf70d46"
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=8d2bb9ba-83fd-48f3-9866-e6264cf70d46"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=aed3b4da-ae35-4a28-9189-29a978a6c2e9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=aed3b4da-ae35-4a28-9189-29a978a6c2e9"
         }
       ],
       "total": 8
@@ -786,19 +802,19 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=41b20fb8-0679-42f0-a632-14888226594a"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=315841cf-4033-45fb-883a-7ec2a6a75b92"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=41b20fb8-0679-42f0-a632-14888226594a"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=315841cf-4033-45fb-883a-7ec2a6a75b92"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d73ba047-b3fd-4545-b6bd-91d0ef3e28a6"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=698e316a-c998-49d1-b405-935d660b3ec6"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d73ba047-b3fd-4545-b6bd-91d0ef3e28a6"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=698e316a-c998-49d1-b405-935d660b3ec6"
         }
       ],
       "total": 8
@@ -831,7 +847,11 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=785ba0c2-70e3-4b6a-b445-659a36239e16"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=785ba0c2-70e3-4b6a-b445-659a36239e16"
         },
         {
           "kind": "synthetic-fulfil",
@@ -839,19 +859,15 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=47bda979-b3a7-4ff4-b0ee-c14ae04ce5e8"
+          "detail": "https://main--aem-eds-airlock-poc--adobe-rnd.aem.page/martech/index.js"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=47bda979-b3a7-4ff4-b0ee-c14ae04ce5e8"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e8211571-d8f3-4e19-a863-68ddaf2a38ac"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0fe12bbc-bf23-4c33-88b6-539aae773934"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0fe12bbc-bf23-4c33-88b6-539aae773934"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e8211571-d8f3-4e19-a863-68ddaf2a38ac"
         }
       ],
       "total": 8
