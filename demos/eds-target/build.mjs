@@ -48,6 +48,17 @@ await build({
   banner: { js: '"use strict";' },
 });
 
+// The trusted hub (ADR-0075) is a module worker the head snippet spawns beside the chamber; the demo opts in with airlock.hubSession.
+await build({
+  entryPoints: { "hub.worker": join(root, "core/hub.worker.js") },
+  outdir,
+  bundle: true,
+    minify,
+  format: "esm",
+  platform: "browser",
+  target: "es2022",
+});
+
 // The RUM chamber is spawned as a module worker beside eds.js (same-origin file, as the CSP requires).
 await build({
   entryPoints: { "helix-rum-chamber.worker": join(root, "core/helix-rum-chamber.worker.js") },

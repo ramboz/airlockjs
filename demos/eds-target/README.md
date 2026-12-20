@@ -24,6 +24,8 @@ the sampled OpTel case, to `ot.aem.live`. The placeholder datastream is rejected
 and the page shows its control content. If you need no outbound traffic, block those hosts or use the smoke test. The automated smoke test (`test/adobe-072-demo-site.test.js`, run with
 `AIRLOCK_REAL_CHROMIUM=1`) serves the same site in Chromium and answers the vendor hosts from `fixtures/`.
 
+Add `?hubSession=1` to opt in to the hub session (hub worker built; no render applier until S7, so the hero is not filled).
+
 ## What it shows
 
 - `scripts/scripts.js`: `reservePersonalization` (hero box sized before paint) -> `initMartech` with

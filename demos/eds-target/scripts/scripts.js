@@ -51,7 +51,8 @@ async function loadMartechEager() {
   const ready = (async () => {
     await martech.initMartech(WEB_SDK_CONFIG, {
       ...MARTECH_CONFIG,
-      airlock: { ...AIRLOCK_URLS, reservedPlacements },
+      // ?hubSession=1 opts in to the ADR-0075 hub session (default off; the hub path has no render applier until S7, so the hero is not personalized there).
+      airlock: { ...AIRLOCK_URLS, reservedPlacements, ...(new URLSearchParams(location.search).get('hubSession') === '1' ? { hubSession: true } : {}) },
     });
     rec('airlock:init');
     await martech.updateUserConsent(DEMO_CONSENT);

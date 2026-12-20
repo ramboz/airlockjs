@@ -207,6 +207,26 @@ describe("3c-2c-b: marker carries the main-side consent and edge hooks; release 
     expect(() => m.expectEdge([[{ a: 1 }]])).not.toThrow();
   });
 
+  it("an adobe-consent object is always paired with a vector message after it, even when the vector repeats what the hub holds", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    const m = e.win.__airlockHub;
+    m.consent({ analytics_storage: "granted" });
+    m.adobeConsent({ id: 1, consent: [] });
+    m.consent({ analytics_storage: "granted" });
+    const types = hub.posts.filter((p) => p.t === "consent" || p.t === "adobe-consent").map((p) => p.t);
+    expect(types).toEqual(["consent", "adobe-consent", "consent"]);
+    m.consent({ analytics_storage: "granted" });
+    expect(hub.posts.filter((p) => p.t === "consent")).toHaveLength(2);
+  });
+
+  it("stockContext reaches the hub, since the chamber ignores the worker scope once linked", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    e.win.__airlockHub.stockContext({ web: { url: "https://s.test/" } });
+    expect(hub.posts.at(-1)).toMatchObject({ t: "stock-context", context: { web: { url: "https://s.test/" } } });
+  });
+
   it("a release from a replaced marker does not delete the newer session's marker", () => {
     const hub = mk(); const e = env(hub, mk());
     startHubSession({ datastreamId: "d" }, {}, e);

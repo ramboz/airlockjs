@@ -254,6 +254,11 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       if (m.edgeConfigOverrides && typeof m.edgeConfigOverrides === "object") msg.edgeConfigOverrides = m.edgeConfigOverrides;
       chamber[CHAMBER_SEND](msg);
     },
+    /** `stock-context`: the page's listed context groups, collected on main; the linked chamber no longer reads its worker scope, so the hub relays them. */
+    onStockContext(m) {
+      if (disposed || !m || !m.context || typeof m.context !== "object" || Array.isArray(m.context)) { diag("stock-context-rejected", { reason: disposed ? "the handler is disposed" : "malformed stock-context" }); return; }
+      chamber[CHAMBER_SEND]({ type: "stock-context", context: m.context });
+    },
     /**
      * `hello-config`: main narrows what hello configured (the page's `edgeBasePath` and the grant narrowings), once, before the first
      * interact. It is rebuilt from hello + this message and kept only if the endpoint ceiling and the cookie/storage grants are not

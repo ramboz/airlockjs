@@ -2236,7 +2236,8 @@ export async function bootAlloy(pageOpts = {}) {
     const fp = stockContextFingerprint(collected);
     if (fp === stockFingerprint) return;
     stockFingerprint = fp;
-    worker.postMessage({ type: STOCK_CONTEXT_MESSAGE, context: collected });
+    if (adoptedSession && typeof adoptedSession.stockContext === "function") adoptedSession.stockContext(collected);
+    else worker.postMessage({ type: STOCK_CONTEXT_MESSAGE, context: collected });
   };
   sendStockContext();
   // 067-12: the storage seed crosses the same way, ONLY when a storage grant is in force; a boot

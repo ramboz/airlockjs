@@ -19,16 +19,19 @@
     <link nonce="aem" rel="preload" as="script" href="/airlock/chambers/alloy.config.js"/>
     <script nonce="aem">
 (function () {
-  var u = "/scripts/airlock/alloy-chamber.worker.js", h = new URL(u, location.href).href, w, failed = null, claimed = false;
+  var b = "/scripts/airlock/", u = b + "alloy-chamber.worker.js", g = b + "hub.worker.js", ws = {}, failed = null;
   try {
-    var t = window.trustedTypes, p = t && t.createPolicy && t.createPolicy("airlock-prestart", { createScriptURL: function (s) { if (s !== u) throw new TypeError("airlock prestart: unexpected worker URL"); return s; } });
-    w = new Worker(p ? p.createScriptURL(u) : u);
-    w.addEventListener("error", function (e) { failed = e; });
+    var t = window.trustedTypes, p = t && t.createPolicy && t.createPolicy("airlock-prestart", { createScriptURL: function (s) { if (s !== u && s !== g) throw new TypeError("airlock prestart: unexpected worker URL"); return s; } });
+    var mk = function (s, o) { return new Worker(p ? p.createScriptURL(s) : s, o); };
+    ws[new URL(u, location.href).href] = mk(u);
+    ws[new URL(u, location.href).href].addEventListener("error", function (e) { failed = e; });
+    try { ws[new URL(g, location.href).href] = mk(g, { type: "module" }); } catch (e) {}
   } catch (e) { return; }
   Object.defineProperty(window, "__airlockPrestart", { value: Object.freeze({ claim: function (url) {
-    if (claimed || url !== h) return null;
-    claimed = true;
-    if (failed) setTimeout(function () { w.dispatchEvent(new ErrorEvent("error", { message: failed.message })); }, 0);
+    var w = ws[url];
+    if (!w) return null;
+    ws[url] = 0;
+    if (failed && url.indexOf("alloy-chamber") > 0) setTimeout(function () { w.dispatchEvent(new ErrorEvent("error", { message: failed.message })); }, 0);
     return w;
   } }) });
 })();

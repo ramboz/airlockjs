@@ -65,6 +65,8 @@ export function createHubSession({
       pump.setConsent(vector, gen);
       post({ v: 1, t: "consent", ts: now(), vector, gen });
     },
+    /** The page's stock-context groups, relayed to the chamber by the hub. */
+    sendStockContext(context) { post({ v: 1, t: "stock-context", ts: now(), context }); },
     /** The page's Adobe consent object, ahead of the consent message that pairs with it; the hub hands it to the chamber. */
     sendAdobeConsent(m) { post({ v: 1, t: "adobe-consent", ts: now(), ...m }); },
     /** Where the chamber's setConsent outcomes land on main (bootAlloy settles the page's promise from them). */

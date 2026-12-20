@@ -159,6 +159,12 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
           try { h.onAdobeConsent(m); } catch (e) { diag("handler-error", { handler: h.id, message: String(e && e.message) }); }
         }
         break;
+      case "stock-context":
+        for (const h of handlers) {
+          if (typeof h.onStockContext !== "function") continue;
+          try { h.onStockContext(m); } catch (e) { diag("handler-error", { handler: h.id, message: String(e && e.message) }); }
+        }
+        break;
       case "consent": setConsent(m.vector || {}, m.gen | 0); break;
       case "evt": onEvt(m); break;
       case "egress-res": routeEgressRes(m); break;

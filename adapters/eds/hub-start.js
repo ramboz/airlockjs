@@ -66,6 +66,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   let gen = 0;
   let last = {};
   let sent = false;
+  let pairNext = false;
   const session = createHubSession({
     hubWorker, chamberWorker,
     page: { url: loc.href, ref: (doc && doc.referrer) || "" },
@@ -83,9 +84,10 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   const sendVector = (vector) => {
     if (Object.keys(vector).some((p) => last[p] !== undefined && last[p] !== "denied" && vector[p] === "denied")) gen++;
     const merged = { ...last, ...vector };
-    const unchanged = sent && JSON.stringify(merged) === JSON.stringify(last);
+    const unchanged = !pairNext && sent && JSON.stringify(merged) === JSON.stringify(last);
     last = merged;
     sent = true;
+    pairNext = false;
     // The loader and core both announce the same consent; a repeat of what the hub already holds is not sent again.
     if (!unchanged) session.sendConsent(merged, gen);
   };
@@ -101,7 +103,9 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   const marker = {
     remote: session.remote, chamber: chamberWorker, consent: sendVector,
     // Main-side only: the page's Adobe consent object to the hub, the outcome sink, and the pump's edge declaration and registrations.
-    adobeConsent: (m) => session.sendAdobeConsent(m),
+    // The chamber applies the object with the very next vector message, so that message is sent even if it repeats the held vector.
+    stockContext: (context) => session.sendStockContext(context),
+    adobeConsent: (m) => { pairNext = true; session.sendAdobeConsent(m); },
     onConsentOutcome: (fn) => session.setConsentOutcomeSink(fn),
     configureEdge: (o) => session.pump.configureEdge(o),
     expectEdge: (values) => session.pump.expectEdge(values), helloConfig, edgeBasePath: basePath,

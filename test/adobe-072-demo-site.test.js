@@ -54,6 +54,16 @@ describe("072-01 AC2: the product entry", () => {
   });
 });
 
+describe("072-08 S6c-3c-3: the demo opts in to the hub session", () => {
+  it("opts in to airlock.hubSession with ?hubSession=1, carries the canonical prestart snippet (chamber + hub worker) and builds the hub worker", () => {
+    expect(read("scripts/scripts.js")).toMatch(/get\('hubSession'\) === '1' \? \{ hubSession: true \}/);
+    expect(read("scripts/demo-config.js")).not.toMatch(/hubSession/);
+    expect(read("index.html")).toContain(readFileSync(join(ROOT, "adapters/eds/prestart.snippet.js"), "utf8").trim());
+    expect(read("build.mjs")).toMatch(/"hub\.worker":\s*join\(root, "core\/hub\.worker\.js"\)/);
+    expect(read("scripts/scripts-direct.js")).not.toMatch(/hubSession/);
+  });
+});
+
 describe("072-01 AC3: hero and XT block", () => {
   it("reserves the hero before paint and fills both scopes from fixtures", () => {
     const src = read("scripts/scripts.js");
@@ -203,6 +213,18 @@ describe.runIf(real)("072-01 AC6: smoke in real Chromium (fixtures only)", () =>
 
   const interacts = (r) => r.vendor.filter((v) => v.method === "POST" && !v.consent && v.body);
   const eventTypes = (r) => interacts(r).flatMap((v) => (v.body.events || []).map((e) => e.xdm && e.xdm.eventType));
+
+  it("072-08 S6c-3c-3: the built demo boots the hub path offline (hub worker spawned, session published, page view reaches the edge through the pump; render is S7)", async () => {
+    expect(existsSync(join(DEMO, "scripts/airlock/hub.worker.js"))).toBe(true);
+    const r = await run(fixture("interact-offers"), "/?hubSession=1");
+    try {
+      expect(await r.page.evaluate(() => window.__airlockHubSession === true && !!window.__airlockHub)).toBe(true);
+      expect(await r.page.evaluate(() => window.__demo.martechFailed)).toBeUndefined();
+      expect(eventTypes(r)).toContain("web.webpagedetails.pageViews");
+      expect(r.other).toEqual([]);
+      expect(r.errors).toEqual([]);
+    } finally { await r.ctx.close(); }
+  }, 90000);
 
   it("renders the hero and XT offers from the fixtures, with one page view, one display and no other egress", async () => {
     const r = await run(fixture("interact-offers"));

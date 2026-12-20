@@ -119,6 +119,11 @@ export interface AdobeConsentMessage extends BridgeEnvelope<"adobe-consent"> {
   edgeConfigOverrides?: unknown;
 }
 
+/** The page's stock-context groups (main collects them; the hub relays them to the chamber). Never a seal input. */
+export interface StockContextMessage extends BridgeEnvelope<"stock-context"> {
+  context: Record<string, unknown>;
+}
+
 /** Outcome of Alloy's own setConsent for an `adobe-consent` id; settles the page's promise on main and is never a seal input. */
 export interface ConsentOutcomeMessage extends BridgeEnvelope<"consent-outcome"> {
   id: number;
@@ -229,6 +234,7 @@ export type MainToHubMessage =
   | EvtMessage
   | ConsentMessage
   | AdobeConsentMessage
+  | StockContextMessage
   | CmdMessage
   | EgressResMessage
   | RenderedMessage

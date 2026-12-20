@@ -396,6 +396,19 @@ describe("hub Alloy handler: dispose is final", () => {
 });
 
 
+describe("3c-3: stock-context relay", () => {
+  it("a stock-context message reaches the chamber as its own stock-context message; a malformed one is refused", () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.hub.handle({ v: 1, t: "stock-context", ts: 2, context: { web: { url: "https://s.test/" } } });
+    expect(r.toChamber.find((x) => x.type === "stock-context")).toEqual({ type: "stock-context", context: { web: { url: "https://s.test/" } } });
+    const n = r.toChamber.length;
+    r.hub.handle({ v: 1, t: "stock-context", ts: 3, context: "x" });
+    expect(r.toChamber.length).toBe(n);
+    expect(r.toMain.some((m) => m.t === "diag" && /stock-context-rejected/.test(JSON.stringify(m)))).toBe(true);
+  });
+});
+
 describe("3c-2c-b: consent object in, consent outcome out", () => {
   it("adobe-consent reaches the chamber as the chamber's own adobeConsent message, ahead of any later vector", () => {
     const r = rig();

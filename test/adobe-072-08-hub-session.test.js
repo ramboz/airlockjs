@@ -123,6 +123,14 @@ describe("createHubSession", () => {
   });
 });
 
+describe("3c-3: stock-context out", () => {
+  it("sendStockContext posts one stock-context envelope to the hub", () => {
+    const { s, hub } = make();
+    s.sendStockContext({ web: { url: "https://s.test/" } });
+    expect(hub.sent.at(-1).m).toMatchObject({ v: 1, t: "stock-context", context: { web: { url: "https://s.test/" } } });
+  });
+});
+
 describe("3c-2c-b: adobe-consent out, consent-outcome in", () => {
   it("sendAdobeConsent posts one adobe-consent envelope to the hub, and the outcome reaches the sink set later", () => {
     const { s, hub } = make();
