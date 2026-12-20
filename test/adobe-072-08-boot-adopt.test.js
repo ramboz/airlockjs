@@ -138,6 +138,31 @@ describe("072-08 bootAlloy adopts the hub session", () => {
       expect(s.remote.driveEvent).not.toHaveBeenCalled();
     });
 
+    it("events pushed before any consent are not dropped on main: they are driven once consent is granted (B1 v2)", async () => {
+      const s = setup();
+      window.__airlockHub.consent = () => {};
+      const handle = await boot({ consent: undefined, consentHold: true });
+      handle.push({ event: "early" });
+      await new Promise((r) => setTimeout(r, 20));
+      handle.setConsent({ analytics_storage: "granted", personalization: "granted" });
+      await new Promise((r) => setTimeout(r, 30));
+      expect(s.remote.driveEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it("a stored general=in cookie grant is published to the hub on the adopted path (N2)", async () => {
+      const sent = [];
+      setup();
+      window.__airlockHub.consent = (v) => sent.push(v);
+      document.cookie = "kndctr_ORG_AdobeOrg_consent=general%3Din";
+      await boot({ consent: undefined, consentHold: true });
+      expect(sent.some((v) => v.analytics_storage === "granted")).toBe(true);
+    });
+
+    it("a hub-not-ready rejection becomes a hub boot error with its code (N3)", async () => {
+      setup({ configSettled: vi.fn(() => Promise.reject(Object.assign(new Error("nope"), { detail: { code: "hub-not-ready" } }))) });
+      await expect(boot()).rejects.toMatchObject({ code: "hub-not-ready" });
+    });
+
     it("the session host's reconsider sends the live ref first (the Edge verdict path)", async () => {
       const { createSessionHost } = await import("../adapters/eds/session-host.js");
       const sent = [];

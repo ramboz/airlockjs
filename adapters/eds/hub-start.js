@@ -77,9 +77,9 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     storageGrantNarrowing: config.storageGrantNarrowing,
     pumpOptions: { strict: true, ceiling },
   });
-  // One consent entry for the loader and for bootAlloy's session host: the generation bumps only when a granted purpose is withdrawn.
+  // One consent entry for the loader and for bootAlloy's session host: the generation bumps on any move to denied from a state that was not denied.
   const sendVector = (vector) => {
-    if (Object.keys(vector).some((p) => last[p] === "granted" && vector[p] === "denied")) gen++;
+    if (Object.keys(vector).some((p) => last[p] !== undefined && last[p] !== "denied" && vector[p] === "denied")) gen++;
     last = vector;
     session.sendConsent(vector, gen);
   };

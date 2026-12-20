@@ -1,5 +1,7 @@
 // The host bootAlloy drives when it adopts the hub session (spec 072-08 S6c-3c-2b-ii, ADR-0075): the same surface as the
 // wrapped-SDK host, backed by the hub's RemoteHost. The real host lives in the hub; nothing here touches the network.
+import { resolveConsent } from "../../core/consent.js";
+
 const EMPTY_STATE = Object.freeze({ phases: [], mainDispatch: { requests: [] } });
 
 export function createSessionHost(remote, { onDiagnostic, sendConsent } = {}) {
@@ -23,9 +25,9 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent } = {}) {
       remote.init(rest).then(() => remote.configSettled()).then(settle.resolve, settle.reject);
     },
     async driveEvent(e) {
-      // Defence in depth: the hub and the pump decide too, but main never drives an event while its own consent is not granted.
-      if (live && live.analytics_storage !== "granted") {
-        if (typeof onDiagnostic === "function") onDiagnostic({ level: "warn", kind: "hub-session", disposition: "held-at-main", reason: "an event was not driven: the page's consent is not granted" });
+      // Defence in depth: only a refusal stops here. Unset or pending consent goes on to the hub's seal, which holds the event until a grant.
+      if (live && resolveConsent(live, "analytics_storage") === "denied") {
+        if (typeof onDiagnostic === "function") onDiagnostic({ level: "warn", kind: "hub-session", disposition: "dropped", reason: "an event was not driven: the page's consent is denied" });
         return undefined;
       }
       try { return await remote.driveEvent(e); } finally { refresh(); }

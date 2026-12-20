@@ -2306,6 +2306,8 @@ export async function bootAlloy(pageOpts = {}) {
     consentRef.analytics_storage = "granted";
     consentRef.personalization = "granted";
     engineState.consentInputWired = true;
+    // The adopted session's hub holds events until its own consent snapshot says granted, so the stored grant must reach it.
+    if (adoptedSession) host.setConsent(consentRef);
   }
 
   // Serialize push/pushCritical through the single-slot driveEvent: events run one at a time

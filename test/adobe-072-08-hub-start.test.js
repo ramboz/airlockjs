@@ -51,6 +51,15 @@ describe("startHubSession", () => {
     expect(gens).toEqual([0, 0, 1]);
   });
 
+  it("N1: granted -> pending -> denied still bumps the generation", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    const send = e.win.__airlockHub.consent;
+    const gens = [];
+    for (const v of [{ analytics_storage: "granted" }, { analytics_storage: "pending" }, { analytics_storage: "denied" }]) { send(v); gens.push(hub.posts.at(-1).gen); }
+    expect(gens).toEqual([0, 0, 1]);
+  });
+
   it("returns null and claims no chamber when the hub is missing", () => {
     const chamber = mk(); const e = env(null, chamber);
     expect(startHubSession({}, {}, e)).toBeNull();
