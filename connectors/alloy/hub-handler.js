@@ -14,6 +14,8 @@ import { shapeAlloyConsent } from "./consent.js";
 import { createAlloyEngine } from "./engine.js";
 import { createViewCache, isViewProposition } from "../../adapters/eds/personalization-render.js";
 import { hostOf } from "../../core/config-integrity.js";
+import { resolveCookieGrant, scopeSeedCookies } from "../../core/cookie-scope.js";
+import { STORAGE_AREAS, resolveStorageGrant, scopeSeedStorage } from "../../core/storage-scope.js";
 import {
   ALLOY_EGRESS_PURPOSES, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPES, ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE,
   alloyCookieNames, alloyCookiePurposes, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath,
@@ -23,6 +25,12 @@ const INIT_KEYS = ["cache", "credentials", "referrerPolicy", "keepalive"];
 
 const MAX_HELD = 200;
 const noop = () => {};
+// A plain {key: value} record as the Storage-like object scopeSeedStorage reads.
+const asStore = (rec) => {
+  if (!rec || typeof rec !== "object") return null;
+  const keys = Object.keys(rec);
+  return { length: keys.length, key: (i) => keys[i], getItem: (k) => rec[k] };
+};
 const isStr = (v) => typeof v === "string" && v.length > 0;
 
 /**
@@ -42,6 +50,11 @@ function hostOptionsFromHello(config) {
   catch { return null; }
   const migration = c.targetMigrationEnabled === true;
   const storage = alloyStorageGrant(c.orgId, { personalizationStorageEnabled: c.personalizationStorageEnabled === true });
+  // A bad page narrowing (outside the stock set, wrong shape) fails closed like the other config errors.
+  try {
+    resolveCookieGrant(alloyCookieNames(migration), c.cookieGrantNarrowing);
+    resolveStorageGrant(storage.names, c.storageGrantNarrowing);
+  } catch { return null; }
   return {
     configIntegrity: {
       pinnedHost: hostOf(ALLOY_INTERACT_ENDPOINT),
@@ -55,8 +68,10 @@ function hostOptionsFromHello(config) {
     consentOptOut: ALLOY_CONSENT_OPT_OUT,
     consentEdge: ALLOY_CONSENT_EDGE,
     grantedCookieNames: alloyCookieNames(migration),
+    cookieGrantNarrowing: c.cookieGrantNarrowing,
     cookiePurposes: alloyCookiePurposes(migration),
     grantedStorage: storage.names,
+    storageGrantNarrowing: c.storageGrantNarrowing,
     storagePurposes: storage.purposes,
   };
 }
@@ -81,6 +96,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   const pending = new Map(); // egress-req id -> { resolve, reject, timer }
   let booted = false;
   let hello = null;
+  let grants = null; // the effective (narrowed) cookie names and storage areas: what hello may seed into init
   const viewCache = createViewCache();
 
   // The engine's only network access: ask main. Resolves a Response-like value the engine already knows how to read.
@@ -109,9 +125,15 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     let derived = {};
     if (!hostConfig.configIntegrity) {
       derived = hostOptionsFromHello(hello && hello.config);
-      if (!derived) { diag("hello-config-invalid", { reason: "no datastream id to pin, an unsafe edgeBasePath or a malformed edgeDomain" }); return; }
+      if (!derived) { diag("hello-config-invalid", { reason: "no datastream id to pin, an unsafe edgeBasePath, a malformed edgeDomain or an invalid grant narrowing" }); return; }
     }
     booted = true;
+    if (derived.grantedCookieNames) {
+      grants = {
+        cookieNames: resolveCookieGrant(derived.grantedCookieNames, derived.cookieGrantNarrowing).names,
+        storageAreas: resolveStorageGrant(derived.grantedStorage, derived.storageGrantNarrowing).areas,
+      };
+    }
     const warn = engineDeps.warnDiagnostic || ((d) => diag("host-diagnostic", d));
     engine = createAlloyEngine({
       consentRef,
@@ -153,10 +175,14 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     const a = arg && typeof arg === "object" ? { ...arg } : {};
     if (!hello) return a;
     if (a.cookie === undefined && hello.cookies && typeof hello.cookies === "object") {
-      a.cookie = Object.entries(hello.cookies).map(([k, v]) => `${k}=${v}`).join("; ");
+      const jar = grants ? scopeSeedCookies(Object.entries(hello.cookies).map(([k, v]) => `${k}=${v}`).join("; "), grants.cookieNames) : Object.entries(hello.cookies).map(([k, v]) => `${k}=${v}`).join("; ");
+      a.cookie = jar;
     }
     if (a.config === undefined && hello.config) a.config = hello.config;
-    if (a.storage === undefined && hello.storage) a.storage = hello.storage;
+    if (a.storage === undefined && hello.storage) {
+      const st = hello.storage;
+      a.storage = grants ? scopeSeedStorage(Object.fromEntries(STORAGE_AREAS.map((area) => [area, asStore(st[area])])), grants.storageAreas) : st;
+    }
     return a;
   }
 

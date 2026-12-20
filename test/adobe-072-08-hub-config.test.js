@@ -105,12 +105,12 @@ describe("hub Alloy handler derives its seams from hello", () => {
     const r = rig();
     r.hello(
       { datastreamId: "dsid", orgId: "ORG@AdobeOrg", context: ["web"] },
-      { cookies: { kndctr_ORG_AdobeOrg_identity: "a", kndctr_ORG_AdobeOrg_cluster: "va6" }, storage: { localStorage: { k: "v" } } },
+      { cookies: { kndctr_ORG_AdobeOrg_identity: "a", kndctr_ORG_AdobeOrg_cluster: "va6" }, storage: { localStorage: { "com.adobe.alloy.ORG_AdobeOrg.consentHashes.Adobe.2.0": "v" } } },
     );
     r.hub.handle({ v: 1, t: "cmd", ts: 2, id: "c1", sdk: "alloy", name: "init", args: [{ bundleUrl: "https://c.test/alloy.js" }] });
     await tick();
     const init = r.toChamber.find((m) => m.type === "init");
-    expect(init).toMatchObject({ bundleUrl: "https://c.test/alloy.js", config: { datastreamId: "dsid", orgId: "ORG@AdobeOrg", context: ["web"] }, storage: { localStorage: { k: "v" } } });
+    expect(init).toMatchObject({ bundleUrl: "https://c.test/alloy.js", config: { datastreamId: "dsid", orgId: "ORG@AdobeOrg", context: ["web"] }, storage: { localStorage: { "com.adobe.alloy.ORG_AdobeOrg.consentHashes.Adobe.2.0": "v" } } });
     expect(init.cookie.split("; ").sort()).toEqual(["kndctr_ORG_AdobeOrg_cluster=va6", "kndctr_ORG_AdobeOrg_identity=a"]);
     const own = rig();
     own.hello({ datastreamId: "dsid", orgId: "ORG@AdobeOrg" }, { cookies: { kndctr_ORG_AdobeOrg_identity: "a" } });

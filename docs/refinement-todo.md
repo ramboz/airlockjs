@@ -1459,4 +1459,12 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 ## S6c-3c-1 review notes carried to 3c-2 (072-08)
 
 - N2: the hub does not yet filter the hello cookies/storage to the grant (main scopes them; the hub trusts that). Add a hub-side filter against the derived grant names.
-- N4: from the 3c-1 review; handle at the 3c-2 adoption step.
+- N4: `personalizationStorageEnabled` fed main's `storageStock` (hub-start.js) but was not in `HELLO_KEYS`, so the hub's storage grant was narrower than main's. Closed in 3c-2a: the key is carried in hello and both sides derive the same grant.
+- N7, N9 (from the 3c-1 v2 review): closed in 3c-2a (see below).
+
+## S6c-3c-2a hub grants and fail-closed start (072-08)
+
+- Closed: N2 (the hub filters hello cookies/storage through the effective, narrowed grant before `init`); N4 (see above); N7 (a test proves an unsafe `edgeBasePath` never widens the main-side pump ceiling; it fails with the hub-start guard reverted); N8 (the N4 entry now states the mismatch); N9 (a malformed `edgeDomain`, or an invalid page narrowing, now returns no session before any worker is claimed or the marker is set).
+- Page-supplied `cookieGrantNarrowing`/`storageGrantNarrowing` (`airlock.*` with `hubSession`) ride in the hello `config`; the hub validates them (`hello-config-invalid` on a bad one) and applies them to the host and the init seed. The loader strips them from the core-bound `airlock` config.
+- `defaultConsent:"in"` stays refused, the same as bootAlloy (accepted parity).
+- Still open: chamber-config-file `edgeBasePath` and file-sourced narrowings cannot reach hello from the loader (they resolve in bootAlloy) so they land in 3c-2b; edge/TCF consent (`setAdobeConsent`), getState/command/applyPropositions parity are 3c-2c; `runEntry` stays a stub until S7 render.

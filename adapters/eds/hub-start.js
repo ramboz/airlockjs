@@ -3,6 +3,8 @@
 // (grant-scoped cookies and storage only, 064-18) so consent can reach the hub before martech-core initializes.
 // Event/push replay into the session is S6c-3c (3b replays consent only). Until core adopts the session (S6c-3c) the page marker below makes bootAlloy refuse a second chamber.
 import { createHubSession } from "./hub-session.js";
+import { resolveCookieGrant } from "../../core/cookie-scope.js";
+import { resolveStorageGrant } from "../../core/storage-scope.js";
 import { alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
 
 const BASE = "/scripts/airlock/";
@@ -17,11 +19,12 @@ export const consentVectorOf = (consent) => {
 
 // The options the library carries into the Alloy boot (martech.js CARRIED_WEBSDK). `defaultConsent` is deliberately absent: "in" is
 // not honoured (consent stays pending until a call grants it) and "out" is the library's own gate.
-const HELLO_KEYS = ["orgId", "datastreamId", "edgeConfigId", "edgeDomain", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "targetMigrationEnabled"];
+const HELLO_KEYS = ["orgId", "datastreamId", "edgeConfigId", "edgeDomain", "thirdPartyCookiesEnabled", "clickCollectionEnabled", "targetMigrationEnabled", "personalizationStorageEnabled"];
 
 /** The `hello` config: carried keys only, the library's default context, and the `edgeBasePath` string. */
-export function helloConfigOf(webSDKConfig = {}) {
+export function helloConfigOf(webSDKConfig = {}, narrowings = {}) {
   const out = {};
+  for (const k of ["cookieGrantNarrowing", "storageGrantNarrowing"]) if (narrowings[k] !== undefined) out[k] = narrowings[k];
   for (const k of HELLO_KEYS) if (webSDKConfig[k] !== undefined) out[k] = webSDKConfig[k];
   out.context = Array.isArray(webSDKConfig.context) ? [...webSDKConfig.context] : ["web", "device", "environment"];
   // An unsafe value is passed on as-is so the hub diagnoses it and fails closed; the main-side ceiling below only uses a safe one.
@@ -31,12 +34,26 @@ export function helloConfigOf(webSDKConfig = {}) {
 
 const storageOf = (name) => { try { return globalThis[name]; } catch { return undefined; } };
 
-export function startHubSession(webSDKConfig = {}, _martechConfig = {}, env = {}) {
+export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {}) {
   const win = env.win || (typeof window !== "undefined" ? window : undefined);
   const loc = env.location || (typeof location !== "undefined" ? location : undefined);
   const doc = env.document || (typeof document !== "undefined" ? document : undefined);
   const prestart = win && win.__airlockPrestart;
   if (!prestart || typeof prestart.claim !== "function" || !loc) return null;
+  // Everything that can throw is checked before a worker is claimed: a malformed edgeDomain or an invalid page narrowing fails
+  // closed (no session; bootAlloy then reports it as before) instead of throwing with the marker set and the workers taken.
+  const air = (martechConfig && martechConfig.airlock) || {};
+  const config = helloConfigOf(webSDKConfig, air);
+  const basePath = isSafeEdgeBasePath(config.edgeBasePath) ? config.edgeBasePath : "ee";
+  const edgeDomain = config.edgeDomain;
+  const cookieNames = alloyCookieNames(config.targetMigrationEnabled === true);
+  const storageStock = alloyStorageGrant(config.orgId, { personalizationStorageEnabled: config.personalizationStorageEnabled === true }).names;
+  let ceiling;
+  try {
+    resolveCookieGrant(cookieNames, config.cookieGrantNarrowing);
+    resolveStorageGrant(storageStock, config.storageGrantNarrowing);
+    ceiling = [...stockEndpointsForBasePath(basePath), ...(edgeDomain ? allowlistForEdgeDomain(edgeDomain, basePath) : [])];
+  } catch { return null; }
   const abs = (f) => new URL(BASE + f, loc.href).href;
   const hubWorker = prestart.claim(abs("hub.worker.js"));
   if (!hubWorker) return null;
@@ -45,9 +62,6 @@ export function startHubSession(webSDKConfig = {}, _martechConfig = {}, env = {}
   if (!chamberWorker) { try { hubWorker.terminate(); } catch (e) { /* already gone */ } return null; }
   win.__airlockHubSession = true;
 
-  const config = helloConfigOf(webSDKConfig);
-  const basePath = isSafeEdgeBasePath(config.edgeBasePath) ? config.edgeBasePath : "ee";
-  const edgeDomain = config.edgeDomain;
   let gen = 0;
   let last = {};
   const session = createHubSession({
@@ -55,10 +69,12 @@ export function startHubSession(webSDKConfig = {}, _martechConfig = {}, env = {}
     page: { url: loc.href, ref: (doc && doc.referrer) || "" },
     config,
     cookieJar: (doc && doc.cookie) || "",
-    cookieNames: alloyCookieNames(config.targetMigrationEnabled === true),
+    cookieNames,
+    cookieGrantNarrowing: config.cookieGrantNarrowing,
     storages: { localStorage: storageOf("localStorage"), sessionStorage: storageOf("sessionStorage") },
-    storageStock: alloyStorageGrant(config.orgId, { personalizationStorageEnabled: webSDKConfig.personalizationStorageEnabled === true }).names,
-    pumpOptions: { strict: true, ceiling: [...stockEndpointsForBasePath(basePath), ...(edgeDomain ? allowlistForEdgeDomain(edgeDomain, basePath) : [])] },
+    storageStock,
+    storageGrantNarrowing: config.storageGrantNarrowing,
+    pumpOptions: { strict: true, ceiling },
   });
   return {
     session,
