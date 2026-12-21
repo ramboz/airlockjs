@@ -305,3 +305,6 @@ export function outputLeakFindings(text, { secrets = [] }) {
   if (/\b\d{38}\b/.test(text)) found.push("ecid-shape");
   return found;
 }
+
+// The hub arm must really run the hub path and the other arms must not; anything else is a failed load, never a median.
+export const hubArmMismatch = (variant, hubSession, hubFallback) => (variant === "hub" ? !hubSession || !!hubFallback : !!hubSession);

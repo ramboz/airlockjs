@@ -29,7 +29,7 @@ import { brotliCompressSync, constants as zc, gzipSync } from "node:zlib";
 import { createHash, createPublicKey } from "node:crypto";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import {
+import { hubArmMismatch,
   bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, edgeErrorCount, groupStats, liveRefusals, liveRoute, outputLeakFindings, parseMode, plannedLoads,
   renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "./perf-072-core.mjs";
@@ -139,6 +139,12 @@ function selfSignedCert(dir) {
 }
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
+
+// A dedicated worker's own script reports headers only (about 253 B) in loadingFinished, so offline it is counted at the size the server sent.
+const workerScriptBytes = (path) => {
+  const file = join(SITE_ROOT, path);
+  return file.startsWith(SITE_ROOT) && existsSync(file) ? gzipCache(file, BROTLI).length : 0;
+};
 
 const gzipped = new Map();
 const gzipCache = (file, br) => {
@@ -296,7 +302,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
       } else if (m.method === "Network.loadingFinished" || m.method === "Network.loadingFailed") {
         // A worker's own script is requested by the page session but may finish on the worker's session.
         const r = reqs.get(`${m.sessionId}:${m.params.requestId}`) || [...reqs.entries()].find(([k, v]) => k.endsWith(`:${m.params.requestId}`) && v.end === undefined)?.[1];
-        if (r) { r.end = m.params.timestamp; r.bytes = m.params.encodedDataLength || 0; r.failed = m.method === "Network.loadingFailed"; }
+        if (r) { r.end = m.params.timestamp; r.bytes = r.workerScript && offline ? workerScriptBytes(r.path) : m.params.encodedDataLength || 0; r.failed = m.method === "Network.loadingFailed"; }
       } else if (m.method === "Runtime.exceptionThrown" && who === "page") pageErrors.push("exception");
     });
     await cdp.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, page);
@@ -387,10 +393,12 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
     const beforeInteract = (pred) => (sent && docReq ? all.filter((r) => r.js && pred(r) && r.end !== undefined && r.end <= sent.start).reduce((s, r) => s + (r.bytes || 0), 0) : null);
     const eventMax = p.events.length ? Math.max(...p.events.map((e) => e.duration)) : null;
     return {
-      profile, variant, done, failed: !!demo.failed, pageErrors: pageErrors.length,
+      profile, variant, done: done && !hubArmMismatch(variant, hubSession, hubFallback), failed: !!demo.failed || hubArmMismatch(variant, hubSession, hubFallback),
+      ...(hubArmMismatch(variant, hubSession, hubFallback) ? { error: `hub arm mismatch (session=${hubSession}, fallback=${hubFallback})` } : {}), pageErrors: pageErrors.length,
       hubSession, hubFallback,
       interactSentMs: sent && docReq ? Math.round((sent.start - docReq.start) * 1000) : null,
-      jsBeforeInteract: beforeInteract(() => true), mainJsBeforeInteract: beforeInteract((r) => r.who === "page" && !r.workerScript),
+      // jsBeforeInteract is the shared-link total (main + worker script bodies); the two below split it.
+      jsBeforeInteract: beforeInteract(() => true), mainJsBeforeInteract: beforeInteract((r) => r.who === "page" && !r.workerScript), workerJsBeforeInteract: beforeInteract((r) => r.who === "worker" || r.workerScript),
       arm: (h1 || "").trim().slice(0, 60), filledOffer, alloyOnMain,
       lcp: p.lcp, lcpEl: p.lcpEl, fcp: p.fcp, cls: cumulativeLayoutShift(p.shifts),
       tbt: totalBlockingTime(p.longTasks, p.fcp), longTaskCount: p.longTasks.length, longTaskMs: p.longTasks.reduce((s, t) => s + t.duration, 0),

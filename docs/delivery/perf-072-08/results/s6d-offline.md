@@ -1,25 +1,52 @@
 # S6d offline results (hub opt-in vs old path vs base)
 
 Offline harness (Edge stubbed, no live traffic), label `s6`, 5 cold runs per arm per profile; `--hub` adds the `?hubSession=1` arm.
-Every hub run had `window.__airlockHubSession === true` and `window.__airlockHubFallback` unset (10/10 on the hub path, 0 fallbacks).
-Base = `rig/out/perf-072/base` (head 83bafbbd). Old path = same build, flag OFF. Medians; bytes are encoded JS transferred before the Alloy interact was sent.
+Every hub run had `window.__airlockHubSession === true` and `window.__airlockHubFallback` unset (10/10 on the hub path, 0 fallbacks); the harness now fails any run that breaks this.
+Base = `rig/out/perf-072/base` (head 83bafbbd). Old path = same build, flag OFF. Medians, from the raw request timelines.
 
-| profile | arm | interact sent (ms) | main JS before interact (KiB) | main JS total (KiB) | hero shown (ms) | LCP (ms) |
-|---|---|---|---|---|---|---|
-| mobile | base | 2332 | 159.1 | 158.8 | 2677 | 2692 |
-| mobile | old path (flag OFF) | 2343 | 162.3 | 162.1 | 2687 | 2700 |
-| mobile | hub (flag ON) | 2843 | 175.6 | 175.1 | 4785 (backstop) | 4796 |
-| mobile | direct | 1693 | 68.0 | 71.6 | 2038 | 2412 |
-| desktop | base | 641 | 159.1 | 162.1 | 845 | 852 |
-| desktop | old path (flag OFF) | 661 | 162.3 | 162.1 | 866 | 876 |
-| desktop | hub (flag ON) | 897 | 175.6 | 175.1 | 3385 (backstop) | 3400 |
-| desktop | direct | 534 | 68.0 | 71.6 | 738 | 856 |
+Bytes are gzip bytes on the shared link that finished before the Alloy interact was sent. The harness used to record a dedicated worker's script at its 253 B of headers; worker script bodies are now counted at the size the server sent (hub.worker.js 26.4 KiB, alloy-chamber.worker.js 21.5 KiB). The table recomputes the s6 and base runs that way from the raw timelines.
 
-Eager critical-path gzip: 3511 B (target 8192, hard 20480).
+| profile | arm | main JS (KiB) | worker scripts (KiB) | shared link total (KiB) | interact sent (ms) | hero shown (ms) | LCP (ms) |
+|---|---|---|---|---|---|---|---|
+| mobile | base | 158.8 | 21.5 | 180.3 | 2332 | 2677 | 2692 |
+| mobile | old path (flag OFF) | 162.1 | 21.5 | 183.6 | 2343 | 2687 | 2700 |
+| mobile | hub (flag ON) | 175.1 | 47.9 | 222.9 | 2843 | 4785 (backstop) | 4796 |
+| mobile | direct | 68.0 | 0.0 | 68.0 | 1693 | 2038 | 2412 |
+| desktop | base | 158.8 | 21.5 | 180.3 | 641 | 845 | 852 |
+| desktop | old path (flag OFF) | 162.1 | 21.5 | 183.6 | 661 | 866 | 876 |
+| desktop | hub (flag ON) | 175.1 | 47.9 | 222.9 | 897 | 3385 (backstop) | 3400 |
+| desktop | direct | 68.0 | 0.0 | 68.0 | 534 | 738 | 856 |
 
-## Reading
+Main JS over the whole load (as the harness reports it): base 158.8 KiB, old path 162.1, hub 175.1, direct 71.6.
 
-- Before-interact bytes vs base: hub +16.5 KiB (target was -35..-40 KiB). Not met.
-- Interact is sent later, not earlier: +511 ms mobile, +256 ms desktop vs base (target about -150 / -50 ms). Not met.
-- Hero gap is NOT closed. The hub arm never personalizes the hero (hub render is S7), so it shows the control at the backstop; its hero numbers are not comparable.
-- Why: the loader still fetches and runs martech-core on the main thread (about 76 KB) and adds hub-start.js (about 13 KB); two consent calls still precede the first interact.
+## Targets
+
+NOT MET:
+
+- Before-interact shared-link bytes vs base: hub +42.6 KiB (222.9 vs 180.3). Target was -35..-40 KiB. Main-thread JS alone is +16.3 KiB.
+- Interact is sent later, not earlier: +511 ms mobile, +256 ms desktop vs base (target about -150 / -50 ms).
+- Hero gap NOT closed. The hub arm never personalizes the hero (hub render is S7), so it shows the control at the backstop; its hero numbers are not comparable.
+
+MET:
+
+- Eager critical-path gzip 3511 B (target 8192, hard 20480). Caveat: `rig/critical-path-budget.mjs` excludes martech-core.js and hub-start.js as deferred siblings, although both are on the interact path under the hub flag.
+
+## Why interact is later (mobile hub run)
+
+- A second serialized `set-consent` (about 320 ms): core re-announces consent with the Adobe object and `pairNext` forces a resend (`hub-start.js`). Base sends one.
+- `hub-start.js` is not preloaded: its dynamic import starts only at `initMartech` (about 230 ms).
+- The reveal slips about 125 ms, likely link contention from the 26 KiB hub.worker.js.
+- martech-core.js finishes downloading before hub-start.js starts, but it still gates interact: `initMartech` resolves only after `core.initMartech` (`martech-loader.js:39`).
+
+## Path to target
+
+What main still fetches before interact with the hub ON (gzip KiB): martech-core.js 74.3 (not a shell file; only the render applier/sanitizer, about 6-7, belongs in the shell, and that is S7), eds-rum.js 22.3 (static import of martech-core, unused with `?rum=stock`), hub-start.js 13.0 (shell), hub.worker.js 26.4 and alloy-chamber.worker.js 21.5 (workers, still on the shared link).
+
+1. Take martech-core off the interact path under the hub flag: drop the eager `load()` (`martech-loader.js:26`) and the modulepreload (`index.html:48`) when opted in; import core after the first interact or on idle; interact must go out after `hello` + consent without `core.initMartech` (`martech-loader.js:39`). About -74 KiB.
+2. Load `eds-rum.js` lazily instead of the static import at `adapters/eds/index.js:92`. About -22 KiB (also helps the old path).
+3. Ship the S7 render applier + sanitizer as a small main module (about 6-8 KiB) so the hero fills without core.
+4. Send one `set-consent` before interact (about 320 ms mobile).
+5. Preload `hub-start.js` when opted in, or start it from the head snippet (about 230 ms).
+6. Watch hub.worker.js contention with the reveal (about 125 ms).
+
+Estimate with steps 1-3: hub shared link about 223 - 74 - 22 + 7 = 134 KiB, about -46 KiB vs base (180.3).

@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, describe, groupStats, LIVE_HOSTS, liveRefusals, liveRoute, MAX_LIVE_LOADS,
+  bootstrapMedianDiff, claimMarker, hubArmMismatch, createStopRule, cumulativeLayoutShift, describe, groupStats, LIVE_HOSTS, liveRefusals, liveRoute, MAX_LIVE_LOADS,
   edgeErrorCount, outputLeakFindings, parseMode, plannedLoads, quantile, renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "../demos/eds-target/perf/perf-072-core.mjs";
 
@@ -283,5 +283,15 @@ suite("072-07 live-mode guards", () => {
     expect(claimMarker(p, "first")).toBe(true);
     expect(claimMarker(p, "second")).toBe(false);
     expect(readFileSync(p, "utf8")).toBe("first");
+  });
+});
+
+suite("072-08 S6d: hub arm guard", () => {
+  it("flags a hub run that fell back or never opted in, and any other arm that took the hub path", () => {
+    expect(hubArmMismatch("hub", true, null)).toBe(false);
+    expect(hubArmMismatch("hub", true, "invalid hub config")).toBe(true);
+    expect(hubArmMismatch("hub", false, null)).toBe(true);
+    expect(hubArmMismatch("airlock", false, null)).toBe(false);
+    expect(hubArmMismatch("airlock", true, null)).toBe(true);
   });
 });

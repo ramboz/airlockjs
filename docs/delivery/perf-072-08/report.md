@@ -55,5 +55,5 @@ Mobile hero gap 142 ms [139, 149] (gzip 163), desktop 37 ms [27, 41] (gzip 42). 
 
 ## S6d: offline numbers for the hub session (opt-in)
 
-Full table: [results/s6d-offline.md](results/s6d-offline.md). All hub runs took the hub path (no fallback marker).
-Targets are not met: before-interact bytes are +16.5 KiB vs base (hub-start.js is added and martech-core is still fetched on the main thread); interact is sent later (mobile 2843 ms vs 2332, desktop 897 vs 641); eager critical-path gzip is 3511 B. The hero gap is not closed: hub rendering is S7. Next lever: stop loading martech-core on the hub path.
+Full table: [results/s6d-offline.md](results/s6d-offline.md). All hub runs took the hub path (no fallback marker; the harness now fails a run that does not).
+Targets NOT met: before-interact shared-link bytes (worker script bodies counted) are 222.9 KiB vs base 180.3 (+42.6 KiB; main JS alone +16.3 KiB); interact is sent later (mobile 2843 ms vs 2332, desktop 897 vs 641); the hero gap is not closed (hub render is S7). Met: eager critical-path gzip 3511 B (target 8192), though that budget excludes martech-core.js and hub-start.js. Latency causes: a second serialized set-consent (about 320 ms), hub-start.js not preloaded (about 230 ms), reveal slip (about 125 ms); martech-core still gates interact at martech-loader.js:39. The path to target is in the results file.
