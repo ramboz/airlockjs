@@ -39,7 +39,9 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   const loc = env.location || (typeof location !== "undefined" ? location : undefined);
   const doc = env.document || (typeof document !== "undefined" ? document : undefined);
   const prestart = win && win.__airlockPrestart;
-  if (!prestart || typeof prestart.claim !== "function" || !loc) return null;
+  // A visible marker for every fallback to the old path, so a measurement run can assert it measured the hub path.
+  const fall = (reason) => { if (win) { try { win.__airlockHubFallback = reason; } catch { /* frozen window */ } } return null; };
+  if (!prestart || typeof prestart.claim !== "function" || !loc) return fall("no prestart snippet (set window.__airlockHubOptIn before it)");
   // Everything that can throw is checked before a worker is claimed: a malformed edgeDomain or an invalid page narrowing fails
   // closed (no session; bootAlloy then reports it as before) instead of throwing with the marker set and the workers taken.
   const air = (martechConfig && martechConfig.airlock) || {};
@@ -53,13 +55,13 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     resolveCookieGrant(cookieNames, config.cookieGrantNarrowing);
     resolveStorageGrant(storageStock, config.storageGrantNarrowing);
     ceiling = [...stockEndpointsForBasePath(basePath), ...(edgeDomain ? allowlistForEdgeDomain(edgeDomain, basePath) : [])];
-  } catch { return null; }
+  } catch { return fall("invalid hub config"); }
   const abs = (f) => new URL(BASE + f, loc.href).href;
   const hubWorker = prestart.claim(abs("hub.worker.js"));
-  if (!hubWorker) return null;
+  if (!hubWorker) return fall("hub worker not prestarted (set window.__airlockHubOptIn before the prestart snippet)");
   // Claimed only once the hub is in hand: a failed hub spawn leaves the chamber for bootAlloy.
   const chamberWorker = prestart.claim(abs("alloy-chamber.worker.js"));
-  if (!chamberWorker) { try { hubWorker.terminate(); } catch (e) { /* already gone */ } return null; }
+  if (!chamberWorker) { try { hubWorker.terminate(); } catch (e) { /* already gone */ } return fall("chamber worker already claimed"); }
   win.__airlockHubSession = true;
   // bootAlloy adopts exactly this chamber, RemoteHost and consent entry: it never claims a second chamber.
 

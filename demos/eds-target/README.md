@@ -26,6 +26,8 @@ and the page shows its control content. If you need no outbound traffic, block t
 
 Add `?hubSession=1` to opt in to the hub session (hub worker built; no render applier until S7, so the hero is not filled).
 
+The opt-in has two parts: the config key `martechConfig.airlock.hubSession: true`, and `window.__airlockHubOptIn = true` set in an inline script *before* the prestart snippet (the snippet starts the hub worker only then; the demo's `index.html` sets it from `?hubSession=1`). If the config is on but the flag is missing, the old path runs and `window.__airlockHubFallback` names the reason.
+
 ## What it shows
 
 - `scripts/scripts.js`: `reservePersonalization` (hero box sized before paint) -> `initMartech` with

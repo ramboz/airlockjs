@@ -130,6 +130,21 @@ describe("startHubSession", () => {
     expect(e.win.__airlockHubSession).toBeUndefined();
   });
 
+  it("N2: a fallback leaves a visible marker with the reason, and a started session leaves none", () => {
+    const e1 = env(null, mk());
+    expect(startHubSession({ datastreamId: "d" }, {}, e1)).toBeNull();
+    expect(e1.win.__airlockHubFallback).toMatch(/hub worker not prestarted/);
+    const e2 = env(mk(), null);
+    expect(startHubSession({ datastreamId: "d" }, {}, e2)).toBeNull();
+    expect(e2.win.__airlockHubFallback).toMatch(/chamber/);
+    const e3 = env(mk(), mk());
+    expect(startHubSession({ datastreamId: "d" }, {}, e3)).toBeTruthy();
+    expect(e3.win.__airlockHubFallback).toBeUndefined();
+    const win = {};
+    expect(startHubSession({ datastreamId: "d" }, {}, { win, location: { href: "https://s.test/" } })).toBeNull();
+    expect(win.__airlockHubFallback).toMatch(/prestart/);
+  });
+
   it("returns null without a prestart", () => {
     expect(startHubSession({}, {}, { win: {}, location: { href: "https://s.test/" }, document: {} })).toBeNull();
   });

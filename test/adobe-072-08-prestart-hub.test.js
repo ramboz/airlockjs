@@ -17,6 +17,11 @@ function run({ tt = true, hubThrows = false, optIn = true } = {}) {
 }
 
 describe("prestart snippet", () => {
+  it("without the hub opt-in flag and without Trusted Types (Firefox/Safari) no hub worker is constructed either", () => {
+    const { workers } = run({ optIn: false, tt: false });
+    expect(workers.map((w) => w.u)).toEqual([CHAMBER]);
+  });
+
   it("without the hub opt-in flag no hub worker is constructed and no hub URL is claimable; the chamber is unchanged", () => {
     const { window, workers, policies } = run({ optIn: false });
     expect(workers.map((w) => w.u)).toEqual([CHAMBER]);
