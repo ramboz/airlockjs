@@ -358,7 +358,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         build();
         return;
       }
-      if (sealOnly) { Object.assign(consentRef, vector); host.reconsider(); return; } // a stored grant: the seal moves, Alloy sends no set-consent
+      if (sealOnly && Object.values(vector).length > 0 && Object.values(vector).every((v) => v === "granted")) { Object.assign(consentRef, vector); host.reconsider(); return; } // a stored grant: the seal moves, Alloy sends no set-consent
       engine.applyVector(vector);
     },
     /** `egress-res` from the main pump: settle the matching round trip (status 0 = refused or failed on main). */

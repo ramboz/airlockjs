@@ -105,10 +105,15 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     pumpOptions: { strict: true, ceiling, requiredPurposes: ceiling.map((endpoint) => ({ endpoint, purposes: [...ALLOY_EGRESS_PURPOSES] })) },
   });
   // One consent entry for the loader and for bootAlloy's session host: the generation bumps on any move to denied from a state that was not denied.
-  const sendVector = (vector, { sealOnly = false } = {}) => {
+  // A seal-only update is only ever a grant (a stored cookie of `in`); anything else is a plain update Alloy must see.
+  let lastSealOnly = false;
+  const sendVector = (vector, opts = {}) => {
+    const sealOnly = opts.sealOnly === true && Object.values(vector).length > 0 && Object.values(vector).every((v) => v === "granted");
     if (Object.keys(vector).some((p) => last[p] !== undefined && last[p] !== "denied" && vector[p] === "denied")) gen++;
     const merged = { ...last, ...vector };
-    const unchanged = !pairNext && sent && JSON.stringify(merged) === JSON.stringify(last);
+    // A plain repeat after a seal-only grant is still sent: Alloy has not seen that choice yet.
+    const unchanged = !pairNext && sent && JSON.stringify(merged) === JSON.stringify(last) && !(lastSealOnly && !sealOnly);
+    lastSealOnly = sealOnly;
     last = merged;
     sent = true;
     pairNext = false;

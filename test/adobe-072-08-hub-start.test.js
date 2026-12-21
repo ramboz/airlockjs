@@ -37,6 +37,21 @@ describe("startHubSession", () => {
     expect(hub.posts.filter((m) => m.t === "consent").at(-1).sealOnly).toBeUndefined();
   });
 
+  it("f-3b v2 N1: a plain grant that repeats a seal-only grant is still sent, so Alloy sees the choice; a seal-only denial is sent plain", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    const send = e.win.__airlockHub.consent;
+    const G = { analytics_storage: "granted", personalization: "granted" };
+    const sent = () => hub.posts.filter((m) => m.t === "consent");
+    send(G, { sealOnly: true });
+    send(G);
+    expect(sent().map((m) => m.sealOnly)).toEqual([true, undefined]);
+    send(G);
+    expect(sent()).toHaveLength(2);
+    send({ analytics_storage: "denied", personalization: "denied" }, { sealOnly: true });
+    expect(sent().at(-1).sealOnly).toBeUndefined();
+  });
+
   it("N2: an unchanged vector (the loader and core announcing the same consent) is sent once", () => {
     const hub = mk(); const e = env(hub, mk());
     startHubSession({ datastreamId: "d" }, {}, e);

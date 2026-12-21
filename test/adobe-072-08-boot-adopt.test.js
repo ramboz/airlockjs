@@ -51,6 +51,15 @@ describe("072-08 bootAlloy adopts the hub session", () => {
   };
   const boot = (extra = {}) => bootAlloy({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: DS, orgId: "ORG@AdobeOrg", consent: OPEN, renderDecisions: false, ...extra });
 
+  it("f-3b v2 N3: a stored general=in cookie reaches the session as a seal-only grant, never as a plain one", async () => {
+    const { remote, chamber } = setup();
+    const consent = vi.fn();
+    window.__airlockHub = { remote, chamber, consent };
+    vi.stubGlobal("document", { cookie: "kndctr_ORG_AdobeOrg_consent=general=in", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), getElementById: () => null });
+    await boot({ consent: undefined });
+    expect(consent).toHaveBeenCalledWith({ analytics_storage: "granted", personalization: "granted" }, { sealOnly: true });
+  });
+
   it("starts no worker, runs one init on the session's host, and keeps the boot handle shape", async () => {
     const { remote } = setup();
     const handle = await boot();

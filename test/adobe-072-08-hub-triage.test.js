@@ -37,4 +37,14 @@ describe("hub-mode replay triage", () => {
     expect(diffReports(rep("expected 1 to be 2"), rep("expected [] to have length 1"))).toHaveLength(1);
     expect(diffReports(rep("bad 123e4567-e89b-12d3-a456-426614174000"), rep("bad 223e4567-e89b-12d3-a456-426614174999"))).toHaveLength(0);
   });
+
+  it("a volatile test is exempt only while both modes fail at the offline guard", () => {
+    const mkd = (flagOffMessage, message, test = "t") => [{ file: "a.test.js", test, flagOff: "failed", hub: "failed", message, flagOffMessage }];
+    const tri = { tests: [], volatile: [{ file: "a.test.js", test: "t" }] };
+    const G = "Error: offline guard: 4 non-fixture request(s)";
+    expect(checkTriage(mkd(G, G), tri).unclassified).toHaveLength(0);
+    expect(checkTriage(mkd(G, "AssertionError: expected 1 to be 2"), tri).unclassified).toHaveLength(1);
+    expect(checkTriage(mkd("AssertionError: x", G), tri).unclassified).toHaveLength(1);
+    expect(checkTriage(mkd(G, G, "other"), tri).unclassified).toHaveLength(1);
+  });
 });

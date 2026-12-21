@@ -25,7 +25,7 @@ export function diffReports(flagOff, hub) {
   for (const [key, off] of a) {
     const on = b.get(key);
     const reasonChanged = on && on.status === "failed" && off.status === "failed" && norm(on.message) !== norm(off.message);
-    if (on && (on.status !== off.status || reasonChanged)) { const [file, test] = key.split("\u0000"); out.push({ file, test, flagOff: off.status, hub: on.status, message: on.message }); }
+    if (on && (on.status !== off.status || reasonChanged)) { const [file, test] = key.split("\u0000"); out.push({ file, test, flagOff: off.status, hub: on.status, message: on.message, flagOffMessage: off.message }); }
   }
   return out;
 }
@@ -34,15 +34,16 @@ export function diffReports(flagOff, hub) {
 export function checkTriage(diffs, triage) {
   const key = (e) => `${e.file}\u0000${e.test}`;
   const entries = new Map(triage.tests.map((e) => [key(e), e]));
-  // A failed/failed test whose first failure varies run to run in both modes is named by prefix, with the reason; it is exempt only while it fails in both.
-  const volatile = (x) => (triage.volatile || []).some((v) => x.file === v.file && x.test.startsWith(v.testPrefix));
+  // A named test whose first failure varies run to run is exempt only while both modes still fail at the offline guard; a different reason is a difference.
+  const GUARD = "Error: offline guard:";
+  const isVolatile = (x) => (triage.volatile || []).some((v) => x.file === v.file && x.test === v.test);
   const unclassified = diffs.filter((d) => {
-    if (d.flagOff === "failed" && d.hub === "failed" && volatile(d)) return false;
+    if (d.flagOff === "failed" && d.hub === "failed" && isVolatile(d) && d.message.startsWith(GUARD) && (d.flagOffMessage || "").startsWith(GUARD)) return false;
     const e = entries.get(key(d));
     return !e || e.flagOff !== d.flagOff || e.hub !== d.hub || (d.hub === "failed" && !d.message.startsWith(e.assertion));
   });
   const live = new Set(diffs.map(key));
-  const stale = triage.tests.filter((e) => !live.has(key(e)) && !volatile(e));
+  const stale = triage.tests.filter((e) => !live.has(key(e)));
   return { unclassified, stale };
 }
 

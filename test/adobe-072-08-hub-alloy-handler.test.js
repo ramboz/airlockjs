@@ -376,6 +376,30 @@ describe("hub Alloy handler: dispose is final", () => {
     expect(setConsents()).toBe(before + 1);
   });
 
+  it("f-3b v2 N3: a seal-only grant releases a request parked at the seal, with no setConsent to the chamber", async () => {
+    const r = rig();
+    r.hello({});
+    await r.handler.cmd({ name: "init", args: [{}] }).catch(() => {});
+    r.chamberFetch();
+    await tick();
+    expect(r.toMain.some((m) => m.t === "egress-req")).toBe(false);
+    const setConsents = () => r.toChamber.filter((m) => m.type === "setConsent").length;
+    const before = setConsents();
+    r.hub.handle({ v: 1, t: "consent", ts: 2, vector: GRANT, gen: 0, sealOnly: true });
+    await tick();
+    expect(r.toMain.filter((m) => m.t === "egress-req")).toHaveLength(1);
+    expect(setConsents()).toBe(before);
+  });
+
+  it("f-3b v2: a seal-only message that is not a grant is treated as a plain update", async () => {
+    const r = rig();
+    r.hello(GRANT);
+    await r.handler.cmd({ name: "init", args: [{}] }).catch(() => {});
+    const before = r.toChamber.filter((m) => m.type === "setConsent").length;
+    r.hub.handle({ v: 1, t: "consent", ts: 2, vector: { analytics_storage: "denied", personalization: "denied" }, gen: 1, sealOnly: true });
+    expect(r.toChamber.filter((m) => m.type === "setConsent").length).toBe(before + 1);
+  });
+
   it("N3: an uncloneable error detail still answers (no hang)", async () => {
     const out = [];
     const handler = { id: "x", accepts: [], attach() {}, cmd: async () => { const c = {}; c.self = c; throw Object.assign(new Error("boom"), { detail: { big: 1n } }); } };

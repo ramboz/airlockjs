@@ -866,9 +866,39 @@
  "volatile": [
   {
    "file": "adobe-b2-egress.test.js",
-   "testPrefix": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them",
+   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fetch B, fetch C: A B C",
    "gap": "G14",
-   "reason": "the bug-007 beacon-ordering tests fail in both modes and their first failure varies from run to run, so no single assertion can be pinned"
+   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+  },
+  {
+   "file": "adobe-b2-egress.test.js",
+   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fast Blob beacon B, fetch C: A B C",
+   "gap": "G14",
+   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+  },
+  {
+   "file": "adobe-b2-egress.test.js",
+   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fetch B, string-body beacon C: A B C",
+   "gap": "G14",
+   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+  },
+  {
+   "file": "adobe-b2-egress.test.js",
+   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them a Blob read that fails still posts its beacon in place, and later calls are not held",
+   "gap": "G14",
+   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+  },
+  {
+   "file": "adobe-b2-egress.test.js",
+   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them a body whose text() is not a promise posts in place and does not wedge later calls",
+   "gap": "G14",
+   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+  },
+  {
+   "file": "adobe-b2-egress.test.js",
+   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them with no Blob pending, calls post in call order as before",
+   "gap": "G14",
+   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
   }
  ]
 }
