@@ -1,10 +1,10 @@
 {
   "schema": "airlock-sink-ledger/1",
   "boundAddress": "127.0.0.1",
-  "received": 14,
-  "relayed": 14,
+  "received": 12,
+  "relayed": 12,
   "served": 9,
-  "refused": 2,
+  "refused": 0,
   "launchArgs": [
     "--disable-background-networking",
     "--disable-component-update",
@@ -111,18 +111,6 @@
       "arm": "chamber",
       "method": "POST",
       "intendedHost": "edge.adobedc.net",
-      "intendedUrl": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent",
-      "matchKey": "POST privacy/set-consent https://edge.adobedc.net/ee/or2/v1/privacy/set-consent consent:Adobe/2.0/undefined",
-      "liveConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
-      "outcome": "refused",
-      "reason": "no-recorded-match"
-    },
-    {
-      "row": "SR-27.2",
-      "n": 3,
-      "arm": "chamber",
-      "method": "POST",
-      "intendedHost": "edge.adobedc.net",
       "intendedUrl": "https://edge.adobedc.net/ee/or2/v1/interact",
       "matchKey": "POST interact https://edge.adobedc.net/ee/or2/v1/interact events:web.webpagedetails.pageViews|personalization:false",
       "liveConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
@@ -156,18 +144,6 @@
     {
       "row": "SR-27.2",
       "n": 2,
-      "arm": "chamber",
-      "method": "POST",
-      "intendedHost": "edge.adobedc.net",
-      "intendedUrl": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent",
-      "matchKey": "POST privacy/set-consent https://edge.adobedc.net/ee/or2/v1/privacy/set-consent consent:Adobe/2.0/undefined",
-      "liveConfigId": "23190fa7-9e6b-4250-b87b-abcdc8ebc297",
-      "outcome": "refused",
-      "reason": "no-recorded-match"
-    },
-    {
-      "row": "SR-27.2",
-      "n": 3,
       "arm": "chamber",
       "method": "POST",
       "intendedHost": "edge.adobedc.net",
