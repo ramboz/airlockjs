@@ -631,3 +631,35 @@ describe("hub Alloy handler: host commands through the hub (G1)", () => {
   });
 });
 
+
+describe("f-4a G14: the chamber boots with the hub's own consent posture", () => {
+  const initMsg = (r) => r.toChamber.find((m) => m.type === "init");
+  it("pending at hello: the chamber's init carries the pending vector (Alloy's own defaultConsent queue), so it attempts no request", async () => {
+    const r = rig();
+    r.hello({});
+    await r.handler.cmd({ name: "init", args: [{ consent: {} }] });
+    expect(initMsg(r).consent).toEqual({});
+  });
+  it("a granted vector at init reaches the chamber as the hub holds it, never as main states it", async () => {
+    const r = rig();
+    r.hello({});
+    await r.handler.cmd({ name: "init", args: [{ consent: GRANT }] });
+    expect(initMsg(r).consent).toEqual({});
+  });
+  it("no consent wired on main (consentHold:false): the init carries none, as flag-off", async () => {
+    const r = rig();
+    r.hello(GRANT);
+    await r.handler.cmd({ name: "init", args: [{}] });
+    expect(initMsg(r).consent).toBeUndefined();
+  });
+  it("a denied vector at init boots the chamber denied and the seal still holds its request", async () => {
+    const DENY = { analytics_storage: "denied", personalization: "denied" };
+    const r = rig();
+    r.hello(DENY);
+    await r.handler.cmd({ name: "init", args: [{ consent: {} }] });
+    expect(initMsg(r).consent).toEqual(DENY);
+    r.chamberFetch();
+    await tick();
+    expect(r.toMain.some((m) => m.t === "egress-req")).toBe(false);
+  });
+});

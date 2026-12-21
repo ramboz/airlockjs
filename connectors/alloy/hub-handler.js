@@ -253,6 +253,9 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   // `init` fills the keys the caller left out from hello: the grant-scoped cookie jar, the config and the scoped storage.
   function initFromHello(arg) {
     const a = arg && typeof arg === "object" ? { ...arg } : {};
+    // The chamber's boot posture (Alloy's own pending queue) comes from the hub's vector, never from main's word: main only says whether a
+    // consent vector is wired at all, as the flag-off boot passes its live ref (none wired means Alloy's default posture).
+    if (a.consent !== undefined && a.consent !== null && typeof a.consent === "object" && consentRef) a.consent = { ...consentRef }; else delete a.consent;
     if (!hello) return a;
     if (a.cookie === undefined && hello.cookies && typeof hello.cookies === "object") {
       // Entries are kept as name/value pairs (never re-split): a name or value that could break out of the jar is dropped.

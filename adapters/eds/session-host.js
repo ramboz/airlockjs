@@ -27,8 +27,9 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
     /** Fire-and-forget like the real host: the config outcome arrives through `configSettled`. */
     init(args) {
       if (disposed) throw new Error("session host disposed");
-      const { consent: ref, ...rest } = args || {}; // consent reaches the hub as its own message, never inside init
-      if (ref && typeof ref === "object") live = ref;
+      // Consent reaches the hub as its own message. Init carries only an empty marker that a vector is wired: the hub boots the chamber from its own vector.
+      const { consent: ref, ...rest } = args || {};
+      if (ref && typeof ref === "object") { live = ref; rest.consent = {}; }
       try {
         // The hub takes hello-config only after it holds a consent snapshot, so consent goes first.
         if (typeof helloConfig === "function") { pushConsent(); helloConfig(); }

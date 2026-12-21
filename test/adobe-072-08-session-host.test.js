@@ -18,6 +18,15 @@ describe("session host ordering", () => {
     expect(log).toEqual(["consent", "hello-config", "init"]);
   });
 
+  it("f-4a G14: init tells the hub a vector is wired (an empty marker, not main's values); none wired sends none", () => {
+    const seen = [];
+    const remote = { ...mkRemote([]), init: vi.fn(async (a) => { seen.push(a); }) };
+    createSessionHost(remote, {}).init({ consent: { analytics_storage: "granted" }, bundleUrl: "b" });
+    createSessionHost(remote, {}).init({ consent: null, bundleUrl: "b" });
+    expect(seen[0]).toEqual({ bundleUrl: "b", consent: {} });
+    expect(seen[1]).toEqual({ bundleUrl: "b" });
+  });
+
   it("holds events driven before init and replays them in call order after it", async () => {
     const log = [];
     const h = createSessionHost(mkRemote(log), {});
