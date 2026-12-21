@@ -458,3 +458,27 @@ describe("3c-2c-b: consent object in, consent outcome out", () => {
     expect(r.toMain.filter((m) => m.t === "egress-req" && m.url === EDGE).every((m) => m.exempt === undefined)).toBe(true);
   });
 });
+
+describe("hub Alloy handler: write-backs keep the grant and consent filters (G2)", () => {
+  const KEY = "com.adobe.alloy.ORG_AdobeOrg.consentHashes.Adobe.2.0";
+  const writes = (consent) => {
+    const r = rig();
+    r.hub.handle({ v: 1, t: "hello", ts: 1, consent, config: { datastreamId: "abc", orgId: "ORG@AdobeOrg" } });
+    r.chamberMsg({ type: "storage-writeback", area: "localStorage", key: KEY, value: "h" });
+    r.chamberMsg({ type: "storage-writeback", area: "localStorage", key: "evil", value: "h" });
+    r.chamberMsg({ type: "cookie-writeback", value: "kndctr_ORG_AdobeOrg_identity=a" });
+    r.chamberMsg({ type: "cookie-writeback", value: "evil=1" });
+    return r.toMain.filter((m) => m.t === "cookie-write" || m.t === "storage-write").map((m) => m.key || m.value);
+  };
+  it("forwards only granted names; a name outside the grant never leaves the hub", () => {
+    const out = writes(GRANT);
+    expect(out).toContain("kndctr_ORG_AdobeOrg_identity=a");
+    expect(out).not.toContain("evil=1");
+    expect(out).not.toContain("evil");
+  });
+  it("under denied consent the grant still filters (stock storage is functional-only, as on the flag-off path)", () => {
+    const out = writes({ analytics_storage: "denied", personalization: "denied" });
+    expect(out).not.toContain("evil");
+    expect(out).not.toContain("evil=1");
+  });
+});
