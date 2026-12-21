@@ -132,4 +132,4 @@ testbed demonstration uses `forceSelect: true` to make the sample deterministic 
 - [`connector.js`](connector.js) — `createHelixRumConnector` (the chamber-hosted connector).
 - [`map.js`](map.js) — `mapToRum` (checkpoint → RUM wire shape), `rumUrl`, `resolveWeight`.
 - [`cwv-capture.js`](cwv-capture.js) — `startCwvCapture` (main-thread web-vitals subscription, DI seam).
-- `bootHelixRum` lives in [`adapters/eds/index.js`](../../adapters/eds/index.js) (the page adapter).
+- `bootHelixRum` is exported by [`adapters/eds/index.js`](../../adapters/eds/index.js) (the page adapter, as a lazy stub); the real boot is in [`adapters/eds/eds-rum.js`](../../adapters/eds/eds-rum.js), loaded on demand.

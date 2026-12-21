@@ -1,12 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../adapters/eds/eds-rum.js", () => {
   throw new Error("chunk 404");
 });
 
 import { boot } from "../adapters/eds/index.js";
-
-import { beforeEach } from "vitest";
 
 describe("spec 072-08 S6e: a failed eds-rum.js import does not drop the boot", () => {
   beforeEach(() => {
@@ -25,5 +23,15 @@ describe("spec 072-08 S6e: a failed eds-rum.js import does not drop the boot", (
     expect(typeof h.push).toBe("function");
     expect(diagnostics.some((d) => d.disposition === "boot-failed")).toBe(true);
     h.push({ type: "x" });
+  });
+
+  it("with no diagnostic sink the failure is still visible as a console warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await boot({ connectors: [{ type: "helix-rum", weight: 100, forceSelect: true }] });
+      expect(warn.mock.calls.some((c) => String(c[0]).includes("RUM boot could not be loaded"))).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

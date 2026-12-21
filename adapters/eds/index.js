@@ -104,7 +104,8 @@ async function bootRealHelixRum(opts, onDiagnostic) {
   try {
     return (await import("./eds-rum.js")).bootHelixRum(opts);
   } catch (e) {
-    try { onDiagnostic({ level: "warn", kind: "helix-rum", disposition: "boot-failed", reason: `the RUM boot could not be loaded (page unaffected): ${e && e.message}` }); } catch (_) { /* a throwing sink never breaks the page */ }
+    const record = { level: "warn", kind: "helix-rum", disposition: "boot-failed", reason: `the RUM boot could not be loaded (page unaffected): ${e && e.message}` };
+    try { (onDiagnostic || ((r) => console.warn(`[airlock] ${r.kind}: ${r.reason}`)))(record); } catch (_) { /* a throwing sink never breaks the page */ }
     return INERT_RUM();
   }
 }

@@ -1507,6 +1507,6 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 
 ## S6e lazy RUM and preload (072-08)
 
-- **Done:** `eds-rum.js` is imported lazily in `adapters/eds/index.js` (no longer re-exported from there; import `bootHelixRum` from `adapters/eds/eds-rum.js`); the demo preloads `hub-start.js` only when opted in.
+- **Done:** `eds-rum.js` is imported lazily in `adapters/eds/index.js`; `eds.js` still exports `bootHelixRum` (the lazy sampling stub); the demo preloads `hub-start.js` only when opted in.
 - **Sequential-boot delay:** `boot()` awaits the lazy `eds-rum.js` import inside the connector loop, so connectors listed after helix-rum start after that fetch; a failed import now leaves an inert RUM handle with a `boot-failed` diagnostic instead of dropping the boot. The built `eds.js` keeps exporting `bootHelixRum` (lazy sampling stub).
 - **Open, S6f:** take martech-core off the interact path and send one set-consent before interact; design in `docs/delivery/perf-072-08/s6f-design.md`, to be reviewed before code. ADR-0075 kill criterion 1 still holds at S6e (hub +20.0 KiB, later interact).

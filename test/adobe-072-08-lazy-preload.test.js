@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, mkdtempSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildAirlock } from "../build.mjs";
@@ -25,12 +25,16 @@ describe("spec 072-08 S6e: lazy RUM and the hub-start preload", () => {
     expect(html).not.toMatch(/<link[^>]*hub-start\.js/);
   });
 
-  it("the BUILT eds.js still exports bootHelixRum and does not statically pull in eds-rum.js", async () => {
+  it("the BUILT eds.js still exports a working bootHelixRum", async () => {
     const outdir = mkdtempSync(join(tmpdir(), "airlock-s6e-"));
-    await buildAirlock({ outdir });
-    const built = readFileSync(join(outdir, "eds.js"), "utf8");
-    expect(built).toMatch(/export\s*\{[^}]*\bbootHelixRum\b[^}]*\}/);
-    const mod = await import(join(outdir, "eds.js"));
-    expect(typeof mod.bootHelixRum).toBe("function");
+    try {
+      await buildAirlock({ outdir });
+      const built = readFileSync(join(outdir, "eds.js"), "utf8");
+      expect(built).toMatch(/export\s*\{[^}]*\bbootHelixRum\b[^}]*\}/);
+      const mod = await import(join(outdir, "eds.js"));
+      expect(typeof mod.bootHelixRum).toBe("function");
+    } finally {
+      rmSync(outdir, { recursive: true, force: true });
+    }
   }, 60000);
 });
