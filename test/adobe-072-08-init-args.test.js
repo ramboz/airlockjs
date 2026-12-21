@@ -3,18 +3,63 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { resolve, dirname } from "node:path";
 import { deriveDecisionScopes, buildInitConfig, buildPageRaw } from "../adapters/eds/init-args.js";
 
-const SRC = readFileSync(fileURLToPath(new URL("../adapters/eds/init-args.js", import.meta.url)), "utf8");
-const code = SRC.split("\n").filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*") && !l.trim().startsWith("/*")).join("\n");
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const INDEX = resolve(ROOT, "adapters/eds/index.js");
 const DOM_GLOBALS = ["document", "window", "location", "localStorage", "sessionStorage", "navigator", "XMLHttpRequest", "Worker", "postMessage"];
+const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1");
+// Every module specifier a source names: `from "x"`, bare `import "x"`, dynamic `import("x")`, in either quote style; a computed dynamic import is returned as null.
+export const specifiersOf = (src) => {
+  const code = stripComments(src);
+  const out = [];
+  for (const m of code.matchAll(/\b(?:import|export)\b[^;'"`()]*?\bfrom\s*(["'])([^"']+)\1/g)) out.push(m[2]);
+  for (const m of code.matchAll(/\bimport\s*(["'])([^"']+)\1/g)) out.push(m[2]);
+  for (const m of code.matchAll(/\bimport\s*\(\s*(?:(["'`])([^"'`]+)\1)?/g)) out.push(m[2] ?? null);
+  return out;
+};
+const domAccess = (src) => {
+  const code = stripComments(src);
+  return DOM_GLOBALS.filter((g) => new RegExp(`(?<![\\w.])${g}\\b`).test(code) || new RegExp(`\\b(?:globalThis|self|window|top|parent|frames)\\s*(?:\\.|\\?\\.|\\[\\s*["'\`])\\s*${g}\\b`).test(code));
+};
+// The module's real import graph: every relative file reachable through any import form.
+const graphOf = (entry) => {
+  const seen = new Map();
+  const walk = (file) => {
+    if (seen.has(file)) return;
+    const src = readFileSync(file, "utf8");
+    seen.set(file, src);
+    for (const spec of specifiersOf(src)) {
+      if (spec === null) throw new Error(`${file}: computed dynamic import`);
+      if (spec.startsWith(".")) walk(resolve(dirname(file), spec));
+    }
+  };
+  walk(entry);
+  return seen;
+};
+const ENTRY = resolve(ROOT, "adapters/eds/init-args.js");
 
 describe("adapters/eds/init-args.js seam", () => {
-  it("names no DOM global and does not import core (adapters/eds/index.js)", () => {
-    for (const g of DOM_GLOBALS) expect(new RegExp(`(?<![\\w.])${g}\\b`).test(code), g).toBe(false);
-    const imports = [...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-    expect(imports.some((i) => /(^|\/)index\.js$/.test(i))).toBe(false);
-    expect(imports.every((i) => i.startsWith("./chamber-config.js") || i.startsWith("../../core/") || i.startsWith("../../connectors/"))).toBe(true);
+  it("imports only ./chamber-config.js, and its whole import graph excludes core and every DOM global", () => {
+    expect(specifiersOf(readFileSync(ENTRY, "utf8"))).toEqual(["./chamber-config.js"]);
+    const graph = graphOf(ENTRY);
+    expect(graph.has(INDEX)).toBe(false);
+    for (const [file, src] of graph) expect(domAccess(src), file).toEqual([]);
+  });
+
+  it("the guard sees every import form and member-access DOM reads", () => {
+    expect(specifiersOf('import "./index.js";')).toEqual(["./index.js"]);
+    expect(specifiersOf("import './index.js'")).toEqual(["./index.js"]);
+    expect(specifiersOf("import { a } from './index.js'")).toEqual(["./index.js"]);
+    expect(specifiersOf("export { a } from './index.js'")).toEqual(["./index.js"]);
+    expect(specifiersOf('const m = await import("./index.js")')).toEqual(["./index.js"]);
+    expect(specifiersOf("import(x)")).toEqual([null]);
+    expect(specifiersOf('// import "./index.js"\n/* import "./x.js" */')).toEqual([]);
+    expect(domAccess("globalThis.document.cookie")).toEqual(["document"]);
+    expect(domAccess("self.location")).toEqual(["location"]);
+    expect(domAccess("typeof document")).toEqual(["document"]);
+    expect(domAccess("// document\nconst a = 1")).toEqual([]);
   });
 });
 

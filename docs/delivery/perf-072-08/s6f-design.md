@@ -66,6 +66,7 @@ The first request goes only as far as consent allows; analytics-only-while-perso
 
 - **f-1**: one set-consent (section 5). Independent.
 - **f-2**: the pure init-args builder (scope names), refusals, event builder, hash. Refactor only; flag-off replay 442/138/1, 0 diffs.
+  - As landed, f-2 moves only the scope derivation, the config object and `pageRaw` (`adapters/eds/init-args.js`). The refusals, the first-event builder, `resolvePageOptions`, the stock-context message and the hash are closure-bound to `bootAlloy` and move in f-4.
 - **f-3**: hub-ON replay mode and recorded baseline (D2). Request order is an intended difference class (N1), with earlier timing and consent still respected. Flag-off 442/138/1 stays the bar for the default path.
 - **f-4**: early boot (head source + fallback), the hub self-drive protocol, worker-side consent object, adoption, loader de-eager, the perf run (consent-to-request time reported separately), and the kill criterion 1 verdict. A head-source follow-on may land as f-5, but before the verdict.
 

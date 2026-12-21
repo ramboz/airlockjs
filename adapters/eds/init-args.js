@@ -1,4 +1,4 @@
-// The pure part of bootAlloy's chamber init: scope derivation and the Alloy config object. DOM-free, and it does not import core, so the
+// The pure part of bootAlloy's chamber init: scope derivation and the Alloy config object. DOM-free, and its only import is chamber-config.js (never core), so the
 // hub worker can run the same copy (072-08 S6f f-2, design v3 §3). Inputs are plain data (scope NAMES, not handle promises).
 import { pageClickData } from "./chamber-config.js";
 
