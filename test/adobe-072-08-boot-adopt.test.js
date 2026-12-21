@@ -67,7 +67,7 @@ describe("072-08 bootAlloy adopts the hub session", () => {
     expect(remote.init).toHaveBeenCalledTimes(1);
     const init = remote.init.mock.calls[0][0];
     expect(init.bundleUrl).toBe("https://airlock.example/alloy.js");
-    expect(init).not.toHaveProperty("consent");
+    expect(init.consent).toEqual({}); // only the "a vector is wired" marker, never main's values
     vi.unstubAllGlobals();
     vi.stubGlobal("Worker", Worker);
     vi.stubGlobal("window", { location: { replace: vi.fn() } });
