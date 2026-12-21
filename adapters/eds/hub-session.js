@@ -51,7 +51,9 @@ export function createHubSession({
     pump, onConsentOutcome: (m) => { if (typeof outcomeSink === "function") outcomeSink(m); else if (heldOutcomes.length < 16) heldOutcomes.push(m); }, remoteHost: remote, onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats,
     onRender: (m) => { if (renders.length < MAX_RENDERS) renders.push(m); else bump("render-overflow"); },
   });
-  hubWorker.addEventListener("message", (e) => router.handle(e.data));
+  let closed = false;
+  const onHubMessage = (e) => { if (!closed) router.handle(e.data); };
+  hubWorker.addEventListener("message", onHubMessage);
 
   const cookies = parseJar(scopeSeedCookies(cookieJar, cookieNamesGranted));
   const storage = scopeSeedStorage(storages, storageAreas);
@@ -63,6 +65,13 @@ export function createHubSession({
   return {
     pump,
     remote,
+    /** Release: stop listening to the hub, close the pump (aborts in-flight, drops caches, refuses later requests). Idempotent. */
+    close() {
+      if (closed) return;
+      closed = true;
+      try { hubWorker.removeEventListener("message", onHubMessage); } catch { /* the worker is gone */ }
+      pump.close();
+    },
     sendConsent(vector, gen, sealOnly = false) {
       pump.setConsent(vector, gen);
       post({ v: 1, t: "consent", ts: now(), vector, gen, ...(sealOnly ? { sealOnly: true } : {}) });

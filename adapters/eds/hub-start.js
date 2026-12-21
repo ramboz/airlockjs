@@ -156,6 +156,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     release: () => {
       if (released) return;
       released = true;
+      try { session.close(); } catch (e) { /* nothing left to close */ }
       try { hubWorker.terminate(); } catch (e) { /* already gone */ }
       // Only the session that set the marker clears it: a newer boot's marker is not this one's to delete.
       if (win.__airlockHub === marker) { delete win.__airlockHub; delete win.__airlockHubSession; }

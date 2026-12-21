@@ -234,6 +234,15 @@ describe("3c-2c-a: hub worker lifetime", () => {
     expect(chamber.posts).not.toContain("terminated");
   });
 
+  it("f-4a: release closes the session's pump (no listener left, nothing sent after)", () => {
+    const hub = mk(); const chamber = mk(); const e = env(hub, chamber);
+    const added = []; const removed = [];
+    hub.addEventListener = (k, f) => added.push(f); hub.removeEventListener = (k, f) => removed.push(f);
+    startHubSession({ datastreamId: "d" }, {}, e);
+    e.win.__airlockHub.release();
+    expect(removed).toEqual(added);
+    expect(added.length).toBe(1);
+  });
   it("N2: release clears the marker, so a re-boot cannot adopt the dead session, and a second release is a no-op", () => {
     const hub = mk(); const e = env(hub, mk());
     startHubSession({ datastreamId: "d" }, {}, e);

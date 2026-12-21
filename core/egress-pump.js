@@ -42,6 +42,7 @@ export function createEgressPump({
   const inflight = new Map(); // reply request id -> AbortController, so a hub-side timeout can cancel the fetch
   const caches = new Map(); // handler -> { requests, gen }
   const stat = { sent: 0, dropped: 0 };
+  let closed = false;
 
   const drop = (diag) => { stat.dropped++; diagnose({ level: "warn", disposition: "dropped", ...diag }); return "dropped"; };
 
@@ -62,6 +63,7 @@ export function createEgressPump({
 
   // The one send path: stale gen -> consent verdict -> endpoint ceiling -> one fetch, no retry.
   function send(req, purposes, reqGen, onResponse, ctl, exempt = false) {
+    if (closed) return drop({ kind: "pump-closed", reason: "the pump was closed at release — nothing leaves after it", destination: originPath(req.url) });
     if (typeof reqGen !== "number") return drop({ kind: "bad-gen", reason: "request carries no opt-out generation", destination: originPath(req.url) });
     // Coarse-consent split (034-01, as core/wrapped-sdk-host.js `applyConsent`): personalization un-granted while another governing purpose remains
     // is dropped from the gated set and its per-event query stripped below. The decision reads main's own vector and main's own required
@@ -191,6 +193,13 @@ export function createEgressPump({
       }
       caches.clear();
       return { sent, dropped };
+    },
+    /** Release: abort what is in flight, drop the unload caches, and refuse every later request. Idempotent. */
+    close() {
+      closed = true;
+      for (const ctl of inflight.values()) { try { ctl.abort(); } catch { /* already settled */ } }
+      inflight.clear();
+      caches.clear();
     },
     stats: () => ({ ...stat, keepaliveBytesInFlight: keepaliveTracker.inFlight() }),
   };

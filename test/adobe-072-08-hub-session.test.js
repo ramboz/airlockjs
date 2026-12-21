@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { createHubSession } from "../adapters/eds/hub-session.js";
 
 function mkWorker() {
-  const w = { sent: [], listeners: [], postMessage: (m, t) => w.sent.push({ m, t }), addEventListener: (k, f) => w.listeners.push(f) };
+  const w = { sent: [], listeners: [], postMessage: (m, t) => w.sent.push({ m, t }), addEventListener: (k, f) => w.listeners.push(f), removeEventListener: (k, f) => { w.listeners = w.listeners.filter((x) => x !== f); } };
   w.emit = (data) => w.listeners.forEach((f) => f({ data }));
   return w;
 }
@@ -141,5 +141,32 @@ describe("3c-2c-b: adobe-consent out, consent-outcome in", () => {
     hub.emit({ v: 1, t: "consent-outcome", ts: 1, id: 2, ok: true });
     expect(seen).toHaveLength(1);
     expect(seen[0]).toMatchObject({ id: 2, ok: true });
+  });
+});
+
+describe("f-4a: close at release", () => {
+  const req = { v: 1, t: "egress-req", id: "r1", url: "https://edge.adobedc.net/ee/v1/interact", method: "POST", headers: {}, body: "{}", keepalive: false, purposes: ["analytics_storage"], gen: 0 };
+  it("a request the hub posts after close is never fetched, and the listener is removed", () => {
+    const fetchImpl = vi.fn(async () => ({ status: 200, text: async () => "" }));
+    const { s, hub } = make({ pumpOptions: { fetchImpl, ceiling: ["https://edge.adobedc.net/ee/v1/interact"] }, consent: { analytics_storage: "granted" } });
+    s.close();
+    hub.emit(req);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(hub.listeners).toEqual([]);
+    expect(() => s.close()).not.toThrow();
+  });
+  it("the pump itself refuses everything after close, including the unload cache, and aborts in-flight fetches", () => {
+    const fetchImpl = vi.fn(() => new Promise(() => {}));
+    const { s } = make({ pumpOptions: { fetchImpl, ceiling: ["https://edge.adobedc.net/ee/v1/interact"] }, consent: { analytics_storage: "granted" } });
+    const signals = [];
+    fetchImpl.mockImplementation((u, init) => { signals.push(init.signal); return new Promise(() => {}); });
+    s.pump.onEgressReq({ ...req, reply: true });
+    expect(signals[0] && signals[0].aborted).toBe(false);
+    s.pump.onUnloadCache({ handler: "h", requests: [req], purposes: ["analytics_storage"] });
+    s.close();
+    expect(signals[0].aborted).toBe(true);
+    expect(s.pump.flushUnload()).toEqual({ sent: 0, dropped: 0 });
+    expect(s.pump.onEgressReq(req)).toBe("dropped");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
