@@ -2,7 +2,8 @@
 // track holds until consent is explicitly given, even with no consent input.
 // `consentHold: false` is the per-connector opt-out.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { boot as bootConfig, bootEdsAnalytics, bootGa4Gtag, bootMetaPixel, bootHelixRum } from "../adapters/eds/index.js";
+import { boot as bootConfig, bootEdsAnalytics, bootGa4Gtag, bootMetaPixel } from "../adapters/eds/index.js";
+import { bootHelixRum } from "../adapters/eds/eds-rum.js";
 import { createAirlock } from "../core/airlock.js";
 
 class FakeWorker {

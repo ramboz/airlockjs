@@ -4,7 +4,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { bootHelixRum as fullBoot } from "../adapters/eds/index.js";
+import { bootHelixRum as fullBoot } from "../adapters/eds/eds-rum.js";
 
 const ROOT = join(import.meta.dirname, "..");
 const STUB = "adapters/eds/helix-rum-stub.js";

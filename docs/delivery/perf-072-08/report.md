@@ -57,3 +57,7 @@ Mobile hero gap 142 ms [139, 149] (gzip 163), desktop 37 ms [27, 41] (gzip 42). 
 
 Full table: [results/s6d-offline.md](results/s6d-offline.md). All hub runs took the hub path (no fallback marker; the harness now fails a run that does not).
 Targets NOT met: before-interact shared-link bytes (worker script bodies counted) are 222.9 KiB vs base 180.3 (+42.6 KiB; main JS alone +16.3 KiB); interact is sent later (mobile 2843 ms vs 2332, desktop 897 vs 641); the hero gap is not closed (hub render is S7). Met: eager critical-path gzip 3511 B (target 8192), though that budget excludes martech-core.js and hub-start.js. Latency causes: a second serialized set-consent (about 320 ms), hub-start.js not preloaded (about 230 ms), reveal slip (about 125 ms); martech-core still gates interact at martech-loader.js:39. The path to target is in the results file.
+
+## S6e: lazy RUM and hub-start preload
+
+Full table: [results/s6e-offline.md](results/s6e-offline.md). Hub runs all on the hub path (10/10). Hub total before interact 200.3 KiB vs base 180.3 (+20.0; was +42.6 at S6d), but the whole improvement is the lazy `eds-rum.js`, which is not an ADR-0075 step and also helps the old path (160.9 KiB, -19.4 vs base). Interact: hub mobile 2641 ms vs base 2332, desktop 844 vs 641; hero not closed (render is S7). Eager critical-path 3616 B (met). ADR-0075 kill criterion 1 still holds; items 1 and 3 (core off the interact path, one set-consent) are S6f, see [s6f-design.md](s6f-design.md).

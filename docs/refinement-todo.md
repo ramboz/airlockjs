@@ -1504,3 +1504,8 @@ Resolved. [ADR-0063](decisions/adr-0063-host-command-entry.md) (Accepted 2026-11
 - **Open items named for S9 disclosure:** (a) opt-out forward through the pump; (b) pump teardown at release; (c) the re-boot-during-dispose window; (d) 2c-b review N6/N7 (record-only); (e) hub-path render applier (S7).
 - **Open, S9 disclosure (S6c-3c-3 review N5):** the page flag `window.__airlockHubOptIn` set while the config's `airlock.hubSession` is off leaves an idle, network-locked hub worker (no traffic, one module fetch). A visible `window.__airlockHubFallback` marker (with the reason) is set whenever `hubSession` is on but the session could not start, so a measurement run can assert it measured the hub path.
 - **Open, S6d harness:** live perf runs still count a dedicated worker's script as about 253 B of headers (only offline counts the served size), and the harness worker-byte counter (`workerScriptBytes` in `demos/eds-target/perf/perf-072.mjs`) has no direct test.
+
+## S6e lazy RUM and preload (072-08)
+
+- **Done:** `eds-rum.js` is imported lazily in `adapters/eds/index.js` (no longer re-exported from there; import `bootHelixRum` from `adapters/eds/eds-rum.js`); the demo preloads `hub-start.js` only when opted in.
+- **Open, S6f:** take martech-core off the interact path and send one set-consent before interact; design in `docs/delivery/perf-072-08/s6f-design.md`, to be reviewed before code. ADR-0075 kill criterion 1 still holds at S6e (hub +20.0 KiB, later interact).

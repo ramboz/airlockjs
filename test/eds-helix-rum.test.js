@@ -4,7 +4,7 @@
 // the endpoint ceiling + the unload mapper. web-vitals subscribers are DI'd (stubs
 // here). Synthetic identifiers only. Mirrors test/pixel-seam.test.js's FakeWorker.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { bootHelixRum } from "../adapters/eds/index.js";
+import { bootHelixRum } from "../adapters/eds/eds-rum.js";
 import { rumUrl, resolveWeight } from "../connectors/helix-rum/map.js";
 
 class FakeWorker {

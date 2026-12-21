@@ -31,10 +31,10 @@ import {
   bootMetaPixel,
   bootLinkedInInsight,
   bootBingUet,
-  bootHelixRum,
   bootGoogleAds,
   bootFloodlight,
 } from "../adapters/eds/index.js";
+import { bootHelixRum } from "../adapters/eds/eds-rum.js";
 
 const gaCtx = { clientId: "1.1", sessionId: "2" }; // provided -> skips cookie sourcing
 function stubWebVitals() {

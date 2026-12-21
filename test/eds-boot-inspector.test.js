@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createInspectorCollector } from "../core/inspector/collector.js";
-import { bootEdsAnalytics, bootGa4Gtag, bootMetaPixel, bootHelixRum, bootGoogleAds, bootFloodlight, boot } from "../adapters/eds/index.js";
+import { bootEdsAnalytics, bootGa4Gtag, bootMetaPixel, bootGoogleAds, bootFloodlight, boot } from "../adapters/eds/index.js";
+import { bootHelixRum } from "../adapters/eds/eds-rum.js";
 
 // spec 028 follow-on (docs/inbox.md, 2026-09-03: "no production boot adapter forwards
 // onDiagnostic — the inspector is blind to prod-booted instances"). The 028 inspector

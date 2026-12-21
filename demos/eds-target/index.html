@@ -17,7 +17,8 @@
     </script>
     <link nonce="aem" rel="preload" as="script" href="/scripts/airlock/alloy.min.js"/>
     <link nonce="aem" rel="preload" as="script" href="/airlock/chambers/alloy.config.js"/>
-    <script nonce="aem">window.__airlockHubOptIn = /[?&]hubSession=1/.test(location.search);</script>
+    <script nonce="aem">window.__airlockHubOptIn = /[?&]hubSession=1/.test(location.search);
+if (window.__airlockHubOptIn) { var hl = document.createElement("link"); hl.rel = "modulepreload"; hl.href = "/scripts/airlock/hub-start.js"; document.head.appendChild(hl); }</script>
     <script nonce="aem">
 (function () {
   var b = "/scripts/airlock/", u = b + "alloy-chamber.worker.js", g = b + "hub.worker.js", h = window.__airlockHubOptIn, ws = {}, failed = null;

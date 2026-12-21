@@ -88,9 +88,8 @@ import { createCookieCapability } from "./cookies.js";
 import { createExposureReporter } from "./exposure.js";
 import { createBlockInstrumenter } from "./blocks.js";
 import { HELIX_RUM_EVENTS } from "../../connectors/helix-rum/connector.js";
-// 030-02 / 072-08 S1: the RUM boot lives in ./eds-rum.js (so the page can load it only when the page is sampled); re-exported here.
-import { bootHelixRum } from "./eds-rum.js";
-export { bootHelixRum };
+// 030-02 / 072-08 S1/S6e: the RUM boot lives in ./eds-rum.js, imported only when a "helix-rum" connector is booted (not statically, so a
+// page that boots only Alloy never fetches it). It is no longer re-exported here: import `bootHelixRum` from "./eds-rum.js".
 
 /** Placeholder collect endpoint — the live GA4 MP URL (measurement_id/api_secret)
  *  is deferred; no real GA4 credentials ship in this slice. */
@@ -3361,7 +3360,7 @@ async function bootConnector(entry, governance, index, reservedPlacements, compo
       // spec 028: `onDiagnostic` IS threaded even here — a diagnostic sink is orthogonal
       // to the governance carve-out (RUM still emits endpoint-ceiling/dropped records the
       // inspector should see); it defaults to the console fallback when absent.
-      return { handle: bootHelixRum({ ...rest, consent: governance.consent, consentStrict: governance.consentStrict, onDiagnostic }), events: HELIX_RUM_EVENTS };
+      return { handle: (await import("./eds-rum.js")).bootHelixRum({ ...rest, consent: governance.consent, consentStrict: governance.consentStrict, onDiagnostic }), events: HELIX_RUM_EVENTS };
     case "alloy":
       // 033-02: the analytics vertical. alloy is consent-governed (NOT exempt like
       // helix-rum), so it receives the top-level governance (consent/consentStrict/
