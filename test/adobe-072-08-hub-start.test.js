@@ -145,6 +145,13 @@ describe("startHubSession", () => {
     expect(win.__airlockHubFallback).toMatch(/prestart/);
   });
 
+  it("N1: an invalid narrowing falls back with the 'invalid hub config' marker and claims nothing", () => {
+    const e = env(mk(), mk());
+    expect(startHubSession({ datastreamId: "d", orgId: "ORG@AdobeOrg" }, { airlock: { cookieGrantNarrowing: ["not_a_stock_cookie"] } }, e)).toBeNull();
+    expect(e.win.__airlockHubFallback).toBe("invalid hub config");
+    expect(e.claims).toEqual([]);
+  });
+
   it("returns null without a prestart", () => {
     expect(startHubSession({}, {}, { win: {}, location: { href: "https://s.test/" }, document: {} })).toBeNull();
   });

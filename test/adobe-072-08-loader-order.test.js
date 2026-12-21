@@ -61,6 +61,20 @@ describe("072-08 loader hub session (opt-in)", () => {
   const cfg = { datastreamId: "ds", orgId: "ORG@AdobeOrg" };
   afterEach(() => { delete globalThis.window; delete globalThis.location; delete globalThis.document; });
 
+  it("sets the visible fallback marker when hub-start.js itself fails to load, and the old path still initializes", async () => {
+    setup({});
+    vi.resetModules();
+    const inits = [];
+    vi.doMock("../adapters/eds/martech-core.js", () => ({ initMartech: async () => { inits.push(1); } }));
+    vi.doMock("../adapters/eds/hub-start.js", () => { throw new Error("chunk load failed"); });
+    const loader = await import("../adapters/eds/martech-loader.js");
+    await loader.initMartech(cfg, { airlock: { hubSession: true } });
+    expect(globalThis.window.__airlockHubFallback).toMatch(/hub-start\.js failed to load/);
+    expect(inits).toEqual([1]);
+    vi.doUnmock("../adapters/eds/hub-start.js");
+    vi.doUnmock("../adapters/eds/martech-core.js");
+  });
+
   it("replays a consent made before initMartech to the hub, after hello", async () => {
     log.length = 0;
     setup({ "hub.worker.js": mkWorker("hub"), "alloy-chamber.worker.js": mkWorker("chamber") });

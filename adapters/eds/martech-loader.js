@@ -30,7 +30,7 @@ export const initMartech = (webSDKConfig, martechConfig = {}) => {
   initCalled = true;
   const { hubSession, ...airlock } = martechConfig.airlock || {};
   if (hubSession === true) {
-    hub = import("./hub-start.js").then((m) => m.startHubSession(webSDKConfig, { ...martechConfig, airlock: { cookieGrantNarrowing: airlock.cookieGrantNarrowing, storageGrantNarrowing: airlock.storageGrantNarrowing } }), () => null);
+    hub = import("./hub-start.js").then((m) => m.startHubSession(webSDKConfig, { ...martechConfig, airlock: { cookieGrantNarrowing: airlock.cookieGrantNarrowing, storageGrantNarrowing: airlock.storageGrantNarrowing } }), () => { if (typeof window !== "undefined") window.__airlockHubFallback = "hub-start.js failed to load"; return null; });
     for (const c of preInitConsent) hub = hub.then((s) => { if (s) s.consent(c); return s; });
     martechConfig = { ...martechConfig, airlock };
     preInitConsent = [];
