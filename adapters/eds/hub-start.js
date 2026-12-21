@@ -3,6 +3,7 @@
 // (grant-scoped cookies and storage only, 064-18) so consent can reach the hub before martech-core initializes.
 // Event/push replay into the session is S6c-3c (3b replays consent only). The page marker below makes bootAlloy adopt this chamber and RemoteHost instead of starting its own.
 import { createHubSession } from "./hub-session.js";
+import { buildConsentObject, EARLY_CONSENT_ID_BASE } from "./consent-object.js";
 import { resolveCookieGrant } from "../../core/cookie-scope.js";
 import { resolveStorageGrant } from "../../core/storage-scope.js";
 import { ALLOY_EGRESS_PURPOSES, alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
@@ -69,6 +70,8 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   let last = {};
   let sent = false;
   let pairNext = false;
+  let earlySeq = 0;
+  const early = []; // the Adobe objects the loader already sent, in order: { id, key, claimed }
   const session = createHubSession({
     hubWorker, chamberWorker,
     page: { url: loc.href, ref: (doc && doc.referrer) || "" },
@@ -108,6 +111,13 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     // The chamber applies the object with the very next vector message, so that message is sent even if it repeats the held vector.
     stockContext: (context) => session.sendStockContext(context),
     adobeConsent: (m) => { pairNext = true; session.sendAdobeConsent(m); },
+    // Core's setAdobeConsent maps onto an early id when the object is the very one the loader already sent (FIFO among equals): one set-consent, no second round trip.
+    claimEarlyConsent: (key) => {
+      const e = early.find((x) => !x.claimed && x.key === key);
+      if (!e) return null;
+      e.claimed = true;
+      return e.id;
+    },
     onConsentOutcome: (fn) => session.setConsentOutcomeSink(fn),
     configureEdge: (o) => session.pump.configureEdge(o),
     expectEdge: (values) => session.pump.expectEdge(values), helloConfig, edgeBasePath: basePath,
@@ -126,6 +136,16 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   return {
     session,
     /** A consent call (before or after martech-core loads). */
-    consent: (consent) => sendVector(consentVectorOf(consent)),
+    consent: (consent) => {
+      // The object goes first and the vector right behind it (the chamber applies the object with the next vector message). An object that cannot be built (malformed input) leaves the vector alone, as before.
+      let object = null;
+      try { object = buildConsentObject(consent || {}); } catch { /* vector only */ }
+      if (object) {
+        const id = EARLY_CONSENT_ID_BASE + (earlySeq += 1);
+        early.push({ id, key: JSON.stringify(object), claimed: false });
+        marker.adobeConsent({ id, consent: object });
+      }
+      sendVector(consentVectorOf(consent));
+    },
   };
 }

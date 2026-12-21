@@ -55,6 +55,9 @@ import { createLibraryAlloyBridge } from "./alloy-bridge.js";
 import { shouldProcessEventError, findConfigFunction, functionInConfigMessage } from "./chamber-config.js";
 import { collectStockContext } from "./before-event-send.js";
 import { createDataLayer, MAX_HELD_EVENTS } from "./martech-datalayer.js";
+import { buildConsentObject } from "./consent-object.js";
+
+export { buildConsentObject };
 
 export const DEFAULT_CONFIG = {
   analytics: true,
@@ -108,32 +111,6 @@ function onDecoratedElement(fn) {
   if (main) observer.observe(main, { subtree: true, attributes: true, attributeFilter: ["data-block-status", "data-section-status"] });
   observer.observe(document.body, { childList: true });
   return () => observer.disconnect();
-}
-
-/** The Adobe 2.0 consent object `aem-martech`'s `updateUserConsent` builds. */
-export function buildConsentObject(consent) {
-  let marketingConfig;
-  if (typeof consent.marketing === "boolean") {
-    marketingConfig = { any: { val: consent.marketing ? "y" : "n" }, preferred: "email" };
-  } else if (typeof consent.marketing === "object") {
-    marketingConfig = {
-      preferred: consent.marketing.preferred || "email",
-      any: { val: (consent.marketing.email || consent.marketing.push || consent.marketing.sms) ? "y" : "n" },
-      email: { val: consent.marketing.email ? "y" : "n" },
-      push: { val: consent.marketing.push ? "y" : "n" },
-      sms: { val: consent.marketing.sms ? "y" : "n" },
-    };
-  }
-  return [{
-    standard: "Adobe",
-    version: "2.0",
-    value: {
-      collect: { val: consent.collect ? "y" : "n" },
-      marketing: marketingConfig,
-      personalize: { content: { val: consent.personalize ? "y" : "n" } },
-      share: { val: consent.share ? "y" : "n" },
-    },
-  }];
 }
 
 /**

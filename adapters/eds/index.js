@@ -136,6 +136,7 @@ const DEFAULT_ENDPOINTS = ["https://www.google-analytics.com/mp/collect"];
 export { META_EGRESS_PURPOSES, LINKEDIN_EGRESS_PURPOSES, BING_EGRESS_PURPOSES };
 export { createAlloyCommandBridge, consentToVector, classifyAdobeConsent } from "./alloy-bridge.js";
 import { chamberConfigBootError, pageClickData, shouldProcessEventError, debugEnabledError, assertNoPageFunctions, resolvePageOptions } from "./chamber-config.js";
+import { EARLY_CONSENT_ID_BASE } from "./consent-object.js";
 import { classifyAdobeConsent, isEdgeConsent, identityMapRejected, wireIdentityMap } from "./alloy-bridge.js";
 
 /**
@@ -2663,12 +2664,14 @@ export async function bootAlloy(pageOpts = {}) {
   const CONSENT_OUTCOME_TIMEOUT_MS = 10000;
   let consentCallId = 0;
   const consentOutcomes = new Map();
+  const earlyOutcomes = new Map();
   // The chamber's answer is untrusted data: it can only settle the page's promise for a call id still waiting; it never touches the consent ref or the seal.
   // Also the chamber-request observer's host: a second worker listener would change the listener count that 069-01 AC5 pins at dispose.
   const settleConsentOutcome = (m) => {
     if (!m || m.type !== "consent-outcome" || typeof m.id !== "number") return;
     const o = consentOutcomes.get(m.id);
-    if (!o) return;
+    // An early outcome (the hub loader's set-consent) can land before core's own call claims it.
+    if (!o) { if (m.id >= EARLY_CONSENT_ID_BASE && earlyOutcomes.size < 16) earlyOutcomes.set(m.id, m); return; }
     consentOutcomes.delete(m.id);
     clearTimeout(o.timer);
     if (m.ok === true) o.resolve({}); else o.reject(new Error(typeof m.message === "string" ? m.message : "Alloy rejected setConsent"));
@@ -2907,7 +2910,17 @@ export async function bootAlloy(pageOpts = {}) {
       // Only a call whose object is posted has an Alloy outcome to wait for; the vector-shaped fallback (ADR-0064 point 5) drives a different Alloy call than stock's and settles on return.
       let id = null;
       let outcome = Promise.resolve({});
-      if (r.kind === "send") {
+      // The hub loader already sent this very object (no map, no per-call override): take its id and outcome instead of a second set-consent.
+      const early = r.kind === "send" && adoptedSession && typeof adoptedSession.claimEarlyConsent === "function" && !isEdgeConsent(r.consent) && !pageMap && !carriedOverrides ? adoptedSession.claimEarlyConsent(JSON.stringify(r.consent)) : null;
+      if (early !== null) {
+        id = early;
+        outcome = new Promise((resolve, reject) => {
+          consentOutcomes.set(early, { resolve, reject, timer: setTimeout(() => { consentOutcomes.delete(early); reject(new Error(`the Alloy chamber did not answer setConsent within ${CONSENT_OUTCOME_TIMEOUT_MS} ms`)); }, CONSENT_OUTCOME_TIMEOUT_MS) });
+          const held = earlyOutcomes.get(early);
+          if (held) { earlyOutcomes.delete(early); settleConsentOutcome({ ...held, type: "consent-outcome" }); }
+        });
+        outcome.catch(() => {});
+      } else if (r.kind === "send") {
         id = (consentCallId += 1);
         const waitId = id;
         outcome = new Promise((resolve, reject) => {
@@ -2921,7 +2934,8 @@ export async function bootAlloy(pageOpts = {}) {
       if (r.kind === "send") {
         if (carry) wireMap = wireIdentityMap(pageMap);
         else dropMap("the identity map is not sent with a TCF / Adobe 1.0 consent call");
-        try { postAdobeConsent({ type: "adobeConsent", id, consent: r.consent, ...(carry && pageMap ? { identityMap: pageMap } : {}), ...(carriedOverrides ? { edgeConfigOverrides: carriedOverrides } : {}) }); sent = true; } catch (e) { r.reason = `the consent object could not be posted (${e && e.message})`; }
+        if (early !== null) sent = true;
+        else try { postAdobeConsent({ type: "adobeConsent", id, consent: r.consent, ...(carry && pageMap ? { identityMap: pageMap } : {}), ...(carriedOverrides ? { edgeConfigOverrides: carriedOverrides } : {}) }); sent = true; } catch (e) { r.reason = `the consent object could not be posted (${e && e.message})`; }
       }
       if (!sent) {
         wireMap = null;
