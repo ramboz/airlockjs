@@ -163,7 +163,7 @@
     },
     "064-26 the five commands through the real chamber (real Chromium) > S5 fresh: getIdentity and appendIdentityToUrl match the recording, with the one acquire": {
       "fulfils": {
-        "fixture": 0,
+        "fixture": 2,
         "static": 10,
         "page": 2,
         "synthetic": 0
@@ -213,13 +213,22 @@
     },
     "064-26 the five commands through the real chamber (real Chromium) > concurrent calls settle independently and share one Alloy instance": {
       "fulfils": {
-        "fixture": 0,
+        "fixture": 2,
         "static": 10,
         "page": 2,
-        "synthetic": 0
+        "synthetic": 2
       },
-      "violations": [],
-      "total": 0
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=93ede109-10d4-41d3-afd4-cac5984410dd"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=93ede109-10d4-41d3-afd4-cac5984410dd"
+        }
+      ],
+      "total": 2
     },
     "064-26 the five commands through the real chamber (real Chromium) > a command on a disposed handle rejects": {
       "fulfils": {
@@ -253,13 +262,22 @@
     },
     "064-26 the five commands through the real chamber (real Chromium) > consent 'granted': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)": {
       "fulfils": {
-        "fixture": 2,
+        "fixture": 4,
         "static": 12,
         "page": 4,
-        "synthetic": 0
+        "synthetic": 2
       },
-      "violations": [],
-      "total": 0
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5f79db08-51d9-4b19-ad34-c67e3447b492"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5f79db08-51d9-4b19-ad34-c67e3447b492"
+        }
+      ],
+      "total": 2
     },
     "064-26 the five commands through the real chamber (real Chromium) > consent 'stale in cookie on a pending page': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)": {
       "fulfils": {
@@ -281,24 +299,41 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=12345678-1234-1234-1234-123456789012&requestId=0dffd270-d1fe-4cf3-b24e-f0c1659eaaa2"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=12345678-1234-1234-1234-123456789012&requestId=2027794a-d385-48da-931e-a7b9d04e73da"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=12345678-1234-1234-1234-123456789012&requestId=0dffd270-d1fe-4cf3-b24e-f0c1659eaaa2"
+          "detail": "https://edge.adobedc.net/ee/or2/v1/identity/acquire?configId=12345678-1234-1234-1234-123456789012&requestId=2027794a-d385-48da-931e-a7b9d04e73da"
         }
       ],
       "total": 2
     },
     "064-26 the five commands through the real chamber (real Chromium) > a command parked under pending consent stays pending, then resolves once consent is granted": {
       "fulfils": {
-        "fixture": 2,
+        "fixture": 0,
         "static": 10,
         "page": 2,
-        "synthetic": 0
+        "synthetic": 4
       },
-      "violations": [],
-      "total": 0
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=68892da5-f90c-41bf-872b-7e468f660ed9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/identity/acquire?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=68892da5-f90c-41bf-872b-7e468f660ed9"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=27c721f1-eb94-4422-b381-f527e2c505cf"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=27c721f1-eb94-4422-b381-f527e2c505cf"
+        }
+      ],
+      "total": 4
     },
     "064-26 the five commands through the real chamber (real Chromium) > applyResponse with renderDecisions:true renders through the 064-20 renderer; without it nothing renders (SYNTHETIC body)": {
       "fulfils": {

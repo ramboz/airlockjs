@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "2a6321d28ee1f282cde952bf316d5f5c908e6676",
-  "tree": "9210f25e1cbe8bc33de22b4276d369db9056fedc",
+  "head": "b68c7106ad33f33aaca3b233cf52e0704c705777",
+  "tree": "85db3c51ad3ca5f415f13e9584990aadf90b48e6",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-125-two-consent-standards-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-119-get-identity-overrides.test.js test/adobe-071-120-get-identity-null-namespace.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-072-03-action-replays.test.js test/adobe-071-118-stored-click-page-name.test.js test/adobe-071-114-apex-probe.test.js test/adobe-071-113-assurance-validation.test.js test/adobe-071-115-org-cookie-names.test.js test/adobe-071-116-prehiding-request.test.js test/adobe-071-117-target-migration-cookies.test.js test/adobe-071-121-identity-cookie-not-found.test.js test/adobe-071-122-corrupt-ecid-cookie.test.js test/adobe-071-123-id-sync-failure.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence-hub/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "9bcddf4c4408b67bb4901e098c36d32d2a00b0b09aca3e1663272783ee0f3730",
+  "reportSha256": "c2705e64bc4ebcf54cc887503a881b785e9a8ea505da650066ba1906cbd502d8",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "eb18952551b8d24ba89e97b5552df6a62f77f68493f938e2af76f9d7a9fbe7e4",
-    "adobe-069-01-handle-results-chromium.test.js.json": "55a4c6c709ca73cc4f7f2b5cd5c14291793f7b5e368a7d9aa2483f578324e967",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "bc16e992af931136e3b32ede9302950691c0c8d85facdeebf9250972d85536cf",
+    "adobe-069-01-handle-results-chromium.test.js.json": "5a7d989b33f66a099ec382554d4596869afa49e1a6b8f93a02a2b4a0b303730f",
     "adobe-069-02-datalayer-chromium.test.js.json": "caf87d167f88e3d7ff866e729b386bc30bedae5abeb8248760029598b1831d1e",
     "adobe-071-100-edge-domain.test.js.json": "f5c24e9dad3b46c7410f8d55c40ca2557995c4b0274df09c7b29e51f9cf934f4",
     "adobe-071-101-per-call-fields.test.js.json": "1eaf839d21df845dddb9e7cba63ac6b1637e3fdfac8fa30f204cfafb7bd0bc6e",
@@ -29,24 +29,24 @@
     "adobe-071-116-prehiding-request.test.js.json": "386eefc0d8e3fb2b5f3295feb0f51299add3b7ecf748e9248e04900ac4c84901",
     "adobe-071-117-target-migration-cookies.test.js.json": "fee92a426e0fa9b6fd77ee7d8f9e4bf7b6c9da6808533f28663ebe09f7406353",
     "adobe-071-118-stored-click-page-name.test.js.json": "4dcc7130015b375dc9250d599e1acaf562489a846309692a3c67f2b8089af8ad",
-    "adobe-071-119-get-identity-overrides.test.js.json": "3b76a0bbbd1b493ea7714a3e69fbf8cef4d3ed592f517ba9650e1145417e4761",
+    "adobe-071-119-get-identity-overrides.test.js.json": "d2d0dbfc725a2e1ea719a9023266a8b5442cb97091549ec7d3a72ae9910b57c0",
     "adobe-071-120-get-identity-null-namespace.test.js.json": "4ca99275a362977c4d06d2b569b7c84866d223ca995e0492ac8248e08d330e36",
     "adobe-071-121-identity-cookie-not-found.test.js.json": "708088652c0d89bf5a4e7520e549e7c8fee04e89c44a89e80312b482849ea084",
-    "adobe-071-122-corrupt-ecid-cookie.test.js.json": "07dea0475b8fce5be1c237192836df7b70807ae404dc552a9d90b893e911e39f",
+    "adobe-071-122-corrupt-ecid-cookie.test.js.json": "66a86ef813da21a1b1dd8bb7febe52cf10b8fc48e39b2d6b034984ddcb95a5ff",
     "adobe-071-123-id-sync-failure.test.js.json": "c90a9ef3a1e6a9731b05d82a677e266d30f0e7ffffc572347301d498cf52bdad",
     "adobe-071-125-two-consent-standards-replay.test.js.json": "eeb8a84d525c5c23a7d96f782e95e5f3f01575f593872e5ff48f10f858289213",
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "e19db3faa68cbc905a9f1884ab47244baba939f4049015139f334815778ae369",
     "adobe-071-61-row-replays.test.js.json": "5eeb4aa46f1beb60f2393a7e9fc84b7d7a1b91a615a043c5b3276781030524b4",
-    "adobe-071-62-row-replays.test.js.json": "ba3146df321a3c947677b8a01c2c41dd068e01a9890211d41444670184111a10",
-    "adobe-071-63-row-replays.test.js.json": "fe6d7e3d5d845e00c149207cd5b9f1376f3388a9eb1d486597c275840e46657f",
+    "adobe-071-62-row-replays.test.js.json": "ae22a402460f9384d45d1e9ed2cb9725a76af3757bb73c10ce7d25ff7f1d17e3",
+    "adobe-071-63-row-replays.test.js.json": "ddff421c1daac9fe8c1912cc50961a179a1a26c035cd6919e58a3363c114361d",
     "adobe-071-64-row-replays.test.js.json": "7f4e90541f7711850c43bb19838bab5c5e0632e1254b0a2dd44c79cdf2d975bb",
     "adobe-071-65-row-replays.test.js.json": "2fd5651d9a259265fe1ec12388bc752819987a7d83eb03cfc0368492b7046e21",
     "adobe-071-66-row-replays.test.js.json": "ffd5c5f335ee2d0a594b5aa45d9fd80f5ac8d44afc002451bf3aae3dd21b5a3d",
     "adobe-071-71-sink-request-batch-1.test.js.json": "03046c76af19a49832ad481322d097c00ae51cb4f0920916f0924226d1c742be",
     "adobe-071-72-sink-request-batch-2.test.js.json": "7122fdfb42adad941c78edd8e4800e60c2212996f9a5539353bb2a6e9de3c13e",
     "adobe-071-73-sink-response-batch.test.js.json": "200eeca78ea321de69a25074f1f2c1196b399bd55de05cb6d542d7e54241099d",
-    "adobe-071-74-sink-remainder.test.js.json": "0927606bb1091f27ab7e69e4c51794b4304917ad22ece08091f92210e9093f99",
+    "adobe-071-74-sink-remainder.test.js.json": "3d36503d52a4fa740f797c2f36a69c413f4e111b4039ec8c7e9387f6e43f65e1",
     "adobe-071-83-chamber-hook.test.js.json": "7ef84e5f09c0e8788f24e4a8457ca5270701d30dd67f0f306a25a929e4b18772",
     "adobe-071-84-link-filters.test.js.json": "d4436e8730f9ef1326fa36b439366ce9db6e353c909473c8746e6da1226ebc86",
     "adobe-071-85-debug.test.js.json": "4922931d1aec5f352404f50392fcdf54fc515ed1bb08dd957e3269421ea1bc05",
@@ -55,18 +55,18 @@
     "adobe-071-90-owner-decision-rows.test.js.json": "3c0bb29b57d163f64d17a06c9263048e598a12107e6e3be8b453fe9717ab2993",
     "adobe-071-93-or2-replay.test.js.json": "b5e01491c4b362b40aa65c7a7a69633b181d9d182fca67cddb6f6198eb83fe8f",
     "adobe-071-95-pending-boot-replay.test.js.json": "bc23c45b5bbea43a92c1072d7a8af58d3de5749cf4b5c1839f08e9d55ccd1301",
-    "adobe-071-97-config-overrides-requests.test.js.json": "1991c28eb3b58754857c2a2f1074a62dfbd0d77235343732e9fb5f69b142dd5c",
+    "adobe-071-97-config-overrides-requests.test.js.json": "c8a0448efbbf8b1571d693f532feea106ce49717596c11ecbdaa51821a3ba039",
     "adobe-071-98-id-migration.test.js.json": "2d0125cd605fa5b6466e7f32d5288b59a50bb3799b6c6f80c52bd44a7687a889",
     "adobe-071-99-debug-followups.test.js.json": "ac7b45f2d13ac98d88935d10d44ec10ebfeeddbe413ca2a2afdbfa41f6ae4172",
     "adobe-072-03-action-replays.test.js.json": "21710ad13c2b2e9aaf58a500fc9c3c6ff8ad52d2c1722a214cbb4ad3b8a32423",
-    "adobe-b1-replay.test.js.json": "fe42c59d5e277e034f2e95f5f6af8e5314abf98cee7848e8bf5c83b955b9ac62",
-    "adobe-b2-egress.test.js.json": "4378b4b8ed65dfd187a6fdfc70d536f606aee5be186d7fe61ac75145823a4723",
-    "adobe-b3-commands.test.js.json": "673c393b2ea651c61e7241be21a48252bfedae984388eea7afbad8f7fbb5c989",
-    "adobe-b4-personalization.test.js.json": "87eaee1e4d1597339f791ea7faac2ffb8ede7e06636921d3d636eed5dc5fd90f",
-    "adobe-b5-martech.test.js.json": "11859341252d10c7b25e5e871349546a2c08f1947c38610ad3cf2debf318f5c6",
-    "adobe-b6-surface.test.js.json": "98bb58cc98a83d8043d0520761f2aa9a522599add35b91126e6f9098e4c49b51",
-    "adobe-h1-host-command.test.js.json": "368b272b7684d1e39b0e63fb7820198fd39dff86ea8ee917cdd072aaea23c06d",
-    "adobe-storage-grant.test.js.json": "5d985878ad60f8534ac29716f8c0cc7accf09c46d27824ee1b215aaac1f4ac2c"
+    "adobe-b1-replay.test.js.json": "f02edbccf47f905e57de71f7f18d530ff32fe62c7580c96c130d64e4bd90cc61",
+    "adobe-b2-egress.test.js.json": "e673e1e78f8c5b6cdc011a0b2f15fa9cff0f1701535609605e7ea00da1081d29",
+    "adobe-b3-commands.test.js.json": "b421c4a2a9143be720a3bd1e24134198377925d29185b3ef203cf12f8c97fb82",
+    "adobe-b4-personalization.test.js.json": "a3cb6b836f7003b14801e4f6a5882b27052a2ab116a0b9ead90964a940802ac1",
+    "adobe-b5-martech.test.js.json": "9fd12e6632cd64b9acf8499367449a9d7c4735bdbc73a630742b57d7973ea589",
+    "adobe-b6-surface.test.js.json": "03c3263d7a7b46e4991c793f53714ccdbb75df64b2cdef305ac34d82ac715325",
+    "adobe-h1-host-command.test.js.json": "9dca8a29b94a200d76949e8be8eeda94ce9870175e56e3b7ea0b1d56bc9384b3",
+    "adobe-storage-grant.test.js.json": "2de483fc44cc2e5d073d8ae5a08b95f75a8987957bdf426dda26e7cf77f22722"
   },
   "bindings": {
     "testFiles": {
@@ -128,13 +128,13 @@
       "test/adobe-storage-grant.test.js": "4da200088b71b99ed82c726045e9185dc1d9ba2b87bd0737adccaeadf7e01ce6"
     },
     "fixturesSha256": "39971ae3f13501eabe6b82b668df5e6b99ad163996acf488ffa4f052054d81b4",
-    "guardSha256": "573a5206273a7abe27cf3655a93e8c92bb3aaa9a718e2634e75a08feb1e88daf",
-    "productSha256": "011b53f04ad4c6165c02260344f8b713243757ce0dd1c226228bb15cd633318f"
+    "guardSha256": "5324990ee7d1d5c8dd47c15fdc29a8de046df4f72eb277a20045a523e7fbe655",
+    "productSha256": "f8a7a9a4bf8ef6c93e420da9821e5508065efaf75dfba5a6a259ce6285a88742"
   },
   "totals": {
-    "passed": 323,
-    "failed": 248,
-    "skipped": 10
+    "passed": 390,
+    "failed": 190,
+    "skipped": 1
   },
   "tests": [
     {
@@ -325,7 +325,7 @@
       "file": "test/adobe-071-100-edge-domain.test.js",
       "fullName": "071-100 edgeDomain is the request host (real Chromium) 071-100 SR-25.1 a custom edgeDomain is the host of every Edge request, on stock and on the chamber (with thirdPartyCookiesEnabled: false, as stock otherwise sends its first request to adobedc.demdex.net)",
       "title": "071-100 SR-25.1 a custom edgeDomain is the host of every Edge request, on stock and on the chamber (with thirdPartyCookiesEnabled: false, as stock otherwise sends its first request to adobedc.demdex.net)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -533,7 +533,7 @@
       "file": "test/adobe-071-105-personalization-options.test.js",
       "fullName": "071-105 prehidingStyle and targetMigrationEnabled: stock recording versus the real chamber (real Chromium) 071-105 SR-06 applyResponse processes the identity, personalization and state handles of the recorded body identically on both arms",
       "title": "071-105 SR-06 applyResponse processes the identity, personalization and state handles of the recorded body identically on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -645,7 +645,7 @@
       "file": "test/adobe-071-113-assurance-validation.test.js",
       "fullName": "071-113 Assurance validation token and stored client id (real Chromium) 071-113 SR-37 each arm's interact query carries the page session id and the stored client id in adobeAepValidationToken, the same shape on both",
       "title": "071-113 SR-37 each arm's interact query carries the page session id and the stored client id in adobeAepValidationToken, the same shape on both",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -653,7 +653,7 @@
       "file": "test/adobe-071-113-assurance-validation.test.js",
       "fullName": "071-113 Assurance validation token and stored client id (real Chromium) 071-113 SR-37 the client id in the token equals the stored one on each arm",
       "title": "071-113 SR-37 the client id in the token equals the stored one on each arm",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -661,7 +661,7 @@
       "file": "test/adobe-071-113-assurance-validation.test.js",
       "fullName": "071-113 Assurance validation token and stored client id (real Chromium) 071-113 S-07 the client id is persisted under the stock key on load 1 on both arms",
       "title": "071-113 S-07 the client id is persisted under the stock key on load 1 on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -669,7 +669,7 @@
       "file": "test/adobe-071-113-assurance-validation.test.js",
       "fullName": "071-113 Assurance validation token and stored client id (real Chromium) 071-113 S-07 load 2 on the same storage keeps the stored id and sends it again on both arms",
       "title": "071-113 S-07 load 2 on the same storage keeps the stored id and sends it again on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -701,7 +701,7 @@
       "file": "test/adobe-071-114-apex-probe.test.js",
       "fullName": "071-114 apex-domain probe cleanup: stock versus the chamber (real Chromium) 071-114 S-05 (cleanup accepted; scope pinned) s1-base stock keeps Domain cookies and the chamber keeps host-only ones, same names",
       "title": "071-114 S-05 (cleanup accepted; scope pinned) s1-base stock keeps Domain cookies and the chamber keeps host-only ones, same names",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -733,7 +733,7 @@
       "file": "test/adobe-071-115-org-cookie-names.test.js",
       "fullName": "071-115 orgId namespaces the cookie names, client side (real Chromium, sink-served) 071-115 SR-25.4 a second-organisation consent cookie with no second-organisation identity cookie is cleared by both arms, and both still send",
       "title": "071-115 SR-25.4 a second-organisation consent cookie with no second-organisation identity cookie is cleared by both arms, and both still send",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -853,7 +853,7 @@
       "file": "test/adobe-071-119-get-identity-overrides.test.js",
       "fullName": "071-119 local getIdentity edgeConfigOverrides (real Chromium, sink-served) 071-119 SR-35.2 a local getIdentity override merges over the global on identity/acquire, as on stock",
       "title": "071-119 SR-35.2 a local getIdentity override merges over the global on identity/acquire, as on stock",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -861,7 +861,7 @@
       "file": "test/adobe-071-119-get-identity-overrides.test.js",
       "fullName": "071-119 local getIdentity edgeConfigOverrides (real Chromium, sink-served) 071-119 SR-35.2 the host allow-list array carries only the listed local getIdentity keys and diagnoses the rest",
       "title": "071-119 SR-35.2 the host allow-list array carries only the listed local getIdentity keys and diagnoses the rest",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -869,7 +869,7 @@
       "file": "test/adobe-071-119-get-identity-overrides.test.js",
       "fullName": "071-119 local getIdentity edgeConfigOverrides (real Chromium, sink-served) 071-119 SR-35.2 without the host's allow a local getIdentity override is dropped and diagnosed",
       "title": "071-119 SR-35.2 without the host's allow a local getIdentity override is dropped and diagnosed",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -877,7 +877,7 @@
       "file": "test/adobe-071-119-get-identity-overrides.test.js",
       "fullName": "071-119 local getIdentity edgeConfigOverrides (real Chromium, sink-served) 071-119 SR-35.2 a getIdentity call without a local override still sends the global only",
       "title": "071-119 SR-35.2 a getIdentity call without a local override still sends the global only",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -885,7 +885,7 @@
       "file": "test/adobe-071-120-get-identity-null-namespace.test.js",
       "fullName": "071-120 getIdentity null namespace (real Chromium, sink-served) 071-120 SR-10.1 a namespace the server did not return resolves null on both arms, with one interact and no acquire",
       "title": "071-120 SR-10.1 a namespace the server did not return resolves null on both arms, with one interact and no acquire",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -893,7 +893,7 @@
       "file": "test/adobe-071-120-get-identity-null-namespace.test.js",
       "fullName": "071-120 getIdentity null namespace (real Chromium, sink-served) 071-120 SR-10.1 control: on s1-base, where CORE is recorded, the same calls return it, so the null above comes from the recording",
       "title": "071-120 SR-10.1 control: on s1-base, where CORE is recorded, the same calls return it, so the null above comes from the recording",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -925,7 +925,7 @@
       "file": "test/adobe-071-122-corrupt-ecid-cookie.test.js",
       "fullName": "071-122 a corrupt ECID cookie falls back to the server (real Chromium, sink-served) 071-122 E-39 no ECID in the cookie: getIdentity does not throw and asks the server once, on both arms",
       "title": "071-122 E-39 no ECID in the cookie: getIdentity does not throw and asks the server once, on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -933,7 +933,7 @@
       "file": "test/adobe-071-122-corrupt-ecid-cookie.test.js",
       "fullName": "071-122 a corrupt ECID cookie falls back to the server (real Chromium, sink-served) 071-122 E-39 an unknown wire type: getIdentity does not throw and asks the server once, on both arms",
       "title": "071-122 E-39 an unknown wire type: getIdentity does not throw and asks the server once, on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -941,7 +941,7 @@
       "file": "test/adobe-071-122-corrupt-ecid-cookie.test.js",
       "fullName": "071-122 a corrupt ECID cookie falls back to the server (real Chromium, sink-served) 071-122 E-39 contrast: a valid identity cookie answers from the cookie with no request on both arms",
       "title": "071-122 E-39 contrast: a valid identity cookie answers from the cookie with no request on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1261,7 +1261,7 @@
       "file": "test/adobe-071-61-row-replays.test.js",
       "fullName": "071-61 recorded-capture replays (real Chromium) SR-25: routing of the interact URL 071-61 SR-25.4 the orgId is not in the interact URL and namespaces the cookie names",
       "title": "071-61 SR-25.4 the orgId is not in the interact URL and namespaces the cookie names",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1325,7 +1325,7 @@
       "file": "test/adobe-071-61-row-replays.test.js",
       "fullName": "071-61 recorded-capture replays (real Chromium) S-01/S-03: cookies written from the response 071-61 S-01 a state:store handle writes the cookie value and lifetime (SameSite not asserted: the host drops it)",
       "title": "071-61 S-01 a state:store handle writes the cookie value and lifetime (SameSite not asserted: the host drops it)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1333,7 +1333,7 @@
       "file": "test/adobe-071-61-row-replays.test.js",
       "fullName": "071-61 recorded-capture replays (real Chromium) S-01/S-03: cookies written from the response 071-61 S-03 the legacy AMCV MCMID cookie is written when ID migration is on",
       "title": "071-61 S-03 the legacy AMCV MCMID cookie is written when ID migration is on",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1405,7 +1405,7 @@
       "file": "test/adobe-071-62-row-replays.test.js",
       "fullName": "071-62 recorded-capture replays (real Chromium) S-04.4: the consent-hash store 071-62 S-04.4 the Adobe 2.0 consent hash is stored only after setConsent succeeds (one standard recorded, so the row stays open)",
       "title": "071-62 S-04.4 the Adobe 2.0 consent hash is stored only after setConsent succeeds (one standard recorded, so the row stays open)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1413,73 +1413,73 @@
       "file": "test/adobe-071-63-row-replays.test.js",
       "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.1 the required validator reports that the option is required",
       "title": "071-63 E-04.1 the required validator reports that the option is required",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-63-row-replays.test.js",
       "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.2 the noUnknownFields validator reports an unknown field",
       "title": "071-63 E-04.2 the noUnknownFields validator reports an unknown field",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-63-row-replays.test.js",
       "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.3 the objectOf validator reports Expected an object, but got the value",
       "title": "071-63 E-04.3 the objectOf validator reports Expected an object, but got the value",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-63-row-replays.test.js",
       "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.4 the arrayOf validator reports the same shape for an element, with its index in the path",
       "title": "071-63 E-04.4 the arrayOf validator reports the same shape for an element, with its index in the path",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-63-row-replays.test.js",
       "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.6 option errors end with the default documentation link",
       "title": "071-63 E-04.6 option errors end with the default documentation link",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-63-row-replays.test.js",
       "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.7 sendEvent option errors link the sendEvent documentation instead",
       "title": "071-63 E-04.7 sendEvent option errors link the sendEvent documentation instead",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-63-row-replays.test.js",
       "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.8 applyResponse option errors end with an empty documentation link",
       "title": "071-63 E-04.8 applyResponse option errors end with an empty documentation link",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-63-row-replays.test.js",
       "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-41 a command error is rethrown with its message prefixed by the instance name",
       "title": "071-63 E-41 a command error is rethrown with its message prefixed by the instance name",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-63-row-replays.test.js",
       "fullName": "071-63 local-recording replays (real Chromium) E-04: validator messages through the chamber 071-63 E-04.5 (NOT accepted: not reachable) no command exposed by the airlock reaches a mapOf validator",
       "title": "071-63 E-04.5 (NOT accepted: not reachable) no command exposed by the airlock reaches a mapOf validator",
-      "status": "skipped",
-      "nonFixtureRequests": null,
-      "syntheticFulfils": null
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-63-row-replays.test.js",
@@ -1541,7 +1541,7 @@
       "file": "test/adobe-071-64-row-replays.test.js",
       "fullName": "071-64 recorded-capture re-acceptance replays (real Chromium) SR-14.2: libraryInfo.configs with page function options 071-64 SR-14.2 configs equals the recorded effective config and serializes the page's function options as source text",
       "title": "071-64 SR-14.2 configs equals the recorded effective config and serializes the page's function options as source text",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1549,7 +1549,7 @@
       "file": "test/adobe-071-64-row-replays.test.js",
       "fullName": "071-64 recorded-capture re-acceptance replays (real Chromium) S-01: state:store cookies with server-given attributes 071-64 S-01 a state:store handle writes each cookie with its value, lifetime and the server-given SameSite (None carries Secure)",
       "title": "071-64 S-01 a state:store handle writes each cookie with its value, lifetime and the server-given SameSite (None carries Secure)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1621,7 +1621,7 @@
       "file": "test/adobe-071-66-row-replays.test.js",
       "fullName": "071-66 recorded-capture replays (real Chromium) SR-01: configure 071-66 SR-01 configure resolves and the effective configuration matches the recorded stock configs",
       "title": "071-66 SR-01 configure resolves and the effective configuration matches the recorded stock configs",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1629,7 +1629,7 @@
       "file": "test/adobe-071-66-row-replays.test.js",
       "fullName": "071-66 recorded-capture replays (real Chromium) SR-10: getIdentity 071-66 SR-10.3 getIdentity with no namespaces returns the ECID namespace only",
       "title": "071-66 SR-10.3 getIdentity with no namespaces returns the ECID namespace only",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1637,7 +1637,7 @@
       "file": "test/adobe-071-66-row-replays.test.js",
       "fullName": "071-66 recorded-capture replays (real Chromium) SR-12.5: other egress is held while setConsent is in flight 071-66 SR-12.5 (NOT accepted: no in-flight recording) the recorded s6-in order is consent then send, but it is an initial pending queue flush, not consent.suspend during setConsent",
       "title": "071-66 SR-12.5 (NOT accepted: no in-flight recording) the recorded s6-in order is consent then send, but it is an initial pending queue flush, not consent.suspend during setConsent",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1789,7 +1789,7 @@
       "file": "test/adobe-071-72-sink-request-batch-2.test.js",
       "fullName": "071-72 sink request batch 2 (real Chromium, sink-served) SR-11 appendIdentityToUrl 071-72 SR-11.2 the identity parameter is joined with ?, & or nothing (bare ?), and the fragment stays after it, the same as stock",
       "title": "071-72 SR-11.2 the identity parameter is joined with ?, & or nothing (bare ?), and the fragment stays after it, the same as stock",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1813,7 +1813,7 @@
       "file": "test/adobe-071-72-sink-request-batch-2.test.js",
       "fullName": "071-72 sink request batch 2 (real Chromium, sink-served) S-04 consent hash store 071-72 S-04.5 a setConsent whose consent matches the stored hash sends no request, the same as stock",
       "title": "071-72 S-04.5 a setConsent whose consent matches the stored hash sends no request, the same as stock",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1821,7 +1821,7 @@
       "file": "test/adobe-071-72-sink-request-batch-2.test.js",
       "fullName": "071-72 sink request batch 2 (real Chromium, sink-served) S-04 consent hash store 071-72 S-04.4 (NOT accepted: only the Adobe.2.0 key is recorded) after a successful setConsent the hash for Adobe.2.0 is stored, as stock does",
       "title": "071-72 S-04.4 (NOT accepted: only the Adobe.2.0 key is recorded) after a successful setConsent the hash for Adobe.2.0 is stored, as stock does",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1829,7 +1829,7 @@
       "file": "test/adobe-071-72-sink-request-batch-2.test.js",
       "fullName": "071-72 sink request batch 2 (real Chromium, sink-served) SR-10 getIdentity 071-72 SR-10.1 (NOT accepted: the null clause is not recorded) getIdentity keys the result by each requested namespace",
       "title": "071-72 SR-10.1 (NOT accepted: the null clause is not recorded) getIdentity keys the result by each requested namespace",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1941,7 +1941,7 @@
       "file": "test/adobe-071-74-sink-remainder.test.js",
       "fullName": "071-74 sink remainder (real Chromium, sink-served) S-04 consent cookie 071-74 S-04.1 a stored consent cookie is removed when the identity cookie is missing, and kept when it is present, the same as stock",
       "title": "071-74 S-04.1 a stored consent cookie is removed when the identity cookie is missing, and kept when it is present, the same as stock",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2261,7 +2261,7 @@
       "file": "test/adobe-071-85-debug.test.js",
       "fullName": "071-85 debug (real Chromium, sink-served) 071-85 SR-02.2 without the file setting, no log line reaches the page console",
       "title": "071-85 SR-02.2 without the file setting, no log line reaches the page console",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2333,7 +2333,7 @@
       "file": "test/adobe-071-86-default-consent.test.js",
       "fullName": "071-86 defaultConsent out (real Chromium, sink-served) 071-86 E-19.3 with defaultConsent out appendIdentityToUrl returns its options unchanged and sends nothing, on stock and on the chamber",
       "title": "071-86 E-19.3 with defaultConsent out appendIdentityToUrl returns its options unchanged and sends nothing, on stock and on the chamber",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2397,7 +2397,7 @@
       "file": "test/adobe-071-87-edge-base-path.test.js",
       "fullName": "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) 071-87 SR-25.2 a non-default edgeBasePath is the first path segment of every Edge request, on stock and on the chamber",
       "title": "071-87 SR-25.2 a non-default edgeBasePath is the first path segment of every Edge request, on stock and on the chamber",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2405,7 +2405,7 @@
       "file": "test/adobe-071-87-edge-base-path.test.js",
       "fullName": "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) 071-87 SR-35.3 a configuration-level edgeConfigOverrides allowed by the host reaches the chamber's configs and the request meta, as on stock",
       "title": "071-87 SR-35.3 a configuration-level edgeConfigOverrides allowed by the host reaches the chamber's configs and the request meta, as on stock",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2605,7 +2605,7 @@
       "file": "test/adobe-071-97-config-overrides-requests.test.js",
       "fullName": "071-97 global and local edgeConfigOverrides (real Chromium, sink-served) 071-97 SR-35.1 a global edgeConfigOverrides is merged into the request meta of events, getIdentity and setConsent, as on stock",
       "title": "071-97 SR-35.1 a global edgeConfigOverrides is merged into the request meta of events, getIdentity and setConsent, as on stock",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2613,7 +2613,7 @@
       "file": "test/adobe-071-97-config-overrides-requests.test.js",
       "fullName": "071-97 global and local edgeConfigOverrides (real Chromium, sink-served) 071-97 SR-35.2 (NOT accepted here; see 071-119) a local sendEvent override wins per top-level key, and the rig run's chamber getIdentity request keeps only the global",
       "title": "071-97 SR-35.2 (NOT accepted here; see 071-119) a local sendEvent override wins per top-level key, and the rig run's chamber getIdentity request keeps only the global",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2637,7 +2637,7 @@
       "file": "test/adobe-071-98-id-migration.test.js",
       "fullName": "071-98 idMigrationEnabled against the legacy AMCV cookie (real Chromium) 071-98 SR-28.2 s1-base idMigrationEnabled true in the chamber file: an existing legacy ECID cookie becomes the identity, as on stock, and the chamber writes the cookie host-only where stock sets a Domain",
       "title": "071-98 SR-28.2 s1-base idMigrationEnabled true in the chamber file: an existing legacy ECID cookie becomes the identity, as on stock, and the chamber writes the cookie host-only where stock sets a Domain",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2653,7 +2653,7 @@
       "file": "test/adobe-071-98-id-migration.test.js",
       "fullName": "071-98 idMigrationEnabled against the legacy AMCV cookie (real Chromium) 071-98 s5-fresh chamber-only idMigrationEnabled true: the acquire carries the seeded legacy ECID and writes the cookie when absent",
       "title": "071-98 s5-fresh chamber-only idMigrationEnabled true: the acquire carries the seeded legacy ECID and writes the cookie when absent",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2669,7 +2669,7 @@
       "file": "test/adobe-071-99-debug-followups.test.js",
       "fullName": "071-99 debug follow-ups (real Chromium, sink-served) 071-99 S-06 setDebug true then false leaves the same session-storage debug key on the page on both arms",
       "title": "071-99 S-06 setDebug true then false leaves the same session-storage debug key on the page on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2933,7 +2933,7 @@
       "file": "test/adobe-b2-egress.test.js",
       "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s0-headed: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
       "title": "s0-headed: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2941,7 +2941,7 @@
       "file": "test/adobe-b2-egress.test.js",
       "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s0-headless: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
       "title": "s0-headless: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2949,7 +2949,7 @@
       "file": "test/adobe-b2-egress.test.js",
       "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s3-base: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
       "title": "s3-base: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2957,7 +2957,7 @@
       "file": "test/adobe-b2-egress.test.js",
       "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s3-repeat: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
       "title": "s3-repeat: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2965,7 +2965,7 @@
       "file": "test/adobe-b2-egress.test.js",
       "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s11-s1: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
       "title": "s11-s1: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2973,7 +2973,7 @@
       "file": "test/adobe-b2-egress.test.js",
       "fullName": "064-18 egress bridge (real Chromium) AC1/AC3/AC5/AC6: S0, S3, S11 leave through the seal with the recorded shape s11-s3: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
       "title": "s11-s3: the browser's request carries the recorded transport and the chamber reads x-adobe-edge",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -3053,7 +3053,7 @@
       "file": "test/adobe-b2-egress.test.js",
       "fullName": "064-18 egress bridge (real Chromium) AC6: S8 error shapes cross the bridge non-200: the recorded 400 and its body reach the chamber unchanged",
       "title": "non-200: the recorded 400 and its body reach the chamber unchanged",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -3149,7 +3149,7 @@
       "file": "test/adobe-b2-egress.test.js",
       "fullName": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them consent revoked while a Blob is being read: the seal still holds the beacon when it is posted",
       "title": "consent revoked while a Blob is being read: the seal still holds the beacon when it is posted",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -3766,112 +3766,112 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: a push naming a view applied by applyResponse renders it and sends its display once, folded into that one event, as stock",
       "title": "AC1: a push naming a view applied by applyResponse renders it and sends its display once, folded into that one event, as stock",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: an applied response with no view propositions still initializes the cache (a push is answered by the empty view display), as stock",
       "title": "AC1: an applied response with no view propositions still initializes the cache (a push is answered by the empty view display), as stock",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC3: a warmed view-scoped redirect displays and navigates when its view is pushed, as stock",
       "title": "AC3: a warmed view-scoped redirect displays and navigates when its view is pushed, as stock",
       "status": "failed",
-      "nonFixtureRequests": 10,
-      "syntheticFulfils": 10
+      "nonFixtureRequests": 16,
+      "syntheticFulfils": 16
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: view propositions reaching onDecisions carry renderAttempted as stock's result propositions do",
       "title": "AC2: view propositions reaching onDecisions carry renderAttempted as stock's result propositions do",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: a view applied twice keeps the earlier views and replaces the one it names, as stock",
       "title": "AC1: a view applied twice keeps the earlier views and replaces the one it names, as stock",
       "status": "failed",
-      "nonFixtureRequests": 10,
-      "syntheticFulfils": 10
+      "nonFixtureRequests": 16,
+      "syntheticFulfils": 16
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: the first push after applyResponse carries no declared scopes when the call passes none, and the scopes are spent, as stock",
       "title": "AC1: the first push after applyResponse carries no declared scopes when the call passes none, and the scopes are spent, as stock",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: a first push after applyResponse that passes decisionScopes still carries them, as stock",
       "title": "AC1: a first push after applyResponse that passes decisionScopes still carries them, as stock",
       "status": "failed",
-      "nonFixtureRequests": 6,
-      "syntheticFulfils": 6
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: a scoped first push naming a view the fetch answer lacks ends in the empty-view state stock reaches",
       "title": "AC2: a scoped first push naming a view the fetch answer lacks ends in the empty-view state stock reaches",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5: a push called after an applyResponse (still in flight) sees the warmed cache, as stock runs its commands in order",
       "title": "AC5: a push called after an applyResponse (still in flight) sees the warmed cache, as stock runs its commands in order",
       "status": "failed",
-      "nonFixtureRequests": 6,
-      "syntheticFulfils": 6
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache",
       "title": "AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does",
       "title": "AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 10,
+      "syntheticFulfils": 10
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC3: a proposition-notification push that passes scopes sends the personalization query, warm or cold, as stock",
       "title": "AC3: a proposition-notification push that passes scopes sends the personalization query, warm or cold, as stock",
       "status": "failed",
-      "nonFixtureRequests": 6,
-      "syntheticFulfils": 6
+      "nonFixtureRequests": 16,
+      "syntheticFulfils": 16
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC4: placements, then applyResponse, then a push passing no scopes fetches none of the declared scopes, as stock",
       "title": "AC4: placements, then applyResponse, then a push passing no scopes fetches none of the declared scopes, as stock",
       "status": "failed",
-      "nonFixtureRequests": 6,
-      "syntheticFulfils": 6
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5: a push enqueued before an applyResponse finishes runs first with the declared scopes and a cold cache, as stock",
       "title": "AC5: a push enqueued before an applyResponse finishes runs first with the declared scopes and a cold cache, as stock",
       "status": "failed",
-      "nonFixtureRequests": 10,
-      "syntheticFulfils": 10
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3894,48 +3894,48 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 4): an applyResponse that fails does not warm the push called behind it when a later apply succeeds, as stock",
       "title": "AC5 (round 4): an applyResponse that fails does not warm the push called behind it when a later apply succeeds, as stock",
       "status": "failed",
-      "nonFixtureRequests": 6,
-      "syntheticFulfils": 6
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not",
       "title": "AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not",
       "status": "failed",
-      "nonFixtureRequests": 6,
-      "syntheticFulfils": 6
+      "nonFixtureRequests": 26,
+      "syntheticFulfils": 26
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 b (aborted navigation): a push called behind an unawaited applyResponse that redirects is sent before the redirect display, as stock",
       "title": "AC5 b (aborted navigation): a push called behind an unawaited applyResponse that redirects is sent before the redirect display, as stock",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 b (aborted navigation): a push called after an awaited applyResponse that redirects is sent after the display, and still sent",
       "title": "AC5 b (aborted navigation): a push called after an awaited applyResponse that redirects is sent after the display, and still sent",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 b (real navigation): a push called behind an unawaited applyResponse that redirects is sent before the redirect display, as stock",
       "title": "AC5 b (real navigation): a push called behind an unawaited applyResponse that redirects is sent before the redirect display, as stock",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 b (real navigation): a push called after an awaited applyResponse that redirects is sent after the display, and still sent",
       "title": "AC5 b (real navigation): a push called after an awaited applyResponse that redirects is sent after the display, and still sent",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3950,64 +3950,64 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"issue\"",
       "title": "a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"issue\"",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"gate\"",
       "title": "a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"gate\"",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 round 6: the redirect navigation never drops a push that is dequeued but not yet issued (SYNTHETIC responses, event-driven seam) a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"both\"",
       "title": "a redirect after an awaited applyResponse still sends the push exactly once, with stock's body, under barrier \"both\"",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read fulfilled after 150 ms)",
       "title": "T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read fulfilled after 150 ms)",
       "status": "failed",
-      "nonFixtureRequests": 4,
-      "syntheticFulfils": 4
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read fulfilled after 20 ms)",
       "title": "T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read fulfilled after 20 ms)",
       "status": "failed",
-      "nonFixtureRequests": 4,
-      "syntheticFulfils": 4
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read rejected after 100 ms)",
       "title": "T4/T8: the beacon's intercepted-fetch reaches the host before the event's result (Blob read rejected after 100 ms)",
       "status": "failed",
-      "nonFixtureRequests": 4,
-      "syntheticFulfils": 4
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T2f: the chamber's fatal follows the beacon an earlier event reserved on the bridge",
       "title": "T2f: the chamber's fatal follows the beacon an earlier event reserved on the bridge",
       "status": "failed",
-      "nonFixtureRequests": 2,
-      "syntheticFulfils": 2
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T1: a documentUnloading beacon whose Blob body is read late is dispatched before the redirect navigates",
       "title": "T1: a documentUnloading beacon whose Blob body is read late is dispatched before the redirect navigates",
       "status": "failed",
-      "nonFixtureRequests": 4,
-      "syntheticFulfils": 4
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -4581,7 +4581,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) S5 fresh: getIdentity and appendIdentityToUrl match the recording, with the one acquire",
       "title": "S5 fresh: getIdentity and appendIdentityToUrl match the recording, with the one acquire",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4589,7 +4589,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) S5 returning: nothing is sent, the stored ECID is the identity",
       "title": "S5 returning: nothing is sent, the stored ECID is the identity",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4597,7 +4597,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) S3: applyResponse on a recorded body returns the stock-shaped result headless",
       "title": "S3: applyResponse on a recorded body returns the stock-shaped result headless",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4605,7 +4605,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) SYNTHETIC differential vs stock 2.31.1: getLibraryInfo and createEventMergeId have the stock shape",
       "title": "SYNTHETIC differential vs stock 2.31.1: getLibraryInfo and createEventMergeId have the stock shape",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4622,8 +4622,8 @@
       "fullName": "064-26 the five commands through the real chamber (real Chromium) concurrent calls settle independently and share one Alloy instance",
       "title": "concurrent calls settle independently and share one Alloy instance",
       "status": "failed",
-      "nonFixtureRequests": 0,
-      "syntheticFulfils": 0
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
     },
     {
       "file": "test/adobe-h1-host-command.test.js",
@@ -4654,8 +4654,8 @@
       "fullName": "064-26 the five commands through the real chamber (real Chromium) consent 'granted': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
       "title": "consent 'granted': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
       "status": "failed",
-      "nonFixtureRequests": 0,
-      "syntheticFulfils": 0
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
     },
     {
       "file": "test/adobe-h1-host-command.test.js",
@@ -4678,14 +4678,14 @@
       "fullName": "064-26 the five commands through the real chamber (real Chromium) a command parked under pending consent stays pending, then resolves once consent is granted",
       "title": "a command parked under pending consent stays pending, then resolves once consent is granted",
       "status": "failed",
-      "nonFixtureRequests": 0,
-      "syntheticFulfils": 0
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
     },
     {
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) applyResponse with renderDecisions:true renders through the 064-20 renderer; without it nothing renders (SYNTHETIC body)",
       "title": "applyResponse with renderDecisions:true renders through the 064-20 renderer; without it nothing renders (SYNTHETIC body)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4693,7 +4693,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) SYNTHETIC differential vs stock 2.31.1: applyResponse on the recorded S3 body has stock's keys and types throughout",
       "title": "SYNTHETIC differential vs stock 2.31.1: applyResponse on the recorded S3 body has stock's keys and types throughout",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4701,7 +4701,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) a boot-level renderDecisions:true does not change applyResponse with no personalization configured (the option is not even wired): omitted renders nothing and sends nothing (SYNTHETIC body)",
       "title": "a boot-level renderDecisions:true does not change applyResponse with no personalization configured (the option is not even wired): omitted renders nothing and sends nothing (SYNTHETIC body)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4709,7 +4709,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) a boot-level renderDecisions:true does not change applyResponse with personalization configured, where the boot option is wired: omitted renders nothing and sends nothing (SYNTHETIC body)",
       "title": "a boot-level renderDecisions:true does not change applyResponse with personalization configured, where the boot option is wired: omitted renders nothing and sends nothing (SYNTHETIC body)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4717,7 +4717,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) applyResponse with renderDecisions:true: two recorded gaps against stock: no display notification, and `decisions` keeps the rendered proposition",
       "title": "applyResponse with renderDecisions:true: two recorded gaps against stock: no display notification, and `decisions` keeps the rendered proposition",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4733,7 +4733,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) an Alloy validation error crosses as a plain Error with stock's name and message",
       "title": "an Alloy validation error crosses as a plain Error with stock's name and message",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4750,8 +4750,8 @@
       "fullName": "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) consent hashes: stored on load 1, reused on load 2, as stock airlock persists the same hash value in page localStorage and sends no second set-consent",
       "title": "airlock persists the same hash value in page localStorage and sends no second set-consent",
       "status": "failed",
-      "nonFixtureRequests": 6,
-      "syntheticFulfils": 6
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
     },
     {
       "file": "test/adobe-storage-grant.test.js",

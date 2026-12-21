@@ -1,6 +1,96 @@
 {
   "file": "adobe-071-63-row-replays.test.js",
   "tests": {
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.1 the required validator reports that the option is required": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.2 the noUnknownFields validator reports an unknown field": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.3 the objectOf validator reports Expected an object, but got the value": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.4 the arrayOf validator reports the same shape for an element, with its index in the path": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.6 option errors end with the default documentation link": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.7 sendEvent option errors link the sendEvent documentation instead": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.8 applyResponse option errors end with an empty documentation link": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-41 a command error is rethrown with its message prefixed by the instance name": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-04: validator messages through the chamber > 071-63 E-04.5 (NOT accepted: not reachable) no command exposed by the airlock reaches a mapOf validator": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
     "071-63 local-recording replays (real Chromium) > E-06: configuration errors > 071-63 E-06.3 a wrong-typed orgId rejects the configuration with the stock type message": {
       "fulfils": {
         "fixture": 0,

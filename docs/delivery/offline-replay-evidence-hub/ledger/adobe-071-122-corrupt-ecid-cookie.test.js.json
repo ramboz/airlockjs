@@ -3,7 +3,7 @@
   "tests": {
     "071-122 a corrupt ECID cookie falls back to the server (real Chromium, sink-served) > 071-122 E-39 no ECID in the cookie: getIdentity does not throw and asks the server once, on both arms": {
       "fulfils": {
-        "fixture": 2,
+        "fixture": 4,
         "static": 12,
         "page": 4,
         "synthetic": 0
@@ -13,7 +13,7 @@
     },
     "071-122 a corrupt ECID cookie falls back to the server (real Chromium, sink-served) > 071-122 E-39 an unknown wire type: getIdentity does not throw and asks the server once, on both arms": {
       "fulfils": {
-        "fixture": 2,
+        "fixture": 4,
         "static": 12,
         "page": 4,
         "synthetic": 0
