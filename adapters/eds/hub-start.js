@@ -4,8 +4,8 @@
 // Event/push replay into the session is S6c-3c (3b replays consent only). The page marker below makes bootAlloy adopt this chamber and RemoteHost instead of starting its own.
 import { createHubSession } from "./hub-session.js";
 import { buildConsentObject, EARLY_CONSENT_ID_BASE } from "./consent-object.js";
-import { resolveCookieGrant } from "../../core/cookie-scope.js";
-import { resolveStorageGrant } from "../../core/storage-scope.js";
+import { resolveCookieGrant, isValidCookieName, matchesGrantedName } from "../../core/cookie-scope.js";
+import { resolveStorageGrant, storageKeyGranted } from "../../core/storage-scope.js";
 import { ALLOY_EGRESS_PURPOSES, alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
 
 const BASE = "/scripts/airlock/";
@@ -52,9 +52,11 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   const cookieNames = alloyCookieNames(config.targetMigrationEnabled === true);
   const storageStock = alloyStorageGrant(config.orgId, { personalizationStorageEnabled: config.personalizationStorageEnabled === true }).names;
   let ceiling;
+  let grantedCookies;
+  let grantedStorage;
   try {
-    resolveCookieGrant(cookieNames, config.cookieGrantNarrowing);
-    resolveStorageGrant(storageStock, config.storageGrantNarrowing);
+    grantedCookies = resolveCookieGrant(cookieNames, config.cookieGrantNarrowing).names;
+    grantedStorage = resolveStorageGrant(storageStock, config.storageGrantNarrowing).areas;
     ceiling = [...stockEndpointsForBasePath(basePath), ...(edgeDomain ? allowlistForEdgeDomain(edgeDomain, basePath) : [])];
   } catch { return fall("invalid hub config"); }
   const abs = (f) => new URL(BASE + f, loc.href).href;
@@ -82,6 +84,23 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     storages: { localStorage: storageOf("localStorage"), sessionStorage: storageOf("sessionStorage") },
     storageStock,
     storageGrantNarrowing: config.storageGrantNarrowing,
+    // The hub's wrapped host already filters write-backs by grant and consent; main re-checks the grant before touching the page.
+    onCookieWrite: (m) => {
+      try {
+        const name = typeof m.value === "string" ? m.value.split("=")[0].trim() : "";
+        if (!doc || !isValidCookieName(name) || !matchesGrantedName(name, grantedCookies)) return;
+        const secure = win.isSecureContext === true;
+        doc.cookie = secure && typeof m.withAttrs === "string" ? m.withAttrs : m.value;
+      } catch { /* the jar self-guards */ }
+    },
+    onStorageWrite: (m) => {
+      try {
+        if (typeof m.key !== "string" || !(typeof m.value === "string" || m.value === null) || !storageKeyGranted(grantedStorage, m.area, m.key)) return;
+        const store = storageOf(m.area);
+        if (!store) return;
+        if (m.value === null) store.removeItem(m.key); else store.setItem(m.key, m.value);
+      } catch { /* the page Storage self-guards */ }
+    },
     // Main's own purpose registry: every ceiling endpoint here is Alloy's, and the pump refuses a request that claims fewer than the connector's egress purposes.
     pumpOptions: { strict: true, ceiling, requiredPurposes: ceiling.map((endpoint) => ({ endpoint, purposes: [...ALLOY_EGRESS_PURPOSES] })) },
   });

@@ -259,3 +259,42 @@ describe("3c-2c-b: marker carries the main-side consent and edge hooks; release 
     expect(e.win.__airlockHub).toBe(newer);
   });
 });
+
+describe("startHubSession write-backs to the page (G2)", () => {
+  const live = () => { const l = []; const hub = { posts: [], postMessage: (m) => hub.posts.push(m), addEventListener: (_t, f) => l.push(f), terminate() {} }; return { hub, send: (m) => l.forEach((f) => f({ data: { v: 1, ts: 1, ...m } })) }; };
+  const store = () => { const d = new Map(); return { d, setItem: (k, v) => d.set(k, v), removeItem: (k) => d.delete(k), getItem: (k) => d.get(k) ?? null }; };
+  const setup = () => {
+    const { hub, send } = live();
+    const e = env(hub, mk(), { document: { cookie: "", referrer: "" } });
+    const writes = [];
+    Object.defineProperty(e.document, "cookie", { get: () => "", set: (v) => { writes.push(v); } });
+    const local = store();
+    const prev = globalThis.localStorage;
+    globalThis.localStorage = local;
+    startHubSession({ datastreamId: "d", orgId: "ORG@AdobeOrg" }, {}, e);
+    return { send, writes, local, restore: () => { globalThis.localStorage = prev; } };
+  };
+
+  it("applies a granted cookie and storage write, and a removal", () => {
+    const t = setup();
+    try {
+      t.send({ t: "cookie-write", value: "kndctr_ORG_AdobeOrg_identity=abc", withAttrs: "kndctr_ORG_AdobeOrg_identity=abc; SameSite=Lax" });
+      expect(t.writes).toEqual(["kndctr_ORG_AdobeOrg_identity=abc"]);
+      t.send({ t: "storage-write", area: "localStorage", key: "com.adobe.alloy.ORG_AdobeOrg.consentHashes.Adobe.2.0", value: "x" });
+      expect(t.local.d.get("com.adobe.alloy.ORG_AdobeOrg.consentHashes.Adobe.2.0")).toBe("x");
+      t.send({ t: "storage-write", area: "localStorage", key: "com.adobe.alloy.ORG_AdobeOrg.consentHashes.Adobe.2.0", value: null });
+      expect(t.local.d.size).toBe(0);
+    } finally { t.restore(); }
+  });
+
+  it("drops a cookie or storage write outside the grant or with a malformed shape", () => {
+    const t = setup();
+    try {
+      for (const value of ["session_secret=zzz", "bad name=1", "=x", 5, undefined]) t.send({ t: "cookie-write", value });
+      expect(t.writes).toEqual([]);
+      for (const m of [{ area: "localStorage", key: "evil", value: "1" }, { area: "cookie", key: "x", value: "1" }, { area: "localStorage", key: 3, value: "1" }, { area: "localStorage", key: "evil", value: {} }]) t.send({ t: "storage-write", ...m });
+      expect([...t.local.d.keys()]).toEqual([]);
+    } finally { t.restore(); }
+  });
+});
+
