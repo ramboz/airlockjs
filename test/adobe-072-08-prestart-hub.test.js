@@ -7,16 +7,24 @@ const SRC = readFileSync(new URL("../adapters/eds/prestart.snippet.js", import.m
 const CHAMBER = "/scripts/airlock/alloy-chamber.worker.js";
 const HUB = "/scripts/airlock/hub.worker.js";
 
-function run({ tt = true, hubThrows = false } = {}) {
+function run({ tt = true, hubThrows = false, optIn = true } = {}) {
   const workers = [];
   class W { constructor(u, o) { if (hubThrows && o) throw new Error("hub boom"); this.u = String(u); this.o = o; workers.push(this); } addEventListener() {} }
   const policies = [];
-  const window = { trustedTypes: tt ? { createPolicy: (n, p) => { policies.push(p); return { createScriptURL: p.createScriptURL }; } } : undefined };
+  const window = { ...(optIn ? { __airlockHubOptIn: true } : {}), trustedTypes: tt ? { createPolicy: (n, p) => { policies.push(p); return { createScriptURL: p.createScriptURL }; } } : undefined };
   runInNewContext(SRC, { window, Worker: W, URL, location: { href: "https://site.example/page" }, setTimeout, ErrorEvent: class {} });
   return { window, workers, policies };
 }
 
 describe("prestart snippet", () => {
+  it("without the hub opt-in flag no hub worker is constructed and no hub URL is claimable; the chamber is unchanged", () => {
+    const { window, workers, policies } = run({ optIn: false });
+    expect(workers.map((w) => w.u)).toEqual([CHAMBER]);
+    expect(window.__airlockPrestart.claim("https://site.example" + HUB)).toBeNull();
+    expect(window.__airlockPrestart.claim("https://site.example" + CHAMBER)).toBeTruthy();
+    expect(() => policies[0].createScriptURL(HUB)).toThrow(/unexpected worker URL/);
+  });
+
   it("starts the chamber (classic) and the hub (module) at parse", () => {
     const { workers } = run();
     expect(workers.map((w) => w.u)).toEqual([CHAMBER, HUB]);
@@ -51,7 +59,7 @@ describe("prestart snippet", () => {
     expect(window.__airlockPrestart.claim("https://site.example" + HUB)).toBeNull();
   });
 
-  it("stays under 1.1 KiB", () => {
-    expect(SRC.length).toBeLessThan(1100);
+  it("stays under 1.2 KiB", () => {
+    expect(SRC.length).toBeLessThan(1200);
   });
 });

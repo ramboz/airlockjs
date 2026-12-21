@@ -17,7 +17,7 @@ const load = () => loaded || (loaded = import("./martech-core.js").then((m) => (
 let gate = null;
 const forward = (name) => (...args) => (gate ? gate.then(() => forward(name)(...args)) : core ? core[name](...args) : load().then((m) => m[name](...args)));
 const report = (e) => console.warn(e);
-// Opt-in (`airlock.hubSession`, default off; dev/rig-only until the default flips in S6c-3c-3; core's bootAlloy adopts the session): start the prestarted hub and post it the consent before the library initializes. S6c-3b replays
+// Opt-in (`airlock.hubSession`, default off; dev/rig-only, and the default flips no earlier than after S6d (owner decision pending); core's bootAlloy adopts the session; the page's head snippet starts the hub worker only when `window.__airlockHubOptIn` is truthy before it runs): start the prestarted hub and post it the consent before the library initializes. S6c-3b replays
 // consent only; sendEvent/push replay into the session moves to S6c-3c (see docs/refinement-todo.md, adapters/eds/hub-start.js).
 let hub = null;
 let initCalled = false;
