@@ -1,0 +1,34 @@
+// 072-08 S6f f-3b: the committed hub-mode replay differs from flag-off only in classified, scoped ways.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { checkTriage, diffReports } from "../rig/hub-replay-diff.mjs";
+
+const read = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
+const triage = read("rig/hub-replay-triage.json");
+const diffs = () => diffReports(read("docs/delivery/offline-replay-evidence/vitest-report.json"), read("docs/delivery/offline-replay-evidence-hub/vitest-report.json"));
+
+describe("hub-mode replay triage", () => {
+  it("names every hub-vs-flag-off difference, and nothing that no longer differs", () => {
+    const { unclassified, stale } = checkTriage(diffs(), triage);
+    expect(unclassified).toEqual([]);
+    expect(stale).toEqual([]);
+  });
+
+  it("scopes each entry to one test and one assertion; intended classes give a reason and gaps name a defined gap", () => {
+    for (const e of triage.tests) {
+      expect(e.file && e.test, "an entry names its file and test").toBeTruthy();
+      if (e.hub === "failed") expect(e.assertion.length, `${e.test} needs its assertion`).toBeGreaterThan(10);
+      if (e.bucket === "G") expect(triage.gaps[e.gap], `${e.test} names a defined gap`).toBeTruthy();
+      else if (e.bucket !== "improved") expect(e.reason, `${e.test} states why`).toBeTruthy();
+      expect(["I1", "I2", "I3", "H", "G", "improved"]).toContain(e.bucket);
+    }
+  });
+
+  it("an unlisted difference, a changed assertion and a stale entry are all caught", () => {
+    const d = diffs();
+    expect(checkTriage(d.slice(1), triage).stale).toHaveLength(1);
+    expect(checkTriage(d, { ...triage, tests: triage.tests.slice(1) }).unclassified).toHaveLength(1);
+    const moved = d.map((x, i) => (i === 0 && x.hub === "failed" ? { ...x, message: "a different assertion" } : x));
+    expect(checkTriage(moved, triage).unclassified.length).toBe(d[0].hub === "failed" ? 1 : 0);
+  });
+});
