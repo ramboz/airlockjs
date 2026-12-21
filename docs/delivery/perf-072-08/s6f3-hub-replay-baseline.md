@@ -14,9 +14,9 @@ Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar
 | after the N4 seal-only consent fix (this run) | **392** | **188** | **1** |
 | flag-off bar | 442 | 138 | 1 |
 
-88 tests differ: 52 by status (pass in flag-off, fail here, and one the other way) and 36 fail in both modes with a different first failure. Same status does not mean same failure: `rig/hub-replay-diff.mjs` compares the request-id-normalized first 160 characters of the first failure for failed/failed pairs, so a failure that changes reason is a difference too. The 9 skips of `071-63` are gone: they were a hub-path boot failure (no write-back), fixed by G2.
+87 tests differ: 52 by status (pass in flag-off, fail here, and one the other way) and 35 fail in both modes with a different first failure. Same status does not mean same failure: `rig/hub-replay-diff.mjs` compares the request-id-normalized first 160 characters of the first failure for failed/failed pairs, so a failure that changes reason is a difference too. The 9 skips of `071-63` are gone: they were a hub-path boot failure (no write-back), fixed by G2.
 
-`rig/hub-replay-triage.json` classifies every one by file, test, flag-off and hub status, and the first 100 characters of the hub failing assertion. `rig/hub-replay-diff.mjs` (and `test/adobe-072-08-hub-triage.test.js`) fail on any difference not named there, on an entry whose assertion changed, and on an entry that no longer differs. There is no blanket skip: an entry covers one test and one assertion. Failed/failed entries name the gap their cause belongs to from the first-failure text only; they are not traced test by test.
+`rig/hub-replay-triage.json` classifies every one by file, test, flag-off and hub status, and the first 100 characters of the hub failing assertion. `rig/hub-replay-diff.mjs` (and `test/adobe-072-08-hub-triage.test.js`) fail on any difference not named there, on an entry whose assertion changed, and on an entry that no longer differs. There is no blanket skip: an entry covers one test and one assertion. Two `adobe-b2-egress` bug-007 beacon-ordering tests fail in both modes with a first failure that varies from run to run, so their entries can need re-pinning after a re-run. Failed/failed entries name the gap their cause belongs to from the first-failure text only; they are not traced test by test.
 
 ## Buckets
 
@@ -26,21 +26,21 @@ Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar
 | I2 earlier timing | 0 | none left: the five earlier I2 entries were not timing (see G14) |
 | I3 consent respected | 0 | none needed: no test differs because the hub holds something flag-off sent |
 | H harness | 1 | the rig cannot observe what flag-off saw |
-| G real gap | 84 | a hub path gap, listed below, not fixed here |
+| G real gap | 83 | a hub path gap, listed below, not fixed here |
 | improved | 1 | passes in hub mode, fails flag-off |
 
 H was mostly fixed earlier (the rig tees the hub-linked chamber port, commit 343de1f9). One H test remains: `h1-host-command` "refuses a raw command message" posts straight into the chamber worker's scope, which no longer takes commands behind the hub. A rig fix would route that probe through the hub port; it is left open.
 
 I1 entries are inferred from the request lists, not each proved against a captured trace.
 
-## G gaps (84 tests, 10 gaps)
+## G gaps (83 tests, 10 gaps)
 
 None changes a seal or a frozen contract. G14 and G5 are consent-adjacent (the chamber's view of pending consent and the denied-path opt-out) and go to C66 before anyone fixes them. "unverified" means the cause was not found in this step. G8 (the extra `consent:Adobe/2.0/undefined` set-consent under a stored `in` cookie) was fixed in f-3b N4 and both SR-27.2 tests pass. G10 was dropped: it had no tests.
 
 | Gap | Tests | What | Where | Touches |
 |---|---|---|---|---|
 | G3 | 34 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode | no `decisions` message exists in connectors/alloy/hub-handler.js or core/hub-main.js; main only has caps.decisions at adapters/eds/index.js:1476 (deliverBody) | no seal, consent or contract change; needs an additive bridge message |
-| G14 | 16 | the chamber's Alloy does not see the pending consent in hub mode: its first request is attempted while consent is pending, the seal holds it, and on a grant it is released ahead of the set-consent; on a denial the opt-out set-consent is never forwarded to Adobe (flag-off forwards it as opt-out-forwarded). The request set, order or count therefore differs, and a flag-off failure that was harness timing shows a different first failure | connectors/alloy/hub-handler.js (chamber consent wiring) and core/egress-pump.js:88-93 edgeForward, which forwards only /privacy/set-consent | no seal or contract change found; consent-adjacent, so C66 decides whether f-4 owns it |
+| G14 | 15 | the chamber's Alloy does not see the pending consent in hub mode: its first request is attempted while consent is pending, the seal holds it, and on a grant it is released ahead of the set-consent; on a denial the opt-out set-consent is never forwarded to Adobe (flag-off forwards it as opt-out-forwarded). The request set, order or count therefore differs, and a flag-off failure that was harness timing shows a different first failure | connectors/alloy/hub-handler.js (chamber consent wiring) and core/egress-pump.js:88-93 edgeForward, which forwards only /privacy/set-consent | no seal or contract change found; consent-adjacent, so C66 decides whether f-4 owns it |
 | G11 | 14 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic | adapters/eds/hub-start.js:105 pumpOptions has no diagnose; adapters/eds/hub-session.js:41 userDiagnose is undefined | diagnostics only; no seal change |
 | G7 | 5 | the chamber's console log (setDebug, warnings) does not reach the page console | chamber logs go to the hub-side port; nothing forwards them (connectors/alloy/hub-handler.js onMessage) | no |
 | G13 | 5 | host commands under each consent state settle differently than flag-off | adapters/eds/host-command.js plus connectors/alloy/hub-handler.js runHostCommand; unverified which state | unverified |
@@ -119,8 +119,6 @@ Flag-off's `consentHold:false` means "no consent gate": the page holds nothing b
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) AC2: beacons, pixels an | G G11 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic |
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) AC2: beacons, pixels an | G G11 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic |
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) AC2: beacons, pixels an | G G11 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic |
-| `adobe-b2-egress` | 064-18 egress bridge (real Chromium) bug 007: the bridge pos | G G14 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b2-egress` | 064-18 egress bridge (real Chromium) bug 007: the bridge pos | G G14 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) bug 007: the bridge pos | improved  | passes in hub mode, fails flag-off (the recorded flag-off failure is its harness timing) |
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) AC4: an unknown handle  | G G11 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-b3-commands` | 064-19 command coverage (real Chromium) AC4 S6: the consent  | G G14 | the chamber's Alloy does not see the pending consent in hub mode: its first request is attempted while consent is pending, the seal holds it, and on a grant it is released ahead of the set-consent; on |
@@ -162,7 +160,8 @@ Flag-off's `consentHold:false` means "no consent gate": the page holds nothing b
 | `adobe-h1-host-command` | 064-26 the five commands through the real chamber (real Chro | G G14 | the chamber's Alloy does not see the pending consent in hub mode: its first request is attempted while consent is pending, the seal holds it, and on a grant it is released ahead of the set-consent; on |
 | `adobe-h1-host-command` | 064-26 the five commands through the real chamber (real Chro | H  | the test posts a raw command straight into the chamber worker; behind the hub that scope no longer takes commands |
 | `adobe-storage-grant` | 064-27 the stock storage grant (real Chromium, pinned Alloy  | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
+| `adobe-b2-egress` | 064-18 egress bridge (real Chromium) bug 007: the bridge pos | G G14 | bug-007 beacon ordering fails in both modes and its first failure varies run to run; this pair differed in the committed runs |
 
 ## What this does not claim
 
-It does not show the hub path equals flag-off: 84 tests are real gaps. G entries only name the first failing assertion per test, and "unverified" causes are guesses to check in f-4.
+It does not show the hub path equals flag-off: 83 tests are real gaps. G entries only name the first failing assertion per test, and "unverified" causes are guesses to check in f-4.

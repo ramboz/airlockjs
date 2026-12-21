@@ -468,26 +468,6 @@
   },
   {
    "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fetch B, fetch C: A B C",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "Error: offline guard: 6 non-fixture request(s): synthetic-fulfil https://edge.adobedc.net/ee/or2/v1/",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fast Blob beacon B, fetch C: A B C",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "Error: offline guard: 6 non-fixture request(s): synthetic-fulfil https://edge.adobedc.net/ee/or2/v1/",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
    "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them consent revoked while a Blob is being read: the seal still holds the beacon when it is posted",
    "flagOff": "failed",
    "hub": "passed",
@@ -881,6 +861,16 @@
    "gap": "G3",
    "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo",
    "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+  },
+  {
+   "file": "adobe-b2-egress.test.js",
+   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them a Blob read that fails still posts its beacon in place, and later calls are not held",
+   "flagOff": "failed",
+   "hub": "failed",
+   "bucket": "G",
+   "gap": "G14",
+   "reason": "bug-007 beacon ordering fails in both modes and its first failure varies run to run; this pair differed in the committed runs",
+   "assertion": "Error: offline guard: 4 non-fixture request(s): synthetic-fulfil https://edge.adobedc.net/ee/or2/v1/"
   }
  ]
 }
