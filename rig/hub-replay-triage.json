@@ -38,8 +38,8 @@
       "touches": "unverified"
     },
     "G15": {
-      "what": "three tests (b5-martech AC10 x2 and the b2-egress CORS test) that fail in both modes with a different first failure; the hub run makes fewer non-fixture requests than flag-off before the offline guard fires, which is not a regression; G14 was not their cause",
-      "where": "not traced; first-failure text only (both modes end at the offline guard)",
+      "what": "three tests (b5-martech AC10 x2 and the b2-egress CORS test) whose test body passes in both modes; the request-count difference between the modes is untraced (unverified); G14 was not its cause",
+      "where": "not traced; first-failure text only",
       "touches": "unverified; no seal, consent or contract change is implied"
     },
     "G16": {
@@ -49,7 +49,7 @@
     },
     "G17": {
       "what": "four adobe-b5-martech tests (069-03 AC1 boot path, 069-03 AC4a, 069-05 AC3, 069-05 AC2) whose body passes with the flag off and fails with the hub on, so they are hub regressions. AC1 is on the consent path: the stock-equal run does not complete its setConsent within the timeout under the hub",
-      "where": "not traced in f-4a (a real-Chromium trace was not cheap: in this harness the offline guard fires in both modes, which hides the body); starting points are adapters/eds/hub-start.js (consent path) and connectors/alloy/hub-handler.js initFromHello",
+      "where": "not traced in f-4a: the real-Chromium trace was deferred (the offline guard runs in afterEach, test/helpers/offline-guard.js:9, so the hub body failure is visible); starting points are adapters/eds/hub-start.js (consent path) and connectors/alloy/hub-handler.js initFromHello",
       "touches": "AC1 is consent-adjacent; no seal weakening or frozen contract is implied. Must close before the hub default"
     },
     "G18": {
@@ -369,7 +369,7 @@
       "bucket": "G",
       "gap": "G15",
       "assertion": "Error: offline guard: 2 non-fixture request(s): synthetic-fulfil https://adobedc.demdex.net/ee/v1/in",
-      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+      "reason": "the test body passes in both modes; the request-count difference is untraced (unverified)"
     },
     {
       "file": "adobe-b2-egress.test.js",
@@ -611,7 +611,7 @@
       "bucket": "G",
       "gap": "G17",
       "assertion": "page.evaluate: Error: the Alloy chamber did not answer setConsent within 10000 ms at https://main--a",
-      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+      "reason": "passes its body with the flag off and fails with the hub on (hub regression); not traced, the real-Chromium trace was deferred"
     },
     {
       "file": "adobe-b5-martech.test.js",
@@ -621,7 +621,7 @@
       "bucket": "G",
       "gap": "G17",
       "assertion": "AssertionError: expected { warm: { ok: { \u2026(2) } }, \u2026(3) } to deeply equal { warm: { ok: { \u2026(2) } }, ",
-      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+      "reason": "passes its body with the flag off and fails with the hub on (hub regression); not traced, the real-Chromium trace was deferred"
     },
     {
       "file": "adobe-b5-martech.test.js",
@@ -631,7 +631,7 @@
       "bucket": "G",
       "gap": "G17",
       "assertion": "AssertionError: expected [ \u2026(2) ] to deeply equal [ \u2026(3) ] at compareRequests (/Users/ramboz/Project",
-      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+      "reason": "passes its body with the flag off and fails with the hub on (hub regression); not traced, the real-Chromium trace was deferred"
     },
     {
       "file": "adobe-b5-martech.test.js",
@@ -651,7 +651,7 @@
       "bucket": "G",
       "gap": "G17",
       "assertion": "AssertionError: expected [ \u2026(3) ] to deeply equal [ \u2026(4) ] at compareRequests (/Users/ramboz/Project",
-      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+      "reason": "passes its body with the flag off and fails with the hub on (hub regression); not traced, the real-Chromium trace was deferred"
     },
     {
       "file": "adobe-b5-martech.test.js",
@@ -680,7 +680,7 @@
       "bucket": "G",
       "gap": "G15",
       "assertion": "Error: offline guard: 6 non-fixture request(s): synthetic-fulfil https://main--aem-eds-airlock-poc--",
-      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+      "reason": "the test body passes in both modes; the request-count difference is untraced (unverified)"
     },
     {
       "file": "adobe-b5-martech.test.js",
@@ -690,7 +690,7 @@
       "bucket": "G",
       "gap": "G15",
       "assertion": "Error: offline guard: 6 non-fixture request(s): synthetic-fulfil https://main--aem-eds-airlock-poc--",
-      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+      "reason": "the test body passes in both modes; the request-count difference is untraced (unverified)"
     },
     {
       "file": "adobe-b6-surface.test.js",
