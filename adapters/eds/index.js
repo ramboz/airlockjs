@@ -135,8 +135,9 @@ const DEFAULT_ENDPOINTS = ["https://www.google-analytics.com/mp/collect"];
  */
 export { META_EGRESS_PURPOSES, LINKEDIN_EGRESS_PURPOSES, BING_EGRESS_PURPOSES };
 export { createAlloyCommandBridge, consentToVector, classifyAdobeConsent } from "./alloy-bridge.js";
-import { chamberConfigBootError, pageClickData, shouldProcessEventError, debugEnabledError, assertNoPageFunctions, resolvePageOptions } from "./chamber-config.js";
+import { chamberConfigBootError, shouldProcessEventError, debugEnabledError, assertNoPageFunctions, resolvePageOptions } from "./chamber-config.js";
 import { EARLY_CONSENT_ID_BASE } from "./consent-object.js";
+import { deriveDecisionScopes, buildInitConfig, buildPageRaw } from "./init-args.js";
 import { classifyAdobeConsent, isEdgeConsent, identityMapRejected, wireIdentityMap } from "./alloy-bridge.js";
 
 /**
@@ -1391,29 +1392,6 @@ function decisionDiagnostic(record) {
   fn("airlock:", record);
 }
 
-/**
- * Derive the personalization scope set the connector requests on the interact (spec
- * 034-02) from the declared `placements[].scope` plus any handed-off reserved scopes
- * (the fallback for a standalone `bootAlloy` given only `reservedPlacements`), deduped
- * + order-preserving (placements first). EMPTY when no personalization is configured →
- * `bootAlloy` omits `decisionScopes` and alloy keeps its `__view__` default (byte-
- * unchanged, 033-02/033-03). Duplicate scopes are rejected upstream (validateConnectorEntry).
- *
- * @param {Array<{ scope?: unknown }> | undefined} placements the alloy entry's placements.
- * @param {Record<string, unknown>} reserved the handed-off reserved map (scope-keyed).
- * @returns {string[]}
- */
-function deriveDecisionScopes(placements, reserved) {
-  const fromPlacements = Array.isArray(placements) ? placements.map((p) => p && p.scope) : [];
-  const fromReserved = reserved && typeof reserved === "object" ? Object.keys(reserved) : [];
-  const out = [];
-  const seen = new Set();
-  for (const s of [...fromPlacements, ...fromReserved]) {
-    if (typeof s === "string" && s && !seen.has(s)) { seen.add(s); out.push(s); }
-  }
-  return out;
-}
-
 /** Per event: whether a render was attempted for each view proposition (by lower-cased view name), for `onDecisions` (064-28). */
 function noteAttempts(ctx, rendered) {
   if (!ctx) return;
@@ -2215,7 +2193,7 @@ export async function bootAlloy(pageOpts = {}) {
   // EMPTY → the interact carries NO `decisionScopes` (alloy's `__view__` default,
   // byte-unchanged, 033-02/033-03). The host maps each returned decision back to its box
   // by scope (wireAlloyDecisions.deliver).
-  const decisionScopes = deriveDecisionScopes(opts.placements, reserved);
+  const decisionScopes = deriveDecisionScopes(opts.placements, reserved && typeof reserved === "object" ? Object.keys(reserved) : []);
 
   // Boot the chamber: the adopter-supplied bundleUrl + the alloy config + the consent
   // vector (the chamber's in-chamber setConsent delegate reads it). The seed cookie is
@@ -2224,13 +2202,8 @@ export async function bootAlloy(pageOpts = {}) {
   // crosses into the untrusted chamber — so createSyncCookieCache is seeded with
   // nothing the connector didn't declare, and a chamber read can never surface a
   // foreign cookie (closes the live whole-jar READ leak).
-  const config = structuredClone( { datastreamId: resolvedDatastreamId, orgId, context, ...(edgeDomainHost ? { edgeDomain: edgeDomainHost } : {}), ...(edgeBasePath !== undefined ? { edgeBasePath } : {}), ...(defaultConsent !== undefined ? { defaultConsent } : {}), ...(typeof thirdPartyCookiesEnabled === "boolean" ? { thirdPartyCookiesEnabled } : {}), ...(targetMigrationEnabled === true ? { targetMigrationEnabled } : {}), ...(personalizationStorageEnabled === true ? { personalizationStorageEnabled } : {}), ...(typeof clickCollectionEnabled === "boolean" ? { clickCollectionEnabled } : {}), ...(typeof opts.downloadLinkQualifier === "string" ? { downloadLinkQualifier: opts.downloadLinkQualifier } : {}), ...pageClickData(opts.clickCollection), ...(minimalXdm ? { minimalXdm: true } : {}), ...(decisionScopes.length ? { decisionScopes } : {}) });
-  // ADR-0074: the page values exactly as set, for the file-vs-page equality check (the config above carries the normalised edgeDomain).
-  const pageRaw = {
-    ...(edgeDomain == null ? {} : { edgeDomain: String(edgeDomain) }),
-    ...(edgeBasePath !== undefined ? { edgeBasePath } : {}),
-    ...(edgeConfigOverrides !== undefined ? { edgeConfigOverrides } : {}),
-  };
+  const config = buildInitConfig({ datastreamId: resolvedDatastreamId, orgId, context, edgeDomainHost, edgeBasePath, defaultConsent, thirdPartyCookiesEnabled, targetMigrationEnabled, personalizationStorageEnabled, clickCollectionEnabled, downloadLinkQualifier: opts.downloadLinkQualifier, clickCollection: opts.clickCollection, minimalXdm, decisionScopes });
+  const pageRaw = buildPageRaw({ edgeDomain, edgeBasePath, edgeConfigOverrides });
   const rawSeedCookie = (typeof document !== "undefined" && document.cookie) || "";
   const seedCookie = scopeSeedCookies(rawSeedCookie, resolveCookieGrant(cookieNames, cookieGrantNarrowing).names);
   // 067-08 (ADR-0062 point 2): feed Alloy's listed `context` groups from the stock-context
