@@ -4,7 +4,7 @@ import { resolveConsent } from "../../core/consent.js";
 
 const EMPTY_STATE = Object.freeze({ phases: [], mainDispatch: { requests: [] } });
 
-export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConfig, onDisposed, expectEdge } = {}) {
+export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConfig, onDisposed, expectEdge, expectOptOut } = {}) {
   let state = EMPTY_STATE;
   let live = null; // main's live consent ref (the strict gate reads it); its every change reaches the hub as a `consent` message
   const pushConsent = () => { if (live && typeof sendConsent === "function") sendConsent({ ...live }); };
@@ -55,7 +55,7 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
     reconsider(...a) { pushConsent(); return remote.reconsider(...a); },
     // Main's own pump needs the same registration: it lets the pending consent request past the seal only against these arrays.
     expectEdgeConsent: (...a) => { if (typeof expectEdge === "function") expectEdge(a[0]); return remote.expectEdgeConsent(...a); },
-    expectOptOutConsent: (...a) => remote.expectOptOutConsent(...a),
+    expectOptOutConsent: (...a) => { if (typeof expectOptOut === "function") expectOptOut(a[0], a[1]); return remote.expectOptOutConsent(...a); },
     /** A vector change on main (handle.setConsent, setAdobeConsent): the hub gets a plain copy before the next command. */
     setConsent(ref) { if (ref && typeof ref === "object") live = ref; pushConsent(); },
     /** The last snapshot the hub answered (it is refreshed after each event); exact live reads are S6c-3c-2c. */

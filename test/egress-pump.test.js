@@ -471,3 +471,48 @@ describe("coarse-consent split (034-01 parity)", () => {
     expect(fetchImpl.mock.calls[0][1].body).toBe("{\"a\":1}");
   });
 });
+
+describe("f-4a G14: exempt:'optout' (port of 068-02, no new exemption class)", () => {
+  const URL_SC = "https://edge.example/ee/v1/privacy/set-consent";
+  const OPT = { path: "/privacy/set-consent", match: { path: ["consent", "*", "value", "collect", "val"], equals: "n" }, forward: ["consent", "meta"] };
+  const CONSENT = [{ standard: "Adobe", version: "1.0", value: { collect: { val: "n" } } }];
+  const body = (extra = {}) => JSON.stringify({ consent: CONSENT, meta: { x: 1 }, events: [{ xdm: { secret: 1 } }], ...extra });
+  const mk = (vec, over = {}) => {
+    const { pump, fetchImpl, diags } = make({ ceiling: [URL_SC], consentOptOut: OPT, strict: true, ...over });
+    pump.expectOptOut([CONSENT]);
+    pump.setConsent(vec, 0);
+    return { pump, fetchImpl, diags };
+  };
+  const optReq = (o = {}) => req({ url: URL_SC, keepalive: false, purposes: ["analytics_storage"], reply: true, exempt: "optout", body: body(), ...o });
+  const DENIED = { analytics_storage: "denied" };
+
+  it("a denial forwards exactly the flag-off body (declared keys only), once-reported", () => {
+    const { pump, fetchImpl, diags } = mk(DENIED, { respond() {} });
+    expect(pump.onEgressReq(optReq())).toBe("sent");
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ consent: CONSENT, meta: { x: 1 } });
+    expect(diags.filter((d) => d.disposition === "opt-out-forwarded")).toHaveLength(1);
+  });
+  it("pending never forwards", () => {
+    const { pump, fetchImpl } = mk({}, { respond() {} });
+    expect(pump.onEgressReq(optReq())).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+  it("a forged claim stays held: different path, unregistered consent value, no claim", () => {
+    const { pump, fetchImpl } = mk(DENIED, { ceiling: [URL_SC, "https://edge.example/ee/v1/interact"], respond() {} });
+    expect(pump.onEgressReq(optReq({ url: "https://edge.example/ee/v1/interact" }))).toBe("dropped");
+    expect(pump.onEgressReq(optReq({ id: "e2", body: body({ consent: [{ standard: "Adobe", version: "1.0", value: { collect: { val: "n" }, extra: 1 } }] }) }))).toBe("dropped");
+    expect(pump.onEgressReq(optReq({ id: "e3", exempt: undefined }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+  it("a stale generation stays held", () => {
+    const { pump, fetchImpl } = mk(DENIED, { respond() {} });
+    pump.setConsent(DENIED, 2);
+    expect(pump.onEgressReq(optReq({ gen: 0 }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+  it("a granted vector sends nothing special and the endpoint ceiling still applies", () => {
+    const { pump, fetchImpl } = mk(DENIED, { ceiling: ["https://other.example/x"], respond() {} });
+    expect(pump.onEgressReq(optReq())).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});

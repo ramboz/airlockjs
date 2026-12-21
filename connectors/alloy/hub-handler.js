@@ -132,7 +132,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         purposes: [...ALLOY_EGRESS_PURPOSES],
         gen,
         // ADR-0070: only a claim; main's pump lets it past a pending vector only against a consent array main itself registered.
-        ...(meta && meta.edge === true ? { exempt: "edge" } : {}),
+        ...(meta && meta.edge === true ? { exempt: "edge" } : meta && meta.optOut === true ? { exempt: "optout" } : {}),
       });
     });
   }

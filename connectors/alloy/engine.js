@@ -153,7 +153,7 @@ export function createAlloyEngine(deps) {
         // (`x-adobe-edge` and `Retry-After` drive Alloy's edge-cluster state and retry delay).
         let res;
         try {
-          const sent = doFetch(req.url, { method: req.method || "POST", headers: req.headers || {}, body: req.body, ...(req.init || {}) }, req.edgeConsent ? { edge: true } : undefined);
+          const sent = doFetch(req.url, { method: req.method || "POST", headers: req.headers || {}, body: req.body, ...(req.init || {}) }, req.edgeConsent ? { edge: true } : req.optOutConsent ? { optOut: true } : undefined);
           // The display's own watch resolves at issue only for a keepalive request, which the browser may finish after the navigation; any other waits for its answer (bounded by the renderer's timer). No claim that a started plain request survives the navigation.
           if (watch && req.init && req.init.keepalive === true) watch.issued();
           res = await sent;

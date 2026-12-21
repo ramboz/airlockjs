@@ -495,6 +495,24 @@ describe("3c-2c-b: consent object in, consent outcome out", () => {
   });
 });
 
+describe("f-4a G14: a refusal's opt-out set-consent leaves as exempt:optout", () => {
+  const SETC = "https://edge.adobedc.net/ee/v1/privacy/set-consent?configId=abc";
+  const OPT = [{ standard: "Adobe", version: "1.0", value: { collect: { val: "n" } } }];
+  it("on a denied vector the registered opt-out is claimed exempt:optout; a plain request is not", async () => {
+    const r = rig({ ceilingExtra: [SETC] });
+    r.hello({ analytics_storage: "denied", personalization: "denied" });
+    await r.handler.cmd({ name: "init", args: [{ consent: {} }] }).catch(() => {});
+    await r.handler.cmd({ name: "expectOptOutConsent", args: [[OPT]] });
+    r.chamberMsg({ type: "intercepted-fetch", id: "o1", url: SETC, method: "POST", headers: {}, body: JSON.stringify({ consent: OPT, meta: {} }) });
+    r.chamberFetch("p1");
+    await tick();
+    const reqs = r.toMain.filter((m) => m.t === "egress-req");
+    expect(reqs.filter((m) => m.exempt === "optout")).toHaveLength(1);
+    expect(reqs.find((m) => m.exempt === "optout").url).toBe(SETC);
+    expect(reqs.filter((m) => m.url === EDGE)).toHaveLength(0);
+  });
+});
+
 describe("hub Alloy handler: write-backs keep the grant and consent filters (G2)", () => {
   const KEY = "com.adobe.alloy.ORG_AdobeOrg.consentHashes.Adobe.2.0";
   const writes = (consent) => {

@@ -6,7 +6,7 @@ import { createHubSession } from "./hub-session.js";
 import { buildConsentObject, EARLY_CONSENT_ID_BASE } from "./consent-object.js";
 import { resolveCookieGrant, isValidCookieName, matchesGrantedName } from "../../core/cookie-scope.js";
 import { resolveStorageGrant, storageKeyGranted } from "../../core/storage-scope.js";
-import { ALLOY_EGRESS_PURPOSES, alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
+import { ALLOY_CONSENT_OPT_OUT, ALLOY_EGRESS_PURPOSES, alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
 
 const BASE = "/scripts/airlock/";
 const PURPOSES = { collect: "analytics_storage", personalize: "personalization" };
@@ -102,7 +102,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
       } catch { /* the page Storage self-guards */ }
     },
     // Main's own purpose registry: every ceiling endpoint here is Alloy's, and the pump refuses a request that claims fewer than the connector's egress purposes.
-    pumpOptions: { strict: true, ceiling, requiredPurposes: ceiling.map((endpoint) => ({ endpoint, purposes: [...ALLOY_EGRESS_PURPOSES] })) },
+    pumpOptions: { strict: true, diagnose: (d) => { if (d && d.disposition === "opt-out-forwarded") { try { console.warn(d); } catch (_) { /* a sink never breaks the page */ } } }, consentOptOut: ALLOY_CONSENT_OPT_OUT, ceiling, requiredPurposes: ceiling.map((endpoint) => ({ endpoint, purposes: [...ALLOY_EGRESS_PURPOSES] })) },
   });
   // One consent entry for the loader and for bootAlloy's session host: the generation bumps on any move to denied from a state that was not denied.
   // A seal-only update is only ever a grant (a stored cookie of `in`); anything else is a plain update Alloy must see.
@@ -149,7 +149,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     },
     onConsentOutcome: (fn) => session.setConsentOutcomeSink(fn),
     configureEdge: (o) => session.pump.configureEdge(o),
-    expectEdge: (values) => session.pump.expectEdge(values), helloConfig, edgeBasePath: basePath,
+    expectEdge: (values) => session.pump.expectEdge(values), expectOptOut: (values, companions) => session.pump.expectOptOut(values, companions), helloConfig, edgeBasePath: basePath,
     narrowing: { cookieGrantNarrowing: config.cookieGrantNarrowing, storageGrantNarrowing: config.storageGrantNarrowing },
     // The hub worker's lifetime ends here: bootAlloy's dispose calls this once the hub has answered (the chamber is terminated by bootAlloy itself).
     // It also clears the marker, so a later boot starts fresh instead of adopting a dead session.

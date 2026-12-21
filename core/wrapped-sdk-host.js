@@ -139,7 +139,9 @@
  * denylist is on by default here; `payloadDenylistOverride` (`false` or an
  * array) is the only way to turn it off or replace it.
  */
-import { edgeForward, jsonEqual, filterStateEntries, isPlainJson } from "./edge-consent.js";
+import { edgeForward, optOutParse, optOutForward, mapContainedIn, pickContained } from "./edge-consent.js";
+// 072-08 f-4a: the opt-out helpers live in edge-consent.js (shared with the main pump); re-exported here for existing importers.
+export { mapContainedIn, pickContained };
 import { checkEndpointCeiling, resolveEndpointCeiling } from "./endpoint-ceiling.js";
 import { checkConfigIntegrity, pinnedDispatchUrl, hostOf } from "./config-integrity.js";
 import { egressVerdict, resolveConsent } from "./consent.js";
@@ -539,6 +541,7 @@ export function createWrappedSdkHost({
     // the normal case before it reaches this gate.
     // Set only from edgeForward's own result, never from the chamber's message.
     let edgeSent = false;
+    let optOutSent = false; // likewise: set only from optOutForward's own result
     function applyConsent(onHold) {
       if (!egressPurposes.length) return true;
       // AC1 (spec 034-01, ADR-0007) — COARSE-CONSENT SPLIT: consent gating is
@@ -571,6 +574,7 @@ export function createWrappedSdkHost({
           const forwarded = optOutForward(m, consentOptOut, optOutExpected, optOutCompanions);
           if (forwarded) {
             m = forwarded;
+            optOutSent = true;
             // The gate runs again in the deferred recheck; report the forward once per request.
             if (!heldSeen.has(original)) diagnose({
               level: "warn",
@@ -730,7 +734,7 @@ export function createWrappedSdkHost({
         state.mainDispatch.requests.push({ url: m.url, method: m.method, body: m.body, ...(Object.keys(init).length ? { init } : {}), ...(m.beacon ? { beacon: true } : {}) });
         let sent;
         try {
-          dispatched = { url: m.url, method: m.method, headers: m.headers, body: m.body, ...(Object.keys(init).length ? { init } : {}), ...(edgeSent ? { edgeConsent: true } : {}) };
+          dispatched = { url: m.url, method: m.method, headers: m.headers, body: m.body, ...(Object.keys(init).length ? { init } : {}), ...(edgeSent ? { edgeConsent: true } : {}), ...(optOutSent ? { optOutConsent: true } : {}) };
           sent = caps.egress.dispatch(dispatched);
         } catch (err) {
           slot?.release();
@@ -1063,97 +1067,6 @@ export function serverAttrForm(raw) {
   if (sameSite === "None") secure = true;
   if (sameSite === undefined && !secure) return { form: undefined };
   return { form: `${safe}${sameSite ? `; SameSite=${sameSite}` : ""}${secure ? "; Secure" : ""}` };
-}
-
-/**
- * 068-02 — parse a request that matches a connector's declared opt-out signal (URL path suffix plus
- * one body value equal to the refusal marker), or null. Vendor-neutral. Never throws.
- * @param {{ url: string, body?: string }} m
- * @param {{ path: string, match: { path: readonly (string | number)[], equals: string } }} optOut
- * @returns {object|null} the parsed body
- */
-function optOutParse(m, optOut) {
-  let pathname;
-  try {
-    pathname = new URL(m.url).pathname;
-  } catch (e) {
-    return null;
-  }
-  if (!pathname.endsWith(optOut.path) || typeof m.body !== "string") return null;
-  let parsed;
-  try {
-    parsed = JSON.parse(m.body);
-  } catch (e) {
-    return null;
-  }
-  // A "*" step matches any array element (ADR-0070: the refusal is found by content, not position).
-  const find = (node, steps) => {
-    if (!steps.length) return node === optOut.match.equals;
-    if (node == null || typeof node !== "object") return false;
-    const [key, ...rest] = steps;
-    if (key === "*") return Array.isArray(node) && node.some((x) => find(x, rest));
-    return find(node[key], rest);
-  };
-  return find(parsed, optOut.match.path) ? parsed : null;
-}
-
-/**
- * 068-02 + 068-03 — build the forwarded form of an opt-out request, or null. The connector declares
- * the signal and the only top-level body keys that may leave; the adapter registers the `consent`
- * value(s) expected on the wire (opaque to core). The request is forwarded only when its `consent`
- * deep-equals one of them. Never throws; anything else returns null (stays held).
- * @param {{ url: string, body?: string }} m
- * @param {{ path: string, match: { path: readonly (string | number)[], equals: string }, forward: readonly string[] }} optOut
- * @param {readonly unknown[]} expected
- * @returns {object|null}
- */
-function optOutForward(m, optOut, expected, companions = []) {
-  const parsed = optOutParse(m, optOut);
-  if (!parsed || !Object.hasOwn(parsed, "consent")) return null;
-  if (!expected.some((v) => jsonEqual(v, parsed.consent))) return null;
-  const kept = {};
-  for (const key of optOut.forward) if (Object.hasOwn(parsed, key)) kept[key] = parsed[key];
-  // 071-52: a checked key leaves only as the registered value the wire contains, never as the chamber built it.
-  for (const key of optOut.forwardChecked || []) {
-    if (!Object.hasOwn(parsed, key)) continue;
-    const candidates = [];
-    expected.forEach((v, i) => {
-      if (!jsonEqual(v, parsed.consent)) return;
-      const list = companions[i] && companions[i][key];
-      if (Array.isArray(list)) candidates.push(...list);
-    });
-    const chosen = pickContained(candidates, parsed[key]);
-    if (chosen !== undefined) kept[key] = chosen;
-  }
-  // 071-53: stored entries leave filtered to the declared key pattern, as on the Edge-verdict request (credentials are kept: ADR-0062 forwards the refusal so Adobe can link it).
-  const fe = optOut.filterEntries;
-  const st = kept.meta && isPlainJson(kept.meta) && isPlainJson(kept.meta.state) ? kept.meta.state : null;
-  if (fe && st && Array.isArray(st.entries)) kept.meta = { ...kept.meta, state: { ...st, entries: filterStateEntries(st.entries, fe.keyPattern) } };
-  return { ...m, body: JSON.stringify(kept) };
-}
-
-const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-
-/** `a` is contained in `b`: per key, `a`'s list is a sub-multiset of `b`'s (order-free, duplicates counted). */
-export function mapContainedIn(a, b) {
-  if (!isPlainObject(a) || !isPlainObject(b)) return false;
-  return Object.keys(a).every((k) => {
-    if (!Array.isArray(a[k]) || !Array.isArray(b[k])) return false;
-    const pool = [...b[k]];
-    return a[k].every((item) => {
-      const at = pool.findIndex((x) => jsonEqual(x, item));
-      if (at < 0) return false;
-      pool.splice(at, 1);
-      return true;
-    });
-  });
-}
-
-/** The maximal registered map the wire map contains (not strictly contained in another contained map); ties to the newest. */
-export function pickContained(registered, wire) {
-  const contained = registered.filter((r) => mapContainedIn(r, wire));
-  const maximal = contained.filter((r) => !contained.some((o) => mapContainedIn(r, o) && !mapContainedIn(o, r)));
-  return maximal.length ? maximal[maximal.length - 1] : undefined;
 }
 
 /**

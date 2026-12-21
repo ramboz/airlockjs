@@ -12,7 +12,7 @@
 import { egressVerdict, resolveConsent, DEFAULT_GRANTED_PURPOSES } from "./consent.js";
 import { checkEndpointCeiling, originPath } from "./endpoint-ceiling.js";
 import { stripPersonalizationQuery } from "./personalization-split.js";
-import { edgeForward } from "./edge-consent.js";
+import { edgeForward, optOutForward } from "./edge-consent.js";
 import { createKeepaliveTracker, fetchInit, sanitizeFetchInit } from "./egress.js";
 
 const ENCODER = new TextEncoder();
@@ -28,6 +28,7 @@ export function createEgressPump({
   respond = null, // posts an `egress-res` to the hub for a request that asked for a reply (round-trip egress.dispatch)
   keepaliveTracker = createKeepaliveTracker(),
   consentEdge: edgeDecl = null, // the connector's declared ADR-0070 Edge-verdict request (path, drop paths, state-entry filter); absent: no exemption
+  consentOptOut: optOutDecl = null, // the connector's declared 068-02 opt-out signal (path, match, forwarded keys); absent: no exemption
   onEdgeResponse: edgeSink = null, // main's own read of an exempt request's outcome: ({ request, ok, body }); the verdict is never taken from the hub
 } = {}) {
   // Copied and frozen: main's registry cannot be moved after construction through the caller's array.
@@ -37,6 +38,10 @@ export function createEgressPump({
   let vector = {};
   let consentEdge = edgeDecl;
   let onEdgeResponse = edgeSink;
+  const consentOptOut = optOutDecl;
+  let optOutExpected = []; // main's registered opt-out `consent` values (and companions); the hub's claim never widens them
+  let optOutCompanions = [];
+  const optOutReported = new Set();
   let edgeExpected = []; // the consent arrays MAIN registered (oldest first); the hub's claim never widens this
   let gen = 0;
   const inflight = new Map(); // reply request id -> AbortController, so a hub-side timeout can cancel the fetch
@@ -85,16 +90,30 @@ export function createEgressPump({
       }
     }
     let v = egressVerdict(vector, purposes, { strict, holdOnDenied });
+    let optOutForwarded = false;
     // ADR-0070: while consent is pending, the one request the Edge must answer before the seal can decide may leave. It is rebuilt from
     // main's own registration and the declared allowlist here, so nothing the hub added beside it goes out; a refusal never takes this path.
-    if (v !== "send" && exempt && consentEdge && resolveConsent(vector, "analytics_storage") === "pending") {
+    if (v !== "send" && exempt === "edge" && consentEdge && resolveConsent(vector, "analytics_storage") === "pending") {
       const forwarded = edgeForward(req, consentEdge, edgeExpected);
       if (forwarded) { req = forwarded; v = "send"; if (onResponse) { const inner = onResponse; onResponse = (res) => { inner(res); reportEdge(req, res); }; } }
+    }
+    // 068-02 (ADR-0064), ported from the flag-off seal: after an explicit refusal (never pending) the declared opt-out signal leaves alone, rebuilt here from
+    // main's registration. A failed rebuild stays held. The refusal itself is read from main's own vector.
+    if (v !== "send" && exempt === "optout" && consentOptOut && (purposes || []).some((p) => resolveConsent(vector, p) === "denied")) {
+      const forwarded = optOutForward(req, consentOptOut, optOutExpected, optOutCompanions);
+      if (forwarded) {
+        req = forwarded; v = "send"; optOutForwarded = true;
+        if (typeof req.id === "string" && !optOutReported.has(req.id)) {
+          optOutReported.add(req.id);
+          diagnose({ level: "warn", kind: "consent", disposition: "opt-out-forwarded", purpose: (purposes || []).join(","), reason: "explicit refusal — the declared opt-out signal is forwarded alone, everything else stays held", destination: originPath(req.url) });
+        }
+      }
     }
     if (v !== "send") return drop({ kind: "consent", purpose: (purposes || []).join(","), reason: `pump re-check: verdict ${v}`, destination: originPath(req.url) });
     const c = checkEndpointCeiling(req.url, ceiling);
     if (c.verdict !== "allow") return drop({ kind: "endpoint-ceiling", destination: c.destination, reason: c.reason });
-    if (split && req.body != null) {
+    // The rebuilt opt-out carries only the declared keys (no per-event query to strip), as the flag-off forward which skips the split.
+    if (split && !optOutForwarded && req.body != null) {
       // Fail closed: a body the strip cannot verify (not a string, or not clean JSON) never leaves while personalization is un-granted.
       let parsed = null;
       if (typeof req.body === "string") { try { parsed = JSON.parse(req.body); } catch (e) { parsed = null; } }
@@ -153,14 +172,21 @@ export function createEgressPump({
     expectEdge(values) {
       try { edgeExpected = Array.isArray(values) ? structuredClone(values) : []; } catch { edgeExpected = []; }
     },
+    /** Main's registered opt-out `consent` values and companions (as the host's `expectOptOutConsent`); each call replaces them, empty clears. */
+    expectOptOut(values, companions) {
+      try {
+        optOutExpected = Array.isArray(values) ? structuredClone(values) : [];
+        optOutCompanions = Array.isArray(values) && Array.isArray(companions) ? structuredClone(companions) : [];
+      } catch { optOutExpected = []; optOutCompanions = []; }
+    },
     onEgressReq(m) {
       if (m.reply !== true || typeof respond !== "function") return send(m, m.purposes, m.gen);
       // Round trip: the same send path, then the answer (status 0 for a refusal or a failure) goes back to the hub.
       const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
       if (ctl) inflight.set(m.id, ctl);
-      const exempt = m.exempt === "edge";
+      const exempt = m.exempt === "edge" || m.exempt === "optout" ? m.exempt : false;
       // Only a claim main itself registered owns an outcome; an unregistered claim is just another refused request (no rollback).
-      const registered = exempt && !!consentEdge && !!edgeForward(m, consentEdge, edgeExpected);
+      const registered = exempt === "edge" && !!consentEdge && !!edgeForward(m, consentEdge, edgeExpected);
       const outcome = send(m, m.purposes, m.gen, (res) => { inflight.delete(m.id); respond({ v: 1, t: "egress-res", ts: Date.now(), id: m.id, ...res }); }, ctl, exempt);
       // A refused or failed exempt request leaves no verdict: main rolls its sent-hashes back as for any failed one.
       if (registered && outcome !== "sent") reportEdge(m, { status: 0, body: "", networkError: true });

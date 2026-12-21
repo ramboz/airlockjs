@@ -167,7 +167,12 @@ export interface EgressReqMessage extends BridgeEnvelope<"egress-req"> {
    * Only a claim: the pump lets it past a pending vector solely when the body's `consent` equals an array main registered, on the
    * connector's declared path, rebuilt in the stripped form; a refusal on main always outranks it. Needs `reply`.
    */
-  exempt?: "edge";
+  exempt?: "edge" | "optout";
+  /**
+   * `exempt: "optout"` (068-02, ADR-0064; a port of the flag-off opt-out forward, no new exemption class): a claim that this is the
+   * connector's declared opt-out signal after an explicit refusal. The pump lets it past a denied (never pending) vector solely when
+   * main's own registered opt-out values match, rebuilt by the same `optOutForward` the flag-off seal uses; an unmatched claim stays held.
+   */
 }
 
 /** The hub gave up waiting for a round-trip `egress-req`; the pump aborts that fetch if it is still in flight. */
