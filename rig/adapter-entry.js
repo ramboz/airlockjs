@@ -2,3 +2,4 @@
 // library's own hook. The shipped `adapters/eds/index.js` does not export `createLibraryAlloyBridge`.
 export * from "../adapters/eds/index.js";
 export { createLibraryAlloyBridge } from "../adapters/eds/alloy-bridge.js";
+export { startHubSession } from "../adapters/eds/hub-start.js";

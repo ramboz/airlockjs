@@ -5,7 +5,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { isAbsolute, join } from "node:path";
 
-export const EVIDENCE_DIR = "docs/delivery/offline-replay-evidence";
+// f-3 (D2): the hub-ON run (AIRLOCK_REPLAY_HUB=1) records its own baseline next to the flag-off one, which stays the default bar.
+export const EVIDENCE_DIR = process.env.AIRLOCK_REPLAY_HUB === "1" ? "docs/delivery/offline-replay-evidence-hub" : "docs/delivery/offline-replay-evidence";
 export const EVIDENCE = `${EVIDENCE_DIR}/evidence.json`;
 export const GUARD_FILES = ["test/helpers/offline-guard.js", "test/helpers/offline-setup.js", "test/helpers/offline-evidence.js", "vitest.offline.config.js", "rig/adobe-b1-replay.mjs", "test/helpers/airlock-sink.js"];
 export const PRODUCT_DIRS = ["adapters", "core", "connectors", "drivers", "contracts", "rig"];

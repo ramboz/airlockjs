@@ -51,11 +51,12 @@ let built = null;
 export function buildArtifacts() {
   built ||= (async () => {
     const common = { bundle: true, format: "iife", platform: "browser", target: "es2022", write: false, logLevel: "silent" };
-    const [adapter, worker] = await Promise.all([
+    const [adapter, worker, hub] = await Promise.all([
       build({ ...common, entryPoints: [join(ROOT, "rig/adapter-entry.js")], globalName: "AirlockEds" }),
       build({ ...common, entryPoints: [join(ROOT, "rig/b1-chamber-entry.js")] }),
+      build({ ...common, format: "esm", entryPoints: [join(ROOT, "core/hub.worker.js")] }),
     ]);
-    return { adapter: adapter.outputFiles[0].text, worker: worker.outputFiles[0].text };
+    return { adapter: adapter.outputFiles[0].text, worker: worker.outputFiles[0].text, hub: hub.outputFiles[0].text };
   })();
   return built;
 }
@@ -93,10 +94,18 @@ window.__command = (command, options) => new Promise((resolve) => {
 `;
 
 // Bug 006: `boot: false` is a pure stock page: no adapter script and no chamber, so the page runs only the rig's observers and the stock tag.
+// f-3 (D2): `AIRLOCK_REPLAY_HUB=1` boots every replay through the hub session: the stand-in prestart snippet hands the hub worker and the
+// rig chamber to `startHubSession`, and `bootAlloy` adopts them. Only the boot path changes; the recorded scenarios and the edge answers do not.
+export const HUB_MODE = process.env.AIRLOCK_REPLAY_HUB === "1";
+const HUB_BOOT = (expr) => `(() => { const o = ${expr}; const mk = (u, t) => new Worker(u, t);
+window.__airlockPrestart = { claim: (u) => /hub\.worker\.js$/.test(u) ? mk("/scripts/airlock/hub.worker.js", { type: "module" }) : /alloy-chamber\.worker\.js$/.test(u) ? mk(o.workerUrl) : null };
+AirlockEds.startHubSession(o, { airlock: {} });
+if (o.consentHold === false && !o.consent) window.__airlockHub.consent({ analytics_storage: "granted", personalization: "granted" });
+return AirlockEds.bootAlloy(o); })()`;
 const pageHtml = (bootOptions, title, bodyHtml = "", headHtml = "", boot = true, bootExpr = null) => boot
   ? `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>${headHtml}
 <script src="/rig/airlock-eds.js"></script><script>${PAGE_SCRIPT}</script></head><body>${bodyHtml}
-<script>AirlockEds.bootAlloy(${bootExpr ?? JSON.stringify(bootOptions)}).then((h) => { window.__handle = h; });</script></body></html>`
+<script>${HUB_MODE ? HUB_BOOT(bootExpr ?? JSON.stringify(bootOptions)) : `AirlockEds.bootAlloy(${bootExpr ?? JSON.stringify(bootOptions)})`}.then((h) => { window.__handle = h; });</script></body></html>`
   : `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>${headHtml}
 <script>${PAGE_SCRIPT}</script></head><body>${bodyHtml}</body></html>`;
 
@@ -128,7 +137,7 @@ export async function replayFixture(browser, name, { bootOptions = {}, title = "
   const input = manifest.input_state;
   const pageUrl = new URL(input.url);
   const bundle = await ensureAlloyBundle();
-  const { adapter, worker } = await buildArtifacts();
+  const { adapter, worker, hub } = await buildArtifacts();
   const datastreamId = "23190fa7-9e6b-4250-b87b-abcdc8ebc297";
   const orgId = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
 
@@ -170,6 +179,7 @@ export async function replayFixture(browser, name, { bootOptions = {}, title = "
       allHosts.add(url.hostname);
       if (url.origin === pageUrl.origin) {
         if (url.pathname === "/rig/airlock-eds.js") return route.fulfill({ contentType: "text/javascript", body: adapter });
+        if (url.pathname === "/scripts/airlock/hub.worker.js") return route.fulfill({ contentType: "text/javascript", body: hub });
         if (url.pathname === "/rig/chamber.js") return route.fulfill({ contentType: "text/javascript", body: worker });
         if (url.pathname === "/airlock/chambers/alloy.config.js") return route.fulfill({ contentType: "text/javascript", path: chamberConfigFile || CHAMBER_CONFIG_STUB });
         if (url.pathname === "/rig/alloy.min.js") return route.fulfill({ contentType: "text/javascript", body: bundle });
@@ -200,7 +210,7 @@ export async function replayFixture(browser, name, { bootOptions = {}, title = "
     const steps = boot ? capture.steps.map((s) => s.step) : [];
     if (steps.includes("sendEvent") && event) {
       await page.evaluate((evt) => window.__handle.push(evt), event);
-      await page.waitForFunction(() => window.__observed.length > 0, null, { timeout: 5000 }).catch(() => {});
+      if (HUB_MODE) { for (let i = 0; i < 50 && !network.length; i += 1) await page.waitForTimeout(100); } else await page.waitForFunction(() => window.__observed.length > 0, null, { timeout: 5000 }).catch(() => {});
     }
     for (const step of skipSteps ? [] : steps) {
       if (step === "getIdentity") {
@@ -214,7 +224,8 @@ export async function replayFixture(browser, name, { bootOptions = {}, title = "
     for (const c of commands) results[c.command] = await page.evaluate((x) => window.__command(x.command, x.options), c);
     if (run) results.run = await run(page);
     await page.waitForTimeout(250);
-    const observed = await page.evaluate(() => window.__observed);
+    // Hub mode: the chamber's own tee does not reach the page (its port is the hub's), so the observation point is the pump's fetch, the network record.
+    const observed = HUB_MODE ? network.map((n) => ({ url: n.url, method: n.method, headers: n.headers, body: n.body })) : await page.evaluate(() => window.__observed);
     const responses = await page.evaluate(() => window.__responses);
     const diagnostics = await page.evaluate(() => window.__diag);
     const pageCookies = await context.cookies();

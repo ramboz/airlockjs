@@ -118,10 +118,10 @@ async function staticHashes() {
   const a = allowlist();
   if (a.statics.size) return a.statics;
   const h = await import("../../rig/adobe-b1-replay.mjs");
-  const { adapter, worker } = await h.buildArtifacts();
+  const { adapter, worker, hub } = await h.buildArtifacts();
   // Never the downloading path: only a bundle already on disk (env pin or the rig cache) is a static file.
   const bundlePath = process.env.AIRLOCK_ALLOY_BUNDLE || join(ROOT, `rig/out/b1/alloy-${h.ALLOY_VERSION}.min.js`);
-  const files = [adapter, worker];
+  const files = [adapter, worker, hub];
   if (existsSync(bundlePath)) files.push(readFileSync(bundlePath));
   for (const b of files) a.statics.add(sha256(b));
   return a.statics;
