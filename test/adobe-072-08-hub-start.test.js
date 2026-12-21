@@ -67,6 +67,24 @@ describe("startHubSession", () => {
     } finally { globalThis.fetch = real; }
   });
 
+  it("f-3b: the replay rig's all-granted stand-in is only a vector; a denied vector sent after it holds at the seal and the pump refuses every purpose", () => {
+    const calls = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = (...a) => { calls.push(a); return Promise.resolve(new Response("{}")); };
+    try {
+      const hub = mk(); const e = env(hub, mk());
+      const s = startHubSession({ datastreamId: "d" }, {}, e);
+      const base = { v: 1, t: "egress-req", ts: 1, gen: 0, url: "https://edge.adobedc.net/ee/v1/interact", method: "POST", headers: {}, body: "{}" };
+      e.win.__airlockHub.consent({ analytics_storage: "granted", personalization: "granted" });
+      expect(s.session.pump.onEgressReq({ ...base, id: "1", purposes: ["analytics_storage", "personalization"] })).toBe("sent");
+      e.win.__airlockHub.consent({ analytics_storage: "denied", personalization: "denied" });
+      for (const [id, purposes] of [["2", ["analytics_storage"]], ["3", ["personalization"]], ["4", ["analytics_storage", "personalization"]]]) {
+        expect(s.session.pump.onEgressReq({ ...base, id, purposes })).not.toBe("sent");
+      }
+      expect(calls).toHaveLength(1);
+    } finally { globalThis.fetch = real; }
+  });
+
   it("N2: main's registry makes the pump refuse a hub claim narrower than Alloy's egress purposes", () => {
     const calls = [];
     const real = globalThis.fetch;
