@@ -57,6 +57,7 @@ import { htmlOfDecision } from "../../connectors/alloy/decisions.js";
 import { createPropositionExposureReporter, PROPOSITION_EXPOSURE_EVENT } from "./decisions-exposure.js";
 import { VIEW_SCOPE, firstDuplicateScope } from "./placements.js";
 import { createHostCommandEntry } from "./host-command.js";
+import { createHubCommandPort } from "./hub-command-port.js";
 import { relayDebugLog } from "./debug-log.js";
 import { REDIRECT_DISPLAY_WAIT_MS, createPropositionRenderer, createViewCache, createDeliveryTracker, isViewProposition, selectsRedirect, redirectOnly, displayNotificationXdm, applyPrehidingStyle } from "./personalization-render.js";
 import { installLinkClickCollection } from "./link-click.js";
@@ -1998,7 +1999,9 @@ export async function bootAlloy(pageOpts = {}) {
   // for it; report the page's function as stock does. A boot-option `onBeforeEventSend` is never forwarded (warned above), so it is
   // not reported; the bridge reports the one set through `alloy("configure")`. Nested `filterClickDetails` is not a stock top-level entry.
   const withPageFunctionConfigs = (result) => withConfigFunctionText(result, { onBeforeLinkClickSend: opts.onBeforeLinkClickSend });
-  const commands = createHostCommandEntry({ worker, renderer, onApplyResponse: cacheAppliedResponse, diagnose });
+  // An adopted chamber sits behind the hub (its worker scope takes no commands), so commands go through the hub's RemoteHost instead.
+  const commandPort = adoptedSession ? createHubCommandPort(adoptedSession.remote) : null;
+  const commands = createHostCommandEntry({ worker: commandPort || worker, renderer, onApplyResponse: cacheAppliedResponse, diagnose });
   // 064-29: stock runs its commands in call order, so a push enqueued while an `applyResponse` is still in flight waits for it.
   const applyInFlight = new Set();
   let appliesIssued = 0;
@@ -2186,6 +2189,8 @@ export async function bootAlloy(pageOpts = {}) {
     storageGrantNarrowing: chamberNarrowing,
     storagePurposes: stockStorage.purposes,
   });
+  // The command entry's ready latch: the hub host's config phase (the same event the chamber's `phase: configured` is on the old path).
+  if (commandPort) host.configSettled.then(() => commandPort.configured("fulfilled"), (e) => commandPort.configured(`rejected: ${e && e.message}`));
 
   // spec 034-02: derive the decision scope set the connector requests on the interact
   // from the declared `placements[].scope` (+ any handed-off reserved scopes, for a

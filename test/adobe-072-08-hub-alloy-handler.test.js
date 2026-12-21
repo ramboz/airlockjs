@@ -482,3 +482,74 @@ describe("hub Alloy handler: write-backs keep the grant and consent filters (G2)
     expect(out).not.toContain("evil=1");
   });
 });
+
+describe("hub Alloy handler: host commands through the hub (G1)", () => {
+  function cmdRig() {
+    let remote;
+    let chamberCb;
+    const toChamber = [];
+    const chamber = { postMessage: (m) => toChamber.push(m), onMessage: (cb) => { chamberCb = cb; } };
+    const handler = createAlloyHubHandler({ chamber });
+    const hub = createHub({ post: (m) => { if (m.t === "result") remote.onResult(m); }, handlers: [handler] });
+    remote = createRemoteHost({ post: (m) => hub.handle(m) });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });
+    return { remote, toChamber, configured: () => chamberCb({ type: "phase", name: "configured" }), chamberMsg: (m) => chamberCb(m) };
+  }
+  const cmds = (r) => r.toChamber.filter((m) => m.type === "command");
+
+  it("a known command waits for the config phase, reaches the chamber and returns its answer", async () => {
+    const r = cmdRig();
+    const p = r.remote.hostCommand("getLibraryInfo", { a: 1 });
+    await tick();
+    expect(cmds(r)).toEqual([]);
+    r.configured();
+    await tick();
+    expect(cmds(r)).toEqual([{ type: "command", id: expect.any(String), command: "getLibraryInfo", options: { a: 1 } }]);
+    r.chamberMsg({ type: "command-result", id: cmds(r)[0].id, result: { version: "2.31.1" } });
+    await expect(p).resolves.toEqual({ version: "2.31.1" });
+  });
+
+  it("a chamber error keeps its name and message across the hub", async () => {
+    const r = cmdRig();
+    r.configured();
+    const p = r.remote.hostCommand("getIdentity", {});
+    await tick();
+    r.chamberMsg({ type: "command-result", id: cmds(r)[0].id, error: { name: "TypeError", message: "boom" } });
+    await expect(p).rejects.toMatchObject({ message: "boom", detail: { envelope: { name: "TypeError", message: "boom" } } });
+  });
+
+  it("an unknown, forbidden or non-plain command is refused in the hub and never reaches the chamber", async () => {
+    const r = cmdRig();
+    r.configured();
+    for (const [name, options] of [["sendEvent", {}], ["configure", {}], ["setConsent", {}], ["constructor", {}], [undefined, {}], ["getIdentity", () => 1], ["getIdentity", [1]]]) {
+      await expect(r.remote.hostCommand(name, options)).rejects.toThrow(/airlock command/);
+    }
+    expect(cmds(r)).toEqual([]);
+  });
+
+  it("a command after dispose is refused and one waiting for the config phase is rejected, not left hanging", async () => {
+    const r = cmdRig();
+    const waiting = r.remote.hostCommand("getIdentity", {});
+    const settled = waiting.then(() => "ok", (e) => e.message);
+    await tick();
+    await r.remote.dispose();
+    expect(await settled).toMatch(/disposed/);
+    await expect(r.remote.hostCommand("getIdentity", {})).rejects.toThrow(/disposed/);
+    expect(cmds(r)).toEqual([]);
+  });
+
+  it("an in-flight command is rejected when the chamber is lost, including during the config phase", async () => {
+    const r = cmdRig();
+    r.configured();
+    const p = r.remote.hostCommand("getIdentity", {});
+    await tick();
+    r.chamberMsg({ type: "fatal", phase: "post-load", message: "gone" });
+    await expect(p).rejects.toThrow(/lost \(gone\)/);
+    const r2 = cmdRig();
+    const q = r2.remote.hostCommand("getIdentity", {});
+    await tick();
+    r2.chamberMsg({ type: "fatal", phase: "config", message: "bad" });
+    await expect(q).rejects.toThrow(/lost \(bad\)/);
+  });
+});
+

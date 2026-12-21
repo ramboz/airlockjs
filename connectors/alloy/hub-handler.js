@@ -16,6 +16,7 @@ import { createViewCache, isViewProposition } from "../../adapters/eds/personali
 import { hostOf } from "../../core/config-integrity.js";
 import { resolveCookieGrant, matchesGrantedName } from "../../core/cookie-scope.js";
 import { STORAGE_AREAS, resolveStorageGrant, scopeSeedStorage } from "../../core/storage-scope.js";
+import { COMMAND_MESSAGE, COMMAND_RESULT_MESSAGE, isAllowedCommand, plainDataProblem, refusalMessage } from "./host-commands.js";
 import {
   ALLOY_EGRESS_PURPOSES, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPES, ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE,
   alloyCookieNames, alloyCookiePurposes, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath,
@@ -77,7 +78,7 @@ function hostOptionsFromHello(config) {
 }
 const HELLO_CONFIG_KEYS = Object.freeze(["edgeBasePath", "cookieGrantNarrowing", "storageGrantNarrowing"]);
 const CHAMBER_SEND = "post" + "Message"; // the chamber transport method; spelled so the DOM-global seam guard stays exact
-const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "dispose"]);
+const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "hostCommand", "dispose"]);
 
 /**
  * @param {object} o
@@ -108,6 +109,9 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   let interacted = false;
   let grants = null; // the effective (narrowed) cookie names and storage areas: what hello may seed into init
   const viewCache = createViewCache();
+  const hostCmds = new Map(); // chamber command id -> { resolve, reject }
+  let hostCmdSeq = 0;
+  const failHostCmds = (error) => { for (const [k, c] of [...hostCmds]) { hostCmds.delete(k); c.reject(error); } };
 
   // The engine's only network access: ask main. Resolves a Response-like value the engine already knows how to read.
   function roundTripFetch(url, init = {}, meta) {
@@ -191,6 +195,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       [CHAMBER_SEND]: (m, t) => (disposed || state.retired ? undefined : chamber[CHAMBER_SEND](m, t)),
       onMessage: (cb, ...r) => chamber.onMessage((m, ...x) => {
         if (state.retired) return undefined;
+        if (m && m.type === COMMAND_RESULT_MESSAGE) { settleHostCmd(m); return undefined; }
+        if (m && m.type === "fatal") failHostCmds(new Error(`airlock command: the Alloy chamber was lost (${m.message || m.phase})`));
         relayConsentOutcome(m);
         return cb(m, ...x);
       }, ...r),
@@ -213,6 +219,33 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     h.expectEdgeConsent = (...a) => { lastEdge = a; return expectEdgeConsent.apply(h, a); };
     h.expectOptOutConsent = (...a) => { lastOptOut = a; return expectOptOutConsent.apply(h, a); };
     return { host: h, retire: () => { state.retired = true; } };
+  }
+
+  function settleHostCmd(m) {
+    const c = hostCmds.get(m.id);
+    if (!c) return;
+    hostCmds.delete(m.id);
+    if (m.error) c.reject(Object.assign(new Error(String(m.error.message || "command failed")), { detail: { envelope: m.error } }));
+    else c.resolve(m.result);
+  }
+
+  // One allowlisted host command to the chamber (the same name and data checks as the flag-off path, repeated here before the
+  // untrusted chamber sees it; the chamber checks them again). It waits for the chamber's config phase like the main-side entry does.
+  async function runHostCommand(name, options) {
+    if (!isAllowedCommand(name)) throw new Error(refusalMessage(name));
+    const problem = options === undefined ? null : plainDataProblem(options);
+    if (problem) throw new Error(`airlock command: ${problem}`);
+    if (options !== undefined && options !== null && (typeof options !== "object" || Array.isArray(options))) throw new Error("airlock command: options must be a plain object");
+    const configSettled = host.configSettled;
+    return new Promise((resolve, reject) => {
+      const id = `hc-${++hostCmdSeq}`;
+      hostCmds.set(id, { resolve, reject });
+      // A dispose or a lost chamber while this waits rejects it through failHostCmds, so it never hangs.
+      configSettled.then(() => {
+        if (!hostCmds.has(id)) return;
+        try { chamber.postMessage({ type: COMMAND_MESSAGE, id, command: name, options: options || {} }); } catch (e) { hostCmds.delete(id); reject(e); }
+      }, (e) => { if (hostCmds.delete(id)) reject(new Error(`airlock command: the Alloy chamber failed to configure (${e && e.message})`)); });
+    });
   }
 
   // `init` fills the keys the caller left out from hello: the grant-scoped cookie jar, the config and the scoped storage.
@@ -358,9 +391,11 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       if (m.name === "dispose") {
         disposed = true;
         for (const [rid, p] of pending) { clearTimeout(p.timer); p.reject(new Error("alloy host disposed")); pending.delete(rid); }
+        failHostCmds(new Error("airlock command: the handle was disposed"));
         await host.dispose();
         return { value: undefined };
       }
+      if (m.name === "hostCommand") return { value: await runHostCommand(args[0], args[1]) };
       const value = await host[m.name](...args);
       return { value: m.name === "getState" ? JSON.parse(JSON.stringify(value)) : value };
     },

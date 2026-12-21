@@ -74,7 +74,10 @@ export interface ConsentMessage extends BridgeEnvelope<"consent"> {
   gen: number;
 }
 
-/** aem-martech API call. */
+/**
+ * aem-martech API call. Besides the host-driving methods, `name: "hostCommand"` carries one allowlisted Alloy host command
+ * (`args: [command, options?]`, the `ALLOY_HOST_COMMANDS` list); the hub refuses any other command and answers with a `result`.
+ */
 export interface CmdMessage extends BridgeEnvelope<"cmd"> {
   id: string;
   sdk: string;

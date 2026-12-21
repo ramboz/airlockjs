@@ -4,7 +4,7 @@
  */
 // Main-side proxy for the wrapped-SDK host that now lives in the hub (spec 072-08 S6b, ADR-0075). Each call is one `cmd`
 // message to the hub's Alloy handler; the matching `result` (id echoed) settles it. DOM-free: the transport is injected.
-const METHODS = ["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "dispose"];
+const METHODS = ["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "hostCommand", "dispose"];
 
 export function createRemoteHost({ post, sdk = "alloy", now = Date.now, timeoutMs = 30000 } = {}) {
   let seq = 0;
