@@ -110,6 +110,24 @@ describe("startHubSession", () => {
     } finally { globalThis.fetch = real; }
   });
 
+  it("f-4a R2: the main opt-out wiring (marker registration and pump declaration) lets a refusal's opt-out through, and only then", () => {
+    const calls = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = (...a) => { calls.push(a); return Promise.resolve(new Response("{}")); };
+    try {
+      const hub = mk(); const e = env(hub, mk());
+      const s = startHubSession({ datastreamId: "d" }, {}, e);
+      const consent = [{ standard: "Adobe", version: "1.0", value: { collect: { val: "n" } } }];
+      const reqOf = (id, gen = 0) => ({ v: 1, t: "egress-req", ts: 1, id, gen, reply: true, exempt: "optout", purposes: ["analytics_storage", "personalization"], url: "https://edge.adobedc.net/ee/v1/privacy/set-consent", method: "POST", headers: {}, body: JSON.stringify({ consent, events: [{ xdm: { x: 1 } }] }) });
+      e.win.__airlockHub.expectOptOut([consent], []);
+      e.win.__airlockHub.consent({ analytics_storage: "pending" });
+      expect(s.session.pump.onEgressReq(reqOf("p"))).toBe("dropped");
+      e.win.__airlockHub.consent({ analytics_storage: "denied" });
+      expect(s.session.pump.onEgressReq(reqOf("d", 1))).toBe("sent");
+      expect(JSON.parse(calls[0][1].body)).toEqual({ consent });
+    } finally { globalThis.fetch = real; }
+  });
+
   it("N2: main's registry makes the pump refuse a hub claim narrower than Alloy's egress purposes", () => {
     const calls = [];
     const real = globalThis.fetch;

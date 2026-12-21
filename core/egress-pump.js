@@ -98,13 +98,15 @@ export function createEgressPump({
       if (forwarded) { req = forwarded; v = "send"; if (onResponse) { const inner = onResponse; onResponse = (res) => { inner(res); reportEdge(req, res); }; } }
     }
     // 068-02 (ADR-0064), ported from the flag-off seal: after an explicit refusal (never pending) the declared opt-out signal leaves alone, rebuilt here from
-    // main's registration. A failed rebuild stays held. The refusal itself is read from main's own vector.
-    if (v !== "send" && exempt === "optout" && consentOptOut && (purposes || []).some((p) => resolveConsent(vector, p) === "denied")) {
+    // main's registration. A failed rebuild stays held. The refusal is read from main's own vector for analytics_storage, never from the hub's claimed purposes.
+    if (v !== "send" && exempt === "optout" && consentOptOut && resolveConsent(vector, "analytics_storage") === "denied") {
       const forwarded = optOutForward(req, consentOptOut, optOutExpected, optOutCompanions);
       if (forwarded) {
         req = forwarded; v = "send"; optOutForwarded = true;
-        if (typeof req.id === "string" && !optOutReported.has(req.id)) {
-          optOutReported.add(req.id);
+        const rid = String(req.id);
+        if (!optOutReported.has(rid)) {
+          if (optOutReported.size >= 256) optOutReported.clear();
+          optOutReported.add(rid);
           diagnose({ level: "warn", kind: "consent", disposition: "opt-out-forwarded", purpose: (purposes || []).join(","), reason: "explicit refusal — the declared opt-out signal is forwarded alone, everything else stays held", destination: originPath(req.url) });
         }
       }

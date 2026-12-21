@@ -134,3 +134,15 @@ describe("3c-2c-b: expectEdgeConsent registers on main's pump too", () => {
     expect(log).toEqual(["pump:[[1]]", "remote"]);
   });
 });
+
+describe("f-4a R2: expectOptOutConsent registers on main's pump too", () => {
+  it("calls the pump registration synchronously with values and companions, then the remote", async () => {
+    const log = [];
+    const remote = { ...mkRemote(log), expectOptOutConsent: vi.fn(async () => { log.push("remote"); }) };
+    const h = createSessionHost(remote, { expectOptOut: (v, c) => log.push(`pump:${JSON.stringify([v, c])}`) });
+    const p = h.expectOptOutConsent([[1]], ["c"]);
+    expect(log[0]).toBe('pump:[[[1]],["c"]]');
+    await p;
+    expect(log).toEqual(['pump:[[[1]],["c"]]', "remote"]);
+  });
+});

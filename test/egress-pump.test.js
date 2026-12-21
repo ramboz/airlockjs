@@ -510,7 +510,12 @@ describe("f-4a G14: exempt:'optout' (port of 068-02, no new exemption class)", (
     expect(pump.onEgressReq(optReq({ gen: 0 }))).toBe("dropped");
     expect(fetchImpl).not.toHaveBeenCalled();
   });
-  it("a granted vector sends nothing special and the endpoint ceiling still applies", () => {
+  it("a claim padded with a denied purpose does not forward while analytics is pending", () => {
+    const { pump, fetchImpl } = mk({ ad_storage: "denied" }, { respond() {} });
+    expect(pump.onEgressReq(optReq({ purposes: ["analytics_storage", "ad_storage"] }))).toBe("dropped");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+  it("the ceiling still applies after an opt-out forward is rebuilt", () => {
     const { pump, fetchImpl } = mk(DENIED, { ceiling: ["https://other.example/x"], respond() {} });
     expect(pump.onEgressReq(optReq())).toBe("dropped");
     expect(fetchImpl).not.toHaveBeenCalled();

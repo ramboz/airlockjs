@@ -38,14 +38,24 @@
       "touches": "unverified"
     },
     "G15": {
-      "what": "seven tests that fail in both modes with a different first failure which the G14 fix did not change (adobe-b5-martech x6 and one b2-egress CORS test); G14 was not their cause",
-      "where": "not traced; first-failure text only",
+      "what": "three tests (b5-martech AC10 x2 and the b2-egress CORS test) that fail in both modes with a different first failure; the hub run makes fewer non-fixture requests than flag-off before the offline guard fires, which is not a regression; G14 was not their cause",
+      "where": "not traced; first-failure text only (both modes end at the offline guard)",
       "touches": "unverified; no seal, consent or contract change is implied"
     },
     "G16": {
-      "what": "two same-tick Adobe consent updates: only the first reaches the wire, the second refusal is held (stock sends both). Suspected: main's opt-out registration is single-slot and the pump rebuilds against the latest one when the hub's requests arrive",
+      "what": "with the flag off this test passes; the hub drops a user refusal: of two same-tick Adobe consent updates only the first reaches the wire and the second refusal is held (stock sends both). Suspected: main's opt-out registration is single-slot and the pump rebuilds against the latest one when the hub's requests arrive",
       "where": "core/egress-pump.js expectOptOut (replace-not-append) and adapters/eds/session-host.js expectOptOutConsent",
-      "touches": "fails closed (the request stays held); consent-adjacent, no seal weakening; not a frozen contract"
+      "touches": "fails closed (the request stays held) but is a consent-signal gap; must close before the hub default; not a seal weakening, not a frozen contract"
+    },
+    "G17": {
+      "what": "four adobe-b5-martech tests (069-03 AC1 boot path, 069-03 AC4a, 069-05 AC3, 069-05 AC2) whose body passes with the flag off and fails with the hub on, so they are hub regressions. AC1 is on the consent path: the stock-equal run does not complete its setConsent within the timeout under the hub",
+      "where": "not traced in f-4a (a real-Chromium trace was not cheap: in this harness the offline guard fires in both modes, which hides the body); starting points are adapters/eds/hub-start.js (consent path) and connectors/alloy/hub-handler.js initFromHello",
+      "touches": "AC1 is consent-adjacent; no seal weakening or frozen contract is implied. Must close before the hub default"
+    },
+    "G18": {
+      "what": "two live boots can adopt the same hub session (pre-existing, not introduced by f-4a); the disposing refusal covers only the dispose window",
+      "where": "adapters/eds/index.js bootAlloy adoption of window.__airlockHub",
+      "touches": "no seal or contract change; consider a claim flag on the marker"
     }
   },
   "tests": [
@@ -599,7 +609,7 @@
       "flagOff": "failed",
       "hub": "failed",
       "bucket": "G",
-      "gap": "G15",
+      "gap": "G17",
       "assertion": "page.evaluate: Error: the Alloy chamber did not answer setConsent within 10000 ms at https://main--a",
       "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
     },
@@ -609,7 +619,7 @@
       "flagOff": "failed",
       "hub": "failed",
       "bucket": "G",
-      "gap": "G15",
+      "gap": "G17",
       "assertion": "AssertionError: expected { warm: { ok: { \u2026(2) } }, \u2026(3) } to deeply equal { warm: { ok: { \u2026(2) } }, ",
       "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
     },
@@ -619,7 +629,7 @@
       "flagOff": "failed",
       "hub": "failed",
       "bucket": "G",
-      "gap": "G15",
+      "gap": "G17",
       "assertion": "AssertionError: expected [ \u2026(2) ] to deeply equal [ \u2026(3) ] at compareRequests (/Users/ramboz/Project",
       "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
     },
@@ -639,7 +649,7 @@
       "flagOff": "failed",
       "hub": "failed",
       "bucket": "G",
-      "gap": "G15",
+      "gap": "G17",
       "assertion": "AssertionError: expected [ \u2026(3) ] to deeply equal [ \u2026(4) ] at compareRequests (/Users/ramboz/Project",
       "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
     },
