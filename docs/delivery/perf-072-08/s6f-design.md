@@ -1,59 +1,77 @@
-# S6f design: take martech-core off the interact path (spec 072-08, ADR-0075)
+# S6f design (v3): Airlock-owned early boot under the hub flag (spec 072-08, ADR-0075)
 
-Status: design only, for review before any code. No ADR text, seal-bypass or frozen-contract change is needed (see the last section).
+Status: design, reviewed (arch pass v2: PASS WITH CHANGES; all required changes folded in below). Replaces the v1 note. Owner decisions D1 (Airlock's own early boot, not the aem-martech methods) and D2 (separate hub-ON replay baseline) were made on 2026-12-21. ADR text is unchanged.
 
 ## Plain summary
 
-Today, with the hub on, the first Edge interact waits for martech-core to download, parse, run `initMartech` and `bootAlloy`. S6e removed the other avoidable costs (lazy RUM, hub-start preload), but core still gates interact. S6f moves just enough of the first interact out of core that it goes out after `hello` + consent, and lets core adopt that in-flight request when it arrives. The main tradeoff: a second code path builds the first `propositionFetch`, so equivalence with the old path must be proven by the b5/071 replay.
+With the hub flag on, Airlock boots the hub worker and the Alloy chamber from the page head, and sends the first propositions request as soon as consent allows. It does not wait for martech-core, for any `aem-martech`-shaped call (`martechEager`), or for the page's `initMartech`. Core still loads, after the first interact or on idle, and adopts the request that is already in flight. The init and parse work for that request moves into the hub worker.
 
-## Where the cost sits now
+Main tradeoff: a second path builds the first request, so equivalence needs its own proof: a separate hub-ON replay baseline (D2) plus a byte-level check of the first request against flag-off.
 
-- Loader `initMartech` (hub on) runs `hub.then(core.initMartech)`; core's `bootAlloy` builds the chamber `init` (config resolution, chamber-config file, host init, `configSettled`) and only then `martechEager` sends the `propositionFetch`.
-- Consent reaches the hub twice: the loader sends the vector at once, then core announces the page's Adobe consent object (`adobeConsent`, which sets `pairNext` in `hub-start.js`), and the chamber applies the object only with the next vector message, so the vector is sent again (about 320 ms serialized).
+Honest limit: the first request also needs consent. In the demo, consent arrives through the page's `updateUserConsent` after `await initMartech`, so the head source mostly moves hello and chamber `init` earlier; the request itself moves only as far as consent (or a stored `general=in`) allows. The harness reports consent-to-request time separately.
 
-## 1. Early propositionFetch
+## 1. D1 and R1: the trigger does not care where the config comes from
 
-`hub-start.js` (the early module, not core) gains `startEarlyInteract(config)`, run after `hello` and the first consent vector:
+Rule: the early config is complete from whichever source arrives first; hello and the chamber `init` go as soon as it is known; the first request goes when consent allows. No `martechEager`, no core.
 
-1. Build the same `propositionFetch` event `martechEager` builds when `config.personalization && config.performanceOptimized` (`renderDecisions:false`, `sendDisplayEvent:false`, `decisionScopes` from config). If those conditions do not hold, or the config uses an option the early path does not cover, no early fetch is sent and the old order applies (fail-closed to today's behavior).
-2. Send it through the remote host: `remote.init(...)`, `remote.configSettled()`, `remote.driveEvent(...)`. `init` needs the resolved chamber config. S6f therefore moves config resolution (`resolveChamberConfig`, datastream id, base path) into a small shared DOM-free module that both `hub-start.js` and core import, and keeps the chamber-config file fetch in the same place (it is already a worker-side fetch).
-3. Store the in-flight result as `window.__airlockHub.early = { promise, event }` (additive, same marker object).
+Sources:
 
-Egress is unchanged: chamber → hub engine decision → `egress-req` → pump (consent + endpoint ceiling re-check) → fetch. The early fetch adds no new egress path.
+1. **Head early config (required, not optional).** A declarative, opt-in config set in the page head next to `window.__airlockHubOptIn`, plus a tiny head inline module that calls `hub-start.js` (already modulepreloaded when opted in) to start the session with it. It must declare the decision scopes (`init`'s configure config carries `decisionScopes`). It is a new page-facing, experimental, opt-in surface, documented with the versioned prestart snippet (it is not frozen by ADR-0017).
+2. **`initMartech` arguments (fallback).** If the head config is absent, the loader posts the page's `initMartech` args to the hub. When both sources exist, a canonical hash over both is compared (R2); a mismatch, or reserved scopes that are not a subset of the declared ones, fails closed (the early path is dropped and the old order applies).
+3. **Page facts only main can read** (`location`, referrer, `pageRaw` inputs, apex probe, storage seed, stored-consent grant), collected by a small DOM reader in the loader/head module.
 
-### Core adopting the in-flight response
+## 2. R2: scope names, not handles
 
-`bootAlloy`, when it adopts a session whose marker carries `early`, does not run its own init. It reuses the already-sent `init` (same config hash, checked) and hands `early.promise` to `applyPropositions`: the first `whenReady(sendEvent(propositionFetch))` resolves from `early.promise` instead of sending a second interact. A second `propositionFetch` with different parameters (for example another `decisionScopes`) is sent normally. If the early config hash differs from core's resolved config, core fails closed the same way as the existing `hub-config-mismatch` and the early response is dropped.
+`airlock.reservedPlacements` maps scope to a reserve-handle Promise. The builder needs only `Object.keys(reserved)` (as `deriveDecisionScopes` does). The early payload and the f-2 builder take **scope names**, so the inputs stay cloneable and the module stays worker-loadable.
 
-Decisions delivery and render hand-off: the early response is not delivered by the loader. The hub already queues `render` messages (`takeRenders`, S6c-3a) and the chamber's decisions arrive as the `sendEvent` result. Core receives the result with the promise and runs the existing `caps.decisions.deliver` and view-cache feed on its own turn, so nothing is rendered or filled before core loads. S7 (the hub render applier) is what later removes that wait; S6f does not claim the hero.
+## 3. What moves to the worker (f-2 module)
 
-## 2. One set-consent
+A pure, DOM-free module extracted from `bootAlloy`/`martech.js`, runs in the hub worker on raw inputs: the one init-args builder (config resolution, `decisionScopes`, `defaultConsent`, `edgeConfigOverrides`, `clickCollection`, `minimalXdm`, `resolvePageOptions`, chamber `environment`, stored-consent grant, stock-context message, `addOptOutGeneration`), all refusals of `martech.js initMartech` and `bootAlloy`, the first-event builder, the consent-object builder (moves to the worker in f-4), and the canonical hash. Core imports the same module (one copy). The seam test asserts it imports no DOM globals and does **not** import `adapters/eds/index.js` (N3).
 
-The loader (or `hub-start.js`) builds the Adobe consent object itself, using `buildConsentObject` moved into the shared DOM-free module, and sends `adobe-consent` followed by the vector as a pair before the early fetch. Core's later `updateUserConsent` finds the same vector and the same object (the dedupe in `sendVector`); `pairNext` is then only set when the object differs. Expected: one `set-consent` before interact.
+## 4. R4: the hub drives itself (no post-back fallback)
 
-## 3. What moves out of bootAlloy, and what stays
+The hub handler can call `host.init`/`host.driveEvent` directly (or its own `cmd`). Additive `bridge-protocol.d.ts` changes only:
 
-Moves to shared DOM-free modules (also imported by core): config resolution, consent-object building, the first-fetch event builder.
-Stays in core: the session host adoption, `caps` (cookies, storage, decisions), the renderer, reserved placements, the data layer, `handle` construction and everything that touches the DOM.
+- carrying early inputs: an `early` field on `HelloMessage` or a new `early-boot` message (hello's config is limited to `HELLO_KEYS`);
+- adopting the result: buffer a reserved-id `result` in the session (like the outcome sink), or add a `takeEarly` `cmd` name to both allowlists that returns the stored settled result as plain data.
 
-## 4. Guarantees kept
+Hub self-drive sets `interacted`, which closes the hello-config window; consistent with section 6.
 
-- ADR-0017: the boot handle shape, and `push`/`pushCritical` (synchronous, return nothing) are untouched; S6f changes no signature.
-- Call-order replay: the loader's `gate` keeps later calls behind `initMartech`; core is imported after the first interact is sent (or on idle), and calls made before it are replayed in call order as today. A test makes a push, a `sendEvent` and an `updateUserConsent` before core arrives and asserts the order the chamber sees.
-- OFF stays byte-identical: the early path is reached only under `airlock.hubSession` and the page opt-in.
+## 5. R3 and R6: one set-consent (f-1, independent of f-2)
 
-## 5. Proving equivalence
+- The Adobe consent object stays **built on main** in f-1 (`buildConsentObject` is pure; hub-start or core builds it). Building it in the worker moves to f-4.
+- Early `adobe-consent` ids come from a reserved range (the hub drops ids that are not integers).
+- The session gets a buffered outcome sink so the early outcome is kept before core arrives.
+- Core maps its `setAdobeConsent` call onto the early id when the canonical object is equal, and takes the buffered outcome instead of sending a second set-consent and waiting for the timeout.
+- A test asserts `consentVectorOf` equals the vector derived from core's object.
+- R6: the stored-consent `general=in` read goes through hub-start's `sendVector`, so the pump and the hub hold the same vector (a hub-only grant is safe but silently costs the early request).
 
-- The 071-56 offline replay must stay 442/138/1 with 0 per-test status diffs, run with the hub flag ON and OFF.
-- b5 (`test/adobe-b5-martech.test.js`) unchanged; new seam tests: early event equals `martechEager`'s event field by field; adopted response resolves `applyPropositions` without a second interact; a config mismatch drops the early response; interact is posted before martech-core is fetched (extends `adobe-072-08-loader-order.test.js`).
-- A mutation check for each: removing the adoption sends two interacts; removing the pairing sends two set-consents.
+## 6. R5 and R7: host-owned options and the narrowing
 
-## 6. Expected bytes and ms (estimates, to be measured)
+- The early payload and builder accept only what the library path can set today (`checkAirlockKeys`, `bootOptions`). `allowEdgeConfigOverrides` is host-only and fixed to `undefined` in the early builder. Refusals surface the way the page sees them today: the loader's `initMartech` promise rejects with the same error (the worker's refusal arrives as a `result` or diagnostic).
+- The hello narrowing is the builder's `chamberNarrowing` (click-collection split out of `storageGrantNarrowing`) plus `cookieGrantNarrowing`. The same values go in hello or the head config, so core's `sendHubHelloConfig` sees no difference. If they are missing from the source, the early `init` waits. Core fails closed if its narrowing arrives after the early interact (tested).
 
-- Interact is no longer behind core's download and run. From the S6d breakdown: about 230 ms (hub-start not preloaded, fixed in S6e), about 320 ms (second set-consent), and core's download/parse before interact (the largest part). Target: interact at or below base on both profiles (mobile about 150 ms and desktop about 50 ms earlier than base).
-- Before-interact bytes: core (about 100 KiB gz on main) leaves the pre-interact set; the hub and chamber workers stay. Without the lazy RUM already done in S6e, the earlier estimate was about -24 KiB versus base; S6f is what is needed to approach the -35..-40 KiB target, and it may still fall short.
-- Kill criterion 1 (ADR-0075:106) is re-evaluated against the S6f numbers.
+## 7. Seals (unchanged)
 
-## 7. Points needing ADR text, a seal bypass or a frozen-contract change
+The first request goes only as far as consent allows; analytics-only-while-personalization-pending stays. Every request goes handler, hub pre-filter, `egress-req`, main pump (re-checks `egressVerdict` and `checkEndpointCeiling` with current consent), fetch. The hub worker network stays locked and counted. Test: a revoke between the early `driveEvent` and its `egress-req` is dropped by the pump.
 
-None found. Open point for review: moving config resolution into a shared module touches `adapters/eds/index.js` exports only additively, and the marker's new `early` field is additive to an internal object (not `bridge-protocol.d.ts`). If review finds the early `init` needs a new bridge message, that is an additive `bridge-protocol.d.ts` change. Anything that would let core skip the pump's consent re-check would be a seal bypass and is out of scope.
+## 8. Core adoption and loader changes
+
+- Core inserts the in-flight early entry at the head of its bootAlloy queue (the host allows one `driveEvent` at a time) and runs the same per-event post-processing on the early result; if the drive already settled it takes the stored result at once. No second interact.
+- The equivalence check compares the descriptor passed to `host.driveEvent` and the Edge request body, ON versus OFF, with a fallback to the old order whenever data-layer state could be non-empty.
+- Under the flag: drop the top-level `load()` and the core modulepreload; core loads after the first interact or on idle. The ADR-0017 handle and `push`/`pushCritical` are untouched. The perf harness asserts core is fetched after interact.
+
+## 9. Slice split
+
+- **f-1**: one set-consent (section 5). Independent.
+- **f-2**: the pure init-args builder (scope names), refusals, event builder, hash. Refactor only; flag-off replay 442/138/1, 0 diffs.
+- **f-3**: hub-ON replay mode and recorded baseline (D2). Request order is an intended difference class (N1), with earlier timing and consent still respected. Flag-off 442/138/1 stays the bar for the default path.
+- **f-4**: early boot (head source + fallback), the hub self-drive protocol, worker-side consent object, adoption, loader de-eager, the perf run (consent-to-request time reported separately), and the kill criterion 1 verdict. A head-source follow-on may land as f-5, but before the verdict.
+
+## 10. Bytes and ms (estimates)
+
+S6e hub arm 200.3 KiB (152.4 main + 47.9 workers); base 180.3; old path 160.9; core 74.3 KiB gzip. Removing core from the pre-interact set and adding the builder to the hub worker (4-8 KiB) gives about 130-134 KiB, roughly -46 to -50 KiB versus base. Mobile interact about 1.9-2.1 s against 2332 ms; desktop unproven. hub-start and the hub worker are reported separately (N5).
+
+## 11. ADR, seal bypass, frozen contracts
+
+None needed. Protocol additions are additive and experimental (`bridge-protocol.d.ts`). When S6 closes, add a status note to the S6 row ("closes the hero gap offline"): S7 owns render (N4). Anything that let core or the loader skip the pump re-check would be a seal bypass and is out of scope.
