@@ -1867,6 +1867,10 @@ export async function bootAlloy(pageOpts = {}) {
   // The opt-in hub session (loader `airlock.hubSession`) already owns the prestarted chamber: bootAlloy adopts it, and a second chamber
   // or a second interact never starts.
   const adoptedSession = typeof window !== "undefined" && window.__airlockHubSession === true ? window.__airlockHub : null;
+  if (adoptedSession && adoptedSession.disposing === true) {
+    // Refused cleanly: the dying session still owns its worker and chamber (prestart is one-shot, so no fresh hub can exist), and a boot of its own would be a second chamber.
+    throw new Error("airlock bootAlloy: the hub session is disposing; wait for dispose to finish, then boot again on a fresh page load");
+  }
   if (typeof window !== "undefined" && window.__airlockHubSession === true && !(adoptedSession && adoptedSession.remote && adoptedSession.chamber)) {
     throw new Error("airlock bootAlloy: the hub session (airlock.hubSession) owns the chamber but is not adoptable; a second chamber is never started");
   }
@@ -2138,7 +2142,7 @@ export async function bootAlloy(pageOpts = {}) {
     chamberNarrowing = { ...storageGrantNarrowing, sessionStorage: storageGrantNarrowing.sessionStorage.filter((k) => k !== clickKey) };
   }
   // Adopting the hub session: the host (and the egress behind it) lives in the hub; this one only drives it.
-  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, expectEdge: adoptedSession.expectEdge, expectOptOut: adoptedSession.expectOptOut, onDisposed: () => { if (typeof adoptedSession.release === "function") adoptedSession.release(); }, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }, opts.onDiagnostic) }) : createWrappedSdkHost({
+  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, expectEdge: adoptedSession.expectEdge, expectOptOut: adoptedSession.expectOptOut, onDisposing: adoptedSession.beginDispose, onDisposed: () => { if (typeof adoptedSession.release === "function") adoptedSession.release(); }, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }, opts.onDiagnostic) }) : createWrappedSdkHost({
     chamber,
     caps,
     // spec 028: thread the inspector's diagnostic sink onto THIS seam — critically,

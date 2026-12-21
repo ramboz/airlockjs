@@ -109,6 +109,27 @@ describe("072-08 bootAlloy adopts the hub session", () => {
     expect(remote.dispose).toHaveBeenCalledTimes(1);
   });
 
+  it("f-4a: a boot that starts while the session is disposing is refused, and neither adopts it nor starts a worker", async () => {
+    const { remote, chamber } = setup();
+    window.__airlockHub = { remote, chamber, consent: vi.fn(), disposing: true, release: vi.fn() };
+    await expect(boot()).rejects.toThrow(/disposing/);
+    expect(Worker.count).toBe(0);
+    expect(remote.init).not.toHaveBeenCalled();
+    expect(chamber.terminated).toBeUndefined();
+    expect(window.__airlockHub.release).not.toHaveBeenCalled();
+  });
+
+  it("f-4a: the handle's dispose marks the session as disposing at once, before the hub answers", async () => {
+    let answer;
+    const { remote, chamber } = setup({ dispose: vi.fn(() => new Promise((r) => { answer = r; })) });
+    const beginDispose = vi.fn();
+    window.__airlockHub = { remote, chamber, consent: vi.fn(), beginDispose, release: vi.fn() };
+    const handle = await boot();
+    handle.dispose();
+    expect(beginDispose).toHaveBeenCalledTimes(1);
+    answer();
+  });
+
   it("the marker without an adoptable session never starts a second chamber", async () => {
     vi.stubGlobal("window", { location: { replace: vi.fn() }, __airlockHubSession: true });
     await expect(boot()).rejects.toThrow(/not adoptable/);

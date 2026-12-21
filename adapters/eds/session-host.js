@@ -4,7 +4,7 @@ import { resolveConsent } from "../../core/consent.js";
 
 const EMPTY_STATE = Object.freeze({ phases: [], mainDispatch: { requests: [] } });
 
-export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConfig, onDisposed, expectEdge, expectOptOut } = {}) {
+export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConfig, onDisposed, expectEdge, expectOptOut, onDisposing } = {}) {
   let state = EMPTY_STATE;
   let live = null; // main's live consent ref (the strict gate reads it); its every change reaches the hub as a `consent` message
   const pushConsent = () => { if (live && typeof sendConsent === "function") sendConsent({ ...live }); };
@@ -63,6 +63,7 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
     dispose() {
       if (disposed) return;
       disposed = true;
+      if (typeof onDisposing === "function") { try { onDisposing(); } catch (e) { /* a sink never blocks dispose */ } }
       const err = new Error("session host disposed");
       failWaiting(err);
       settle.reject(err);

@@ -130,6 +130,9 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     return true;
   };
   const marker = {
+    disposing: false,
+    // Set the moment the handle's dispose begins: a boot that starts before release() must not adopt this dying session.
+    beginDispose: () => { marker.disposing = true; },
     remote: session.remote, chamber: chamberWorker, consent: sendVector,
     // Main-side only: the page's Adobe consent object to the hub, the outcome sink, and the pump's edge declaration and registrations.
     // The chamber applies the object with the very next vector message, so that message is sent even if it repeats the held vector.
