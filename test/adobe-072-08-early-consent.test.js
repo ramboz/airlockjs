@@ -69,6 +69,14 @@ describe("the loader's early consent", () => {
     expect(win.__airlockHub.claimEarlyConsent(key)).toBeNull();
   });
 
+  it("keeps at most 16 unclaimed early entries, dropping the oldest", () => {
+    const { s, hub, win } = start();
+    for (let i = 0; i < 17; i++) s.consent({ collect: true });
+    const ids = hub.posts.filter((m) => m.t === "adobe-consent").map((m) => m.id);
+    expect(ids).toHaveLength(17);
+    expect(win.__airlockHub.claimEarlyConsent(JSON.stringify(buildConsentObject({ collect: true })))).toBe(ids[1]);
+  });
+
   it("claimEarlyConsent hands out each matching id once, FIFO, and nothing for a different object", () => {
     const { s, win } = start();
     s.consent({ collect: true });
@@ -107,17 +115,17 @@ describe("core's setAdobeConsent claims the early id", () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); });
   const OBJ = buildConsentObject({ collect: true, personalize: true });
-  const harness = (claim) => {
+  const harness = (claim, drop = vi.fn()) => {
     const remote = { init: vi.fn(async () => {}), driveEvent: vi.fn(async () => undefined), reconsider: vi.fn(async () => {}), expectEdgeConsent: vi.fn(async () => {}), expectOptOutConsent: vi.fn(async () => {}), getState: vi.fn(async () => ({ phases: [], mainDispatch: { requests: [] } })), configSettled: vi.fn(async () => {}), dispose: vi.fn(async () => {}) };
     const sent = [];
     let sink = null;
     vi.stubGlobal("window", {
       location: { replace: vi.fn() }, __airlockHubSession: true,
-      __airlockHub: { remote, chamber: new W(), adobeConsent: (m) => sent.push(m), onConsentOutcome: (fn) => { sink = fn; }, configureEdge: vi.fn(), expectEdge: vi.fn(), consent: () => {}, claimEarlyConsent: claim },
+      __airlockHub: { remote, chamber: new W(), adobeConsent: (m) => sent.push(m), onConsentOutcome: (fn) => { sink = fn; }, configureEdge: vi.fn(), expectEdge: vi.fn(), consent: () => {}, claimEarlyConsent: claim, dropEarlyConsent: drop },
     });
-    return { sent, outcome: (m) => sink(m) };
+    return { sent, drop, outcome: (m) => sink(m) };
   };
-  const boot = () => bootAlloy({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "ORG@AdobeOrg", consent: { analytics_storage: "pending", personalization: "pending" }, renderDecisions: false });
+  const boot = (opts) => bootAlloy({ type: "alloy", bundleUrl: "https://airlock.example/alloy.js", datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "ORG@AdobeOrg", consent: { analytics_storage: "pending", personalization: "pending" }, renderDecisions: false, ...opts });
 
   it("posts nothing a second time and settles on the early id's outcome", async () => {
     const claim = vi.fn(() => EARLY_CONSENT_ID_BASE + 1);
@@ -158,5 +166,39 @@ describe("core's setAdobeConsent claims the early id", () => {
     expect(h2.sent).toHaveLength(1);
     h2.outcome({ id: h2.sent[0].id, ok: true });
     await p2;
+  });
+
+  it("a call that carries an identity map drops its early entry and says so", async () => {
+    const diags = [];
+    const h = harness(() => null);
+    const handle = await boot({ onDiagnostic: (d) => diags.push(d) });
+    const p = handle.setAdobeConsent(OBJ, { identityMap: { ECID: [{ id: "1", authenticatedState: "ambiguous" }] } });
+    expect(h.drop).toHaveBeenCalledWith(JSON.stringify(OBJ));
+    expect(diags.some((d) => d.kind === "consent-early-unclaimed" && d.level === "warn")).toBe(true);
+    h.outcome({ id: h.sent[0].id, ok: true });
+    await p;
+  });
+
+  it("keeps at most 16 early outcomes that nobody has claimed yet", async () => {
+    const h = harness((() => { let n = 0; return () => EARLY_CONSENT_ID_BASE + (n++ === 0 ? 17 : 1); })());
+    const handle = await boot();
+    for (let i = 1; i <= 17; i++) h.outcome({ id: EARLY_CONSENT_ID_BASE + i, ok: true });
+    let late = false;
+    handle.setAdobeConsent(OBJ).then(() => { late = true; }, () => { late = true; });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(late).toBe(false); // the 17th outcome was not kept
+    await expect(handle.setAdobeConsent(OBJ)).resolves.toEqual({}); // the 1st was
+  });
+
+  it("dispose forgets early outcomes that were never claimed", async () => {
+    const h = harness(() => EARLY_CONSENT_ID_BASE + 1);
+    const handle = await boot();
+    h.outcome({ id: EARLY_CONSENT_ID_BASE + 1, ok: true });
+    // a call after dispose refuses before it could claim, so the buffer is only observable at the clear
+    const held = [];
+    const orig = Map.prototype.clear;
+    Map.prototype.clear = function () { held.push([...this.keys()]); return orig.call(this); };
+    try { handle.dispose(); } finally { Map.prototype.clear = orig; }
+    expect(held.some((keys) => keys.includes(EARLY_CONSENT_ID_BASE + 1))).toBe(true);
   });
 });

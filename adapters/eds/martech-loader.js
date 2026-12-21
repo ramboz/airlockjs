@@ -32,9 +32,9 @@ export const initMartech = (webSDKConfig, martechConfig = {}) => {
   const { hubSession, ...airlock } = martechConfig.airlock || {};
   if (hubSession === true) {
     hub = import("./hub-start.js").then((m) => m.startHubSession(webSDKConfig, { ...martechConfig, airlock: { cookieGrantNarrowing: airlock.cookieGrantNarrowing, storageGrantNarrowing: airlock.storageGrantNarrowing } }), () => { try { window.__airlockHubFallback = "hub-start.js failed to load"; } catch { /* no window or frozen window */ } return null; });
-    hub = hub.then((s) => { settledSession = s; return s; });
     // Calls made before init are rejected by core, so they carry the vector only (no early object for core to claim).
     for (const c of preInitConsent) hub = hub.then((s) => { if (s) s.consent(c, { vectorOnly: true }); return s; });
+    hub = hub.then((s) => { settledSession = s; return s; });
     martechConfig = { ...martechConfig, airlock };
     preInitConsent = [];
     // Core adopts the session, so it initializes only once the session is published (the hub itself is already running).
