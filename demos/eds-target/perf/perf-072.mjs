@@ -44,7 +44,8 @@ const SITE_ROOT = process.argv.includes("--tree") && process.argv[process.argv.i
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const LIVE_ORIGIN = "https://main--airlock-eds-demo--adobe-rnd.aem.page";
 const OFFLINE_HOST = "airlock-perf.test";
-const VARIANTS = { airlock: "/index.html?rum=stock", direct: "/direct.html" };
+// --hub (spec 072-08 S6d) adds the opt-in hub-session arm: the same build and page as `airlock` with ?hubSession=1.
+const VARIANTS = { airlock: "/index.html?rum=stock", direct: "/direct.html", ...(process.argv.includes("--hub") ? { hub: "/index.html?rum=stock&hubSession=1" } : {}) };
 // One live attempt per slice (072-07's attempt is spent and has its own markers): any of these existing means the owner's grant has been used.
 const SPENT_MARKERS = spentMarkers({ root: ROOT, home: homedir() });
 const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$/;
@@ -356,13 +357,13 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
     await clickAt;
     await sleep(4000); // martechDelayed fires 3 s after loadDelayed
     const probe = (await cdp.send("Runtime.evaluate", {
-      expression: `JSON.stringify({ p: window.__perf, navStart: performance.timeOrigin, demo: { failed: window.__demo && window.__demo.martechFailed || null, events: window.__demo && window.__demo.events || [] }, h1: (document.querySelector('main .hero h1') || {}).textContent || null, filledOffer: !!document.querySelector('main .offer[data-airlock-filled="1"]'), alloyOnMain: typeof window.alloy === 'function', end: performance.now() })`,
+      expression: `JSON.stringify({ p: window.__perf, navStart: performance.timeOrigin, demo: { failed: window.__demo && window.__demo.martechFailed || null, events: window.__demo && window.__demo.events || [] }, h1: (document.querySelector('main .hero h1') || {}).textContent || null, filledOffer: !!document.querySelector('main .offer[data-airlock-filled="1"]'), alloyOnMain: typeof window.alloy === 'function', hubSession: window.__airlockHubSession === true, hubFallback: window.__airlockHubFallback || null, end: performance.now() })`,
       returnByValue: true,
     }, page)).result.value;
     await cdp.send("Tracing.end");
     const traceEvents = await readStream(cdp, await traceDone);
     if (process.env.PERF072_DUMP_TRACE && offline) writeFileSync(process.env.PERF072_DUMP_TRACE, JSON.stringify(traceEvents));
-    const { p, demo, h1, filledOffer, alloyOnMain } = JSON.parse(probe);
+    const { p, demo, h1, filledOffer, alloyOnMain, hubSession, hubFallback } = JSON.parse(probe);
     const documentUrl = `${origin}${VARIANTS[variant]}`;
     const trace = summarizeTrace(traceEvents, { documentUrl });
     const toHero = p.heroPersonalized === null ? null : summarizeTrace(traceEvents, { documentUrl, endTs: trace.navStartTs + p.heroPersonalized * 1000 });
@@ -380,9 +381,16 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
       return { requests: rows.sort((a, b) => a.start - b.start), marks: marks.sort((a, b) => a.at - b.at) };
     })();
     const interact = all.filter((r) => r.interact && r.end).sort((a, b) => a.start - b.start)[0];
+    // S6d: JS bytes (encoded) that finished before the Alloy interact was sent, and when it was sent (ms from the document request).
+    const docReq = all.find((r) => r.type === "Document") || all[0];
+    const sent = all.filter((r) => r.interact).sort((a, b) => a.start - b.start)[0];
+    const beforeInteract = (pred) => (sent && docReq ? all.filter((r) => r.js && pred(r) && r.end !== undefined && r.end <= sent.start).reduce((s, r) => s + (r.bytes || 0), 0) : null);
     const eventMax = p.events.length ? Math.max(...p.events.map((e) => e.duration)) : null;
     return {
       profile, variant, done, failed: !!demo.failed, pageErrors: pageErrors.length,
+      hubSession, hubFallback,
+      interactSentMs: sent && docReq ? Math.round((sent.start - docReq.start) * 1000) : null,
+      jsBeforeInteract: beforeInteract(() => true), mainJsBeforeInteract: beforeInteract((r) => r.who === "page" && !r.workerScript),
       arm: (h1 || "").trim().slice(0, 60), filledOffer, alloyOnMain,
       lcp: p.lcp, lcpEl: p.lcpEl, fcp: p.fcp, cls: cumulativeLayoutShift(p.shifts),
       tbt: totalBlockingTime(p.longTasks, p.fcp), longTaskCount: p.longTasks.length, longTaskMs: p.longTasks.reduce((s, t) => s + t.duration, 0),

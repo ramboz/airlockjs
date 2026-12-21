@@ -52,3 +52,8 @@ Mobile hero gap 142 ms [139, 149] (gzip 163), desktop 37 ms [27, 41] (gzip 42). 
 - Lazy split: best case measured (modules stubbed out, mobile only, n=25): gap 163 → 121 ms, still over the 100 ms target, so it was not built. See [results/spike-lazy-upper-bound-mobile.md](results/spike-lazy-upper-bound-mobile.md) and slice 08.
 - No Alloy-in-worker spike (would save about 15 ms now that the worker import is cached). No handshake pipelining (at most about 30 ms, touches seal/consent ordering). No lazy split.
 - Live run: one was made after this report, see [live-report.md](live-report.md); parity was not met live (mobile about -381 ms, desktop about -57 ms).
+
+## S6d: offline numbers for the hub session (opt-in)
+
+Full table: [results/s6d-offline.md](results/s6d-offline.md). All hub runs took the hub path (no fallback marker).
+Targets are not met: before-interact bytes are +16.5 KiB vs base (hub-start.js is added and martech-core is still fetched on the main thread); interact is sent later (mobile 2843 ms vs 2332, desktop 897 vs 641); eager critical-path gzip is 3511 B. The hero gap is not closed: hub rendering is S7. Next lever: stop loading martech-core on the hub path.
