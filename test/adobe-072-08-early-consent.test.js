@@ -52,16 +52,33 @@ describe("the loader's early consent", () => {
     expect(hub.posts.some((m) => m.t === "consent")).toBe(true);
   });
 
+  it("a vector-only call (made before init) registers no early entry", () => {
+    const { s, hub, win } = start();
+    s.consent({ collect: true }, { vectorOnly: true });
+    expect(hub.posts.some((m) => m.t === "adobe-consent")).toBe(false);
+    expect(win.__airlockHub.claimEarlyConsent(JSON.stringify(buildConsentObject({ collect: true })))).toBeNull();
+  });
+
+  it("dropEarlyConsent removes the first unclaimed match only", () => {
+    const { s, win } = start();
+    s.consent({ collect: true });
+    s.consent({ collect: true });
+    const key = JSON.stringify(buildConsentObject({ collect: true }));
+    win.__airlockHub.dropEarlyConsent(key);
+    expect(win.__airlockHub.claimEarlyConsent(key)).not.toBeNull();
+    expect(win.__airlockHub.claimEarlyConsent(key)).toBeNull();
+  });
+
   it("claimEarlyConsent hands out each matching id once, FIFO, and nothing for a different object", () => {
     const { s, win } = start();
     s.consent({ collect: true });
     s.consent({ collect: true });
     const key = JSON.stringify(buildConsentObject({ collect: true }));
+    expect(win.__airlockHub.claimEarlyConsent(JSON.stringify(buildConsentObject({ collect: false })))).toBeNull();
     const a = win.__airlockHub.claimEarlyConsent(key);
     const b = win.__airlockHub.claimEarlyConsent(key);
     expect(b).toBe(a + 1);
     expect(win.__airlockHub.claimEarlyConsent(key)).toBeNull();
-    expect(win.__airlockHub.claimEarlyConsent(JSON.stringify(buildConsentObject({ collect: false })))).toBeNull();
   });
 });
 

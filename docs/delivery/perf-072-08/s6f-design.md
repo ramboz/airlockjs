@@ -43,6 +43,7 @@ Hub self-drive sets `interacted`, which closes the hello-config window; consiste
 - Early `adobe-consent` ids come from a reserved range (the hub drops ids that are not integers).
 - The session gets a buffered outcome sink so the early outcome is kept before core arrives.
 - Core maps its `setAdobeConsent` call onto the early id when the canonical object is equal, and takes the buffered outcome instead of sending a second set-consent and waiting for the timeout.
+- Invariant: the early entry exists before core's claim. The loader calls `consent` on the settled session synchronously (before forwarding), and consent calls made before init are vector-only (core rejects them, so nothing could claim an object for them). An unclaimable call (identity map or per-call override) drops its entry and diagnoses `consent-early-unclaimed`.
 - A test asserts `consentVectorOf` equals the vector derived from core's object.
 - R6: the stored-consent `general=in` read goes through hub-start's `sendVector`, so the pump and the hub hold the same vector (a hub-only grant is safe but silently costs the early request).
 

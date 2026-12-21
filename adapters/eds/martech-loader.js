@@ -20,6 +20,7 @@ const report = (e) => console.warn(e);
 // Opt-in (`airlock.hubSession`, default off; dev/rig-only, and the default flips no earlier than after S6d (owner decision pending); core's bootAlloy adopts the session; the page's head snippet starts the hub worker only when `window.__airlockHubOptIn` is truthy before it runs): start the prestarted hub and post it the consent before the library initializes. S6c-3b replays
 // consent only; sendEvent/push replay into the session moves to S6c-3c (see docs/refinement-todo.md, adapters/eds/hub-start.js).
 let hub = null;
+let settledSession = null; // the settled session: a later consent call reaches it synchronously, before core can claim its early id
 let initCalled = false;
 let preInitConsent = []; // consent calls made before initMartech, drained into the hub in call order once it starts
 
@@ -31,7 +32,9 @@ export const initMartech = (webSDKConfig, martechConfig = {}) => {
   const { hubSession, ...airlock } = martechConfig.airlock || {};
   if (hubSession === true) {
     hub = import("./hub-start.js").then((m) => m.startHubSession(webSDKConfig, { ...martechConfig, airlock: { cookieGrantNarrowing: airlock.cookieGrantNarrowing, storageGrantNarrowing: airlock.storageGrantNarrowing } }), () => { try { window.__airlockHubFallback = "hub-start.js failed to load"; } catch { /* no window or frozen window */ } return null; });
-    for (const c of preInitConsent) hub = hub.then((s) => { if (s) s.consent(c); return s; });
+    hub = hub.then((s) => { settledSession = s; return s; });
+    // Calls made before init are rejected by core, so they carry the vector only (no early object for core to claim).
+    for (const c of preInitConsent) hub = hub.then((s) => { if (s) s.consent(c, { vectorOnly: true }); return s; });
     martechConfig = { ...martechConfig, airlock };
     preInitConsent = [];
     // Core adopts the session, so it initializes only once the session is published (the hub itself is already running).
@@ -49,7 +52,8 @@ export const sendEvent = forward("sendEvent");
 export const sendAnalyticsEvent = forward("sendAnalyticsEvent");
 const forwardConsent = forward("updateUserConsent");
 export const updateUserConsent = (consent) => {
-  if (hub) hub = hub.then((s) => { if (s) s.consent(consent); return s; });
+  if (settledSession) settledSession.consent(consent);
+  else if (hub) hub = hub.then((s) => { if (s) s.consent(consent); return s; });
   else if (!initCalled) preInitConsent.push(consent);
   return forwardConsent(consent);
 };

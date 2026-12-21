@@ -2911,7 +2911,12 @@ export async function bootAlloy(pageOpts = {}) {
       let id = null;
       let outcome = Promise.resolve({});
       // The hub loader already sent this very object (no map, no per-call override): take its id and outcome instead of a second set-consent.
-      const early = r.kind === "send" && adoptedSession && typeof adoptedSession.claimEarlyConsent === "function" && !isEdgeConsent(r.consent) && !pageMap && !carriedOverrides ? adoptedSession.claimEarlyConsent(JSON.stringify(r.consent)) : null;
+      const earlyOk = r.kind === "send" && adoptedSession && typeof adoptedSession.claimEarlyConsent === "function" && !isEdgeConsent(r.consent);
+      if (earlyOk && (pageMap || carriedOverrides) && typeof adoptedSession.dropEarlyConsent === "function") {
+        adoptedSession.dropEarlyConsent(JSON.stringify(r.consent));
+        warnDiagnostic({ level: "warn", kind: "consent-early-unclaimed", reason: "the call carries an identity map or per-call overrides, so it sends its own consent object instead of the loader's early one" });
+      }
+      const early = earlyOk && !pageMap && !carriedOverrides ? adoptedSession.claimEarlyConsent(JSON.stringify(r.consent)) : null;
       if (early !== null) {
         id = early;
         outcome = new Promise((resolve, reject) => {
@@ -2958,6 +2963,7 @@ export async function bootAlloy(pageOpts = {}) {
       rulesetLatest = null;
       for (const e of [...pendingIssue]) if (e.markIssued) e.markIssued();
       for (const send of [...pendingSends]) send.done();
+      earlyOutcomes.clear();
       for (const [id, o] of [...consentOutcomes]) { clearTimeout(o.timer); consentOutcomes.delete(id); o.reject(new Error("airlock: the handle was disposed before Alloy answered setConsent")); }
       if (worker && typeof worker.removeEventListener === "function") worker.removeEventListener("message", onConsentOutcome);
       commands.dispose();

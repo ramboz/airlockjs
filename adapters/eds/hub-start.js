@@ -112,6 +112,11 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     stockContext: (context) => session.sendStockContext(context),
     adobeConsent: (m) => { pairNext = true; session.sendAdobeConsent(m); },
     // Core's setAdobeConsent maps onto an early id when the object is the very one the loader already sent (FIFO among equals): one set-consent, no second round trip.
+    // Core could not take the early id (the call carries a map or override): that entry would be claimed by an unrelated later call.
+    dropEarlyConsent: (key) => {
+      const i = early.findIndex((x) => !x.claimed && x.key === key);
+      if (i >= 0) early.splice(i, 1);
+    },
     claimEarlyConsent: (key) => {
       const e = early.find((x) => !x.claimed && x.key === key);
       if (!e) return null;
@@ -136,13 +141,14 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
   return {
     session,
     /** A consent call (before or after martech-core loads). */
-    consent: (consent) => {
+    consent: (consent, { vectorOnly = false } = {}) => {
       // The object goes first and the vector right behind it (the chamber applies the object with the next vector message). An object that cannot be built (malformed input) leaves the vector alone, as before.
       let object = null;
       try { object = buildConsentObject(consent || {}); } catch { /* vector only */ }
-      if (object) {
+      if (object && !vectorOnly) {
         const id = EARLY_CONSENT_ID_BASE + (earlySeq += 1);
         early.push({ id, key: JSON.stringify(object), claimed: false });
+        while (early.length > 16) early.shift();
         marker.adobeConsent({ id, consent: object });
       }
       sendVector(consentVectorOf(consent));
