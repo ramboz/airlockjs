@@ -1,0 +1,45 @@
+{
+  "file": "adobe-071-114-apex-probe.test.js",
+  "tests": {
+    "071-114 the probe hook classifies cookie writes > 071-114 an expiry write is recognised and a probe write is found by name": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-114 apex-domain probe cleanup: stock versus the chamber (real Chromium) > 071-114 S-05 s1-base both arms write the apex probe, expire it, and leave it out of the final jar": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-114 apex-domain probe cleanup: stock versus the chamber (real Chromium) > 071-114 S-05 s2-base both arms write the apex probe, expire it, and leave it out of the final jar": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-114 apex-domain probe cleanup: stock versus the chamber (real Chromium) > 071-114 S-05 (cleanup accepted; scope pinned) s1-base stock keeps Domain cookies and the chamber keeps host-only ones, same names": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

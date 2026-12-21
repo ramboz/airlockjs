@@ -1,0 +1,95 @@
+{
+  "file": "adobe-071-84-link-filters.test.js",
+  "tests": {
+    "071-84 link filters from the chamber file (real Chromium) > SR-22: filterClickDetails > 071-84 SR-22.1 filterClickDetails returning false suppresses the click; a Promise is not awaited, so it does not": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 24,
+        "page": 6,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-84 link filters from the chamber file (real Chromium) > SR-22: filterClickDetails > 071-84 SR-22.2 filterClickDetails mutations to the click properties are kept on the wire event": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-84 link filters from the chamber file (real Chromium) > SR-22: filterClickDetails > 071-84 SR-22.3 filterClickProperties is accepted by the chamber config and, as in stock, is never called and changes nothing": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-84 link filters from the chamber file (real Chromium) > SR-23: the deprecated onBeforeLinkClickSend > 071-84 SR-23.1 onBeforeLinkClickSend is called as the fallback and receives the click's xdm, data and element": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-84 link filters from the chamber file (real Chromium) > SR-23: the deprecated onBeforeLinkClickSend > 071-84 SR-23.2 onBeforeLinkClickSend returning false suppresses the click": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-84 link filters from the chamber file (real Chromium) > SR-23: the deprecated onBeforeLinkClickSend > 071-84 SR-23.3 mutations to the click xdm and data are kept on the wire event": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-84 link filters from the chamber file (real Chromium) > SR-23: the deprecated onBeforeLinkClickSend > 071-84 SR-23.4 with event grouping, the legacy hook sends an internal link at once, and the modern filter wins over the legacy hook": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 32,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-84 link filters from the chamber file (real Chromium) > clicks before the chamber announces its filters > 071-84 a click in the same task as the boot call waits for the chamber-file filter, which suppresses it": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-84 link filters from the chamber file (real Chromium) > the plain-data copy and the failure paths > 071-84 the filter's clickedElement is a plain snapshot and a throwing filter sends nothing and is diagnosed": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

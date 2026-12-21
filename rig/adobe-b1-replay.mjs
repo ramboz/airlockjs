@@ -98,7 +98,7 @@ window.__command = (command, options) => new Promise((resolve) => {
 // rig chamber to `startHubSession`, and `bootAlloy` adopts them. Only the boot path changes; the recorded scenarios and the edge answers do not.
 export const HUB_MODE = process.env.AIRLOCK_REPLAY_HUB === "1";
 const HUB_BOOT = (expr) => `(() => { const o = ${expr}; const mk = (u, t) => new Worker(u, t);
-window.__airlockPrestart = { claim: (u) => /hub\.worker\.js$/.test(u) ? mk("/scripts/airlock/hub.worker.js", { type: "module" }) : /alloy-chamber\.worker\.js$/.test(u) ? mk(o.workerUrl) : null };
+window.__airlockPrestart = { claim: (u) => /hub[.]worker[.]js$/.test(u) ? mk("/scripts/airlock/hub.worker.js", { type: "module" }) : /alloy-chamber[.]worker[.]js$/.test(u) ? mk(o.workerUrl) : null };
 AirlockEds.startHubSession(o, { airlock: {} });
 if (o.consentHold === false && !o.consent) window.__airlockHub.consent({ analytics_storage: "granted", personalization: "granted" });
 return AirlockEds.bootAlloy(o); })()`;

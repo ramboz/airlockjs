@@ -1,0 +1,45 @@
+{
+  "file": "adobe-071-111-click-failure-logged.test.js",
+  "tests": {
+    "071-111 the recording is local, held and answers nothing > 071-111 E-35 the recording made no outbound request, served no response and sent no click request": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-111 a throwing link filter: stock recording versus the real chamber (real Chromium) > 071-111 E-35 (open, not accepted) modern-throws: both arms send nothing; stock surfaces an unhandled page rejection, the chamber a diagnostic": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-111 a throwing link filter: stock recording versus the real chamber (real Chromium) > 071-111 E-35 (open, not accepted) modern-throws-debug-off: both arms send nothing; stock surfaces an unhandled page rejection, the chamber a diagnostic": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-111 a throwing link filter: stock recording versus the real chamber (real Chromium) > 071-111 E-35 (open, not accepted) legacy-throws: both arms send nothing; stock surfaces an unhandled page rejection, the chamber a diagnostic": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

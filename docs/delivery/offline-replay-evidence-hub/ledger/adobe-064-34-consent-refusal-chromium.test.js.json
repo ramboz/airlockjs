@@ -1,0 +1,51 @@
+{
+  "file": "adobe-064-34-consent-refusal-chromium.test.js",
+  "tests": {
+    "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) > a page refusal forwards the object stock Alloy puts on the wire, unchanged": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 2
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=193a663e-e7e1-46c7-b437-1793cc33e004"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=193a663e-e7e1-46c7-b437-1793cc33e004"
+        }
+      ],
+      "total": 2
+    },
+    "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) > two updates in one tick: both refusals reach the wire, in order, as stock sends them": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 4
+      },
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=f831a05a-25af-4a3a-b23e-2b4008b00185"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=f831a05a-25af-4a3a-b23e-2b4008b00185"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=4ecd2553-1b3b-4ca3-8394-8f298dbe479b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=4ecd2553-1b3b-4ca3-8394-8f298dbe479b"
+        }
+      ],
+      "total": 4
+    }
+  }
+}

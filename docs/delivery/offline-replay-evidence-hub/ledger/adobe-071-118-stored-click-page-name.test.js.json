@@ -1,0 +1,15 @@
+{
+  "file": "adobe-071-118-stored-click-page-name.test.js",
+  "tests": {
+    "071-118 S-09 the stored click is overwritten with the page name (real Chromium) > 071-118 S-09 after the next page-view event the stored click entry carries the page name, as on stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

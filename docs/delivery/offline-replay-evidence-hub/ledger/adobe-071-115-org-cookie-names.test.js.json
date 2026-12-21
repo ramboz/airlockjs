@@ -1,0 +1,45 @@
+{
+  "file": "adobe-071-115-org-cookie-names.test.js",
+  "tests": {
+    "071-115 orgId namespaces the cookie names, client side (real Chromium, sink-served) > 071-115 SR-25.4 the second organisation's hint, identity and names are used, the first organisation's are ignored, and no URL carries either id": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-115 orgId namespaces the cookie names, client side (real Chromium, sink-served) > 071-115 SR-25.4 with only the first organisation's cookies present, both arms send the unhinted path with no state entries": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-115 orgId namespaces the cookie names, client side (real Chromium, sink-served) > 071-115 SR-25.4 a second-organisation consent cookie of out stops sending on both arms; a first-organisation one does not": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 24,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-115 orgId namespaces the cookie names, client side (real Chromium, sink-served) > 071-115 SR-25.4 a second-organisation consent cookie with no second-organisation identity cookie is cleared by both arms, and both still send": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

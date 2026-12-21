@@ -1,0 +1,115 @@
+{
+  "file": "adobe-071-61-row-replays.test.js",
+  "tests": {
+    "071-61 recorded-capture replays (real Chromium) > SR-25: routing of the interact URL > 071-61 SR-25.2 the interact path starts with the default edgeBasePath": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 20,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-61 recorded-capture replays (real Chromium) > SR-25: routing of the interact URL > 071-61 SR-25.4 the orgId is not in the interact URL and namespaces the cookie names": {
+      "fulfils": {
+        "fixture": 6,
+        "static": 30,
+        "page": 6,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-61 recorded-capture replays (real Chromium) > SR-25: routing of the interact URL > 071-61 SR-25.5 the first request goes to the ID domain and falls back to edgeDomain after demdex fails": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 20,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-61 recorded-capture replays (real Chromium) > SR-25: routing of the interact URL > 071-61 SR-25.6 a stored location hint adds a path segment after edgeBasePath": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 20,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-61 recorded-capture replays (real Chromium) > E-14: demdex failure retried on edgeDomain > 071-61 E-14 the second egress targets edge.adobedc.net after the demdex request fails": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-61 recorded-capture replays (real Chromium) > SR-10/SR-11/SR-36: identity > 071-61 SR-10.2 getIdentity with an identity cookie resolves without a network request": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-61 recorded-capture replays (real Chromium) > SR-10/SR-11/SR-36: identity > 071-61 SR-11.1 appendIdentityToUrl appends adobe_mc with TS, MCMID and the org, URL-encoded": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-61 recorded-capture replays (real Chromium) > SR-10/SR-11/SR-36: identity > 071-61 SR-11.3 an existing identity cookie supplies the ECID for appendIdentityToUrl without a network request": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-61 recorded-capture replays (real Chromium) > SR-10/SR-11/SR-36: identity > 071-61 SR-36 getIdentity().edge exposes the region from x-adobe-edge": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 20,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-61 recorded-capture replays (real Chromium) > S-01/S-03: cookies written from the response > 071-61 S-01 a state:store handle writes the cookie value and lifetime (SameSite not asserted: the host drops it)": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-61 recorded-capture replays (real Chromium) > S-01/S-03: cookies written from the response > 071-61 S-03 the legacy AMCV MCMID cookie is written when ID migration is on": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

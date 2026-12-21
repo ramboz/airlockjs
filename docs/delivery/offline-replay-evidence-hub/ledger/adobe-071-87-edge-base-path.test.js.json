@@ -1,0 +1,155 @@
+{
+  "file": "adobe-071-87-edge-base-path.test.js",
+  "tests": {
+    "071-87 the egress ceiling follows edgeBasePath > 071-87 the stock endpoints and the edge-domain endpoints are built on the configured base path, and the default is unchanged": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 the chamber config file cannot bring back configuration-level overrides the host dropped (ADR-0071) > 071-87 a file repeating the raw page overrides is accepted, but the merge carries them only when the host carried them": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 no response is invented for the custom edgeBasePath > 071-87 SR-25.2 no capture fixture holds a response for a /custom-ee/ request, and the recording keeps only the request": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 bootAlloy validates edgeBasePath like stock > 071-87 SR-25.2 an empty value is rejected with stock's own message": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 bootAlloy validates edgeBasePath like stock > 071-87 SR-25.2 a non-string value is rejected with stock's own message": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 bootAlloy validates edgeBasePath like stock > 071-87 a value that is not one safe path segment is refused, since it would widen the egress ceiling": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 bootAlloy validates edgeBasePath like stock > 071-87 the chamber config file may repeat edgeBasePath only with an equal page value": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) > 071-87 SR-25.2 a non-default edgeBasePath is the first path segment of every Edge request, on stock and on the chamber": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) > 071-87 SR-35.3 a configuration-level edgeConfigOverrides allowed by the host reaches the chamber's configs and the request meta, as on stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) > ADR-0071 vetting of the configuration-level edgeConfigOverrides > 071-87 by default the overrides are dropped and diagnosed; nothing reaches the chamber": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) > ADR-0071 vetting of the configuration-level edgeConfigOverrides > 071-87 an allow list carries only the listed top-level keys and drops the rest with a diagnostic": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) > ADR-0071 vetting of the configuration-level edgeConfigOverrides > 071-87 allowEdgeConfigOverrides: true carries every key and raises no diagnostic": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) > ADR-0071 vetting of the configuration-level edgeConfigOverrides > 071-87 a chamber-config value equal to the page value is accepted and vetted the same way; a different one is a boot error": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) > ADR-0071 vetting of the configuration-level edgeConfigOverrides > 071-87 SR-25.2 a null edgeBasePath is unset, as for stock: boot succeeds and the library reports the default": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-87 edgeBasePath and edgeConfigOverrides (real Chromium) > ADR-0071 vetting of the configuration-level edgeConfigOverrides > 071-87 no inert-option warning is raised for edgeBasePath or edgeConfigOverrides any more": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

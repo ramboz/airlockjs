@@ -1,0 +1,55 @@
+{
+  "file": "adobe-071-103-stale-consent-hash.test.js",
+  "tests": {
+    "071-103 the sink is bound into the guard evidence hash > 071-103 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-103 stale consent hash (real Chromium, sink-served) > S-04: consent hash store > 071-103 S-04.3 with a stale stored consent hash and no identity or consent cookie the chamber clears the hash and sends the consent again, the same as stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-103 stale consent hash (real Chromium, sink-served) > S-04: consent hash store > 071-103 S-04.3 (pin, not accepted) with only the identity cookie present both arms attempt the consent request, but no recording answers it (the chamber retries the aborted one)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-103 stale consent hash (real Chromium, sink-served) > S-04: consent hash store > 071-103 S-04.3 with only the consent cookie present the stale hash is cleared and both arms send the consent again": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-103 stale consent hash (real Chromium, sink-served) > S-04: consent hash store > 071-103 S-04.3 with both cookies present the stored hash is kept and neither arm sends": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

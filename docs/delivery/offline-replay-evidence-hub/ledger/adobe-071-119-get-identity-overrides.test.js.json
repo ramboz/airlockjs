@@ -1,0 +1,45 @@
+{
+  "file": "adobe-071-119-get-identity-overrides.test.js",
+  "tests": {
+    "071-119 local getIdentity edgeConfigOverrides (real Chromium, sink-served) > 071-119 SR-35.2 a local getIdentity override merges over the global on identity/acquire, as on stock": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-119 local getIdentity edgeConfigOverrides (real Chromium, sink-served) > 071-119 SR-35.2 the host allow-list array carries only the listed local getIdentity keys and diagnoses the rest": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-119 local getIdentity edgeConfigOverrides (real Chromium, sink-served) > 071-119 SR-35.2 without the host's allow a local getIdentity override is dropped and diagnosed": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-119 local getIdentity edgeConfigOverrides (real Chromium, sink-served) > 071-119 SR-35.2 a getIdentity call without a local override still sends the global only": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

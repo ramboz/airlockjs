@@ -1,0 +1,95 @@
+{
+  "file": "adobe-071-72-sink-request-batch-2.test.js",
+  "tests": {
+    "071-72 the sink is bound into the guard evidence hash > 071-72 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-72 sink request batch 2 (real Chromium, sink-served) > SR-30 required contexts > 071-72 SR-30.7 timestamp and implementationDetails are collected whatever context is listed, the same as stock": {
+      "fulfils": {
+        "fixture": 12,
+        "static": 36,
+        "page": 12,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-72 sink request batch 2 (real Chromium, sink-served) > SR-11 appendIdentityToUrl > 071-72 SR-11.2 the identity parameter is joined with ?, & or nothing (bare ?), and the fragment stays after it, the same as stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-72 sink request batch 2 (real Chromium, sink-served) > SR-12 consent gate > 071-72 SR-12.5 (NOT accepted: the first request also holds later ones through the identity cookie, so the consent hold is not isolated) the interact request follows the delayed consent response on both arms": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-72 sink request batch 2 (real Chromium, sink-served) > SR-12 consent gate > 071-72 SR-12.6 (NOT accepted: no recording shows the queue-empty cookie re-read) with only the consent cookie both arms still send the consent request": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-72 sink request batch 2 (real Chromium, sink-served) > S-04 consent hash store > 071-72 S-04.5 a setConsent whose consent matches the stored hash sends no request, the same as stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-72 sink request batch 2 (real Chromium, sink-served) > S-04 consent hash store > 071-72 S-04.4 (NOT accepted: only the Adobe.2.0 key is recorded) after a successful setConsent the hash for Adobe.2.0 is stored, as stock does": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-72 sink request batch 2 (real Chromium, sink-served) > SR-10 getIdentity > 071-72 SR-10.1 (NOT accepted: the null clause is not recorded) getIdentity keys the result by each requested namespace": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-72 sink request batch 2 (real Chromium, sink-served) > SR-27 consent precedence > 071-72 SR-27.2 (NOT accepted: only the cookie-out direction is servable) a stored consent cookie of out beats defaultConsent in, so neither arm sends the event": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "file": "adobe-072-03-action-replays.test.js",
+  "tests": {
+    "072-03 the recording is local and answers nothing > 072-03 the recording made no outbound request and served no response": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-05.1 setHtml empties the container and appends the new content, on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-05.3 setText sets the container textContent literally, on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-05.4 setAttribute sets each given attribute on the container, on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-05.5 setImageSource replaces src on an image container and leaves a non-image container unchanged, on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-05.17 (setHtml only, NOT accepted: the row spans 11 actions) re-applying to an already rendered container renders again, on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-05.19 (NOT accepted: preload) stock requests the image of inserted content; the chamber renderer has no preload step": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "072-03 DOM actions: stock recording versus the real chamber (real Chromium) > 072-03 SR-07 applyPropositions renders the supplied propositions into the page, on both arms, and sends no request of its own": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

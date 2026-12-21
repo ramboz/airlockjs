@@ -1,0 +1,55 @@
+{
+  "file": "adobe-071-98-id-migration.test.js",
+  "tests": {
+    "071-98 idMigrationEnabled is a plain chamber file key > 071-98 the file may carry idMigrationEnabled true or false: it is not blocked, not mirrored, and the merge keeps it": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-98 idMigrationEnabled against the legacy AMCV cookie (real Chromium) > 071-98 SR-28.1 s1-base idMigrationEnabled false in the chamber file: no legacy ECID is read and no AMCV cookie is written, as on stock": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 24,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-98 idMigrationEnabled against the legacy AMCV cookie (real Chromium) > 071-98 SR-28.2 s1-base idMigrationEnabled true in the chamber file: an existing legacy ECID cookie becomes the identity, as on stock, and the chamber writes the cookie host-only where stock sets a Domain": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 24,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-98 idMigrationEnabled against the legacy AMCV cookie (real Chromium) > 071-98 s5-fresh chamber-only idMigrationEnabled false: the acquire carries no legacy ECID and no AMCV cookie is written": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 20,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-98 idMigrationEnabled against the legacy AMCV cookie (real Chromium) > 071-98 s5-fresh chamber-only idMigrationEnabled true: the acquire carries the seeded legacy ECID and writes the cookie when absent": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 20,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

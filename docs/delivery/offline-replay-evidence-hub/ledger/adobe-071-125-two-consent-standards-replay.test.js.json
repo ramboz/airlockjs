@@ -1,0 +1,85 @@
+{
+  "file": "adobe-071-125-two-consent-standards-replay.test.js",
+  "tests": {
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 S-04.4 both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; each writes a hash key per standard.version": {
+      "fulfils": {
+        "fixture": 6,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 a returning visitor repeating the same Adobe 1.0 setConsent sends no request and leaves events released, not held (OD-C57-8)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 a saved hash with a consent cookie lacking a general entry is not trusted, so the repeat is sent like stock (OD-C57-8)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 a planted hash matching an Adobe 1.0 general:out refusal does not swallow it: the seal leaves granted and events are held (OD-C57-9)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 [Adobe 1.0 out, Adobe 1.0 in] with the honest saved in-hash is not short-circuited: the refusal reaches the seal (review v3 B3a)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 [Adobe 1.0 in, Adobe 2.0 collect n] with a planted 2.0 hash is not short-circuited (review v3 B3b)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 a planted hash matching an Adobe 2.0 collect pending entry is not short-circuited (review v3 N-c)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) > 071-125 a planted hash matching an Adobe 1.0 general:pending entry is not short-circuited: only an explicit grant skips (review v4 item 6)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

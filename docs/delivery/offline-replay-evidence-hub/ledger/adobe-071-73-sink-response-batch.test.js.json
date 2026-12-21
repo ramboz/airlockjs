@@ -1,0 +1,115 @@
+{
+  "file": "adobe-071-73-sink-response-batch.test.js",
+  "tests": {
+    "071-73 the sink is bound into the guard evidence hash > 071-73 binding: test/helpers/airlock-sink.js is a guard file, so a changed sink invalidates the evidence": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows whose recorded clause is only partly servable > 071-73 E-12 (NOT accepted: no malformed body is recorded and onRequestFailure cannot cross the bridge) a recorded 400 throws with its status and body on both arms": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows whose recorded clause is only partly servable > 071-73 SR-41.7 (NOT accepted: the pre-hidden style restore and the cancelled cache update are not observable, and s8-blocked records two failed interacts, seq 2 and 3, one per host, served per arm as recorded-failure) a failed first request rejects the same way on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) > 071-73 SR-25.7 (NOT accepted: intentional non-parity under ADR-0011 Option C, classified by the owner (071-90, decision sha 808a6e5f): stock sends the override configId, the chamber holds it at the seal) a per-call datastreamId override": {
+      "fulfils": {
+        "fixture": 6,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) > 071-73 E-17.1 (NOT accepted here; matched and accepted by 071-90: the queued event settles with {} on both arms) an event queued during pending consent settles once consent is out": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) > 071-73 E-17.2 (NOT accepted here; matched and accepted by 071-90) a new event after consent out does not reject on stock and sends nothing on either arm": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 SR-03.4 (NOT accepted: no recording carries an activation:pull handle) the destinations result cannot be compared": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 SR-03.3 (NOT accepted: no recording has several component responses in one response, so the merge order is not observable) the recorded handle types never repeat across components": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 S-13 (NOT accepted: every recorded response repeats one x-adobe-edge value, so a merge cannot be told from an overwrite) the beacon edge info merge cannot be compared": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 SR-41.5 (NOT accepted: ruleset-item appears only in request schema lists, never in a response handle, so no ruleset keyed on a context value is served) the decisionContext merge cannot be compared": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-73 sink response batch (real Chromium, sink-served) > rows that need a recording the corpus does not hold > 071-73 E-19.4 (accepted by 071-93, which replays its recorded identity/acquire failure) the only recorded identity/acquire failures are the 071-93 fixture's": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 0,
+        "page": 0,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

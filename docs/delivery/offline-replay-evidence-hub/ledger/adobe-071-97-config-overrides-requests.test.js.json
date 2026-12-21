@@ -1,0 +1,25 @@
+{
+  "file": "adobe-071-97-config-overrides-requests.test.js",
+  "tests": {
+    "071-97 global and local edgeConfigOverrides (real Chromium, sink-served) > 071-97 SR-35.1 a global edgeConfigOverrides is merged into the request meta of events, getIdentity and setConsent, as on stock": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 24,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-97 global and local edgeConfigOverrides (real Chromium, sink-served) > 071-97 SR-35.2 (NOT accepted here; see 071-119) a local sendEvent override wins per top-level key, and the rig run's chamber getIdentity request keeps only the global": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 24,
+        "page": 8,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

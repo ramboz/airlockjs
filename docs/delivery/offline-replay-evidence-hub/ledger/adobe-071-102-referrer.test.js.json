@@ -1,0 +1,35 @@
+{
+  "file": "adobe-071-102-referrer.test.js",
+  "tests": {
+    "071-102 one-time analytics referrer (real Chromium, sink-served) > 071-102 SR-30.6 oneTimeAnalyticsReferrer listed without web carries the recorded referrer, the same as stock": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-102 one-time analytics referrer (real Chromium, sink-served) > 071-102 SR-30.6 with web also listed both arms still carry the referrer and agree": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-102 one-time analytics referrer (real Chromium, sink-served) > 071-102 SR-30.6 not listed, not sent: neither arm carries the one-time referrer, and with it listed alone the page URL and title are absent from both requests": {
+      "fulfils": {
+        "fixture": 12,
+        "static": 36,
+        "page": 12,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

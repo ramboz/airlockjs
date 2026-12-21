@@ -1,0 +1,75 @@
+{
+  "file": "adobe-071-63-row-replays.test.js",
+  "tests": {
+    "071-63 local-recording replays (real Chromium) > E-06: configuration errors > 071-63 E-06.3 a wrong-typed orgId rejects the configuration with the stock type message": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-06: configuration errors > 071-63 E-06.1 (NOT accepted: partial) a missing orgId matches stock, but a missing datastream is rejected with the adapter's own text": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-06: configuration errors > 071-63 E-06.4 (NOT accepted: adapter pre-validation) a bad edgeDomain is rejected by bootAlloy before the stock validator runs": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 2,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > E-10: getIdentity and third-party cookies > 071-63 E-10 getIdentity rejects the CORE namespace when third-party cookies are disabled": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-63 E-01 E-02 E-03 (NOT accepted) the bridge has no configured-first state and refuses non-host commands with its own text": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 10,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-63 E-05 (NOT accepted) an edgeConfigId alias maps, but a conflicting datastreamId is not rejected": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-63 local-recording replays (real Chromium) > open rows: pinned divergences (NOT accepted) > 071-63 E-07 (NOT accepted) after a failed configure stock rejects later commands, and the airlock has no such state": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

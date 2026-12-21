@@ -1,0 +1,25 @@
+{
+  "file": "adobe-071-116-prehiding-request.test.js",
+  "tests": {
+    "071-116 prehidingStyle applies only on a rendering request: stock recording versus the real chamber (real Chromium) > 071-116 SR-29.1 a rendering request holds the style while pending, and nothing is hidden at boot, on both arms": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-116 prehidingStyle applies only on a rendering request: stock recording versus the real chamber (real Chromium) > 071-116 SR-29.1 an event that does not render, or omits renderDecisions, adds no style on either arm": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 16,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

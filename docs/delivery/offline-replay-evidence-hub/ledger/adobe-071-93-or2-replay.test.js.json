@@ -1,0 +1,95 @@
+{
+  "file": "adobe-071-93-or2-replay.test.js",
+  "tests": {
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-12 consent gate, on the recorded or2 consent exchange > 071-93 SR-12.5 (NOT accepted: the chamber boots pending because the seam refuses defaultConsent in, so the chamber boots pending while stock is configured in; both arms are not configured alike and the chamber cannot fail the goes-pending clause) with the identity cookie present, a send issued while setConsent is in flight waits for the consent response on both arms": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-12 consent gate, on the recorded or2 consent exchange > 071-93 SR-12.6 (NOT accepted: the capture records only defaultConsent in and out, and stock latches an out default at configure, so a cookie that turns in later does not open it; the queue-empty re-read needs a pending default no recording has, and the chamber seam holds regardless) a stored consent cookie flipped to in after configure does not release a defaultConsent out send on stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a stored consent cookie of in beats defaultConsent out on stock, and the chamber sends the interact too": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [
+        {
+          "kind": "no-recorded-match",
+          "detail": "POST POST privacy/set-consent https://edge.adobedc.net/ee/or2/v1/privacy/set-consent consent:Adobe/2.0/undefined"
+        }
+      ],
+      "total": 1
+    },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 positive control: the same held setup with a stored general=in sends one interact and raises no no-consent-input warning": {
+      "fulfils": {
+        "fixture": 4,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [
+        {
+          "kind": "no-recorded-match",
+          "detail": "POST POST privacy/set-consent https://edge.adobedc.net/ee/or2/v1/privacy/set-consent consent:Adobe/2.0/undefined"
+        }
+      ],
+      "total": 1
+    },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a stored consent cookie of out keeps the chamber send held": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a missing consent cookie keeps the chamber send held, with the no-consent-input warning": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > SR-27 consent precedence, on the recorded or2 exchange > 071-94 SR-27.2 a malformed or other-org consent cookie keeps the chamber send held": {
+      "fulfils": {
+        "fixture": 2,
+        "static": 36,
+        "page": 12,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) > E-19 appendIdentityToUrl with a failed identity fetch, on the recorded identity/acquire failure > 071-93 E-19.4 appendIdentityToUrl returns the url unchanged when the identity/acquire fetch fails, the same as stock": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

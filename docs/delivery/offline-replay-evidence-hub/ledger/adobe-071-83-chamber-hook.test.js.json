@@ -1,0 +1,105 @@
+{
+  "file": "adobe-071-83-chamber-hook.test.js",
+  "tests": {
+    "071-83 chamber-file onBeforeEventSend (real Chromium) > E-15 and E-16: a throwing hook and a false return > 071-83 E-15 a throwing onBeforeEventSend in the chamber file rejects sendEvent with stock's error and sends nothing": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-83 chamber-file onBeforeEventSend (real Chromium) > E-15 and E-16: a throwing hook and a false return > 071-83 E-16 a chamber-file onBeforeEventSend returning false resolves sendEvent empty and sends nothing": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-83 chamber-file onBeforeEventSend (real Chromium) > SR-21: what the hook edits and returns > 071-83 SR-21.1 a hook's mutation of the xdm is on the wire event exactly as stock sent it": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-83 chamber-file onBeforeEventSend (real Chromium) > SR-21: what the hook edits and returns > 071-83 SR-21.1 deleting a collected xdm field in the hook removes it from the wire, as stock does": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-83 chamber-file onBeforeEventSend (real Chromium) > SR-21: what the hook edits and returns > 071-83 SR-21.3 a hook's mutation of the data is on the wire event, as stock sent it": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-83 chamber-file onBeforeEventSend (real Chromium) > SR-21: what the hook edits and returns > 071-83 SR-21.1 and SR-21.3 reassigning the xdm and data sends exactly the reassigned objects, as stock does": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-83 chamber-file onBeforeEventSend (real Chromium) > SR-21: what the hook edits and returns > 071-83 SR-21.2 a hook that empties the xdm sends no xdm, as stock does": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-83 chamber-file onBeforeEventSend (real Chromium) > SR-21: what the hook edits and returns > 071-83 SR-21.4 a hook returning true, undefined or 0 does not cancel the event; only the literal false does": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 24,
+        "page": 6,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-83 chamber-file onBeforeEventSend (real Chromium) > ADR-0074 Q6: the chamber does not scaffold data.__adobe > 071-83 a hook writing data.__adobe.analytics without creating it rejects sendEvent, exactly as stock does": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-83 chamber-file onBeforeEventSend (real Chromium) > ADR-0074 Q6: the chamber does not scaffold data.__adobe > 071-83 a hook that creates data.__adobe first sends it on the wire, as stock does": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 8,
+        "page": 2,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

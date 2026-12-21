@@ -1,0 +1,35 @@
+{
+  "file": "adobe-071-121-identity-cookie-not-found.test.js",
+  "tests": {
+    "071-121 identity cookie not found lets queued events through (real Chromium, sink-served) > 071-121 E-20 with no identity cookie in the answer, both arms still send the queued second request, both calls resolve and the chamber equals stock": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-121 identity cookie not found lets queued events through (real Chromium, sink-served) > 071-121 E-20 neither arm ends with an identity cookie, and the released second request carries no identity entry": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-121 identity cookie not found lets queued events through (real Chromium, sink-served) > 071-121 E-20 contrast: with a valid identity cookie seeded both requests carry the identity entry on both arms, so the no-cookie case is a different branch": {
+      "fulfils": {
+        "fixture": 8,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}

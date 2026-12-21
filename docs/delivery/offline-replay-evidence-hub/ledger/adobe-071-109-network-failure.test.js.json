@@ -1,0 +1,25 @@
+{
+  "file": "adobe-071-109-network-failure.test.js",
+  "tests": {
+    "071-109 network failure (real Chromium, sink-served) > 071-109 E-11 (NOT accepted: no observable onRequestFailure outcome; the pre-hidden style is revealed by the chamber on failure but stays in stock, so the third clause is open) a network failure rejects sendEvent with the same message on both arms, and the failure is the recorded one, not a refused request": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    },
+    "071-109 network failure (real Chromium, sink-served) > 071-109 pin: on the failed first request stock Alloy keeps the pre-hiding style while the chamber removes it (the E-11 onRequestFailure outcome diverges, so E-11 stays open)": {
+      "fulfils": {
+        "fixture": 0,
+        "static": 12,
+        "page": 4,
+        "synthetic": 0
+      },
+      "violations": [],
+      "total": 0
+    }
+  }
+}
