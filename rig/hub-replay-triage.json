@@ -1,904 +1,761 @@
 {
- "schema": 1,
- "note": "Per-test classification of hub-mode vs flag-off offline-replay differences (072-08 S6f f-3b). `assertion` scopes each entry to the exact failing assertion.",
- "gaps": {
-  "G3": {
-   "what": "propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode",
-   "where": "no `decisions` message exists in connectors/alloy/hub-handler.js or core/hub-main.js; main only has caps.decisions at adapters/eds/index.js:1476 (deliverBody)",
-   "touches": "no seal, consent or contract change; needs an additive bridge message"
-  },
-  "G4": {
-   "what": "Alloy error text for a failed DataCollector request differs (the page sees the pump's refusal wording)",
-   "where": "core/egress-pump.js:46 drop(), core responds status 0",
-   "touches": "no"
-  },
-  "G5": {
-   "what": "set-consent request not observed in the expected place",
-   "where": "unverified; see adapters/eds/hub-start.js:162 consent()",
-   "touches": "unverified; may touch consent shape, ask C66 first"
-  },
-  "G6": {
-   "what": "after the ID-domain request fails, the edgeDomain fallback request is not made",
-   "where": "core/egress-pump.js failure path (status 0 reply) vs adapters/eds/index.js egress fallback",
-   "touches": "no"
-  },
-  "G7": {
-   "what": "the chamber's console log (setDebug, warnings) does not reach the page console",
-   "where": "chamber logs go to the hub-side port; nothing forwards them (connectors/alloy/hub-handler.js onMessage)",
-   "touches": "no"
-  },
-  "G9": {
-   "what": "the queued second identity request is not sent the same way",
-   "where": "unverified",
-   "touches": "unverified"
-  },
-  "G11": {
-   "what": "pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic",
-   "where": "adapters/eds/hub-start.js:105 pumpOptions has no diagnose; adapters/eds/hub-session.js:41 userDiagnose is undefined",
-   "touches": "diagnostics only; no seal change"
-  },
-  "G12": {
-   "what": "the interact body differs (decision scopes, schemas, personalization query)",
-   "where": "unverified; request is built in the chamber, compare body 2 in the test",
-   "touches": "unverified"
-  },
-  "G13": {
-   "what": "host commands under each consent state settle differently than flag-off",
-   "where": "adapters/eds/host-command.js plus connectors/alloy/hub-handler.js runHostCommand; unverified which state",
-   "touches": "unverified"
-  },
-  "G14": {
-   "what": "the chamber's Alloy does not see the pending consent in hub mode: its first request is attempted while consent is pending, the seal holds it, and on a grant it is released ahead of the set-consent; on a denial the opt-out set-consent is never forwarded to Adobe (flag-off forwards it as opt-out-forwarded). The request set, order or count therefore differs, and a flag-off failure that was harness timing shows a different first failure",
-   "where": "connectors/alloy/hub-handler.js (chamber consent wiring) and core/egress-pump.js:88-93 edgeForward, which forwards only /privacy/set-consent",
-   "touches": "no seal or contract change found; consent-adjacent, so C66 decides whether f-4 owns it"
-  }
- },
- "tests": [
-  {
-   "file": "adobe-064-34-consent-refusal-chromium.test.js",
-   "test": "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) a page refusal forwards the object stock Alloy puts on the wire, unchanged",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "AssertionError: expected [] to deeply equal [ [ { standard: 'Adobe', \u2026(2) } ] ] at /Users/ramboz/Pro",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-064-34-consent-refusal-chromium.test.js",
-   "test": "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) two updates in one tick: both refusals reach the wire, in order, as stock sends them",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "AssertionError: expected [] to deeply equal [ \u2026(2) ] at /Users/ramboz/Projects/misc/airlock/.worktre",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-069-01-handle-results-chromium.test.js",
-   "test": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC1: sendEvent resolves { propositions, decisions } as stock does (scoped JSON, named view render:false, named view render:true)",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [ \u2026(4) ] to deeply equal [ { ok: { \u2026(2) } }, \u2026(3) ] at /Users/ramboz/Projec",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-069-01-handle-results-chromium.test.js",
-   "test": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC4: applyPropositions({ viewName }) with propositions adds the cached view as stock does; an unknown view renders nothing and sends nothing",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected { hit: { ok: { \u2026(1) } }, \u2026(2) } to deeply equal { hit: { ok: { \u2026(1) } }, \u2026(",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-069-01-handle-results-chromium.test.js",
-   "test": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) 064-32 follow-up: a query-bearing notification-shaped push returns decisions, renders the DOM and sends one display, as stock does; the unfiltered query surfaces match",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected { res: { ok: { \u2026(2) } }, dom: 'orig' } to deeply equal { res: { ok: { \u2026(2) ",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-069-01-handle-results-chromium.test.js",
-   "test": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC4 (finding): stock 2.31.1 rejects { viewName } alone (its validator needs propositions) and renders nothing, and so does the wrapper; the handle renders the cached view",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected 'orig' to contain '<b>cart</b>' at /Users/ramboz/Projects/misc/airlock/.wor",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-071-109-network-failure.test.js",
-   "test": "071-109 network failure (real Chromium, sink-served) 071-109 E-11 (NOT accepted: no observable onRequestFailure outcome; the pre-hidden style is revealed by the chamber on failure but stays in stock, so the third clause is open) a network failure rejects sendEvent with the same message on both arms, and the failure is the recorded one, not a refused request",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G4",
-   "assertion": "AssertionError: expected '[DataCollector] An error occurred whi\u2026' to be '[DataCollector] An error oc"
-  },
-  {
-   "file": "adobe-071-110-subscribe-ruleset-items.test.js",
-   "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) accepted rows 071-110 SR-09.2 subscribeRulesetItems resolves exactly an unsubscribe function; calling it (twice) stops delivery to that subscriber only, on both arms",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected { a: +0, b: +0 } to deeply equal { a: +0, b: 1 } at /Users/ramboz/Projects/"
-  },
-  {
-   "file": "adobe-071-110-subscribe-ruleset-items.test.js",
-   "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) accepted rows 071-110 SR-09.4 a subscriber registered after an emission is replayed the last emission once at registration, and one registered before any emission is not called, on both arms",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected +0 to be 1 // Object.is equality at /Users/ramboz/Projects/misc/airlock/.wo"
-  },
-  {
-   "file": "adobe-071-110-subscribe-ruleset-items.test.js",
-   "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) accepted rows 071-110 SR-09.6 with only the default boot (no personalization or onDecisions wiring) a subscriber is still called on a page-view send, on both arms",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram"
-  },
-  {
-   "file": "adobe-071-110-subscribe-ruleset-items.test.js",
-   "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) rows that stay open (pinned, not counted) 071-110 SR-09.1 (NOT accepted: grouping, filtering and the collect helper need a recorded ruleset-item response, and s1-base carries none) each emission calls the subscriber once with a propositions object and a helper function on both arms",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected undefined to deeply equal { p: { propositions: [] }, n: 2, \u2026(1) } at /Users"
-  },
-  {
-   "file": "adobe-071-110-subscribe-ruleset-items.test.js",
-   "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) rows that stay open (pinned, not counted) 071-110 SR-09.3 (NOT accepted: with an empty emission a surfaces or schemas filter cannot be told from no filter) every filter variant is called once with an empty propositions list on both arms",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected { none: +0, surfaces: +0, \u2026(2) } to deeply equal { none: 1, surfaces: 1, \u2026("
-  },
-  {
-   "file": "adobe-071-110-subscribe-ruleset-items.test.js",
-   "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) rows that stay open (pinned, not counted) 071-110 SR-09.5 (NOT accepted: only the order against the send promise is observable, not the response-handling pipeline the row defines) the subscriber runs before the send promise resolves on both arms",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [ 'resolved' ] to deeply equal [ 'callback', 'resolved' ] at /Users/ramboz/"
-  },
-  {
-   "file": "adobe-071-121-identity-cookie-not-found.test.js",
-   "test": "071-121 identity cookie not found lets queued events through (real Chromium, sink-served) 071-121 E-20 with no identity cookie in the answer, both arms still send the queued second request, both calls resolve and the chamber equals stock",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G9",
-   "assertion": "AssertionError: expected [ \u2026(2) ] to deeply equal [ \u2026(2) ] at /Users/ramboz/Projects/misc/airlock/.w"
-  },
-  {
-   "file": "adobe-071-125-two-consent-standards-replay.test.js",
-   "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 S-04.4 both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; each writes a hash key per standard.version",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "page.evaluate: Error: [alloy] [Consent] An error occurred while executing the setConsent command. Ca"
-  },
-  {
-   "file": "adobe-071-125-two-consent-standards-replay.test.js",
-   "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 a saved hash with a consent cookie lacking a general entry is not trusted, so the repeat is sent like stock (OD-C57-8)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected 0 to be greater than 0 at /Users/ramboz/Projects/misc/airlock/.worktrees/pr"
-  },
-  {
-   "file": "adobe-071-125-two-consent-standards-replay.test.js",
-   "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 a planted hash matching an Adobe 1.0 general:out refusal does not swallow it: the seal leaves granted and events are held (OD-C57-9)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected 0 to be greater than 0 at /Users/ramboz/Projects/misc/airlock/.worktrees/pr"
-  },
-  {
-   "file": "adobe-071-125-two-consent-standards-replay.test.js",
-   "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 [Adobe 1.0 out, Adobe 1.0 in] with the honest saved in-hash is not short-circuited: the refusal reaches the seal (review v3 B3a)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected 0 to be greater than 0 at heldNotReleased (/Users/ramboz/Projects/misc/airl"
-  },
-  {
-   "file": "adobe-071-125-two-consent-standards-replay.test.js",
-   "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 [Adobe 1.0 in, Adobe 2.0 collect n] with a planted 2.0 hash is not short-circuited (review v3 B3b)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected 0 to be greater than 0 at heldNotReleased (/Users/ramboz/Projects/misc/airl"
-  },
-  {
-   "file": "adobe-071-125-two-consent-standards-replay.test.js",
-   "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 a planted hash matching an Adobe 2.0 collect pending entry is not short-circuited (review v3 N-c)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected 0 to be greater than 0 at heldNotReleased (/Users/ramboz/Projects/misc/airl"
-  },
-  {
-   "file": "adobe-071-125-two-consent-standards-replay.test.js",
-   "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 a planted hash matching an Adobe 1.0 general:pending entry is not short-circuited: only an explicit grant skips (review v4 item 6)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected 0 to be greater than 0 at heldNotReleased (/Users/ramboz/Projects/misc/airl"
-  },
-  {
-   "file": "adobe-071-61-row-replays.test.js",
-   "test": "071-61 recorded-capture replays (real Chromium) SR-25: routing of the interact URL 071-61 SR-25.5 the first request goes to the ID domain and falls back to edgeDomain after demdex fails",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G6",
-   "assertion": "AssertionError: expected [ 'adobedc.demdex.net' ] to deeply equal [ 'adobedc.demdex.net', \u2026(1) ] at "
-  },
-  {
-   "file": "adobe-071-61-row-replays.test.js",
-   "test": "071-61 recorded-capture replays (real Chromium) E-14: demdex failure retried on edgeDomain 071-61 E-14 the second egress targets edge.adobedc.net after the demdex request fails",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G6",
-   "assertion": "AssertionError: expected undefined to be 'edge.adobedc.net' // Object.is equality at /Users/ramboz/P"
-  },
-  {
-   "file": "adobe-071-62-row-replays.test.js",
-   "test": "071-62 recorded-capture replays (real Chromium) SR-03: the sendEvent result 071-62 SR-03.1 the result always carries a propositions array, empty when the answer returned none",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [] to deeply equal [ { \u2026(3) }, { \u2026(3) } ] at /Users/ramboz/Projects/misc/ai"
-  },
-  {
-   "file": "adobe-071-62-row-replays.test.js",
-   "test": "071-62 recorded-capture replays (real Chromium) SR-03: the sendEvent result 071-62 SR-03.2 unrendered visible items are in decisions; render-attempted ones are not",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [] to deeply equal [ true, true, false ] at /Users/ramboz/Projects/misc/air"
-  },
-  {
-   "file": "adobe-071-62-row-replays.test.js",
-   "test": "071-62 recorded-capture replays (real Chromium) SR-41.4: renderDecisions false by default 071-62 SR-41.4 renderDecisions false or omitted returns the propositions unrendered and sends no display notification",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
-  },
-  {
-   "file": "adobe-071-62-row-replays.test.js",
-   "test": "071-62 recorded-capture replays (real Chromium) SR-12: setConsent 071-62 SR-12.2 the consent object is carried in the set-consent request, for y and n",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G5",
-   "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram"
-  },
-  {
-   "file": "adobe-071-62-row-replays.test.js",
-   "test": "071-62 recorded-capture replays (real Chromium) E-19.1: a send while consent is pending waits 071-62 E-19.1 queued sends make no egress until consent is in, then both proceed after the set-consent",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "AssertionError: expected 1 to be +0 // Object.is equality at /Users/ramboz/Projects/misc/airlock/.wo"
-  },
-  {
-   "file": "adobe-071-66-row-replays.test.js",
-   "test": "071-66 recorded-capture replays (real Chromium) SR-41: renderDecisions and the personalization option 071-66 SR-41.1 renderDecisions true renders the returned propositions and sends the display notification",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "TypeError: Cannot read properties of undefined (reading 'body') at bodyOf (/Users/ramboz/Projects/mi"
-  },
-  {
-   "file": "adobe-071-66-row-replays.test.js",
-   "test": "071-66 recorded-capture replays (real Chromium) SR-03.3: merged return values 071-66 SR-03.3 (NOT accepted: ordering unobservable) one response yields a combined propositions list, but merge order needs several components",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [] to deeply equal [ \u2026(3) ] at /Users/ramboz/Projects/misc/airlock/.worktre"
-  },
-  {
-   "file": "adobe-071-73-sink-response-batch.test.js",
-   "test": "071-73 sink response batch (real Chromium, sink-served) rows whose recorded clause is only partly servable 071-73 SR-41.7 (NOT accepted: the pre-hidden style restore and the cancelled cache update are not observable, and s8-blocked records two failed interacts, seq 2 and 3, one per host, served per arm as recorded-failure) a failed first request rejects the same way on both arms",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G4",
-   "assertion": "AssertionError: expected '[DataCollector] An error occurred whi\u2026' to be '[DataCollector] An error oc"
-  },
-  {
-   "file": "adobe-071-73-sink-response-batch.test.js",
-   "test": "071-73 sink response batch (real Chromium, sink-served) 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) 071-73 E-17.1 (NOT accepted here; matched and accepted by 071-90: the queued event settles with {} on both arms) an event queued during pending consent settles once consent is out",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "I1",
-   "reason": "queued event settles once consent is out: the set-consent and interact order differs",
-   "assertion": "AssertionError: expected { Object (err) } to deeply equal { ok: {} } at /Users/ramboz/Projects/misc/"
-  },
-  {
-   "file": "adobe-071-85-debug.test.js",
-   "test": "071-85 debug (real Chromium, sink-served) 071-85 SR-02.2 debugEnabled in the chamber file starts debug logging at configure: getLibraryInfo reports it and the log reaches the page console, as on stock",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G7",
-   "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
-  },
-  {
-   "file": "adobe-071-85-debug.test.js",
-   "test": "071-85 debug (real Chromium, sink-served) 071-85 SR-02.1 setDebug switches the log on and off, resolving {} like stock",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G7",
-   "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
-  },
-  {
-   "file": "adobe-071-85-debug.test.js",
-   "test": "071-85 debug (real Chromium, sink-served) 071-85 E-19.2 with consent pending appendIdentityToUrl warns on the page console and returns its options unchanged, as on stock",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G7",
-   "assertion": "AssertionError: expected [] to include '[alloy] [Identity] Unable to append i\u2026' at Proxy.<anonymous>"
-  },
-  {
-   "file": "adobe-071-90-owner-decision-rows.test.js",
-   "test": "071-90 owner-decision rows (real Chromium, sink-served) E-17: events after consent goes out settle with stock's empty result 071-90 E-17.1 an event queued during pending consent settles with {} once consent is out, as on stock, and sends nothing",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "I1",
-   "reason": "same queued-event shape as 071-73: settles with an error because the consent answer and the queued request cross",
-   "assertion": "AssertionError: expected { Object (err) } to deeply equal { ok: {} } at /Users/ramboz/Projects/misc/"
-  },
-  {
-   "file": "adobe-071-93-or2-replay.test.js",
-   "test": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) E-19 appendIdentityToUrl with a failed identity fetch, on the recorded identity/acquire failure 071-93 E-19.4 appendIdentityToUrl returns the url unchanged when the identity/acquire fetch fails, the same as stock",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G7",
-   "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
-  },
-  {
-   "file": "adobe-071-99-debug-followups.test.js",
-   "test": "071-99 debug follow-ups (real Chromium, sink-served) 071-99 SR-41.6 in authoring mode both arms log the warning, send personalization enabled:false and start no personalization work",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G7",
-   "assertion": "AssertionError: expected [] to deeply equal [ Array(1) ] at /Users/ramboz/Projects/misc/airlock/.wor"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) AC3: edge domain kind credentials: include is applied on the main thread: a wildcard CORS answer fails the request",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "Error: offline guard: 2 non-fixture request(s): synthetic-fulfil https://adobedc.demdex.net/ee/v1/in",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) a seal hold does not trigger Alloy's other-host fallback a consent-held request (stale 'in' cookie, an explicit pending page consent vector) is held once, with no second try",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) AC6: S8 error shapes cross the bridge blocked network: both hosts fail, the chamber sees status 0 (a rejected fetch), nothing is silent",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G6",
-   "assertion": "AssertionError: expected [ 'adobedc.demdex.net' ] to deeply equal [ 'adobedc.demdex.net', \u2026(1) ] at "
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged a beacon off the allowlist is held with a visible diagnostic",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged an IMG load in the chamber is held at the endpoint ceiling, not tagged and not sent",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged a IFRAME load in the chamber is tagged with its reason, not swallowed",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected undefined to match object { disposition: 'not-bridged' } at Proxy.<anonymou"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged a SCRIPT load in the chamber is tagged with its reason, not swallowed",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected undefined to match object { disposition: 'not-bridged' } at Proxy.<anonymou"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) AC4: an unknown handle type is loud emits an error diagnostic for a type outside the known list",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected undefined to match object { level: 'error', \u2026(1) } at Proxy.<anonymous> (fi",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b3-commands.test.js",
-   "test": "064-19 command coverage (real Chromium) AC4 S6: the consent hold with the recorded consent state (row 8) s6-in: nothing leaves while pending; on grant the set-consent and both queued events go as recorded",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "AssertionError: expected 1 to be +0 // Object.is equality at /Users/ramboz/Projects/misc/airlock/.wo"
-  },
-  {
-   "file": "adobe-b3-commands.test.js",
-   "test": "064-19 command coverage (real Chromium) AC4 S6: the consent hold with the recorded consent state (row 8) s6-pending-in: a three-second wait while pending sends nothing, then the grant behaves like s6-in",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "AssertionError: expected 1 to be +0 // Object.is equality at /Users/ramboz/Projects/misc/airlock/.wo"
-  },
-  {
-   "file": "adobe-b3-commands.test.js",
-   "test": "064-19 command coverage (real Chromium) AC4 S6: the consent hold with the recorded consent state (row 8) s6-out: queued events are dropped; only the opt-out set-consent n is forwarded, without the identity fetch (068-02)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "AssertionError: expected 1 to be +0 // Object.is equality at /Users/ramboz/Projects/misc/airlock/.wo"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) AC3 S7 through the production path (push, then the stock-shaped link click and SPA view) s7-base: the three interacts compare clean",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G12",
-   "assertion": "AssertionError: body 2: expected [ \u2026(3) ] to deeply equal [] at /Users/ramboz/Projects/misc/airlock/"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) AC3 S7 through the production path (push, then the stock-shaped link click and SPA view) s7-repeat: the three interacts compare clean",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G12",
-   "assertion": "AssertionError: body 2: expected [ \u2026(3) ] to deeply equal [] at /Users/ramboz/Projects/misc/airlock/"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a push naming a cached view renders it and carries its display notification in that event, as stock",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [ { \u2026(4) }, { \u2026(4) } ] to deeply equal [ { \u2026(4) }, { \u2026(4) } ] at /Users/ram",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) the first response renders nothing of the cache without renderDecisions, and only the named view with it, as stock",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [ { \u2026(4) } ] to deeply equal [ { \u2026(4) }, { \u2026(4) } ] at /Users/ramboz/Projec",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) returning to a view re-renders it once per push, and an unknown view sends the empty view notification, as stock",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [ { \u2026(4) }, { \u2026(4) }, { \u2026(4) }, \u2026(3) ] to deeply equal [ { \u2026(4) }, { \u2026(4) }",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a ruleset item and a view proposition in the same event render and notify the view once, as stock",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) prehidingStyle is applied before the answer and removed after rendering, like stock",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "Error: offline guard: 10 non-fixture request(s): synthetic-fulfil https://main--aem-eds-airlock-poc-",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) external link (click on a nested element): the auto-collected request body is stock's",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) download link: the auto-collected request body is stock's",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) internal link: the auto-collected request body is stock's",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: view propositions reaching onDecisions carry renderAttempted as stock's result propositions do",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [] to deeply equal [ [ [ 'cart', true ] ] ] at /Users/ramboz/Projects/misc/",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: a scoped first push naming a view the fetch answer lacks ends in the empty-view state stock reaches",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [ { \u2026(4) } ] to deeply equal [ { \u2026(4) }, { \u2026(4) } ] at /Users/ramboz/Projec",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [ { \u2026(3) } ] to deeply equal [ { \u2026(3) }, { \u2026(3) } ] at same (/Users/ramboz/",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [ { \u2026(3) } ] to deeply equal [ { \u2026(3) }, { \u2026(3) } ] at same (/Users/ramboz/",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected [ { \u2026(3) } ] to deeply equal [ { \u2026(3) }, { \u2026(3) } ] at same (/Users/ramboz/",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T2f: the chamber's fatal follows the beacon an earlier event reserved on the bridge",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "page.waitForFunction: Timeout 15000ms exceeded. at run (/Users/ramboz/Projects/misc/airlock/.worktre",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b4-personalization.test.js",
-   "test": "064-20 personalization and host DOM (real Chromium) M3 and row 11/12: ruleset items as data (SYNTHETIC ruleset answer, no capture) subscribeRulesetItems delivers evaluated items to the main-thread callback as data",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "TypeError: Cannot read properties of undefined (reading 'propositions') at /Users/ramboz/Projects/mi",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b5-martech.test.js",
-   "test": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC1 (boot path): martechConfig.airlock (no pre-booted handle) boots the chamber and sends the stock run's requests",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "page.evaluate: Error: the Alloy chamber did not answer setConsent within 10000 ms at https://main--a",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b5-martech.test.js",
-   "test": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC4a: the combined { propositions, viewName } applyPropositions form, with a warmed view cache, gives the stock run's whole result and DOM",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "AssertionError: expected { warm: { ok: { \u2026(2) } }, \u2026(3) } to deeply equal { warm: { ok: { \u2026(2) } }, ",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b5-martech.test.js",
-   "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC3 (069-05): a synthetic offer renders and is reported as stock does, trackPageView:false (requests equal stock's)",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "AssertionError: expected [ \u2026(2) ] to deeply equal [ \u2026(3) ] at compareRequests (/Users/ramboz/Project",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b5-martech.test.js",
-   "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC8 (069-05): trackPageView:true, the offer renders and is reported once in both arms; stock sends it as a separate display after the page view, the library bundles it into the page view",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected 'default' to contain 'airlock-069-05-offer' at /Users/ramboz/Projects/misc/",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b5-martech.test.js",
-   "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC2 (069-05): an offer rendered after personalizationTimeout (block decorated late) sends the late propositionDisplay as stock does",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "AssertionError: expected [ \u2026(3) ] to deeply equal [ \u2026(4) ] at compareRequests (/Users/ramboz/Project",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b5-martech.test.js",
-   "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC6 (069-05): the library fetches only its declared scopes; stock adds __view__, the page surface and the dom-action schema",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G12",
-   "assertion": "AssertionError: expected [ \u2026(2) ] to deeply equal [ \u2026(3) ] at compareRequests (/Users/ramboz/Project"
-  },
-  {
-   "file": "adobe-b5-martech.test.js",
-   "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC7 (069-05): the library renders only into a declared placement; with none for the scope it renders nothing (stock renders any selector)",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected 'default' to contain 'airlock-069-05-offer' at /Users/ramboz/Projects/misc/",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b5-martech.test.js",
-   "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized true: how martechLazy settles and what is sent, library versus stock",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "Error: offline guard: 6 non-fixture request(s): synthetic-fulfil https://main--aem-eds-airlock-poc--",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b5-martech.test.js",
-   "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized false: how martechLazy settles and what is sent, library versus stock",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "Error: offline guard: 6 non-fixture request(s): synthetic-fulfil https://main--aem-eds-airlock-poc--",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b6-surface.test.js",
-   "test": "064-22 out-of-default-surface dispositions (real Chromium) AC3: BrandConcierge streaming fetch is held at the seal the conversation request is not on the allowlist, so it is held visibly and Alloy gives up",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G11",
-   "assertion": "AssertionError: expected +0 to be 4 // Object.is equality at /Users/ramboz/Projects/misc/airlock/.wo"
-  },
-  {
-   "file": "adobe-b6-surface.test.js",
-   "test": "064-22 out-of-default-surface dispositions (real Chromium) Audiences activation pixels: governed by the seam, held off the ceiling a URL destination is held at the endpoint ceiling and never leaves the chamber",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-h1-host-command.test.js",
-   "test": "064-26 the five commands through the real chamber (real Chromium) consent 'pending': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G13",
-   "assertion": "AssertionError: expected { \u2026(5) } to deeply equal { \u2026(5) } at /Users/ramboz/Projects/misc/airlock/.w"
-  },
-  {
-   "file": "adobe-h1-host-command.test.js",
-   "test": "064-26 the five commands through the real chamber (real Chromium) consent 'denied': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G13",
-   "assertion": "AssertionError: expected { \u2026(5) } to deeply equal { \u2026(5) } at /Users/ramboz/Projects/misc/airlock/.w"
-  },
-  {
-   "file": "adobe-h1-host-command.test.js",
-   "test": "064-26 the five commands through the real chamber (real Chromium) consent 'granted': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G13",
-   "assertion": "AssertionError: expected [ { \u2026(4) }, { \u2026(4) } ] to have a length of 1 but got 2 at Proxy.<anonymous>"
-  },
-  {
-   "file": "adobe-h1-host-command.test.js",
-   "test": "064-26 the five commands through the real chamber (real Chromium) consent 'stale in cookie on a pending page': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G13",
-   "assertion": "AssertionError: expected { \u2026(5) } to deeply equal { \u2026(5) } at /Users/ramboz/Projects/misc/airlock/.w"
-  },
-  {
-   "file": "adobe-h1-host-command.test.js",
-   "test": "064-26 the five commands through the real chamber (real Chromium) no consent input (hold on, no vector): the labelled ADR-0062 hold difference, with a warning and a later command still settling",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G13",
-   "assertion": "AssertionError: expected { \u2026(5) } to deeply equal { \u2026(5) } at /Users/ramboz/Projects/misc/airlock/.w",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-h1-host-command.test.js",
-   "test": "064-26 the five commands through the real chamber (real Chromium) a command parked under pending consent stays pending, then resolves once consent is granted",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G14",
-   "assertion": "Error: offline guard: 4 non-fixture request(s): synthetic-fulfil https://adobedc.demdex.net/ee/v1/id"
-  },
-  {
-   "file": "adobe-h1-host-command.test.js",
-   "test": "064-26 the five commands through the real chamber (real Chromium) the production worker refuses a raw command message for an unlisted name or evaluateRulesets and never calls Alloy",
-   "flagOff": "passed",
-   "hub": "failed",
-   "bucket": "H",
-   "reason": "the test posts a raw command straight into the chamber worker; behind the hub that scope no longer takes commands",
-   "assertion": "Error: STACK_TRACE_ERROR at task (file:///Users/ramboz/Projects/misc/airlock/.worktrees/probable-tri"
-  },
-  {
-   "file": "adobe-storage-grant.test.js",
-   "test": "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) outside the grant stays blocked a site narrowing the grant drops the consent-hash write at the seal, visibly, and persists nothing",
-   "flagOff": "failed",
-   "hub": "failed",
-   "bucket": "G",
-   "gap": "G3",
-   "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo",
-   "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them consent revoked while a Blob is being read: the seal still holds the beacon when it is posted",
-   "flagOff": "failed",
-   "hub": "passed",
-   "bucket": "improved",
-   "reason": "passes in hub mode, fails flag-off (the recorded flag-off failure is its harness timing)",
-   "assertion": ""
-  }
- ],
- "volatile": [
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fetch B, fetch C: A B C",
-   "gap": "G14",
-   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fast Blob beacon B, fetch C: A B C",
-   "gap": "G14",
-   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fetch B, string-body beacon C: A B C",
-   "gap": "G14",
-   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them a Blob read that fails still posts its beacon in place, and later calls are not held",
-   "gap": "G14",
-   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them a body whose text() is not a promise posts in place and does not wedge later calls",
-   "gap": "G14",
-   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
-  },
-  {
-   "file": "adobe-b2-egress.test.js",
-   "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them with no Blob pending, calls post in call order as before",
-   "gap": "G14",
-   "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
-  }
- ]
+  "schema": 1,
+  "note": "Per-test classification of hub-mode vs flag-off offline-replay differences (072-08 S6f f-3b). `assertion` scopes each entry to the exact failing assertion.",
+  "gaps": {
+    "G3": {
+      "what": "propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode",
+      "where": "no `decisions` message exists in connectors/alloy/hub-handler.js or core/hub-main.js; main only has caps.decisions at adapters/eds/index.js:1476 (deliverBody)",
+      "touches": "no seal, consent or contract change; needs an additive bridge message"
+    },
+    "G4": {
+      "what": "Alloy error text for a failed DataCollector request differs (the page sees the pump's refusal wording)",
+      "where": "core/egress-pump.js:46 drop(), core responds status 0",
+      "touches": "no"
+    },
+    "G6": {
+      "what": "after the ID-domain request fails, the edgeDomain fallback request is not made",
+      "where": "core/egress-pump.js failure path (status 0 reply) vs adapters/eds/index.js egress fallback",
+      "touches": "no"
+    },
+    "G7": {
+      "what": "the chamber's console log (setDebug, warnings) does not reach the page console",
+      "where": "chamber logs go to the hub-side port; nothing forwards them (connectors/alloy/hub-handler.js onMessage)",
+      "touches": "no"
+    },
+    "G9": {
+      "what": "the queued second identity request is not sent the same way",
+      "where": "unverified",
+      "touches": "unverified"
+    },
+    "G11": {
+      "what": "pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic",
+      "where": "adapters/eds/hub-start.js:105 pumpOptions has no diagnose; adapters/eds/hub-session.js:41 userDiagnose is undefined",
+      "touches": "diagnostics only; no seal change"
+    },
+    "G12": {
+      "what": "the interact body differs (decision scopes, schemas, personalization query)",
+      "where": "unverified; request is built in the chamber, compare body 2 in the test",
+      "touches": "unverified"
+    },
+    "G15": {
+      "what": "seven tests that fail in both modes with a different first failure which the G14 fix did not change (adobe-b5-martech x6 and one b2-egress CORS test); G14 was not their cause",
+      "where": "not traced; first-failure text only",
+      "touches": "unverified; no seal, consent or contract change is implied"
+    },
+    "G16": {
+      "what": "two same-tick Adobe consent updates: only the first reaches the wire, the second refusal is held (stock sends both). Suspected: main's opt-out registration is single-slot and the pump rebuilds against the latest one when the hub's requests arrive",
+      "where": "core/egress-pump.js expectOptOut (replace-not-append) and adapters/eds/session-host.js expectOptOutConsent",
+      "touches": "fails closed (the request stays held); consent-adjacent, no seal weakening; not a frozen contract"
+    }
+  },
+  "tests": [
+    {
+      "file": "adobe-064-34-consent-refusal-chromium.test.js",
+      "test": "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) two updates in one tick: both refusals reach the wire, in order, as stock sends them",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G16",
+      "assertion": "AssertionError: expected [ [ { standard: 'Adobe', \u2026(2) } ] ] to deeply equal [ \u2026(2) ] at /Users/ramboz/Projects/misc/air",
+      "reason": "flag-off fails at the offline guard; hub now fails at the wire assertion: one of the two same-tick refusals is held"
+    },
+    {
+      "file": "adobe-069-01-handle-results-chromium.test.js",
+      "test": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC1: sendEvent resolves { propositions, decisions } as stock does (scoped JSON, named view render:false, named view render:true)",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [ \u2026(4) ] to deeply equal [ { ok: { \u2026(2) } }, \u2026(3) ] at /Users/ramboz/Projec",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-069-01-handle-results-chromium.test.js",
+      "test": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC4: applyPropositions({ viewName }) with propositions adds the cached view as stock does; an unknown view renders nothing and sends nothing",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected { hit: { ok: { \u2026(1) } }, \u2026(2) } to deeply equal { hit: { ok: { \u2026(1) } }, \u2026(",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-069-01-handle-results-chromium.test.js",
+      "test": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) 064-32 follow-up: a query-bearing notification-shaped push returns decisions, renders the DOM and sends one display, as stock does; the unfiltered query surfaces match",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected { res: { ok: { \u2026(2) } }, dom: 'orig' } to deeply equal { res: { ok: { \u2026(2) ",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-069-01-handle-results-chromium.test.js",
+      "test": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC4 (finding): stock 2.31.1 rejects { viewName } alone (its validator needs propositions) and renders nothing, and so does the wrapper; the handle renders the cached view",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected 'orig' to contain '<b>cart</b>' at /Users/ramboz/Projects/misc/airlock/.wor",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-071-109-network-failure.test.js",
+      "test": "071-109 network failure (real Chromium, sink-served) 071-109 E-11 (NOT accepted: no observable onRequestFailure outcome; the pre-hidden style is revealed by the chamber on failure but stays in stock, so the third clause is open) a network failure rejects sendEvent with the same message on both arms, and the failure is the recorded one, not a refused request",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G4",
+      "assertion": "AssertionError: expected '[DataCollector] An error occurred whi\u2026' to be '[DataCollector] An error oc"
+    },
+    {
+      "file": "adobe-071-110-subscribe-ruleset-items.test.js",
+      "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) accepted rows 071-110 SR-09.2 subscribeRulesetItems resolves exactly an unsubscribe function; calling it (twice) stops delivery to that subscriber only, on both arms",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected { a: +0, b: +0 } to deeply equal { a: +0, b: 1 } at /Users/ramboz/Projects/"
+    },
+    {
+      "file": "adobe-071-110-subscribe-ruleset-items.test.js",
+      "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) accepted rows 071-110 SR-09.4 a subscriber registered after an emission is replayed the last emission once at registration, and one registered before any emission is not called, on both arms",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected +0 to be 1 // Object.is equality at /Users/ramboz/Projects/misc/airlock/.wo"
+    },
+    {
+      "file": "adobe-071-110-subscribe-ruleset-items.test.js",
+      "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) accepted rows 071-110 SR-09.6 with only the default boot (no personalization or onDecisions wiring) a subscriber is still called on a page-view send, on both arms",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram"
+    },
+    {
+      "file": "adobe-071-110-subscribe-ruleset-items.test.js",
+      "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) rows that stay open (pinned, not counted) 071-110 SR-09.1 (NOT accepted: grouping, filtering and the collect helper need a recorded ruleset-item response, and s1-base carries none) each emission calls the subscriber once with a propositions object and a helper function on both arms",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected undefined to deeply equal { p: { propositions: [] }, n: 2, \u2026(1) } at /Users"
+    },
+    {
+      "file": "adobe-071-110-subscribe-ruleset-items.test.js",
+      "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) rows that stay open (pinned, not counted) 071-110 SR-09.3 (NOT accepted: with an empty emission a surfaces or schemas filter cannot be told from no filter) every filter variant is called once with an empty propositions list on both arms",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected { none: +0, surfaces: +0, \u2026(2) } to deeply equal { none: 1, surfaces: 1, \u2026("
+    },
+    {
+      "file": "adobe-071-110-subscribe-ruleset-items.test.js",
+      "test": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) rows that stay open (pinned, not counted) 071-110 SR-09.5 (NOT accepted: only the order against the send promise is observable, not the response-handling pipeline the row defines) the subscriber runs before the send promise resolves on both arms",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [ 'resolved' ] to deeply equal [ 'callback', 'resolved' ] at /Users/ramboz/"
+    },
+    {
+      "file": "adobe-071-121-identity-cookie-not-found.test.js",
+      "test": "071-121 identity cookie not found lets queued events through (real Chromium, sink-served) 071-121 E-20 with no identity cookie in the answer, both arms still send the queued second request, both calls resolve and the chamber equals stock",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G9",
+      "assertion": "AssertionError: expected [ \u2026(2) ] to deeply equal [ \u2026(2) ] at /Users/ramboz/Projects/misc/airlock/.w"
+    },
+    {
+      "file": "adobe-071-125-two-consent-standards-replay.test.js",
+      "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 S-04.4 both arms send the Adobe 2.0 call to /ee/v1 then the Adobe 1.0 call on the cluster path; each writes a hash key per standard.version",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "page.evaluate: Error: [alloy] [Consent] An error occurred while executing the setConsent command. Ca"
+    },
+    {
+      "file": "adobe-071-125-two-consent-standards-replay.test.js",
+      "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 a saved hash with a consent cookie lacking a general entry is not trusted, so the repeat is sent like stock (OD-C57-8)",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected 0 to be greater than 0 at /Users/ramboz/Projects/misc/airlock/.worktrees/pr"
+    },
+    {
+      "file": "adobe-071-125-two-consent-standards-replay.test.js",
+      "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 a planted hash matching an Adobe 1.0 general:out refusal does not swallow it: the seal leaves granted and events are held (OD-C57-9)",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected 0 to be greater than 0 at /Users/ramboz/Projects/misc/airlock/.worktrees/pr"
+    },
+    {
+      "file": "adobe-071-125-two-consent-standards-replay.test.js",
+      "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 [Adobe 1.0 out, Adobe 1.0 in] with the honest saved in-hash is not short-circuited: the refusal reaches the seal (review v3 B3a)",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected 0 to be greater than 0 at heldNotReleased (/Users/ramboz/Projects/misc/airl"
+    },
+    {
+      "file": "adobe-071-125-two-consent-standards-replay.test.js",
+      "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 [Adobe 1.0 in, Adobe 2.0 collect n] with a planted 2.0 hash is not short-circuited (review v3 B3b)",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected 0 to be greater than 0 at heldNotReleased (/Users/ramboz/Projects/misc/airl"
+    },
+    {
+      "file": "adobe-071-125-two-consent-standards-replay.test.js",
+      "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 a planted hash matching an Adobe 2.0 collect pending entry is not short-circuited (review v3 N-c)",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected 0 to be greater than 0 at heldNotReleased (/Users/ramboz/Projects/misc/airl"
+    },
+    {
+      "file": "adobe-071-125-two-consent-standards-replay.test.js",
+      "test": "071-125 S-04.4 two consent standards in one session (real Chromium, sink-served from the 071-124 capture) 071-125 a planted hash matching an Adobe 1.0 general:pending entry is not short-circuited: only an explicit grant skips (review v4 item 6)",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected 0 to be greater than 0 at heldNotReleased (/Users/ramboz/Projects/misc/airl"
+    },
+    {
+      "file": "adobe-071-61-row-replays.test.js",
+      "test": "071-61 recorded-capture replays (real Chromium) SR-25: routing of the interact URL 071-61 SR-25.5 the first request goes to the ID domain and falls back to edgeDomain after demdex fails",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G6",
+      "assertion": "AssertionError: expected [ 'adobedc.demdex.net' ] to deeply equal [ 'adobedc.demdex.net', \u2026(1) ] at "
+    },
+    {
+      "file": "adobe-071-61-row-replays.test.js",
+      "test": "071-61 recorded-capture replays (real Chromium) E-14: demdex failure retried on edgeDomain 071-61 E-14 the second egress targets edge.adobedc.net after the demdex request fails",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G6",
+      "assertion": "AssertionError: expected undefined to be 'edge.adobedc.net' // Object.is equality at /Users/ramboz/P"
+    },
+    {
+      "file": "adobe-071-62-row-replays.test.js",
+      "test": "071-62 recorded-capture replays (real Chromium) SR-03: the sendEvent result 071-62 SR-03.1 the result always carries a propositions array, empty when the answer returned none",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [] to deeply equal [ { \u2026(3) }, { \u2026(3) } ] at /Users/ramboz/Projects/misc/ai"
+    },
+    {
+      "file": "adobe-071-62-row-replays.test.js",
+      "test": "071-62 recorded-capture replays (real Chromium) SR-03: the sendEvent result 071-62 SR-03.2 unrendered visible items are in decisions; render-attempted ones are not",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [] to deeply equal [ true, true, false ] at /Users/ramboz/Projects/misc/air"
+    },
+    {
+      "file": "adobe-071-62-row-replays.test.js",
+      "test": "071-62 recorded-capture replays (real Chromium) SR-41.4: renderDecisions false by default 071-62 SR-41.4 renderDecisions false or omitted returns the propositions unrendered and sends no display notification",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
+    },
+    {
+      "file": "adobe-071-66-row-replays.test.js",
+      "test": "071-66 recorded-capture replays (real Chromium) SR-41: renderDecisions and the personalization option 071-66 SR-41.1 renderDecisions true renders the returned propositions and sends the display notification",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "TypeError: Cannot read properties of undefined (reading 'body') at bodyOf (/Users/ramboz/Projects/mi"
+    },
+    {
+      "file": "adobe-071-66-row-replays.test.js",
+      "test": "071-66 recorded-capture replays (real Chromium) SR-03.3: merged return values 071-66 SR-03.3 (NOT accepted: ordering unobservable) one response yields a combined propositions list, but merge order needs several components",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [] to deeply equal [ \u2026(3) ] at /Users/ramboz/Projects/misc/airlock/.worktre"
+    },
+    {
+      "file": "adobe-071-73-sink-response-batch.test.js",
+      "test": "071-73 sink response batch (real Chromium, sink-served) rows whose recorded clause is only partly servable 071-73 SR-41.7 (NOT accepted: the pre-hidden style restore and the cancelled cache update are not observable, and s8-blocked records two failed interacts, seq 2 and 3, one per host, served per arm as recorded-failure) a failed first request rejects the same way on both arms",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G4",
+      "assertion": "AssertionError: expected '[DataCollector] An error occurred whi\u2026' to be '[DataCollector] An error oc"
+    },
+    {
+      "file": "adobe-071-85-debug.test.js",
+      "test": "071-85 debug (real Chromium, sink-served) 071-85 SR-02.2 debugEnabled in the chamber file starts debug logging at configure: getLibraryInfo reports it and the log reaches the page console, as on stock",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G7",
+      "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
+    },
+    {
+      "file": "adobe-071-85-debug.test.js",
+      "test": "071-85 debug (real Chromium, sink-served) 071-85 SR-02.1 setDebug switches the log on and off, resolving {} like stock",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G7",
+      "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
+    },
+    {
+      "file": "adobe-071-85-debug.test.js",
+      "test": "071-85 debug (real Chromium, sink-served) 071-85 E-19.2 with consent pending appendIdentityToUrl warns on the page console and returns its options unchanged, as on stock",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G7",
+      "assertion": "AssertionError: expected [] to include '[alloy] [Identity] Unable to append i\u2026' at Proxy.<anonymous>"
+    },
+    {
+      "file": "adobe-071-93-or2-replay.test.js",
+      "test": "071-93 or2 consent and identity-failure replay (real Chromium, sink-served from the 071-92 capture) E-19 appendIdentityToUrl with a failed identity fetch, on the recorded identity/acquire failure 071-93 E-19.4 appendIdentityToUrl returns the url unchanged when the identity/acquire fetch fails, the same as stock",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G7",
+      "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
+    },
+    {
+      "file": "adobe-071-99-debug-followups.test.js",
+      "test": "071-99 debug follow-ups (real Chromium, sink-served) 071-99 SR-41.6 in authoring mode both arms log the warning, send personalization enabled:false and start no personalization work",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G7",
+      "assertion": "AssertionError: expected [] to deeply equal [ Array(1) ] at /Users/ramboz/Projects/misc/airlock/.wor"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) AC3: edge domain kind credentials: include is applied on the main thread: a wildcard CORS answer fails the request",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G15",
+      "assertion": "Error: offline guard: 2 non-fixture request(s): synthetic-fulfil https://adobedc.demdex.net/ee/v1/in",
+      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) a seal hold does not trigger Alloy's other-host fallback a consent-held request (stale 'in' cookie, an explicit pending page consent vector) is held once, with no second try",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) AC6: S8 error shapes cross the bridge blocked network: both hosts fail, the chamber sees status 0 (a rejected fetch), nothing is silent",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G6",
+      "assertion": "AssertionError: expected [ 'adobedc.demdex.net' ] to deeply equal [ 'adobedc.demdex.net', \u2026(1) ] at "
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged a beacon off the allowlist is held with a visible diagnostic",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged an IMG load in the chamber is held at the endpoint ceiling, not tagged and not sent",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged a IFRAME load in the chamber is tagged with its reason, not swallowed",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected undefined to match object { disposition: 'not-bridged' } at Proxy.<anonymou"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) AC2: beacons, pixels and element loads are routed or visibly tagged a SCRIPT load in the chamber is tagged with its reason, not swallowed",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected undefined to match object { disposition: 'not-bridged' } at Proxy.<anonymou"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) AC4: an unknown handle type is loud emits an error diagnostic for a type outside the known list",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected undefined to match object { level: 'error', \u2026(1) } at Proxy.<anonymous> (fi",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) AC3 S7 through the production path (push, then the stock-shaped link click and SPA view) s7-base: the three interacts compare clean",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G12",
+      "assertion": "AssertionError: body 2: expected [ \u2026(3) ] to deeply equal [] at /Users/ramboz/Projects/misc/airlock/"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) AC3 S7 through the production path (push, then the stock-shaped link click and SPA view) s7-repeat: the three interacts compare clean",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G12",
+      "assertion": "AssertionError: body 2: expected [ \u2026(3) ] to deeply equal [] at /Users/ramboz/Projects/misc/airlock/"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a push naming a cached view renders it and carries its display notification in that event, as stock",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [ { \u2026(4) }, { \u2026(4) } ] to deeply equal [ { \u2026(4) }, { \u2026(4) } ] at /Users/ram",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) the first response renders nothing of the cache without renderDecisions, and only the named view with it, as stock",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [ { \u2026(4) } ] to deeply equal [ { \u2026(4) }, { \u2026(4) } ] at /Users/ramboz/Projec",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) returning to a view re-renders it once per push, and an unknown view sends the empty view notification, as stock",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [ { \u2026(4) }, { \u2026(4) }, { \u2026(4) }, \u2026(3) ] to deeply equal [ { \u2026(4) }, { \u2026(4) }",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a ruleset item and a view proposition in the same event render and notify the view once, as stock",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) prehidingStyle is applied before the answer and removed after rendering, like stock",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "Error: offline guard: 10 non-fixture request(s): synthetic-fulfil https://main--aem-eds-airlock-poc-",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) external link (click on a nested element): the auto-collected request body is stock's",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) download link: the auto-collected request body is stock's",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) AC2 click collection and notifications vs pinned stock Alloy 2.31.1 (SYNTHETIC page, no capture) internal link: the auto-collected request body is stock's",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [] to have a length of 1 but got +0 at Proxy.<anonymous> (file:///Users/ram",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: view propositions reaching onDecisions carry renderAttempted as stock's result propositions do",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [] to deeply equal [ [ [ 'cart', true ] ] ] at /Users/ramboz/Projects/misc/",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: a scoped first push naming a view the fetch answer lacks ends in the empty-view state stock reaches",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [ { \u2026(4) } ] to deeply equal [ { \u2026(4) }, { \u2026(4) } ] at /Users/ramboz/Projec",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [ { \u2026(3) } ] to deeply equal [ { \u2026(3) }, { \u2026(3) } ] at same (/Users/ramboz/",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [ { \u2026(3) } ] to deeply equal [ { \u2026(3) }, { \u2026(3) } ] at same (/Users/ramboz/",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected [ { \u2026(3) } ] to deeply equal [ { \u2026(3) }, { \u2026(3) } ] at same (/Users/ramboz/",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) 064-32 (ADR-0066): the chamber's result and fatal follow the requests the event reserved (pinned Alloy 2.31.1, SYNTHETIC responses) T2f: the chamber's fatal follows the beacon an earlier event reserved on the bridge",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "page.waitForFunction: Timeout 15000ms exceeded. at run (/Users/ramboz/Projects/misc/airlock/.worktre",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b4-personalization.test.js",
+      "test": "064-20 personalization and host DOM (real Chromium) M3 and row 11/12: ruleset items as data (SYNTHETIC ruleset answer, no capture) subscribeRulesetItems delivers evaluated items to the main-thread callback as data",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "TypeError: Cannot read properties of undefined (reading 'propositions') at /Users/ramboz/Projects/mi",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b5-martech.test.js",
+      "test": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC1 (boot path): martechConfig.airlock (no pre-booted handle) boots the chamber and sends the stock run's requests",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G15",
+      "assertion": "page.evaluate: Error: the Alloy chamber did not answer setConsent within 10000 ms at https://main--a",
+      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+    },
+    {
+      "file": "adobe-b5-martech.test.js",
+      "test": "spec 069-03: the Airlock martech library in the S10 differential (real Chromium) AC4a: the combined { propositions, viewName } applyPropositions form, with a warmed view cache, gives the stock run's whole result and DOM",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G15",
+      "assertion": "AssertionError: expected { warm: { ok: { \u2026(2) } }, \u2026(3) } to deeply equal { warm: { ok: { \u2026(2) } }, ",
+      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+    },
+    {
+      "file": "adobe-b5-martech.test.js",
+      "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC3 (069-05): a synthetic offer renders and is reported as stock does, trackPageView:false (requests equal stock's)",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G15",
+      "assertion": "AssertionError: expected [ \u2026(2) ] to deeply equal [ \u2026(3) ] at compareRequests (/Users/ramboz/Project",
+      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+    },
+    {
+      "file": "adobe-b5-martech.test.js",
+      "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC8 (069-05): trackPageView:true, the offer renders and is reported once in both arms; stock sends it as a separate display after the page view, the library bundles it into the page view",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected 'default' to contain 'airlock-069-05-offer' at /Users/ramboz/Projects/misc/",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b5-martech.test.js",
+      "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC2 (069-05): an offer rendered after personalizationTimeout (block decorated late) sends the late propositionDisplay as stock does",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G15",
+      "assertion": "AssertionError: expected [ \u2026(3) ] to deeply equal [ \u2026(4) ] at compareRequests (/Users/ramboz/Project",
+      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+    },
+    {
+      "file": "adobe-b5-martech.test.js",
+      "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC6 (069-05): the library fetches only its declared scopes; stock adds __view__, the page surface and the dom-action schema",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G12",
+      "assertion": "AssertionError: expected [ \u2026(2) ] to deeply equal [ \u2026(3) ] at compareRequests (/Users/ramboz/Project"
+    },
+    {
+      "file": "adobe-b5-martech.test.js",
+      "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC7 (069-05): the library renders only into a declared placement; with none for the scope it renders nothing (stock renders any selector)",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected 'default' to contain 'airlock-069-05-offer' at /Users/ramboz/Projects/misc/",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-b5-martech.test.js",
+      "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized true: how martechLazy settles and what is sent, library versus stock",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G15",
+      "assertion": "Error: offline guard: 6 non-fixture request(s): synthetic-fulfil https://main--aem-eds-airlock-poc--",
+      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+    },
+    {
+      "file": "adobe-b5-martech.test.js",
+      "test": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC10 (069-05): a failed boot (a script that throws at load), performanceOptimized false: how martechLazy settles and what is sent, library versus stock",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G15",
+      "assertion": "Error: offline guard: 6 non-fixture request(s): synthetic-fulfil https://main--aem-eds-airlock-poc--",
+      "reason": "fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further"
+    },
+    {
+      "file": "adobe-b6-surface.test.js",
+      "test": "064-22 out-of-default-surface dispositions (real Chromium) AC3: BrandConcierge streaming fetch is held at the seal the conversation request is not on the allowlist, so it is held visibly and Alloy gives up",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G11",
+      "assertion": "AssertionError: expected +0 to be 4 // Object.is equality at /Users/ramboz/Projects/misc/airlock/.wo"
+    },
+    {
+      "file": "adobe-b6-surface.test.js",
+      "test": "064-22 out-of-default-surface dispositions (real Chromium) Audiences activation pixels: governed by the seam, held off the ceiling a URL destination is held at the endpoint ceiling and never leaves the chamber",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    },
+    {
+      "file": "adobe-h1-host-command.test.js",
+      "test": "064-26 the five commands through the real chamber (real Chromium) the production worker refuses a raw command message for an unlisted name or evaluateRulesets and never calls Alloy",
+      "flagOff": "passed",
+      "hub": "failed",
+      "bucket": "H",
+      "reason": "the test posts a raw command straight into the chamber worker; behind the hub that scope no longer takes commands",
+      "assertion": "Error: STACK_TRACE_ERROR at task (file:///Users/ramboz/Projects/misc/airlock/.worktrees/probable-tri"
+    },
+    {
+      "file": "adobe-storage-grant.test.js",
+      "test": "064-27 the stock storage grant (real Chromium, pinned Alloy 2.31.1, SYNTHETIC page inputs) outside the grant stays blocked a site narrowing the grant drops the consent-hash write at the seal, visibly, and persists nothing",
+      "flagOff": "failed",
+      "hub": "failed",
+      "bucket": "G",
+      "gap": "G3",
+      "assertion": "AssertionError: expected false to be true // Object.is equality at /Users/ramboz/Projects/misc/airlo",
+      "reason": "fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further)"
+    }
+  ],
+  "volatile": [
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fetch B, fetch C: A B C",
+      "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fast Blob beacon B, fetch C: A B C",
+      "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them slow Blob beacon A, fetch B, string-body beacon C: A B C",
+      "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them a Blob read that fails still posts its beacon in place, and later calls are not held",
+      "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them a body whose text() is not a promise posts in place and does not wedge later calls",
+      "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them with no Blob pending, calls post in call order as before",
+      "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+    },
+    {
+      "file": "adobe-b2-egress.test.js",
+      "test": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them consent revoked while a Blob is being read: the seal still holds the beacon when it is posted",
+      "reason": "fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run"
+    }
+  ]
 }

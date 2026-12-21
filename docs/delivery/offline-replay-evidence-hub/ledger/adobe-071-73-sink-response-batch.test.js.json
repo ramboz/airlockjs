@@ -43,7 +43,7 @@
     },
     "071-73 sink response batch (real Chromium, sink-served) > 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) > 071-73 E-17.1 (NOT accepted here; matched and accepted by 071-90: the queued event settles with {} on both arms) an event queued during pending consent settles once consent is out": {
       "fulfils": {
-        "fixture": 2,
+        "fixture": 4,
         "static": 12,
         "page": 4,
         "synthetic": 0
@@ -53,7 +53,7 @@
     },
     "071-73 sink response batch (real Chromium, sink-served) > 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) > 071-73 E-17.2 (NOT accepted here; matched and accepted by 071-90) a new event after consent out does not reject on stock and sends nothing on either arm": {
       "fulfils": {
-        "fixture": 2,
+        "fixture": 4,
         "static": 12,
         "page": 4,
         "synthetic": 0

@@ -111,11 +111,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=33351562-5f1c-4d56-a9de-ecbdfb90e8c9"
+          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7250f10c-c3a3-47c7-af39-3ba0c68f9393"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=33351562-5f1c-4d56-a9de-ecbdfb90e8c9"
+          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7250f10c-c3a3-47c7-af39-3ba0c68f9393"
         }
       ],
       "total": 2
@@ -140,11 +140,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5cccafae-e177-4c0d-b8c9-0b9c17e162a6"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=22f934fa-e226-4230-bb38-3a799c9c1212"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=5cccafae-e177-4c0d-b8c9-0b9c17e162a6"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=22f934fa-e226-4230-bb38-3a799c9c1212"
         }
       ],
       "total": 2
@@ -415,19 +415,19 @@
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
-        },
-        {
-          "kind": "synthetic-fulfil",
-          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
-        },
-        {
-          "kind": "synthetic-fulfil",
           "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
         },
         {
           "kind": "synthetic-fulfil",
           "detail": "https://edge.adobedc.net/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=C"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/collect?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&n=B"
         }
       ],
       "total": 6
@@ -437,10 +437,19 @@
         "fixture": 0,
         "static": 10,
         "page": 2,
-        "synthetic": 0
+        "synthetic": 2
       },
-      "violations": [],
-      "total": 0
+      "violations": [
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b0d7a162-7a49-4761-b49d-5bd685722748"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=b0d7a162-7a49-4761-b49d-5bd685722748"
+        }
+      ],
+      "total": 2
     },
     "064-18 egress bridge (real Chromium) > AC4: an unknown handle type is loud > emits an error diagnostic for a type outside the known list": {
       "fulfils": {
@@ -452,11 +461,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ab5b949c-524d-4e32-b493-cb2731897f8b"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7e8b6385-b150-4b14-a289-d153990e7325"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=ab5b949c-524d-4e32-b493-cb2731897f8b"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=7e8b6385-b150-4b14-a289-d153990e7325"
         }
       ],
       "total": 2

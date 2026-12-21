@@ -13,7 +13,7 @@
     },
     "071-90 owner-decision rows (real Chromium, sink-served) > E-17: events after consent goes out settle with stock's empty result > 071-90 E-17.1 an event queued during pending consent settles with {} once consent is out, as on stock, and sends nothing": {
       "fulfils": {
-        "fixture": 2,
+        "fixture": 4,
         "static": 12,
         "page": 4,
         "synthetic": 0
@@ -23,7 +23,7 @@
     },
     "071-90 owner-decision rows (real Chromium, sink-served) > E-17: events after consent goes out settle with stock's empty result > 071-90 E-17.2 a new event after consent out settles with {} on both arms and sends nothing": {
       "fulfils": {
-        "fixture": 2,
+        "fixture": 4,
         "static": 12,
         "page": 4,
         "synthetic": 0

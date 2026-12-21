@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "5495bd144f32598c117ae4c19104145f960f741e",
-  "tree": "483e2998d3917bffc31f840ee93d33a2eded89d2",
+  "head": "399d91a4be08e55d2f31d9bd5f73648d5ee615f7",
+  "tree": "a0f45254bb7350e74a305f3b8def3afc1d3a1b74",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-125-two-consent-standards-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-119-get-identity-overrides.test.js test/adobe-071-120-get-identity-null-namespace.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-072-03-action-replays.test.js test/adobe-071-118-stored-click-page-name.test.js test/adobe-071-114-apex-probe.test.js test/adobe-071-113-assurance-validation.test.js test/adobe-071-115-org-cookie-names.test.js test/adobe-071-116-prehiding-request.test.js test/adobe-071-117-target-migration-cookies.test.js test/adobe-071-121-identity-cookie-not-found.test.js test/adobe-071-122-corrupt-ecid-cookie.test.js test/adobe-071-123-id-sync-failure.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence-hub/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "f7f21fd794542d8cb9c05a0ed98825adf4f8c3dbf047d36027f501d17917d7dd",
+  "reportSha256": "28b435b65ffd031e6179ba31dc0c845ab21509bcccb2164108bcca9e50fed0a8",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "cafd06d88b36466d927a9caa5e355914aea052b842a0fff6487ee042158a4618",
-    "adobe-069-01-handle-results-chromium.test.js.json": "7671d81ee8e20b66c2d2964b496ae671114db989634e2176b49c5ee6a4416c2b",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "c6d5669f080204616c424a3eb1eff66ad31546735f5d831887bf82a850bfe212",
+    "adobe-069-01-handle-results-chromium.test.js.json": "33fb6f640a4ce08cb09e6dcf6995f592610a4448ce395cfc7a89cf85ce01dd23",
     "adobe-069-02-datalayer-chromium.test.js.json": "caf87d167f88e3d7ff866e729b386bc30bedae5abeb8248760029598b1831d1e",
     "adobe-071-100-edge-domain.test.js.json": "f5c24e9dad3b46c7410f8d55c40ca2557995c4b0274df09c7b29e51f9cf934f4",
     "adobe-071-101-per-call-fields.test.js.json": "1eaf839d21df845dddb9e7cba63ac6b1637e3fdfac8fa30f204cfafb7bd0bc6e",
@@ -38,35 +38,35 @@
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "e19db3faa68cbc905a9f1884ab47244baba939f4049015139f334815778ae369",
     "adobe-071-61-row-replays.test.js.json": "5eeb4aa46f1beb60f2393a7e9fc84b7d7a1b91a615a043c5b3276781030524b4",
-    "adobe-071-62-row-replays.test.js.json": "18218f993a47c5652a450993cc677e617680193aff250ebf35af0c6a219017fd",
+    "adobe-071-62-row-replays.test.js.json": "6293ddaa94439f1f5c42e72e54c80fa51d12bfb936292b05b0670736e6466366",
     "adobe-071-63-row-replays.test.js.json": "ddff421c1daac9fe8c1912cc50961a179a1a26c035cd6919e58a3363c114361d",
     "adobe-071-64-row-replays.test.js.json": "7f4e90541f7711850c43bb19838bab5c5e0632e1254b0a2dd44c79cdf2d975bb",
     "adobe-071-65-row-replays.test.js.json": "2fd5651d9a259265fe1ec12388bc752819987a7d83eb03cfc0368492b7046e21",
     "adobe-071-66-row-replays.test.js.json": "ffd5c5f335ee2d0a594b5aa45d9fd80f5ac8d44afc002451bf3aae3dd21b5a3d",
     "adobe-071-71-sink-request-batch-1.test.js.json": "03046c76af19a49832ad481322d097c00ae51cb4f0920916f0924226d1c742be",
     "adobe-071-72-sink-request-batch-2.test.js.json": "7122fdfb42adad941c78edd8e4800e60c2212996f9a5539353bb2a6e9de3c13e",
-    "adobe-071-73-sink-response-batch.test.js.json": "200eeca78ea321de69a25074f1f2c1196b399bd55de05cb6d542d7e54241099d",
+    "adobe-071-73-sink-response-batch.test.js.json": "c9edfe637de8e9b65cd249f9ef3fd183babb7faa1945065b3624221d8a6c7ee1",
     "adobe-071-74-sink-remainder.test.js.json": "3d36503d52a4fa740f797c2f36a69c413f4e111b4039ec8c7e9387f6e43f65e1",
     "adobe-071-83-chamber-hook.test.js.json": "7ef84e5f09c0e8788f24e4a8457ca5270701d30dd67f0f306a25a929e4b18772",
     "adobe-071-84-link-filters.test.js.json": "d4436e8730f9ef1326fa36b439366ce9db6e353c909473c8746e6da1226ebc86",
     "adobe-071-85-debug.test.js.json": "4922931d1aec5f352404f50392fcdf54fc515ed1bb08dd957e3269421ea1bc05",
     "adobe-071-86-default-consent.test.js.json": "1ba827e5824496aa8767a61d8652e79ed3ab75bf0e1f5ab2b0841312eb55d6b3",
     "adobe-071-87-edge-base-path.test.js.json": "5fc1b1fed8fd7a2e4b1776edede6ce4dcef853e1ae72c341622c3e538790239b",
-    "adobe-071-90-owner-decision-rows.test.js.json": "3c0bb29b57d163f64d17a06c9263048e598a12107e6e3be8b453fe9717ab2993",
+    "adobe-071-90-owner-decision-rows.test.js.json": "8aceb4529a46ba8ac827b1eec8e6e2e979f73d28669e4436a09966c42957a31c",
     "adobe-071-93-or2-replay.test.js.json": "a3fa97d4295bff55b3caac1435b489c09edf0cea4c2f480efe77be4d585a06aa",
     "adobe-071-95-pending-boot-replay.test.js.json": "bc23c45b5bbea43a92c1072d7a8af58d3de5749cf4b5c1839f08e9d55ccd1301",
     "adobe-071-97-config-overrides-requests.test.js.json": "c8a0448efbbf8b1571d693f532feea106ce49717596c11ecbdaa51821a3ba039",
     "adobe-071-98-id-migration.test.js.json": "2d0125cd605fa5b6466e7f32d5288b59a50bb3799b6c6f80c52bd44a7687a889",
     "adobe-071-99-debug-followups.test.js.json": "ac7b45f2d13ac98d88935d10d44ec10ebfeeddbe413ca2a2afdbfa41f6ae4172",
     "adobe-072-03-action-replays.test.js.json": "21710ad13c2b2e9aaf58a500fc9c3c6ff8ad52d2c1722a214cbb4ad3b8a32423",
-    "adobe-b1-replay.test.js.json": "c329d209ecd2c0c3eba98edbcfdd05bd4fc31042a22e86fd45d87f503b632d9a",
-    "adobe-b2-egress.test.js.json": "24b6a144b9682e1b5fac360f7a08449bb4b3e557ab5091c2953fad05223c8012",
-    "adobe-b3-commands.test.js.json": "e4b03621ca11415c2497fa9d55a63c029dd2b9db00c42471d946d69e53c6a268",
-    "adobe-b4-personalization.test.js.json": "4ba45100ac35bc6f6ef1c6974d27c119fd1996c357b3312cc486f903dc800f4d",
-    "adobe-b5-martech.test.js.json": "beb0d7654b5081887eff1976b30c8f7e704b3f0f8e0651ff76bb9e2602488f9c",
-    "adobe-b6-surface.test.js.json": "6ff96d976af2813818ef23d79a5704b422500d3ac113d74089467d98642a62c5",
-    "adobe-h1-host-command.test.js.json": "bccaaa0d991fb8d8cdc48eeece763816e4546e9c55aae667b0b01e210a75aa8e",
-    "adobe-storage-grant.test.js.json": "34eface0d2585282375d8571f2cb52c3e2f957da4df7c98fbfb72da340b49f35"
+    "adobe-b1-replay.test.js.json": "bf250f4d84e81f106922eeb1a416362a163264d013d0c685c50299df8808442a",
+    "adobe-b2-egress.test.js.json": "997b45dea7032ae37150434e7d2aea6232bb60e36998c018a44390df64dc8765",
+    "adobe-b3-commands.test.js.json": "43714ca628f0fe3b42c8f810ff82c8feb75144af6597f00d0204dd17d8106366",
+    "adobe-b4-personalization.test.js.json": "85ad888cf9fdcb392ef01ba8babc5bb8cf23177d80cca1cac9c7ada438ced441",
+    "adobe-b5-martech.test.js.json": "5c7153e18058279c7c7d383217131c7e9287f669b4bff08705bbebfbc7a557cf",
+    "adobe-b6-surface.test.js.json": "03d2cd647ffb7c933dbea2a5f78e01520f0c390b861a5f8c8af1f350b1b68c70",
+    "adobe-h1-host-command.test.js.json": "9dc7fa5a574f6550429b2675dc9e1ad14f8f6e8b00dc08f01445b521f92b7ccf",
+    "adobe-storage-grant.test.js.json": "0955f004070d3ca07565873d6c32960be14eb63170b0500f1af0ca9f52c2f951"
   },
   "bindings": {
     "testFiles": {
@@ -129,11 +129,11 @@
     },
     "fixturesSha256": "39971ae3f13501eabe6b82b668df5e6b99ad163996acf488ffa4f052054d81b4",
     "guardSha256": "5324990ee7d1d5c8dd47c15fdc29a8de046df4f72eb277a20045a523e7fbe655",
-    "productSha256": "37eb265e7735091bf1b429dd8d25466611486a97a481be8543abb73c917c8293"
+    "productSha256": "21053db80ebfd9b91e25f6fd445212a05dbfbbfcff78e9132aa050505bc361a2"
   },
   "totals": {
-    "passed": 392,
-    "failed": 188,
+    "passed": 403,
+    "failed": 177,
     "skipped": 1
   },
   "tests": [
@@ -142,16 +142,16 @@
       "fullName": "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) a page refusal forwards the object stock Alloy puts on the wire, unchanged",
       "title": "a page refusal forwards the object stock Alloy puts on the wire, unchanged",
       "status": "failed",
-      "nonFixtureRequests": 2,
-      "syntheticFulfils": 2
+      "nonFixtureRequests": 4,
+      "syntheticFulfils": 4
     },
     {
       "file": "test/adobe-064-34-consent-refusal-chromium.test.js",
       "fullName": "064-34 the refusal on the wire equals the registered object (real Chromium, pinned Alloy 2.31.1, SYNTHETIC answers) two updates in one tick: both refusals reach the wire, in order, as stock sends them",
       "title": "two updates in one tick: both refusals reach the wire, in order, as stock sends them",
       "status": "failed",
-      "nonFixtureRequests": 4,
-      "syntheticFulfils": 4
+      "nonFixtureRequests": 6,
+      "syntheticFulfils": 6
     },
     {
       "file": "test/adobe-069-01-handle-results-chromium.test.js",
@@ -1389,7 +1389,7 @@
       "file": "test/adobe-071-62-row-replays.test.js",
       "fullName": "071-62 recorded-capture replays (real Chromium) SR-12: setConsent 071-62 SR-12.2 the consent object is carried in the set-consent request, for y and n",
       "title": "071-62 SR-12.2 the consent object is carried in the set-consent request, for y and n",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1397,9 +1397,9 @@
       "file": "test/adobe-071-62-row-replays.test.js",
       "fullName": "071-62 recorded-capture replays (real Chromium) E-19.1: a send while consent is pending waits 071-62 E-19.1 queued sends make no egress until consent is in, then both proceed after the set-consent",
       "title": "071-62 E-19.1 queued sends make no egress until consent is in, then both proceed after the set-consent",
-      "status": "failed",
-      "nonFixtureRequests": 4,
-      "syntheticFulfils": 4
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-071-62-row-replays.test.js",
@@ -1877,7 +1877,7 @@
       "file": "test/adobe-071-73-sink-response-batch.test.js",
       "fullName": "071-73 sink response batch (real Chromium, sink-served) 071-73 rows where the chamber differed from stock (SR-25.7 stays intentional non-parity; E-17 matched by 071-90) 071-73 E-17.1 (NOT accepted here; matched and accepted by 071-90: the queued event settles with {} on both arms) an event queued during pending consent settles once consent is out",
       "title": "071-73 E-17.1 (NOT accepted here; matched and accepted by 071-90: the queued event settles with {} on both arms) an event queued during pending consent settles once consent is out",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -2469,7 +2469,7 @@
       "file": "test/adobe-071-90-owner-decision-rows.test.js",
       "fullName": "071-90 owner-decision rows (real Chromium, sink-served) E-17: events after consent goes out settle with stock's empty result 071-90 E-17.1 an event queued during pending consent settles with {} once consent is out, as on stock, and sends nothing",
       "title": "071-90 E-17.1 an event queued during pending consent settles with {} once consent is out, as on stock, and sends nothing",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -3149,9 +3149,9 @@
       "file": "test/adobe-b2-egress.test.js",
       "fullName": "064-18 egress bridge (real Chromium) bug 007: the bridge posts calls in the order the tag made them consent revoked while a Blob is being read: the seal still holds the beacon when it is posted",
       "title": "consent revoked while a Blob is being read: the seal still holds the beacon when it is posted",
-      "status": "passed",
-      "nonFixtureRequests": 0,
-      "syntheticFulfils": 0
+      "status": "failed",
+      "nonFixtureRequests": 2,
+      "syntheticFulfils": 2
     },
     {
       "file": "test/adobe-b2-egress.test.js",
@@ -3293,23 +3293,23 @@
       "file": "test/adobe-b3-commands.test.js",
       "fullName": "064-19 command coverage (real Chromium) AC4 S6: the consent hold with the recorded consent state (row 8) s6-in: nothing leaves while pending; on grant the set-consent and both queued events go as recorded",
       "title": "s6-in: nothing leaves while pending; on grant the set-consent and both queued events go as recorded",
-      "status": "failed",
-      "nonFixtureRequests": 4,
-      "syntheticFulfils": 4
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b3-commands.test.js",
       "fullName": "064-19 command coverage (real Chromium) AC4 S6: the consent hold with the recorded consent state (row 8) s6-pending-in: a three-second wait while pending sends nothing, then the grant behaves like s6-in",
       "title": "s6-pending-in: a three-second wait while pending sends nothing, then the grant behaves like s6-in",
-      "status": "failed",
-      "nonFixtureRequests": 4,
-      "syntheticFulfils": 4
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-b3-commands.test.js",
       "fullName": "064-19 command coverage (real Chromium) AC4 S6: the consent hold with the recorded consent state (row 8) s6-out: queued events are dropped; only the opt-out set-consent n is forwarded, without the identity fetch (068-02)",
       "title": "s6-out: queued events are dropped; only the opt-out set-consent n is forwarded, without the identity fetch (068-02)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4637,7 +4637,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) consent 'pending': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
       "title": "consent 'pending': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4645,7 +4645,7 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) consent 'denied': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
       "title": "consent 'denied': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4653,15 +4653,15 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) consent 'granted': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
       "title": "consent 'granted': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
-      "status": "failed",
-      "nonFixtureRequests": 2,
-      "syntheticFulfils": 2
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) consent 'stale in cookie on a pending page': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
       "title": "consent 'stale in cookie on a pending page': each command settles or stays pending as stock Alloy does (SYNTHETIC differential)",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -4677,9 +4677,9 @@
       "file": "test/adobe-h1-host-command.test.js",
       "fullName": "064-26 the five commands through the real chamber (real Chromium) a command parked under pending consent stays pending, then resolves once consent is granted",
       "title": "a command parked under pending consent stays pending, then resolves once consent is granted",
-      "status": "failed",
-      "nonFixtureRequests": 4,
-      "syntheticFulfils": 4
+      "status": "passed",
+      "nonFixtureRequests": 0,
+      "syntheticFulfils": 0
     },
     {
       "file": "test/adobe-h1-host-command.test.js",
