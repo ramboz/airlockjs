@@ -63,9 +63,9 @@ export function createHubSession({
   return {
     pump,
     remote,
-    sendConsent(vector, gen) {
+    sendConsent(vector, gen, sealOnly = false) {
       pump.setConsent(vector, gen);
-      post({ v: 1, t: "consent", ts: now(), vector, gen });
+      post({ v: 1, t: "consent", ts: now(), vector, gen, ...(sealOnly ? { sealOnly: true } : {}) });
     },
     /** The page's stock-context groups, relayed to the chamber by the hub. */
     sendStockContext(context) { post({ v: 1, t: "stock-context", ts: now(), context }); },

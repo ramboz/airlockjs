@@ -72,6 +72,8 @@ export interface ConsentMessage extends BridgeEnvelope<"consent"> {
   vector: ConsentVector;
   /** Opt-out generation (ADR-0070). */
   gen: number;
+  /** Seal-only update (a stored consent cookie of `in`, ADR-0007): the live consent moves and parked requests are re-run, but Alloy's own setConsent is not driven. */
+  sealOnly?: boolean;
 }
 
 /**

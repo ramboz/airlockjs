@@ -111,6 +111,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   const viewCache = createViewCache();
   const hostCmds = new Map(); // chamber command id -> { resolve, reject }
   let hostCmdSeq = 0;
+  let chamberLost = null; // once the chamber reports `fatal`, a later command is refused at once instead of waiting on a dead chamber
   const failHostCmds = (error) => { for (const [k, c] of [...hostCmds]) { hostCmds.delete(k); c.reject(error); } };
 
   // The engine's only network access: ask main. Resolves a Response-like value the engine already knows how to read.
@@ -196,7 +197,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       onMessage: (cb, ...r) => chamber.onMessage((m, ...x) => {
         if (state.retired) return undefined;
         if (m && m.type === COMMAND_RESULT_MESSAGE) { settleHostCmd(m); return undefined; }
-        if (m && m.type === "fatal") failHostCmds(new Error(`airlock command: the Alloy chamber was lost (${m.message || m.phase})`));
+        if (m && m.type === "fatal") { chamberLost = new Error(`airlock command: the Alloy chamber was lost (${m.message || m.phase})`); failHostCmds(chamberLost); }
         relayConsentOutcome(m);
         return cb(m, ...x);
       }, ...r),
@@ -236,6 +237,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     const problem = options === undefined ? null : plainDataProblem(options);
     if (problem) throw new Error(`airlock command: ${problem}`);
     if (options !== undefined && options !== null && (typeof options !== "object" || Array.isArray(options))) throw new Error("airlock command: options must be a plain object");
+    if (chamberLost) throw chamberLost;
     const configSettled = host.configSettled;
     return new Promise((resolve, reject) => {
       const id = `hc-${++hostCmdSeq}`;
@@ -348,7 +350,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       if (lastOptOut) host.expectOptOutConsent(...lastOptOut);
     },
     /** The hub's first consent snapshot (hello) builds the host with the live ref; later ones are CMP updates. */
-    onConsent({ vector, gen: g }) {
+    onConsent({ vector, gen: g, sealOnly }) {
       gen = g;
       if (helloInvalid && booted) { if (consentRef) Object.assign(consentRef, vector); return; } // failed closed: no host to drive
       if (!booted) {
@@ -356,6 +358,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         build();
         return;
       }
+      if (sealOnly) { Object.assign(consentRef, vector); host.reconsider(); return; } // a stored grant: the seal moves, Alloy sends no set-consent
       engine.applyVector(vector);
     },
     /** `egress-res` from the main pump: settle the matching round trip (status 0 = refused or failed on main). */

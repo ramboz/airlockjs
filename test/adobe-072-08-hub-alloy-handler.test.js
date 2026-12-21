@@ -364,6 +364,18 @@ describe("hub Alloy handler: dispose is final", () => {
     expect(r.toChamber.length).toBe(after);
   });
 
+  it("f-3b N4: a seal-only consent message moves the seal and posts no setConsent to the chamber; a plain one does", async () => {
+    const r = rig();
+    r.hello({ analytics_storage: "denied", personalization: "denied" });
+    await r.handler.cmd({ name: "init", args: [{}] }).catch(() => {});
+    const setConsents = () => r.toChamber.filter((m) => m.type === "setConsent").length;
+    const before = setConsents();
+    r.hub.handle({ v: 1, t: "consent", ts: 2, vector: GRANT, gen: 0, sealOnly: true });
+    expect(setConsents()).toBe(before);
+    r.hub.handle({ v: 1, t: "consent", ts: 3, vector: { analytics_storage: "denied", personalization: "denied" }, gen: 1 });
+    expect(setConsents()).toBe(before + 1);
+  });
+
   it("N3: an uncloneable error detail still answers (no hang)", async () => {
     const out = [];
     const handler = { id: "x", accepts: [], attach() {}, cmd: async () => { const c = {}; c.self = c; throw Object.assign(new Error("boom"), { detail: { big: 1n } }); } };
@@ -536,6 +548,48 @@ describe("hub Alloy handler: host commands through the hub (G1)", () => {
     expect(await settled).toMatch(/disposed/);
     await expect(r.remote.hostCommand("getIdentity", {})).rejects.toThrow(/disposed/);
     expect(cmds(r)).toEqual([]);
+  });
+
+  it("f-3b N5: after the chamber is lost a new command is refused at once and never posted", async () => {
+    const r = cmdRig();
+    r.configured();
+    r.chamberMsg({ type: "fatal", phase: "post-load", message: "gone" });
+    const before = cmds(r).length;
+    await expect(r.remote.hostCommand("getIdentity", {})).rejects.toThrow(/lost \(gone\)/);
+    expect(cmds(r).length).toBe(before);
+  });
+
+  it("f-3b N6: the hub's own dispose rejects a command already posted to the chamber (the RemoteHost is bypassed)", async () => {
+    const out = [];
+    let chamberCb;
+    const toChamber = [];
+    const handler = createAlloyHubHandler({ chamber: { postMessage: (m) => toChamber.push(m), onMessage: (cb) => { chamberCb = cb; } } });
+    const hub = createHub({ post: (m) => out.push(m), handlers: [handler] });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });
+    chamberCb({ type: "phase", name: "configured" });
+    hub.handle({ v: 1, t: "cmd", ts: 1, id: "d1", sdk: "alloy", name: "hostCommand", args: ["getIdentity", {}] });
+    await tick();
+    expect(toChamber.filter((m) => m.type === "command")).toHaveLength(1);
+    hub.handle({ v: 1, t: "cmd", ts: 2, id: "d2", sdk: "alloy", name: "dispose", args: [] });
+    await tick();
+    expect(out.find((m) => m.t === "result" && m.id === "d1")).toMatchObject({ ok: false });
+    expect(JSON.stringify(out.find((m) => m.t === "result" && m.id === "d1"))).toMatch(/disposed/);
+  });
+
+  it("f-3b N6: the hub itself refuses non-plain options on a raw cmd, without the RemoteHost checks", async () => {
+    const out = [];
+    let chamberCb;
+    const toChamber = [];
+    const handler = createAlloyHubHandler({ chamber: { postMessage: (m) => toChamber.push(m), onMessage: (cb) => { chamberCb = cb; } } });
+    const hub = createHub({ post: (m) => out.push(m), handlers: [handler] });
+    hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" } });
+    chamberCb({ type: "phase", name: "configured" });
+    hub.handle({ v: 1, t: "cmd", ts: 1, id: "p1", sdk: "alloy", name: "hostCommand", args: ["getIdentity", { fn() {} }] });
+    hub.handle({ v: 1, t: "cmd", ts: 1, id: "p2", sdk: "alloy", name: "hostCommand", args: ["getIdentity", [1]] });
+    await tick();
+    expect(out.find((m) => m.t === "result" && m.id === "p1")).toMatchObject({ ok: false });
+    expect(out.find((m) => m.t === "result" && m.id === "p2")).toMatchObject({ ok: false });
+    expect(toChamber.filter((m) => m.type === "command")).toEqual([]);
   });
 
   it("an in-flight command is rejected when the chamber is lost, including during the config phase", async () => {

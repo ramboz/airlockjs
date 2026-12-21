@@ -105,7 +105,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     pumpOptions: { strict: true, ceiling, requiredPurposes: ceiling.map((endpoint) => ({ endpoint, purposes: [...ALLOY_EGRESS_PURPOSES] })) },
   });
   // One consent entry for the loader and for bootAlloy's session host: the generation bumps on any move to denied from a state that was not denied.
-  const sendVector = (vector) => {
+  const sendVector = (vector, { sealOnly = false } = {}) => {
     if (Object.keys(vector).some((p) => last[p] !== undefined && last[p] !== "denied" && vector[p] === "denied")) gen++;
     const merged = { ...last, ...vector };
     const unchanged = !pairNext && sent && JSON.stringify(merged) === JSON.stringify(last);
@@ -113,7 +113,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     sent = true;
     pairNext = false;
     // The loader and core both announce the same consent; a repeat of what the hub already holds is not sent again.
-    if (!unchanged) session.sendConsent(merged, gen);
+    if (!unchanged) session.sendConsent(merged, gen, sealOnly);
   };
   // The one narrowing core may send once it resolves the chamber file; the base path it was started with is fixed (the pump's ceiling).
   let helloConfigSent = false;

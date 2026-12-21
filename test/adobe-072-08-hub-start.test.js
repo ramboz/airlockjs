@@ -27,6 +27,16 @@ describe("startHubSession", () => {
     expect(gens).toEqual([0, 0, 1]);
   });
 
+  it("f-3b N4: a seal-only vector goes out marked, a plain one is not marked", () => {
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d" }, {}, e);
+    const send = e.win.__airlockHub.consent;
+    send({ analytics_storage: "granted", personalization: "granted" }, { sealOnly: true });
+    expect(hub.posts.filter((m) => m.t === "consent").at(-1).sealOnly).toBe(true);
+    send({ analytics_storage: "denied", personalization: "denied" });
+    expect(hub.posts.filter((m) => m.t === "consent").at(-1).sealOnly).toBeUndefined();
+  });
+
   it("N2: an unchanged vector (the loader and core announcing the same consent) is sent once", () => {
     const hub = mk(); const e = env(hub, mk());
     startHubSession({ datastreamId: "d" }, {}, e);

@@ -84,9 +84,9 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
     for (const e of q) decide(e);
   }
 
-  function setConsent(vector, gen) {
+  function setConsent(vector, gen, sealOnly = false) {
     if (consent && gen < consent.gen) { diag("stale-consent", { gen, current: consent.gen }); return; }
-    consent = { vector, gen };
+    consent = sealOnly ? { vector, gen, sealOnly: true } : { vector, gen };
     drain();
     for (const h of handlers) {
       if (typeof h.onConsent !== "function") continue;
@@ -165,7 +165,7 @@ export function createHub({ post, handlers = [], record = null, now = Date.now }
           try { h.onStockContext(m); } catch (e) { diag("handler-error", { handler: h.id, message: String(e && e.message) }); }
         }
         break;
-      case "consent": setConsent(m.vector || {}, m.gen | 0); break;
+      case "consent": setConsent(m.vector || {}, m.gen | 0, m.sealOnly === true); break;
       case "evt": onEvt(m); break;
       case "egress-res": routeEgressRes(m); break;
       case "cmd": routeCmd(m); break;
