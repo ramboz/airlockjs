@@ -1,6 +1,8 @@
 # S6e offline results (lazy eds-rum.js, hub-start.js preload; hub opt-in vs old path vs base)
 
 Offline harness (Edge stubbed, no live traffic), label `s6e`, 5 cold runs per arm per profile, `--hub`. Every hub run had `window.__airlockHubSession === true` and `window.__airlockHubFallback` unset (10/10, 0 fallbacks).
+Measured head: 2c0f4161 plus the working-tree changes now committed in 002674bb (the B1 compat export restored afterwards does not change what loads before interact, so the runs were not repeated).
+
 Base = `rig/out/perf-072/base` (head 83bafbbd), numbers carried from [s6d-offline.md](s6d-offline.md). Old path = same build, flag OFF. Medians. Bytes are gzip bytes on the shared link that finished before the Alloy interact was sent (main + worker scripts = total).
 
 | profile | arm | main JS (KiB) | worker scripts (KiB) | total (KiB) | interact sent (ms) | hero shown (ms) | LCP (ms) |

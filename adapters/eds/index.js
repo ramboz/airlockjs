@@ -88,8 +88,26 @@ import { createCookieCapability } from "./cookies.js";
 import { createExposureReporter } from "./exposure.js";
 import { createBlockInstrumenter } from "./blocks.js";
 import { HELIX_RUM_EVENTS } from "../../connectors/helix-rum/connector.js";
-// 030-02 / 072-08 S1/S6e: the RUM boot lives in ./eds-rum.js, imported only when a "helix-rum" connector is booted (not statically, so a
-// page that boots only Alloy never fetches it). It is no longer re-exported here: import `bootHelixRum` from "./eds-rum.js".
+// 030-02 / 072-08 S1/S6e: the RUM boot lives in ./eds-rum.js, imported by `boot()` only when a "helix-rum" connector is configured (so a page that
+// boots only Alloy never fetches it). The export below is the lazy sampling stub's `bootHelixRum` (same return shape, calls queued until the real
+// boot arrives, a failed import leaves an inert handle), kept for the documented `import { bootHelixRum } from "./airlock/eds.js"`.
+import { bootHelixRum } from "./helix-rum-stub.js";
+export { bootHelixRum };
+
+const INERT_RUM = () => {
+  const noop = () => {};
+  return { push: noop, pushCritical: noop, setConsent: noop, getState: () => undefined, flushNow: noop, stats: () => ({}), dispose: noop, sampled: false };
+};
+// The real RUM boot, imported on demand. A failed import warns and leaves an inert handle (as the sampling stub does), so the Alloy boot and
+// the other connectors are not dropped with it. The import adds a sequential delay to the connectors booted after this one (refinement-todo).
+async function bootRealHelixRum(opts, onDiagnostic) {
+  try {
+    return (await import("./eds-rum.js")).bootHelixRum(opts);
+  } catch (e) {
+    try { onDiagnostic({ level: "warn", kind: "helix-rum", disposition: "boot-failed", reason: `the RUM boot could not be loaded (page unaffected): ${e && e.message}` }); } catch (_) { /* a throwing sink never breaks the page */ }
+    return INERT_RUM();
+  }
+}
 
 /** Placeholder collect endpoint — the live GA4 MP URL (measurement_id/api_secret)
  *  is deferred; no real GA4 credentials ship in this slice. */
@@ -3353,14 +3371,14 @@ async function bootConnector(entry, governance, index, reservedPlacements, compo
       return { handle, events };
     }
     case "helix-rum":
-      // AC3 carve-out: booted from its OWN fields only, sync boot. Of the top-level
+      // AC3 carve-out: booted from its OWN fields only (imported lazily; a failed import leaves an inert handle so the other connectors still boot). Of the top-level
       // governance only `consent`/`consentStrict` are threaded (067-11): RUM declares the
       // granted-by-default measurement purpose, so a site's consent input can deny it.
       // No denylist. Its vocabulary is the RUM checkpoints only.
       // spec 028: `onDiagnostic` IS threaded even here — a diagnostic sink is orthogonal
       // to the governance carve-out (RUM still emits endpoint-ceiling/dropped records the
       // inspector should see); it defaults to the console fallback when absent.
-      return { handle: (await import("./eds-rum.js")).bootHelixRum({ ...rest, consent: governance.consent, consentStrict: governance.consentStrict, onDiagnostic }), events: HELIX_RUM_EVENTS };
+      return { handle: await bootRealHelixRum({ ...rest, consent: governance.consent, consentStrict: governance.consentStrict, onDiagnostic }, onDiagnostic), events: HELIX_RUM_EVENTS };
     case "alloy":
       // 033-02: the analytics vertical. alloy is consent-governed (NOT exempt like
       // helix-rum), so it receives the top-level governance (consent/consentStrict/
