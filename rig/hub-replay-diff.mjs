@@ -14,14 +14,18 @@ const flat = (report) => {
   return out;
 };
 
-/** Every test whose status differs between the two reports, with the hub-side failure text. */
+// Request ids and hex tokens differ run to run; the first failure is compared without them.
+const norm = (m) => m.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "<id>").replace(/\b[0-9a-f]{16,}\b/g, "<hex>").slice(0, 160);
+
+/** Every test whose status differs, or that fails in both with a different first failure, with the hub-side failure text. */
 export function diffReports(flagOff, hub) {
   const a = flat(flagOff);
   const b = flat(hub);
   const out = [];
   for (const [key, off] of a) {
     const on = b.get(key);
-    if (on && on.status !== off.status) { const [file, test] = key.split("\u0000"); out.push({ file, test, flagOff: off.status, hub: on.status, message: on.message }); }
+    const reasonChanged = on && on.status === "failed" && off.status === "failed" && norm(on.message) !== norm(off.message);
+    if (on && (on.status !== off.status || reasonChanged)) { const [file, test] = key.split("\u0000"); out.push({ file, test, flagOff: off.status, hub: on.status, message: on.message }); }
   }
   return out;
 }

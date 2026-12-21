@@ -31,4 +31,10 @@ describe("hub-mode replay triage", () => {
     const moved = d.map((x, i) => (i === 0 && x.hub === "failed" ? { ...x, message: "a different assertion" } : x));
     expect(checkTriage(moved, triage).unclassified.length).toBe(d[0].hub === "failed" ? 1 : 0);
   });
+
+  it("a test failing in both modes for a different reason is a difference, and an id-only change is not", () => {
+    const rep = (msg) => ({ testResults: [{ name: "/x/test/a.test.js", assertionResults: [{ fullName: "t", status: "failed", failureMessages: [msg] }] }] });
+    expect(diffReports(rep("expected 1 to be 2"), rep("expected [] to have length 1"))).toHaveLength(1);
+    expect(diffReports(rep("bad 123e4567-e89b-12d3-a456-426614174000"), rep("bad 223e4567-e89b-12d3-a456-426614174999"))).toHaveLength(0);
+  });
 });
