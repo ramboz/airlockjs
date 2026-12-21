@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "f0856b270d34fc5b04d3497fc32d948ac3b47954",
-  "tree": "0d14372e73e8e901f6efaa027290f039e9660f32",
+  "head": "a1874775c0ee29e011f89c14bf229ab95b0a38ea",
+  "tree": "7874785ef131b16e91bafe1a20a2353abbcf1bca",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-125-two-consent-standards-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-119-get-identity-overrides.test.js test/adobe-071-120-get-identity-null-namespace.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-072-03-action-replays.test.js test/adobe-071-118-stored-click-page-name.test.js test/adobe-071-114-apex-probe.test.js test/adobe-071-113-assurance-validation.test.js test/adobe-071-115-org-cookie-names.test.js test/adobe-071-116-prehiding-request.test.js test/adobe-071-117-target-migration-cookies.test.js test/adobe-071-121-identity-cookie-not-found.test.js test/adobe-071-122-corrupt-ecid-cookie.test.js test/adobe-071-123-id-sync-failure.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "0e0f2793658d83caf37f9e959540136152b4871c5e5275a8c279ce060eb04869",
+  "reportSha256": "f34d1cb8e10066908ea8a16463085301e3cfc8f9bc4f33a508414dcc55da94c3",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "03c81ec737c9ea0e623325061b7fdf6343927154ff35d319d097c94e14a0e325",
-    "adobe-069-01-handle-results-chromium.test.js.json": "098e99d0795b0da84825aeed3f67d608cdf4943823d27b3592437a64b2c616d2",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "c02d806079986fe77af63e6332ddd39b8afa809a58d97c0c59c1179f15e016d7",
+    "adobe-069-01-handle-results-chromium.test.js.json": "3b2e063c5bdcf4feeb56ab32e7051ea18cac42784021b290a0f9a66b70850e17",
     "adobe-069-02-datalayer-chromium.test.js.json": "caf87d167f88e3d7ff866e729b386bc30bedae5abeb8248760029598b1831d1e",
     "adobe-071-100-edge-domain.test.js.json": "3d5120696f1e57e853cfcc8b9a4862a9e9023ab601b85c8bab2dbe000a48341b",
     "adobe-071-101-per-call-fields.test.js.json": "dd936597164e8a1c1c2983afd5ccac868cfdf958eaf43e341984a7fadff4d4d6",
@@ -59,14 +59,14 @@
     "adobe-071-98-id-migration.test.js.json": "fd91cb424d5502fa8b9fdf4111a2057258aa8e128dd370a031caf8cda0eac2e1",
     "adobe-071-99-debug-followups.test.js.json": "d8fd057a341a8d677d9ed236d64e2ab89c1fa3f1a8fa2429a89c8fd88b9be756",
     "adobe-072-03-action-replays.test.js.json": "21710ad13c2b2e9aaf58a500fc9c3c6ff8ad52d2c1722a214cbb4ad3b8a32423",
-    "adobe-b1-replay.test.js.json": "4d98c07c8d0162788bdd177a336abf211ab911a83c53fcf2faa8d7212cb07ed1",
-    "adobe-b2-egress.test.js.json": "8972c1efeffca68499b8522c88d25ae086cbd0b25b2de984285a5787b86dbb44",
-    "adobe-b3-commands.test.js.json": "cf4123527275dabf1481c8f1d6cd99f7e151babcfb08aa4bdb2d2a392a58d873",
-    "adobe-b4-personalization.test.js.json": "238af96d4f352c81aaf8992823573bbdc5bbe115ea94a2f3d172abc893a93c86",
-    "adobe-b5-martech.test.js.json": "ace5a1491db563f18e9470e9d12cf8e9169a924be81ac3eac9fdfa0df8fb5ef1",
-    "adobe-b6-surface.test.js.json": "822c4241b073a07ab6e160ea157e55a363bf785f9d055b94f6197428d19c8ce3",
-    "adobe-h1-host-command.test.js.json": "19e5b55fda472a2bef4738b245ef93b437ed7a6217185168bb65eacbffd20ad7",
-    "adobe-storage-grant.test.js.json": "51622f89f581dfa5f458e7e895f936ed28be269697a5ff51488e19c44e6d280c"
+    "adobe-b1-replay.test.js.json": "47e8a543665a3e4e4d86a208bf01daeb829b76add07e250e6241b2b206891a80",
+    "adobe-b2-egress.test.js.json": "743a1b302d9b484c5e3a662795512ee8afab6f2e38b253f0fbb67fcf1a4544c6",
+    "adobe-b3-commands.test.js.json": "81f9c362e7d2283a589a0a1a61482e2ea51553ee795a36ff9c20af286a0bae49",
+    "adobe-b4-personalization.test.js.json": "a63ccb0fc85468538c6606d801ca9d8b44da82a14809e37e7a8bb43575e3df77",
+    "adobe-b5-martech.test.js.json": "248580518ce6a729f0f3d550daaa21b627e7711aec18a206bba14fb12482db66",
+    "adobe-b6-surface.test.js.json": "40388264b98d955c76e777e8e1e454df87da5e767f50409fe561a4b8548af125",
+    "adobe-h1-host-command.test.js.json": "e5df87097b93eb8512d14156bafc52765d255682b36d0cad10c7c1b5211bfed4",
+    "adobe-storage-grant.test.js.json": "e940fd3b069df8e9615764ae94149cad9b3d5aedcbdc577a450f76d3b81499ea"
   },
   "bindings": {
     "testFiles": {
@@ -129,7 +129,7 @@
     },
     "fixturesSha256": "39971ae3f13501eabe6b82b668df5e6b99ad163996acf488ffa4f052054d81b4",
     "guardSha256": "5324990ee7d1d5c8dd47c15fdc29a8de046df4f72eb277a20045a523e7fbe655",
-    "productSha256": "67f63f50c6d779fd3f65d65e854adb411fb3b2da0cc52b99996a8e67ebb8f067"
+    "productSha256": "8a398ee8ff0e0c9cbfaedb81b5583a0ac7b4040ad6d295e5deee772ca61936c3"
   },
   "totals": {
     "passed": 442,

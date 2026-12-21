@@ -34,12 +34,15 @@ export function diffReports(flagOff, hub) {
 export function checkTriage(diffs, triage) {
   const key = (e) => `${e.file}\u0000${e.test}`;
   const entries = new Map(triage.tests.map((e) => [key(e), e]));
+  // A failed/failed test whose first failure varies run to run in both modes is named by prefix, with the reason; it is exempt only while it fails in both.
+  const volatile = (x) => (triage.volatile || []).some((v) => x.file === v.file && x.test.startsWith(v.testPrefix));
   const unclassified = diffs.filter((d) => {
+    if (d.flagOff === "failed" && d.hub === "failed" && volatile(d)) return false;
     const e = entries.get(key(d));
     return !e || e.flagOff !== d.flagOff || e.hub !== d.hub || (d.hub === "failed" && !d.message.startsWith(e.assertion));
   });
   const live = new Set(diffs.map(key));
-  const stale = triage.tests.filter((e) => !live.has(key(e)));
+  const stale = triage.tests.filter((e) => !live.has(key(e)) && !volatile(e));
   return { unclassified, stale };
 }
 

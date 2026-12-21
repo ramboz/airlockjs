@@ -16,7 +16,7 @@ Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar
 
 87 tests differ: 52 by status (pass in flag-off, fail here, and one the other way) and 35 fail in both modes with a different first failure. Same status does not mean same failure: `rig/hub-replay-diff.mjs` compares the request-id-normalized first 160 characters of the first failure for failed/failed pairs, so a failure that changes reason is a difference too. The 9 skips of `071-63` are gone: they were a hub-path boot failure (no write-back), fixed by G2.
 
-`rig/hub-replay-triage.json` classifies every one by file, test, flag-off and hub status, and the first 100 characters of the hub failing assertion. `rig/hub-replay-diff.mjs` (and `test/adobe-072-08-hub-triage.test.js`) fail on any difference not named there, on an entry whose assertion changed, and on an entry that no longer differs. There is no blanket skip: an entry covers one test and one assertion. Two `adobe-b2-egress` bug-007 beacon-ordering tests fail in both modes with a first failure that varies from run to run, so their entries can need re-pinning after a re-run. Failed/failed entries name the gap their cause belongs to from the first-failure text only; they are not traced test by test.
+`rig/hub-replay-triage.json` classifies every one by file, test, flag-off and hub status, and the first 100 characters of the hub failing assertion. `rig/hub-replay-diff.mjs` (and `test/adobe-072-08-hub-triage.test.js`) fail on any difference not named there, on an entry whose assertion changed, and on an entry that no longer differs. There is no blanket skip: an entry covers one test and one assertion. The `adobe-b2-egress` bug-007 beacon-ordering tests fail in both modes with a first failure that varies from run to run, so the triage names them by prefix under `volatile` (G14) instead of pinning one assertion; the exemption applies only while they fail in both modes. Failed/failed entries name the gap their cause belongs to from the first-failure text only; they are not traced test by test.
 
 ## Buckets
 
@@ -160,7 +160,6 @@ Flag-off's `consentHold:false` means "no consent gate": the page holds nothing b
 | `adobe-h1-host-command` | 064-26 the five commands through the real chamber (real Chro | G G14 | the chamber's Alloy does not see the pending consent in hub mode: its first request is attempted while consent is pending, the seal holds it, and on a grant it is released ahead of the set-consent; on |
 | `adobe-h1-host-command` | 064-26 the five commands through the real chamber (real Chro | H  | the test posts a raw command straight into the chamber worker; behind the hub that scope no longer takes commands |
 | `adobe-storage-grant` | 064-27 the stock storage grant (real Chromium, pinned Alloy  | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b2-egress` | 064-18 egress bridge (real Chromium) bug 007: the bridge pos | G G14 | bug-007 beacon ordering fails in both modes and its first failure varies run to run; this pair differed in the committed runs |
 
 ## What this does not claim
 
