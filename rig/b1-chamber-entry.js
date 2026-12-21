@@ -14,8 +14,24 @@ self.postMessage = (message, ...rest) => {
   return post(message, ...rest);
 };
 
+// 072-08 f-3b: behind the hub the chamber talks over a MessagePort, not the worker scope. Tee that port the same way, so the
+// rig sees what it saw on the direct transport; rig replies still go to the page over the scope (rig-only, no product surface).
+const teePort = (port) => {
+  const send = port.postMessage.bind(port);
+  port.postMessage = (message, ...rest) => {
+    if (message && message.type === "intercepted-fetch") post({ type: "rig-observed", request: { url: message.url, method: message.method, headers: message.headers, body: message.body, init: message.init, beacon: message.beacon } });
+    if (message && (message.type === "intercepted-fetch" || message.type === "result" || message.type === "fatal")) post({ type: "rig-bridge", entry: { type: message.type, beacon: !!message.beacon, url: message.url } });
+    return send(message, ...rest);
+  };
+  port.addEventListener("message", (e) => {
+    const r = e.data || {};
+    if (r.type === "intercepted-fetch-response") post({ type: "rig-response", response: { id: r.id, status: r.status, statusText: r.statusText, headers: r.headers } });
+  });
+};
+
 self.addEventListener("message", async (event) => {
   const m = event.data || {};
+  if (m.type === "connect-port" && event.ports && event.ports[0]) teePort(event.ports[0]);
   if (m.type === "intercepted-fetch-response") post({ type: "rig-response", response: { id: m.id, status: m.status, statusText: m.statusText, headers: m.headers } });
   // 064-26: count the commands that reach stock Alloy, so a test can show a refused name never does.
   if (m.type === "rig-spy") {

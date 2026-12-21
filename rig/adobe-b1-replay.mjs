@@ -77,6 +77,7 @@ window.Worker = class extends NativeWorker {
       const m = e.data || {};
       // 064-32: the order in which the chamber's bridge messages reach the main thread (a request, then the event's result or fatal).
       if (m.type === "intercepted-fetch" || m.type === "result" || m.type === "fatal") window.__bridge.push({ type: m.type, beacon: !!m.beacon, url: m.url });
+      if (m.type === "rig-bridge") window.__bridge.push(m.entry);
       if (m.type === "rig-observed") window.__observed.push(m.request);
       if (m.type === "rig-response") window.__responses.push(m.response);
       if (m.type === "rig-command-result") window.__results.get(m.id)?.(m);
@@ -210,7 +211,7 @@ export async function replayFixture(browser, name, { bootOptions = {}, title = "
     const steps = boot ? capture.steps.map((s) => s.step) : [];
     if (steps.includes("sendEvent") && event) {
       await page.evaluate((evt) => window.__handle.push(evt), event);
-      if (HUB_MODE) { for (let i = 0; i < 50 && !network.length; i += 1) await page.waitForTimeout(100); } else await page.waitForFunction(() => window.__observed.length > 0, null, { timeout: 5000 }).catch(() => {});
+      await page.waitForFunction(() => window.__observed.length > 0, null, { timeout: 5000 }).catch(() => {});
     }
     for (const step of skipSteps ? [] : steps) {
       if (step === "getIdentity") {
@@ -224,8 +225,7 @@ export async function replayFixture(browser, name, { bootOptions = {}, title = "
     for (const c of commands) results[c.command] = await page.evaluate((x) => window.__command(x.command, x.options), c);
     if (run) results.run = await run(page);
     await page.waitForTimeout(250);
-    // Hub mode: the chamber's own tee does not reach the page (its port is the hub's), so the observation point is the pump's fetch, the network record.
-    const observed = HUB_MODE ? network.map((n) => ({ url: n.url, method: n.method, headers: n.headers, body: n.body })) : await page.evaluate(() => window.__observed);
+    const observed = await page.evaluate(() => window.__observed);
     const responses = await page.evaluate(() => window.__responses);
     const diagnostics = await page.evaluate(() => window.__diag);
     const pageCookies = await context.cookies();
