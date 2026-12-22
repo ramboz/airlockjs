@@ -40,7 +40,7 @@ import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host
 import { ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
 import { probeApexDomain } from "./apex-probe.js";
 import { canonical, chamberNarrowingOf, earlyKey } from "./early-init.js";
-import { shapeAlloyConsent, storedAlloyConsentIn, storedAlloyGrantIn } from "../../connectors/alloy/consent.js";
+import { shapeAlloyConsent, storedAlloyGrantIn } from "../../connectors/alloy/consent.js";
 import { createAlloyEngine } from "../../connectors/alloy/engine.js";
 import { createSessionHost } from "./session-host.js";
 import { hostOf } from "../../core/config-integrity.js";
@@ -2306,8 +2306,8 @@ export async function bootAlloy(pageOpts = {}) {
     host.init({ cookie: seedCookie, config, ...(Object.keys(pageRaw).length ? { pageRaw } : {}), ...(chamberEnvironment !== undefined ? { environment: chamberEnvironment } : {}), bundleUrl, consent: consentRef, ...(apex ? { apex } : {}), ...(storageSeed ? { storage: storageSeed } : {}) });
   } catch (e) { abandonAdopted(); throw e; }
   // 071-94 (SR-27.2, ADR-0007 amendment, owner decision): with no page consent vector, a stored Alloy consent cookie
-  // of `general=in` for the configured org opens the seam, as it does stock. Applied after `host.init` so the chamber still boots with the unchanged vector (seal-only, like an Edge verdict: Alloy sends no set-consent). Only `in` is read; everything else waits.
-  if (consentRef && !consent && typeof document !== "undefined" && storedAlloyConsentIn(document.cookie, orgId)) {
+  // of `general=in` for the configured org, with its identity cookie (stock Alloy clears a consent cookie without one; R22), opens the seam, as it does stock. Applied after `host.init` so the chamber still boots with the unchanged vector (seal-only, like an Edge verdict: Alloy sends no set-consent). Only `in` is read; everything else waits.
+  if (consentRef && !consent && typeof document !== "undefined" && storedAlloyGrantIn(document.cookie, orgId)) {
     consentRef.analytics_storage = "granted";
     consentRef.personalization = "granted";
     engineState.consentInputWired = true;
