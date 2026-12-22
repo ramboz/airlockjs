@@ -312,3 +312,28 @@ export const hubArmMismatch = (variant, hubSession, hubFallback) => (variant.sta
 // The hub arm declares a head early config, so it must also have adopted the early session (no early fallback, takeEarly taken); otherwise it would silently measure the ordinary hub boot.
 export const hubFallbackOf = ({ hubSession, hubFallback, earlyFallback, earlyAdopted }) =>
   hubFallback || earlyFallback || (hubSession && !earlyAdopted ? "early session not adopted" : null);
+
+// Spec 072-08 f-4f: the third-party stub hosts, by the kind of request they carry.
+const THIRD_PARTY_KIND = {
+  "assets.adobedtm.com": "launch", "www.googletagmanager.com": "gtag", "connect.facebook.net": "fbevents", "www.google-analytics.com": "ga",
+  "www.google.com": "ads", "www.facebook.com": "fb", "static.heatmap-demo.example": "heatmap", "cmp.consent-demo.example": "cmp",
+};
+export const thirdPartyCounts = (reqs) => {
+  const out = { launch: 0, gtag: 0, fbevents: 0, ga: 0, ads: 0, fb: 0, heatmap: 0, cmp: 0 };
+  for (const r of reqs) if (THIRD_PARTY_KIND[r.host]) out[THIRD_PARTY_KIND[r.host]] += 1;
+  return out;
+};
+
+// The arms that run the third-party tags (Launch, and the Airlock arms with ?tags=1) must have actually sent every vendor's traffic, and the arms
+// that do not must have none: a tag arm that silently dropped a tag would flatter itself. The banner appears only when no CMP choice is stored.
+export const tagArmMismatch = (variant, { tp, satellite, tagsFailed }) => {
+  const base = variant.replace(/-returning$/, "");
+  const returning = base !== variant;
+  const runsTags = base === "launch" || base.endsWith("-tags");
+  if (!runsTags) return Object.entries(tp).some(([, n]) => n > 0) ? "unexpected third-party traffic in an arm without tags" : null;
+  if (tagsFailed) return `tags failed: ${tagsFailed}`;
+  if (base === "launch" && !satellite) return "the Launch container did not start (no _satellite)";
+  const need = ["ga", "ads", "fb", "heatmap", ...(returning ? [] : ["cmp"])];
+  const missing = need.filter((k) => !tp[k]);
+  return missing.length ? `tag traffic missing: ${missing.join(", ")}` : null;
+};

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   bootstrapMedianDiff, claimMarker, hubArmMismatch, hubFallbackOf, createStopRule, cumulativeLayoutShift, describe, groupStats, LIVE_HOSTS, liveRefusals, liveRoute, MAX_LIVE_LOADS,
-  edgeErrorCount, outputLeakFindings, parseMode, plannedLoads, quantile, renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
+  edgeErrorCount, tagArmMismatch, thirdPartyCounts, outputLeakFindings, parseMode, plannedLoads, quantile, renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "../demos/eds-target/perf/perf-072-core.mjs";
 
 suite("072-07 perf core: stats", () => {
@@ -300,5 +300,35 @@ suite("072-08 S6d: hub arm guard", () => {
     expect(hubArmMismatch("hub", false, null)).toBe(true);
     expect(hubArmMismatch("airlock", false, null)).toBe(false);
     expect(hubArmMismatch("airlock", true, null)).toBe(true);
+  });
+});
+
+suite("072-08 f-4f: four-arm guards", () => {
+  const req = (host) => ({ host, path: "/x" });
+  const tpFull = thirdPartyCounts([req("www.google-analytics.com"), req("www.google.com"), req("www.facebook.com"), req("static.heatmap-demo.example"), req("cmp.consent-demo.example"), req("www.googletagmanager.com"), req("connect.facebook.net"), req("edge.adobedc.net")]);
+
+  it("counts third-party requests by vendor kind and ignores every other host", () => {
+    expect(tpFull).toMatchObject({ ga: 1, ads: 1, fb: 1, heatmap: 1, cmp: 1, gtag: 1, fbevents: 1 });
+    expect(Object.values(thirdPartyCounts([req("edge.adobedc.net")])).every((n) => n === 0)).toBe(true);
+  });
+  it("a tag arm that did not send every vendor beacon fails, so a missing tag never flatters an arm", () => {
+    for (const variant of ["launch", "airlock-tags", "hub-tags-returning"]) {
+      expect(tagArmMismatch(variant, { tp: tpFull, satellite: variant.startsWith("launch"), tagsFailed: null })).toBeNull();
+      expect(tagArmMismatch(variant, { tp: { ...tpFull, heatmap: 0 }, satellite: true, tagsFailed: null })).toMatch(/heatmap/);
+      expect(tagArmMismatch(variant, { tp: { ...tpFull, ga: 0 }, satellite: true, tagsFailed: null })).toMatch(/ga/);
+    }
+    expect(tagArmMismatch("airlock-tags", { tp: tpFull, satellite: false, tagsFailed: "boom" })).toMatch(/boom/);
+    expect(tagArmMismatch("launch", { tp: tpFull, satellite: false, tagsFailed: null })).toMatch(/satellite/);
+  });
+  it("arms without tags must not carry any third-party traffic", () => {
+    for (const variant of ["vanilla", "direct", "airlock", "hub-returning"]) {
+      expect(tagArmMismatch(variant, { tp: thirdPartyCounts([]), satellite: false, tagsFailed: null })).toBeNull();
+      expect(tagArmMismatch(variant, { tp: tpFull, satellite: false, tagsFailed: null })).toMatch(/unexpected third-party/);
+    }
+  });
+  it("the cold consent banner is only expected when no CMP choice is stored", () => {
+    const { cmp, ...noCmp } = tpFull;
+    expect(tagArmMismatch("launch-returning", { tp: { ...noCmp, cmp: 0 }, satellite: true, tagsFailed: null })).toBeNull();
+    expect(tagArmMismatch("launch", { tp: { ...noCmp, cmp: 0 }, satellite: true, tagsFailed: null })).toMatch(/cmp/);
   });
 });

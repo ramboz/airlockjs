@@ -24,12 +24,12 @@ import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { connect } from "node:net";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { homedir, loadavg, tmpdir } from "node:os";
 import { brotliCompressSync, constants as zc, gzipSync } from "node:zlib";
 import { createHash, createPublicKey } from "node:crypto";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { hubArmMismatch, hubFallbackOf,
+import { hubArmMismatch, hubFallbackOf, tagArmMismatch, thirdPartyCounts,
   bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, edgeErrorCount, groupStats, liveRefusals, liveRoute, outputLeakFindings, parseMode, plannedLoads,
   renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "./perf-072-core.mjs";
@@ -45,16 +45,34 @@ const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Conte
 const LIVE_ORIGIN = "https://main--airlock-eds-demo--adobe-rnd.aem.page";
 const OFFLINE_HOST = "airlock-perf.test";
 // --hub (spec 072-08 S6d) adds the opt-in hub-session arm: the same build and page as `airlock` with ?hubSession=1.
-const VARIANTS = { airlock: "/index.html?rum=stock", direct: "/direct.html", ...(process.argv.includes("--hub") ? { hub: "/index.html?rum=stock&hubSession=1" } : {}), ...(process.argv.includes("--returning") ? { "airlock-returning": "/index.html?rum=stock&returning=1", ...(process.argv.includes("--hub") ? { "hub-returning": "/index.html?rum=stock&hubSession=1&returning=1" } : {}) } : {}) };
+// Spec 072-08 f-4f adds the four-arm comparison (--arms): vanilla (no martech), direct (Alloy alone), launch (a Launch container with the
+// same Alloy and tags), and the Airlock arms run with the same third-party tags through connectors (airlock-tags, hub-tags). --returning
+// adds a `-returning` copy of every chosen arm (stored consent, a CMP choice already made).
+export const ARM_PATHS = {
+  vanilla: "/vanilla.html", direct: "/direct.html", launch: "/launch.html",
+  airlock: "/index.html?rum=stock", hub: "/index.html?rum=stock&hubSession=1",
+  "airlock-tags": "/index.html?rum=stock&tags=1", "hub-tags": "/index.html?rum=stock&hubSession=1&tags=1",
+};
+export const variantPath = (variant) => {
+  const returning = /-returning$/.test(variant);
+  const base = ARM_PATHS[variant.replace(/-returning$/, "")];
+  return returning ? `${base}${base.includes("?") ? "&" : "?"}returning=1` : base;
+};
+const argList = (name) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1].split(",") : null; };
+const chosen = argList("arms") || ["airlock", "direct", ...(process.argv.includes("--hub") ? ["hub"] : [])];
+const VARIANTS = Object.fromEntries([...chosen, ...(process.argv.includes("--returning") ? chosen.map((v) => `${v}-returning`) : [])].map((v) => [v, variantPath(v)]));
 // A returning visitor has Alloy's consent cookie (general=in) for the demo org before the first request; the page declares storedConsent behind ?returning=1.
 // A returning jar as stock Alloy leaves it: the identity cookie next to the consent one (stock clears consent without identity). The identity value is Alloy-shaped but invented: no recorded pair exists for the demo org.
 const RETURNING_COOKIES = [
   { name: "kndctr_DEMOPLACEHOLDER000000000_AdobeOrg_identity", value: "CiYxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3OFIPCNCtvpyjMRABGAEqBG9yMjA" },
   { name: "kndctr_DEMOPLACEHOLDER000000000_AdobeOrg_consent", value: "general=in" },
+  { name: "demo_cmp", value: "all" }, // the consent banner's own stored choice (third-party tag); read by the banner in the arms that run it
 ];
 // One live attempt per slice (072-07's attempt is spent and has its own markers): any of these existing means the owner's grant has been used.
 const SPENT_MARKERS = spentMarkers({ root: ROOT, home: homedir() });
-const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$/;
+const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$|^(assets\.adobedtm\.com|www\.googletagmanager\.com|www\.google-analytics\.com|www\.googleadservices\.com|connect\.facebook\.net|www\.facebook\.com|static\.heatmap-demo\.example|cmp\.consent-demo\.example)$/;
+// Hosts whose static files live in fixtures/third-party/<host>/ (vendor script stubs, the built Launch container, the banner config); every other request to them is a beacon and gets a 204.
+const THIRD_PARTY_HOSTS = new Set(["assets.adobedtm.com", "www.googletagmanager.com", "connect.facebook.net", "static.heatmap-demo.example", "cmp.consent-demo.example", "www.google-analytics.com", "www.google.com", "www.facebook.com"]);
 
 // Lighthouse's mobile (moto g power, slow 4G) and desktop constants, as packet-level shaping.
 export const PROFILES = {
@@ -73,7 +91,7 @@ export const PROFILES = {
 };
 
 export const METRICS = ["lcp", "fcp", "tbt", "longTaskCount", "longTaskMs", "inpProxy", "eventTimingMax", "cls", "heroPersonalized", "heroShown",
-  "mainJsBytes", "workerJsBytes", "requests", "edgeInteractMs", "consentToInteractMs", "heroWorkerBound", "mainBusyMs", "mainCpuMs", "mainBusyToHeroMs", "workerBusyToHeroMs", "workerCpuMs", "workerCpuToHeroMs", "mainParseCompileMs", "mainScriptEvalMs", "workerBusyMs", "workerParseCompileMs", "workerScriptEvalMs"];
+  "mainJsBytes", "workerJsBytes", "jsBeforeInteract", "mainJsBeforeInteract", "interactSentMs", "requests", "edgeInteractMs", "consentToInteractMs", "heroWorkerBound", "mainBusyMs", "mainCpuMs", "mainBusyToHeroMs", "workerBusyToHeroMs", "workerCpuMs", "workerCpuToHeroMs", "mainParseCompileMs", "mainScriptEvalMs", "workerBusyMs", "workerParseCompileMs", "workerScriptEvalMs"];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -140,7 +158,7 @@ function selfSignedCert(dir) {
   const key = join(dir, "key.pem");
   const cert = join(dir, "cert.pem");
   execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert, "-days", "1", "-subj", "/CN=airlock-perf.test",
-    "-addext", "subjectAltName=DNS:airlock-perf.test,DNS:edge.adobedc.net,DNS:adobedc.demdex.net,DNS:ot.aem.live,DNS:rum.hlx.page"], { stdio: "ignore" });
+    "-addext", `subjectAltName=DNS:airlock-perf.test,DNS:edge.adobedc.net,DNS:adobedc.demdex.net,DNS:ot.aem.live,DNS:rum.hlx.page,${[...THIRD_PARTY_HOSTS].map((h) => `DNS:${h}`).join(",")}`], { stdio: "ignore" });
   return { key: readFileSync(key), cert: readFileSync(cert) };
 }
 
@@ -180,6 +198,18 @@ export async function startOfflineServers({ edgeDelayMs }) {
     const cors = { "access-control-allow-origin": req.headers.origin || "*", "access-control-allow-credentials": "true", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, GET, OPTIONS" };
     const url = new URL(req.url, "https://x");
     if (req.method === "OPTIONS") { res.writeHead(204, cors); res.end(); return; }
+    const host = (req.headers.host || "").split(":")[0];
+    if (THIRD_PARTY_HOSTS.has(host)) {
+      const file = join(DEMO, "fixtures/third-party", host, url.pathname);
+      req.resume();
+      if (req.method === "GET" && file.startsWith(join(DEMO, "fixtures/third-party")) && existsSync(file) && statSync(file).isFile()) {
+        const type = TYPES[extname(file)] || "application/octet-stream";
+        const gz = /\bgzip\b/.test(req.headers["accept-encoding"] || "");
+        res.writeHead(200, { ...cors, "content-type": type, ...(gz ? { "content-encoding": "gzip", vary: "accept-encoding" } : {}) });
+        res.end(gz ? gzipCache(file, false) : readFileSync(file));
+      } else { res.writeHead(204, cors); res.end(); } // a vendor beacon (collect, conversion, pixel)
+      return;
+    }
     if (req.method === "GET" && /rum-enhancer|\.rum\//.test(url.pathname)) {
       res.writeHead(200, { ...cors, "content-type": "text/javascript" }); res.end(readFileSync(join(DEMO, "fixtures/rum-enhancer-stub.js"))); return;
     }
@@ -298,7 +328,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
       if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith("data:")) {
         const u = new URL(m.params.request.url);
         reqs.set(`${m.sessionId}:${m.params.requestId}`, {
-          path: u.pathname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
+          path: u.pathname, host: u.hostname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
           workerScript: /\.worker\.js$/.test(u.pathname), interact: /\/ee\/(.*\/)?v1\/interact$/.test(u.pathname),
           edge: /(^|\.)adobedc\.net$|(^|\.)demdex\.net$/.test(u.hostname),
         });
@@ -309,7 +339,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
         // A worker's own script is requested by the page session but may finish on the worker's session.
         const r = reqs.get(`${m.sessionId}:${m.params.requestId}`) || [...reqs.entries()].find(([k, v]) => k.endsWith(`:${m.params.requestId}`) && v.end === undefined)?.[1];
         if (r) { r.end = m.params.timestamp; r.bytes = r.workerScript && offline ? workerScriptBytes(r.path) : m.params.encodedDataLength || 0; r.failed = m.method === "Network.loadingFailed"; }
-      } else if (m.method === "Runtime.exceptionThrown" && who === "page") pageErrors.push("exception");
+      } else if (m.method === "Runtime.exceptionThrown" && who === "page") { pageErrors.push("exception"); if (process.env.PERF072_DEBUG) console.error("  exception:", JSON.stringify(m.params.exceptionDetails).slice(0, 400)); }
     });
     await cdp.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, page);
     await cdp.send("Page.enable", {}, page);
@@ -323,7 +353,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
     if (/-returning$/.test(variant)) for (const c of RETURNING_COOKIES) await cdp.send("Network.setCookie", { ...c, url: origin }, page);
     if (WARM) {
       // Warm pass (072-08): one priming load fills the HTTP cache and cookies, then the measured load is a repeat visit.
-      await cdp.send("Page.navigate", { url: `${origin}${VARIANTS[variant]}` }, page);
+      await cdp.send("Page.navigate", { url: `${origin}${variantPath(variant)}` }, page);
       const w0 = Date.now();
       while (Date.now() - w0 < prof.capMs) {
         await sleep(250);
@@ -337,7 +367,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
     const traceDone = new Promise((r) => { const off = cdp.on((m) => { if (m.method === "Tracing.tracingComplete") { off(); r(m.params.stream); } }); });
     await cdp.send("Tracing.start", { categories: TRACE_CATEGORIES, transferMode: "ReturnAsStream" });
     const t0 = Date.now();
-    await cdp.send("Page.navigate", { url: `${origin}${VARIANTS[variant]}` }, page);
+    await cdp.send("Page.navigate", { url: `${origin}${variantPath(variant)}` }, page);
 
     // The INP proxy: one trusted click on the page body once the personalized hero has painted (an LCP entry at or
     // after the hero's reveal) and not before clickAtMs. Earlier would end LCP reporting, which stops at the first
@@ -370,18 +400,20 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
     await clickAt;
     await sleep(4000); // martechDelayed fires 3 s after loadDelayed
     const probe = (await cdp.send("Runtime.evaluate", {
-      expression: `JSON.stringify({ p: window.__perf, navStart: performance.timeOrigin, demo: { failed: window.__demo && window.__demo.martechFailed || null, events: window.__demo && window.__demo.events || [] }, h1: (document.querySelector('main .hero h1') || {}).textContent || null, filledOffer: !!document.querySelector('main .offer[data-airlock-filled="1"]'), alloyOnMain: typeof window.alloy === 'function', hubSession: window.__airlockHubSession === true, hubFallback: window.__airlockHubFallback || null, earlyFallback: window.__airlockEarlyFallback || null, earlyAdopted: window.__airlockEarlyAdopted === true, end: performance.now() })`,
+      expression: `JSON.stringify({ p: window.__perf, navStart: performance.timeOrigin, demo: { failed: window.__demo && window.__demo.martechFailed || null, events: window.__demo && window.__demo.events || [] }, h1: (document.querySelector('main .hero h1') || {}).textContent || null, filledOffer: !!document.querySelector('main .offer[data-airlock-filled="1"]'), alloyOnMain: typeof window.alloy === 'function', satellite: typeof window._satellite === 'object', tagsFailed: (window.__demo && window.__demo.tagsFailed) || null, hubSession: window.__airlockHubSession === true, hubFallback: window.__airlockHubFallback || null, earlyFallback: window.__airlockEarlyFallback || null, earlyAdopted: window.__airlockEarlyAdopted === true, end: performance.now() })`,
       returnByValue: true,
     }, page)).result.value;
     await cdp.send("Tracing.end");
     const traceEvents = await readStream(cdp, await traceDone);
     if (process.env.PERF072_DUMP_TRACE && offline) writeFileSync(process.env.PERF072_DUMP_TRACE, JSON.stringify(traceEvents));
-    const { p, demo, h1, filledOffer, alloyOnMain, hubSession, earlyFallback, earlyAdopted, hubFallback: hubFallbackRaw } = JSON.parse(probe);
+    const { p, demo, h1, filledOffer, alloyOnMain, satellite, tagsFailed, hubSession, earlyFallback, earlyAdopted, hubFallback: hubFallbackRaw } = JSON.parse(probe);
     const hubFallback = hubFallbackOf({ hubSession, hubFallback: hubFallbackRaw, earlyFallback, earlyAdopted });
-    const documentUrl = `${origin}${VARIANTS[variant]}`;
+    const documentUrl = `${origin}${variantPath(variant)}`;
     const trace = summarizeTrace(traceEvents, { documentUrl });
     const toHero = p.heroPersonalized === null ? null : summarizeTrace(traceEvents, { documentUrl, endTs: trace.navStartTs + p.heroPersonalized * 1000 });
     const all = [...reqs.values()];
+    const tp = thirdPartyCounts(all);
+    const tagMismatch = tagArmMismatch(variant, { tp, satellite, tagsFailed });
     if (process.env.PERF072_DEBUG) for (const r of all) console.error(`  ${variant} ${r.who} ${r.type} ${r.path} ${r.bytes} ${Math.round(((r.end || r.start) - r.start) * 1000)}ms @${Math.round((r.start - all[0].start) * 1000)}`);
     const jsBytes = (pred) => all.filter((r) => r.js && pred(r)).reduce((s, r) => s + (r.bytes || 0), 0);
     // E1 (072-08), offline only: a navigation-relative timeline of every fetch and mark, in ms. Paths are the demo's own.
@@ -401,8 +433,9 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
     const beforeInteract = (pred) => (sent && docReq ? all.filter((r) => r.js && pred(r) && r.end !== undefined && r.end <= sent.start).reduce((s, r) => s + (r.bytes || 0), 0) : null);
     const eventMax = p.events.length ? Math.max(...p.events.map((e) => e.duration)) : null;
     return {
-      profile, variant, done: done && !hubArmMismatch(variant, hubSession, hubFallback), failed: !!demo.failed || hubArmMismatch(variant, hubSession, hubFallback),
-      ...(hubArmMismatch(variant, hubSession, hubFallback) ? { error: `hub arm mismatch (session=${hubSession}, fallback=${hubFallback})` } : {}), pageErrors: pageErrors.length,
+      profile, variant, done: done && !hubArmMismatch(variant, hubSession, hubFallback) && !tagMismatch, failed: !!demo.failed || hubArmMismatch(variant, hubSession, hubFallback) || !!tagMismatch,
+      ...(hubArmMismatch(variant, hubSession, hubFallback) ? { error: `hub arm mismatch (session=${hubSession}, fallback=${hubFallback})` } : tagMismatch ? { error: tagMismatch } : {}), pageErrors: pageErrors.length,
+      tp,
       hubSession, hubFallback,
       interactSentMs: sent && docReq ? Math.round((sent.start - docReq.start) * 1000) : null,
       // The demo supplies consent in init (a visitor who already accepted): the time from that mark to the interact leaving, both ms from navigation start.
@@ -441,11 +474,31 @@ const KEY = [
 ];
 const fmt = (v, m) => (v === null || v === undefined ? "n/a" : m === "cls" ? v.toFixed(3) : /Bytes$/.test(m) ? `${(v / 1024).toFixed(1)} KiB` : Math.round(v));
 
+const HEADLINE = ["heroShown", "lcp", "tbt", "mainScriptEvalMs", "mainBusyMs", "jsBeforeInteract", "interactSentMs", "consentToInteractMs"];
+function headlineTable(ok, profiles, variants) {
+  const rows = [];
+  for (const returning of ["", "-returning"]) {
+    const launch = `launch${returning}`;
+    for (const arm of ["hub-tags", "airlock-tags", "direct", "vanilla"].map((a) => `${a}${returning}`)) {
+      if (!variants.includes(launch) || !variants.includes(arm)) continue;
+      for (const prof of profiles) {
+        const cells = HEADLINE.map((m) => {
+          const d = bootstrapMedianDiff(ok.filter((r) => r.profile === prof && r.variant === launch).map((r) => r[m]), ok.filter((r) => r.profile === prof && r.variant === arm).map((r) => r[m]));
+          return d ? `${fmt(d.diff, m)} [${fmt(d.lo, m)}, ${fmt(d.hi, m)}]` : "n/a";
+        });
+        rows.push(`| ${arm} vs ${launch} | ${prof} | ${cells.join(" | ")} |`);
+      }
+    }
+  }
+  if (!rows.length) return "";
+  return [`| comparison | profile | ${HEADLINE.join(" | ")} |`, `|---|---|${HEADLINE.map(() => "---|").join("")}`, ...rows].join("\n");
+}
+
 export function buildReport(rows, { label, profiles, variants }) {
   const ok = rows.filter((r) => r.done && !r.failed);
   const stats = groupStats(ok, METRICS);
   const armStats = groupStats(ok, ["lcp", "heroPersonalized", "tbt", "inpProxy"], { byArm: true });
-  const lines = [`| profile | metric | ${variants.map((v) => `${v} median (p25-p75) [n]`).join(" | ")} | direct - airlock median, 95% CI |`, `|---|---|${variants.map(() => "---|").join("")}---|`];
+  const lines = [`| profile | metric | ${variants.map((v) => `${v} median (p25-p75) [n]`).join(" | ")} | direct - airlock median, 95% CI (needs the airlock and direct arms) |`, `|---|---|${variants.map(() => "---|").join("")}---|`];
   for (const prof of profiles) {
     for (const m of METRICS) {
       const cells = variants.map((v) => { const d = stats[`${prof}|${v}`] && stats[`${prof}|${v}`][m]; return d && d.n ? `${fmt(d.median, m)} (${fmt(d.p25, m)}-${fmt(d.p75, m)}) [${d.n}]` : "n/a"; });
@@ -471,9 +524,10 @@ export function buildReport(rows, { label, profiles, variants }) {
       fillLines.push(`| ${prof} | ${v} | ${rs.length} | ${filled} (${rs.length ? Math.round((100 * filled) / rs.length) : 0}%) | ${rs.length - filled} | ${fallback} |`);
     }
   }
+  const headline = headlineTable(ok, profiles, variants);
   const svg = renderChartSvg(stats, { metrics: KEY, profiles, variants, title: `EDS Target demo: airlock vs direct alloy (${label}, cold loads)` });
   const excluded = rows.length - ok.length;
-  const markdown = `${lines.join("\n")}\n\nHero fill rate (personalized-hero rows above are conditional on a fill):\n\n${fillLines.join("\n")}\n\nBy hero arm:\n\n${armLines.join("\n")}\n\nExcluded runs (not done or martech failed): ${excluded}\n`;
+  const markdown = `${headline ? `Headline, tag arms against the Launch arm (median of the arm minus median of launch, 95% bootstrap CI; negative is better for the arm):\n\n${headline}\n\n` : ""}${lines.join("\n")}\n\nHero fill rate (personalized-hero rows above are conditional on a fill):\n\n${fillLines.join("\n")}\n\nBy hero arm:\n\n${armLines.join("\n")}\n\nExcluded runs (not done or martech failed): ${excluded}\n`;
   return { stats, armStats, fill, table: lines.join("\n"), armTable: armLines.join("\n"), fillTable: fillLines.join("\n"), markdown, svg, excluded };
 }
 
@@ -533,7 +587,7 @@ async function main() {
   const label = arg("label", mode);
   const out = join(ROOT, "rig/out/perf-072", label);
   mkdirSync(out, { recursive: true });
-  const meta = { label, mode, encoding: BROTLI ? "br" : "gzip", tree: SITE_ROOT === DEMO ? "plain" : "min", head, runs, plannedLoads: loads, profiles, variants, chrome: execFileSync(CHROME, ["--version"], { encoding: "utf8" }).trim(), startedAt: new Date().toISOString(), profilesSpec: PROFILES, edgeDelayMs: mode === "offline" ? Number(arg("edge-delay", 150)) : null };
+  const meta = { label, mode, encoding: BROTLI ? "br" : "gzip", tree: SITE_ROOT === DEMO ? "plain" : "min", head, runs, plannedLoads: loads, profiles, variants, chrome: execFileSync(CHROME, ["--version"], { encoding: "utf8" }).trim(), startedAt: new Date().toISOString(), loadStart: loadavg(), profilesSpec: PROFILES, edgeDelayMs: mode === "offline" ? Number(arg("edge-delay", 150)) : null };
   for (const f of ["runs.jsonl", "smoke.jsonl", "stop.json", "leaks.json"]) rmSync(join(out, f), { force: true });
   writeFileSync(join(out, "meta.json"), JSON.stringify(meta, null, 2));
   const runsFile = join(out, "runs.jsonl");
@@ -598,6 +652,7 @@ async function main() {
   } finally {
     if (offline) await offline.close();
   }
+  writeFileSync(join(out, "meta.json"), JSON.stringify({ ...meta, loadEnd: loadavg(), endedAt: new Date().toISOString() }, null, 2));
   if (stop) {
     writeFileSync(join(out, "stop.json"), JSON.stringify({ stop }, null, 2));
     console.error(`perf-072: stopped: ${stop}.`);
