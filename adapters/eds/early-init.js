@@ -31,8 +31,9 @@ export function chamberNarrowingOf({ orgId, clickCollection, storageGrantNarrowi
  * at hello (head time on the early path; the ordinary path reads the jar when core runs, so a cookie written in between can differ, as stock Alloy's configure-time read allows), and the apex is a function of the page's host that the head and core compute
  * with the one `probeApexDomain` from the same granted names (both are in the key). The stock context is not in it either: core still sends it ahead of its first event.
  */
-export function earlyKey({ bundleUrl, config, pageRaw, environment, cookieGrantNarrowing, chamberNarrowing, storedGrant }) {
-  return canonical({ storedGrant: storedGrant === true, bundleUrl, config, pageRaw: pageRaw && Object.keys(pageRaw).length ? pageRaw : undefined, environment, cookieGrantNarrowing, chamberNarrowing });
+export function earlyKey({ bundleUrl, config, pageRaw, environment, cookieGrantNarrowing, chamberNarrowing, storedGrant, payloadDenylist, payloadDenylistOverride }) {
+  // B1: the site denylist governs the stock context the first request carries, so it is part of what must agree with core.
+  return canonical({ storedGrant: storedGrant === true, payloadDenylist, payloadDenylistOverride, bundleUrl, config, pageRaw: pageRaw && Object.keys(pageRaw).length ? pageRaw : undefined, environment, cookieGrantNarrowing, chamberNarrowing });
 }
 
 /** The descriptor core queues for `sendEvent({ type: "decisioning.propositionFetch", renderDecisions: false, personalization: { sendDisplayEvent: false, decisionScopes } })`, and its fingerprint. */
@@ -44,7 +45,7 @@ export function firstEventOf(decisionScopes) {
 // Everything the declarative head config may carry: data only. Host-owned options (`allowEdgeConfigOverrides`, per-event or configuration
 // `edgeConfigOverrides`, callbacks) are not on this list, so naming one refuses the early path and the normal boot reports it as it always did (R5).
 const ALLOWED = new Set(["bundleUrl", "datastreamId", "orgId", "edgeDomain", "edgeBasePath", "context", "thirdPartyCookiesEnabled", "targetMigrationEnabled", "personalizationStorageEnabled",
-  "clickCollectionEnabled", "clickCollection", "downloadLinkQualifier", "minimalXdm", "decisionScopes", "cookieGrantNarrowing", "storageGrantNarrowing", "storedConsent", "environment", "firstEvent"]);
+  "clickCollectionEnabled", "clickCollection", "downloadLinkQualifier", "minimalXdm", "decisionScopes", "cookieGrantNarrowing", "storageGrantNarrowing", "storedConsent", "environment", "firstEvent", "payloadDenylist", "payloadDenylistOverride"]);
 const BOOLEANS = ["thirdPartyCookiesEnabled", "targetMigrationEnabled", "personalizationStorageEnabled", "clickCollectionEnabled", "minimalXdm", "storedConsent"];
 
 /**
@@ -62,6 +63,8 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
   if (o.edgeBasePath !== undefined && !isSafeEdgeBasePath(o.edgeBasePath)) return { ok: false, reason: "edgeBasePath is not a safe path segment" };
   if (o.context !== undefined && !(Array.isArray(o.context) && o.context.every((c) => typeof c === "string"))) return { ok: false, reason: "context must be a list of names" };
   if (o.decisionScopes !== undefined && !(Array.isArray(o.decisionScopes) && o.decisionScopes.every((c) => typeof c === "string"))) return { ok: false, reason: "decisionScopes must be a list of names" };
+  if (o.payloadDenylist !== undefined && !(Array.isArray(o.payloadDenylist) && o.payloadDenylist.every((c) => typeof c === "string"))) return { ok: false, reason: "payloadDenylist must be a list of names" };
+  if (o.payloadDenylistOverride !== undefined && o.payloadDenylistOverride !== false && !(Array.isArray(o.payloadDenylistOverride) && o.payloadDenylistOverride.every((c) => typeof c === "string"))) return { ok: false, reason: "payloadDenylistOverride must be false or a list of names" };
   if (o.firstEvent !== undefined && o.firstEvent !== "propositionFetch") return { ok: false, reason: 'firstEvent may only be "propositionFetch"' };
   if (o.downloadLinkQualifier !== undefined && typeof o.downloadLinkQualifier !== "string") return { ok: false, reason: "downloadLinkQualifier must be a string" };
   let edgeDomainHost = null;
@@ -83,7 +86,7 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
   });
   const pageRaw = buildPageRaw({ edgeDomain: plain.edgeDomain, edgeBasePath: plain.edgeBasePath });
   const { chamberNarrowing } = chamberNarrowingOf({ orgId: plain.orgId, clickCollection: plain.clickCollection, storageGrantNarrowing: plain.storageGrantNarrowing });
-  const key = earlyKey({ bundleUrl: plain.bundleUrl, config, pageRaw, environment: plain.environment, cookieGrantNarrowing: plain.cookieGrantNarrowing, chamberNarrowing, storedGrant });
+  const key = earlyKey({ bundleUrl: plain.bundleUrl, config, pageRaw, environment: plain.environment, cookieGrantNarrowing: plain.cookieGrantNarrowing, chamberNarrowing, storedGrant, payloadDenylist: plain.payloadDenylist, payloadDenylistOverride: plain.payloadDenylistOverride });
   // What `helloConfigOf` reads (the carried keys) and the narrowings the hub applies from hello (R7: the chamber narrowing, click key already split out).
   const webSDKConfig = { orgId: plain.orgId, datastreamId: plain.datastreamId, context, ...(plain.edgeDomain != null ? { edgeDomain: plain.edgeDomain } : {}),
     ...(plain.edgeBasePath !== undefined ? { edgeBasePath: plain.edgeBasePath } : {}), ...(plain.thirdPartyCookiesEnabled !== undefined ? { thirdPartyCookiesEnabled: plain.thirdPartyCookiesEnabled } : {}),
@@ -98,6 +101,7 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
     ok: true,
     key,
     contextGroups: context,
+    denylist: { payloadDenylist: plain.payloadDenylist, payloadDenylistOverride: plain.payloadDenylistOverride },
     event,
     cookieGrantNarrowing: plain.cookieGrantNarrowing,
     chamberNarrowing,

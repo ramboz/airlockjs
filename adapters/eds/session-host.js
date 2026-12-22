@@ -64,7 +64,7 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
       try { return await remote.driveEvent(e); } finally { refresh(); }
     },
     /** The hub-fired first request, claimed by its fingerprint: `{ fired:false }` (drive your own), `{ fired:true, discarded:true }` (refused in flight), or `{ fired:true, driven }`. */
-    takeEarlyEvent: (fp) => remote.takeEarlyEvent(fp),
+    takeEarlyEvent: (fp, stockFp) => remote.takeEarlyEvent(fp, stockFp),
     // The Edge verdict and the opt-out change the ref and then call this: the hub must see the same vector before it reconsiders.
     reconsider(...a) { pushConsent(); return remote.reconsider(...a); },
     // Main's own pump needs the same registration: it lets the pending consent request past the seal only against these arrays.

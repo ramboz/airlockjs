@@ -256,3 +256,69 @@ describe("bootAlloy adopts the early session (stage 3)", () => {
     expect(release).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("f-4b A' review: the site denylist, the guarded chunk", () => {
+  const LOC = { href: "https://s.test/p", origin: "https://s.test", protocol: "https:", host: "s.test", hostname: "s.test", pathname: "/p", search: "", hash: "" };
+  const withOpts = (o) => envOf({ __airlockEarly: { v: 1, options: { ...OPTS, context: ["web"], firstEvent: "propositionFetch", ...o } }, location: LOC });
+  const sentContext = async (e) => { earlyBoot(e); await e.win.__airlockHub.early.stockReady; return e.hub.posts.find((m) => m.t === "stock-context").context; };
+
+  it("B1: the head's denylist and override are in the key, and they govern the context the hub's request carries", async () => {
+    const plain = buildEarlyInit(OPTS).key;
+    expect(buildEarlyInit({ ...OPTS, payloadDenylist: ["pathname"] }).key).not.toBe(plain);
+    expect(buildEarlyInit({ ...OPTS, payloadDenylistOverride: false }).key).not.toBe(plain);
+    expect(buildEarlyInit({ ...OPTS, payloadDenylist: "pathname" }).ok).toBe(false);
+    expect(buildEarlyInit({ ...OPTS, payloadDenylistOverride: true }).ok).toBe(false);
+    expect((await sentContext(withOpts({}))).web.pathname).toBe("/p");
+    expect((await sentContext(withOpts({ payloadDenylist: ["pathname"] }))).web.pathname).toBeUndefined();
+    expect((await sentContext(withOpts({ payloadDenylistOverride: ["hostname"] }))).web.hostname).toBeUndefined();
+  });
+
+  it("B1: a page whose core carries a denylist the head did not declare falls back (the early request is never adopted)", async () => {
+    Worker.count = 0;
+    vi.stubGlobal("Worker", Worker);
+    vi.stubGlobal("fetch", vi.fn(() => { throw new Error("no fetch"); }));
+    vi.stubGlobal("document", { cookie: "", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), head: { appendChild() {} } });
+    try {
+      const run = async (headOpts, corePage) => {
+        const release = vi.fn();
+        const remote = { init: vi.fn(async () => {}), takeEarly: vi.fn(async () => ({ started: true })), driveEvent: vi.fn(async () => undefined), reconsider: vi.fn(async () => {}), expectEdgeConsent: vi.fn(async () => {}), expectOptOutConsent: vi.fn(async () => {}), getState: vi.fn(async () => ({ phases: [], mainDispatch: {} })), configSettled: vi.fn(async () => ({})), hostCommand: vi.fn(), dispose: vi.fn(async () => {}) };
+        const session = { remote, chamber: new Worker(), consent: vi.fn(), helloConfig: vi.fn(() => true), release, early: { key: buildEarlyInit(headOpts).key } };
+        const win = { location: { replace: vi.fn() }, __airlockHubSession: true, __airlockHub: session };
+        vi.stubGlobal("window", win);
+        await bootAlloy({ type: "alloy", ...OPTS, context: ["web", "device", "environment"], consent: { analytics_storage: "granted", personalization: "granted" }, renderDecisions: false, placements: [{ scope: "hero" }], ...corePage }).catch(() => {});
+        return { release, fallback: win.__airlockEarlyFallback };
+      };
+      expect((await run(OPTS, { payloadDenylist: ["pathname"] })).fallback).toMatch(/does not match/);
+      expect((await run({ ...OPTS, payloadDenylist: ["pathname"] }, { payloadDenylist: ["pathname"] })).fallback).toBeUndefined();
+      expect((await run({ ...OPTS, payloadDenylist: ["pathname"] }, {})).fallback).toMatch(/does not match/);
+      expect((await run({ ...OPTS, payloadDenylistOverride: false }, { payloadDenylistOverride: ["x"] })).fallback).toMatch(/does not match/);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("R3: a setStock that throws is caught and answered with setStock(null), never an unhandled rejection", async () => {
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      const e = withOpts({});
+      earlyBoot(e);
+      const calls = [];
+      e.win.__airlockHub.early.setStock = (r) => { calls.push(r); if (r) throw new Error("boom"); };
+      await new Promise((r) => setTimeout(r, 50));
+      expect(calls.length).toBe(2);
+      expect(calls[0]).toBeTruthy();
+      expect(calls[1]).toBeNull();
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally { process.off("unhandledRejection", unhandled); }
+  });
+  it("R3: a window whose hub is already gone does not throw when the chunk lands", async () => {
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      const e = withOpts({});
+      earlyBoot(e);
+      delete e.win.__airlockHub;
+      await new Promise((r) => setTimeout(r, 50));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally { process.off("unhandledRejection", unhandled); }
+  });
+});

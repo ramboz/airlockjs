@@ -37,7 +37,12 @@ export function earlyBoot(env = {}) {
     win.__airlockEarlyHub = started;
     // The page's stock context is collected by a separate chunk (never in the critical path), with the very code core uses; the hub's init waits for it (bounded).
     // A chunk that cannot load sends an empty context and no fingerprint: core then drives its own first event.
-    import("./early-context.js").then((m) => win.__airlockHub.early.setStock(m.collectEarlyStock(built.contextGroups, win)), () => { const h = win.__airlockHub; if (h && h.early) h.early.setStock(null); });
+    const setStock = (r) => {
+      const h = win.__airlockHub;
+      if (!h || !h.early) return;
+      try { h.early.setStock(r); } catch (e) { try { h.early.setStock(null); } catch (e2) { /* the hub is gone */ } }
+    };
+    import("./early-context.js").then((m) => m.collectEarlyStock(built.contextGroups, win, built.denylist)).then(setStock, () => setStock(null)).catch(() => {});
     // R6: a stored Alloy consent cookie of `general=in` opens the seal through the one consent entry, seal-only, as core does (071-94).
     if (storedGrant) win.__airlockHub.consent({ analytics_storage: "granted", personalization: "granted" }, { sealOnly: true });
     return { started: true };

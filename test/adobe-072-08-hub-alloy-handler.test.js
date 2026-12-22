@@ -5,6 +5,7 @@ import { createHub, lockHubNetwork } from "../core/hub.js";
 import { createEgressPump } from "../core/egress-pump.js";
 import { createAlloyHubHandler } from "../connectors/alloy/hub-handler.js";
 import { createRemoteHost } from "../connectors/alloy/remote-host.js";
+import { claimStockFingerprint } from "../core/stock-context.js";
 
 const EDGE = "https://edge.adobedc.net/ee/v2/interact?configId=abc";
 const GRANT = { analytics_storage: "granted", personalization: "granted" };
@@ -771,7 +772,7 @@ describe("f-4b stage 4: the hub-fired first request", () => {
     expect(r.events()).toHaveLength(1);
     expect(r.events()[0].event).toEqual(DESC);
     r.chamberMsg({ type: "result", summary: { ok: 1 }, ready: [] });
-    await expect(r.ask("takeEarlyEvent", [FP])).resolves.toMatchObject({ fired: true, driven: { summary: { ok: 1 } } });
+    await expect(r.ask("takeEarlyEvent", [FP, claimStockFingerprint({ web: { host: "a" } })])).resolves.toMatchObject({ fired: true, driven: { summary: { ok: 1 } } });
   });
   it("never fires while consent is pending, then fires when it is granted", async () => {
     const r = mk({ consent: { analytics_storage: "pending", personalization: "pending" } });
@@ -795,7 +796,7 @@ describe("f-4b stage 4: the hub-fired first request", () => {
     r.chamberMsg({ type: "result", summary: {}, ready: [] });
     await tick();
     expect(r.toMain.filter((m) => m.t === "decisions")).toHaveLength(0);
-    await expect(r.ask("takeEarlyEvent", [FP])).resolves.toEqual({ fired: true, discarded: true });
+    await expect(r.ask("takeEarlyEvent", [FP, ""])).resolves.toMatchObject({ fired: false });
   });
   it("a different fingerprint is declined: nothing fires later, and an in-flight answer is dropped", async () => {
     const r = mk({ consent: { analytics_storage: "pending", personalization: "pending" } });
@@ -831,6 +832,135 @@ describe("f-4b stage 4: the hub-fired first request", () => {
       const r = mk();
       await vi.advanceTimersByTimeAsync(3100);
       expect(r.toChamber.some((m) => m.type === "init")).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe("f-4b A': the claim is bound to what the request carried", () => {
+  const DESC = { type: "page_view", params: { xdm: { eventType: "decisioning.propositionFetch" }, renderDecisions: false } };
+  const FP = JSON.stringify(DESC);
+  const CTX = { web: { host: "a" }, environment: { viewportWidth: 1000, visibilityState: "visible", language: "en" } };
+  const base = { key: "k1", init: { bundleUrl: "https://s.test/alloy.js", config: { datastreamId: "abc", orgId: "o@AdobeOrg" } } };
+  const mk = ({ consent = GRANT } = {}) => {
+    const r = rig();
+    r.hub.handle({ v: 1, t: "hello", ts: 1, consent, config: { datastreamId: "abc" }, early: { ...base, awaitContext: true, event: { descriptor: DESC, fp: FP } } });
+    const events = () => r.toChamber.filter((m) => m.type === "event");
+    const ask = (name, args = []) => {
+      const rh = createRemoteHost({ post: (m) => r.hub.handle(m), timeoutMs: 500 });
+      const orig = r.toMain.push.bind(r.toMain);
+      r.toMain.push = (m) => { if (m.t === "result") rh.onResult(m); return orig(m); };
+      return rh[name](...args);
+    };
+    const ctx = (context) => r.hub.handle({ v: 1, t: "stock-context", ts: 2, context });
+    const go = async (context = CTX) => { ctx(context); await tick(); r.chamberMsg({ type: "phase", name: "configured" }); await tick(); };
+    const consent2 = (vector) => r.hub.handle({ v: 1, t: "consent", ts: 3, vector, gen: 1 });
+    return { ...r, events, ask, go, ctx, consent2, unclaimed: () => r.toMain.filter((m) => m.t === "diag" && /early-event-unclaimed/.test(JSON.stringify(m))) };
+  };
+  const CLAIM = claimStockFingerprint(CTX);
+
+  it("B2: a context that arrives after the wait timed out is not what the request carried, so core's claim with it fails", async () => {
+    vi.useFakeTimers();
+    try {
+      const r = mk();
+      await vi.advanceTimersByTimeAsync(3100);
+      r.chamberMsg({ type: "phase", name: "configured" });
+      await vi.advanceTimersByTimeAsync(10);
+      expect(r.events()).toHaveLength(1);
+      r.ctx(CTX); // 3-4 s: core would now hold this fingerprint
+      const out = await r.ask("takeEarlyEvent", [FP, CLAIM]);
+      expect(out).toMatchObject({ fired: false });
+      expect(r.unclaimed()).toHaveLength(1);
+    } finally { vi.useRealTimers(); }
+  });
+  it("B2: with an equal fingerprint the claim succeeds (so the mismatch above is the context, not the harness)", async () => {
+    const r = mk();
+    await r.go();
+    r.chamberMsg({ type: "result", summary: {}, ready: [] });
+    await expect(r.ask("takeEarlyEvent", [FP, CLAIM])).resolves.toMatchObject({ fired: true });
+    expect(r.unclaimed()).toHaveLength(0);
+  });
+  it("R2: the viewport and visibility do not break the claim, a different URL does (a measured policy)", async () => {
+    const moved = { ...CTX, environment: { ...CTX.environment, viewportWidth: 390, visibilityState: "hidden" } };
+    expect(claimStockFingerprint(moved)).toBe(CLAIM);
+    const r1 = mk();
+    await r1.go();
+    r1.chamberMsg({ type: "result", summary: {}, ready: [] });
+    await expect(r1.ask("takeEarlyEvent", [FP, claimStockFingerprint(moved)])).resolves.toMatchObject({ fired: true });
+    const r2 = mk();
+    await r2.go();
+    await expect(r2.ask("takeEarlyEvent", [FP, claimStockFingerprint({ ...CTX, web: { host: "a", url: "https://a.test/#x" } })])).resolves.toMatchObject({ fired: false });
+    expect(r2.unclaimed()).toHaveLength(1);
+  });
+  it("R1: a personalization denial while the request is out voids it", async () => {
+    const r = mk();
+    await r.go();
+    r.consent2({ analytics_storage: "granted", personalization: "denied" });
+    r.chamberMsg({ type: "decisions", decisions: [{ id: "p" }] });
+    r.chamberMsg({ type: "result", summary: {}, ready: [] });
+    await tick();
+    expect(r.toMain.filter((m) => m.t === "decisions")).toHaveLength(0);
+    await expect(r.ask("takeEarlyEvent", [FP, CLAIM])).resolves.toMatchObject({ fired: false });
+  });
+  it("R1: a denial after the answer settled but before core claimed it still voids it", async () => {
+    const r = mk();
+    await r.go();
+    r.chamberMsg({ type: "result", summary: {}, ready: [] });
+    await tick();
+    r.consent2({ analytics_storage: "denied", personalization: "denied" });
+    await expect(r.ask("takeEarlyEvent", [FP, CLAIM])).resolves.toMatchObject({ fired: false });
+  });
+  it("R1: personalization pending at fire time and granted before the claim is not claimed (the request went out without it)", async () => {
+    const r = mk({ consent: { analytics_storage: "granted", personalization: "pending" } });
+    await r.go();
+    expect(r.events()).toHaveLength(1);
+    r.chamberMsg({ type: "result", summary: {}, ready: [] });
+    r.consent2({ analytics_storage: "granted", personalization: "granted" });
+    await expect(r.ask("takeEarlyEvent", [FP, CLAIM])).resolves.toMatchObject({ fired: false });
+    expect(r.unclaimed()).toHaveLength(1);
+  });
+  it("R4: a denial after core claimed it but before it settled still discards the answer", async () => {
+    const r = mk();
+    await r.go();
+    const p = r.ask("takeEarlyEvent", [FP, CLAIM]);
+    await tick();
+    r.consent2({ analytics_storage: "denied", personalization: "granted" });
+    r.chamberMsg({ type: "result", summary: {}, ready: [] });
+    await expect(p).resolves.toEqual({ fired: true, discarded: true });
+  });
+  it("R4: an analytics-only denial voids it too", async () => {
+    const r = mk();
+    await r.go();
+    r.consent2({ analytics_storage: "denied", personalization: "granted" });
+    r.chamberMsg({ type: "result", summary: {}, ready: [] });
+    await expect(r.ask("takeEarlyEvent", [FP, CLAIM])).resolves.toMatchObject({ fired: false });
+  });
+  it("R4: nothing fires after dispose, whether the context or the grant is what arrives", async () => {
+    const a = mk({ consent: { analytics_storage: "pending", personalization: "pending" } });
+    a.ctx(CTX);
+    await tick();
+    a.chamberMsg({ type: "phase", name: "configured" });
+    await a.ask("dispose");
+    a.consent2(GRANT);
+    await tick();
+    expect(a.events()).toHaveLength(0);
+    const b = mk();
+    await b.ask("dispose");
+    b.ctx(CTX);
+    await tick();
+    expect(b.toChamber.some((m) => m.type === "init")).toBe(false);
+  });
+  it("R4: the context wait is bounded, and the unclaimed count is diagnosed on dispose", async () => {
+    vi.useFakeTimers();
+    try {
+      const r = mk();
+      await vi.advanceTimersByTimeAsync(2900);
+      expect(r.toChamber.some((m) => m.type === "init")).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(r.toChamber.some((m) => m.type === "init")).toBe(true);
+      r.chamberMsg({ type: "phase", name: "configured" });
+      await vi.advanceTimersByTimeAsync(10);
+      await r.ask("dispose");
+      expect(r.unclaimed()).toHaveLength(1);
     } finally { vi.useRealTimers(); }
   });
 });

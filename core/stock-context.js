@@ -215,6 +215,20 @@ export function stockContextFingerprint(context) {
   return JSON.stringify(copy);
 }
 
+// Policy (f-4b A', R2): the viewport and visibility are re-read by every collection and move with the user, not with the page. A hub-fired first request is claimed
+// across them (it carries the head-time values, the closest to load); anything else that differs, the URL and hash included, is a different request.
+const CLAIM_VOLATILE = ["viewportWidth", "viewportHeight", "visibilityState"];
+
+/** The fingerprint a hub-fired request is claimed against: the stock fingerprint without the viewport and visibility fields. */
+export function claimStockFingerprint(context) {
+  const copy = { ...context };
+  if (copy.environment && typeof copy.environment === "object") {
+    copy.environment = { ...copy.environment };
+    for (const k of CLAIM_VOLATILE) delete copy.environment[k];
+  }
+  return stockContextFingerprint(copy);
+}
+
 /** The explicit empty value: no context was received. Never a fake page. */
 export const EMPTY_STOCK_CONTEXT = Object.freeze({});
 

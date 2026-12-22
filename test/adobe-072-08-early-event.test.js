@@ -79,7 +79,7 @@ describe("core claims the hub-fired first request", () => {
   it("a different stock context (or a chunk that failed) drives its own", async () => {
     const r = await setup({ stockFp: null, take: async () => ({ fired: false }) });
     await r.handle.sendEvent(FETCH);
-    expect(r.takeEarlyEvent).toHaveBeenCalledWith("");
+    expect(r.takeEarlyEvent.mock.calls[0][0]).toBe("");
     expect(r.driveEvent).toHaveBeenCalledTimes(1);
   });
   it("an answer the hub discarded (a refusal in flight) is never delivered: the event drives its own, held back by the seal", async () => {
@@ -91,8 +91,24 @@ describe("core claims the hub-fired first request", () => {
   it("a head stock context that differs from core's is not claimed: the event drives its own", async () => {
     const r = await setup({ stockFp: "{\"web\":{\"x\":1}}", take: async (fp) => (fp ? { fired: true, driven: {} } : { fired: false }) });
     await r.handle.sendEvent(FETCH);
-    expect(r.takeEarlyEvent).toHaveBeenCalledWith("");
+    expect(r.takeEarlyEvent.mock.calls[0][0]).toBe("");
     expect(r.driveEvent).toHaveBeenCalledTimes(1);
+  });
+  it("R4/M15: the decisions sink is wired only after the claim resolves, so nothing is delivered before it", async () => {
+    let release;
+    const r = await setup({ take: () => new Promise((res) => { release = () => res({ fired: true, driven: {} }); }) });
+    const sent = r.handle.sendEvent(FETCH);
+    await new Promise((res) => setTimeout(res, 10));
+    expect(r.takeEarlyEvent).toHaveBeenCalledTimes(1);
+    expect(r.onDecisions).not.toHaveBeenCalled();
+    release();
+    await sent;
+    expect(r.onDecisions).toHaveBeenCalledTimes(1);
+  });
+  it("B2: core offers the hub the stock fingerprint it holds, so the hub can refuse a request that carried another", async () => {
+    const r = await setup();
+    await r.handle.sendEvent(FETCH);
+    expect(r.takeEarlyEvent.mock.calls[0][1]).toBe(collectEarlyStock(headOptions().context, globalThis).fp);
   });
   it("only the first event is offered the claim", async () => {
     const r = await setup();

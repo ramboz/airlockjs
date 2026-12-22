@@ -50,7 +50,7 @@ import { ALLOY_DEFAULT_CONTEXT, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPE
 // spec 014-03: GA4-MP's declared vocabulary — its SOT manifest home (imported, not mirrored; see the
 // retired mirror-const note below). Only the vocab consts are imported (esbuild tree-shakes the factory).
 import { GA4_EVENTS, GA4_EGRESS_PURPOSES } from "../../connectors/ga4/connector.js";
-import { collectGovernedStock, stockContextFingerprint, STOCK_CONTEXT_MESSAGE } from "../../core/stock-context.js";
+import { collectGovernedStock, stockContextFingerprint, claimStockFingerprint, STOCK_CONTEXT_MESSAGE } from "../../core/stock-context.js";
 import { DEFAULT_DENYLIST, resolveDenylist } from "../../core/payload-governance.js";
 import { scopeSeedCookies, resolveCookieGrant } from "../../core/cookie-scope.js";
 import { resolveStorageGrant, scopeSeedStorage } from "../../core/storage-scope.js";
@@ -1870,7 +1870,7 @@ export async function bootAlloy(pageOpts = {}) {
     const scopes = deriveDecisionScopes(opts.placements, reservedPlacements && typeof reservedPlacements === "object" ? Object.keys(reservedPlacements) : []);
     const mineConfig = buildInitConfig({ datastreamId: resolvedDatastreamId, orgId, context, edgeDomainHost, edgeBasePath, defaultConsent, thirdPartyCookiesEnabled, targetMigrationEnabled, personalizationStorageEnabled, clickCollectionEnabled, downloadLinkQualifier: opts.downloadLinkQualifier, clickCollection: opts.clickCollection, minimalXdm, decisionScopes: scopes });
     const storedGrant = !!(!consent && consentHold !== false && typeof document !== "undefined" && storedAlloyConsentIn(document.cookie, orgId));
-    const mine = earlyKey({ bundleUrl, config: mineConfig, pageRaw: buildPageRaw({ edgeDomain, edgeBasePath, edgeConfigOverrides }), environment: chamberEnvironment, cookieGrantNarrowing, chamberNarrowing: narrow.chamberNarrowing, storedGrant });
+    const mine = earlyKey({ bundleUrl, config: mineConfig, pageRaw: buildPageRaw({ edgeDomain, edgeBasePath, edgeConfigOverrides }), environment: chamberEnvironment, cookieGrantNarrowing, chamberNarrowing: narrow.chamberNarrowing, storedGrant, payloadDenylist, payloadDenylistOverride });
     if (allowEdgeConfigOverrides !== undefined || mine !== adoptedSession.early.key) {
       abandonAdopted();
       const why = allowEdgeConfigOverrides !== undefined ? "allowEdgeConfigOverrides is host-owned and never carried by the early path" : "the head early config does not match the options initMartech resolved";
@@ -2216,10 +2216,12 @@ export async function bootAlloy(pageOpts = {}) {
   const stockOverride = resolveDenylist(payloadDenylistOverride);
   const stockBuiltin = stockOverride.overridden ? stockOverride.list : DEFAULT_DENYLIST;
   let stockFingerprint = null;
+  let stockClaimFp = ""; // what the hub-fired first request is claimed against (viewport and visibility left out, see claimStockFingerprint)
   let wireDecisions = () => {};
   let earlyEventLeft = !!(adoptedSession && adoptedSession.early && adoptedSession.early.eventFp && typeof host.takeEarlyEvent === "function");
   const sendStockContext = () => {
     const collected = collectGovernedStock({ groups: stockGroups, denylist: payloadDenylist, builtin: stockBuiltin });
+    stockClaimFp = Object.values(collected).some((r) => r && Object.keys(r).length) ? claimStockFingerprint(collected) : "";
     if (!Object.values(collected).some((r) => r && Object.keys(r).length)) return;
     const fp = stockContextFingerprint(collected);
     if (fp === stockFingerprint) return;
@@ -2504,8 +2506,8 @@ export async function bootAlloy(pageOpts = {}) {
     let result;
     try {
       const stockFp = await early.stockReady;
-      const eligible = !!toSend && typeof stockFp === "string" && stockFp === (typeof stockFingerprint === "string" ? stockFingerprint : "");
-      result = await host.takeEarlyEvent(eligible ? canonical(toSend) : "");
+      const eligible = !!toSend && typeof stockFp === "string" && stockFp === stockClaimFp;
+      result = await host.takeEarlyEvent(eligible ? canonical(toSend) : "", stockClaimFp);
     } catch (e) { result = { fired: false }; }
     if (!(result && result.fired === true && !result.discarded)) { if (typeof adoptedSession.dropHeldDecisions === "function") adoptedSession.dropHeldDecisions(); }
     wireDecisions();
