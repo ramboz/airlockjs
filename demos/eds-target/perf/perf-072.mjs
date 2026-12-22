@@ -67,7 +67,7 @@ export const PROFILES = {
 };
 
 export const METRICS = ["lcp", "fcp", "tbt", "longTaskCount", "longTaskMs", "inpProxy", "eventTimingMax", "cls", "heroPersonalized", "heroShown",
-  "mainJsBytes", "workerJsBytes", "requests", "edgeInteractMs", "heroWorkerBound", "mainBusyMs", "mainCpuMs", "mainBusyToHeroMs", "workerBusyToHeroMs", "workerCpuMs", "workerCpuToHeroMs", "mainParseCompileMs", "mainScriptEvalMs", "workerBusyMs", "workerParseCompileMs", "workerScriptEvalMs"];
+  "mainJsBytes", "workerJsBytes", "requests", "edgeInteractMs", "consentToInteractMs", "heroWorkerBound", "mainBusyMs", "mainCpuMs", "mainBusyToHeroMs", "workerBusyToHeroMs", "workerCpuMs", "workerCpuToHeroMs", "mainParseCompileMs", "mainScriptEvalMs", "workerBusyMs", "workerParseCompileMs", "workerScriptEvalMs"];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -398,6 +398,8 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
       ...(hubArmMismatch(variant, hubSession, hubFallback) ? { error: `hub arm mismatch (session=${hubSession}, fallback=${hubFallback})` } : {}), pageErrors: pageErrors.length,
       hubSession, hubFallback,
       interactSentMs: sent && docReq ? Math.round((sent.start - docReq.start) * 1000) : null,
+      // The demo supplies consent in init (a visitor who already accepted): the time from that mark to the interact leaving, both ms from navigation start.
+      consentToInteractMs: sent && docReq && demo.events.find((e) => /:init$/.test(e.name)) ? Math.round((sent.start - docReq.start) * 1000 - demo.events.find((e) => /:init$/.test(e.name)).t) : null,
       // jsBeforeInteract is the shared-link total (main + worker script bodies); the two below split it.
       jsBeforeInteract: beforeInteract(() => true), mainJsBeforeInteract: beforeInteract((r) => r.who === "page" && !r.workerScript), workerJsBeforeInteract: beforeInteract((r) => r.who === "worker" || r.workerScript),
       arm: (h1 || "").trim().slice(0, 60), filledOffer, alloyOnMain,
