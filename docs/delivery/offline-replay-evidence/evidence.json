@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "c165ebe1f95eb87c18b4d171ca0f40c6c9d4977d",
-  "tree": "56277592ba0272ef16facfd9791da5379a57656f",
+  "head": "19e0d772f9573dccfc48b50401ca73ee7c3d3e1e",
+  "tree": "a63e203fa38a2418bf000d6626dc6acf412c7d71",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-125-two-consent-standards-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-119-get-identity-overrides.test.js test/adobe-071-120-get-identity-null-namespace.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-072-03-action-replays.test.js test/adobe-071-118-stored-click-page-name.test.js test/adobe-071-114-apex-probe.test.js test/adobe-071-113-assurance-validation.test.js test/adobe-071-115-org-cookie-names.test.js test/adobe-071-116-prehiding-request.test.js test/adobe-071-117-target-migration-cookies.test.js test/adobe-071-121-identity-cookie-not-found.test.js test/adobe-071-122-corrupt-ecid-cookie.test.js test/adobe-071-123-id-sync-failure.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "18efe4d1d6469da530e817ff66464edb18522307231a97fd522f48c58b4057a8",
+  "reportSha256": "b2739232eee2839fc2b87bfdee1c9e7340fdcd95637a03dcb076becf29a709f0",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "bea85631ab6f767e6bddaf1593ec1ea6cfa73931d4c10db89251b66b12a638a1",
-    "adobe-069-01-handle-results-chromium.test.js.json": "f4e88db677a6804648c22c9e7ed0efd62c4341aa8ab118835e52903c3052b67f",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "5ca65cf1db7ca27180aba5430b26bd07117c90da5e95a7dbbe8d6c674a32af9e",
+    "adobe-069-01-handle-results-chromium.test.js.json": "b2ca1de210011146a1d1977797f645a99fd0ddde21f8078440d54002f2ff6590",
     "adobe-069-02-datalayer-chromium.test.js.json": "caf87d167f88e3d7ff866e729b386bc30bedae5abeb8248760029598b1831d1e",
     "adobe-071-100-edge-domain.test.js.json": "3d5120696f1e57e853cfcc8b9a4862a9e9023ab601b85c8bab2dbe000a48341b",
     "adobe-071-101-per-call-fields.test.js.json": "dd936597164e8a1c1c2983afd5ccac868cfdf958eaf43e341984a7fadff4d4d6",
@@ -59,14 +59,14 @@
     "adobe-071-98-id-migration.test.js.json": "fd91cb424d5502fa8b9fdf4111a2057258aa8e128dd370a031caf8cda0eac2e1",
     "adobe-071-99-debug-followups.test.js.json": "d8fd057a341a8d677d9ed236d64e2ab89c1fa3f1a8fa2429a89c8fd88b9be756",
     "adobe-072-03-action-replays.test.js.json": "21710ad13c2b2e9aaf58a500fc9c3c6ff8ad52d2c1722a214cbb4ad3b8a32423",
-    "adobe-b1-replay.test.js.json": "b55baeac4c9996ed0903530673be3a61fde00e562810d6da771231467ecd8251",
-    "adobe-b2-egress.test.js.json": "8cc12e5407bb14eab99f559e6920989d6a7d46eec0506a53ccf63e815220687b",
-    "adobe-b3-commands.test.js.json": "f2db29efa974763896a25e5eeb1655809a7cdb1590d015b69d39ed8546d81c3e",
-    "adobe-b4-personalization.test.js.json": "db9bb461f380ca75416ab31e9539334ef491e45108276c8cae8813ac55ddf55f",
-    "adobe-b5-martech.test.js.json": "c3cab09337f76c7c1d1a285c1b6f67b01da9392a1384822aaefc7d9445b40a2e",
-    "adobe-b6-surface.test.js.json": "440daebb6bc473fc46c4f809ccb6f1af59f1baef764f50633a138c4e77ded69d",
-    "adobe-h1-host-command.test.js.json": "6d2b3434620d215f98c4f02d431460ce8c18168b742a5b3711b519983950390b",
-    "adobe-storage-grant.test.js.json": "ba456f28f813c81a07dca94c759e3ca98aa412338cf57e6537aaac3bc02acee4"
+    "adobe-b1-replay.test.js.json": "6f11bef9407867782358ca65327765350afe431405219e68155b774a8c6eaf9f",
+    "adobe-b2-egress.test.js.json": "1686ab397b31eff66051345b849a73cca3a8917cc65524f9fefa9c233c9dc6ce",
+    "adobe-b3-commands.test.js.json": "df4a3e68bbd8a2270f612d7223f6eb2e6e20383e9d95e41b53fe724dc521ab29",
+    "adobe-b4-personalization.test.js.json": "06ddca00db0c195ccfab154e474eaf94473d6dcafe36b8323379f6e21103f78c",
+    "adobe-b5-martech.test.js.json": "37427617b2cb017159a795605df457e9eea8965309f54d44335c5e1a7bd53d71",
+    "adobe-b6-surface.test.js.json": "2b6836f75e982ef94d60bef0e46d7f0a5b8a68a2932ef3518e3b3968b663062b",
+    "adobe-h1-host-command.test.js.json": "123896177c7385b6f46740a55ae097a8caa92cff294f39728eee585d85630cb3",
+    "adobe-storage-grant.test.js.json": "ad165a7e4ede702174cc6b0d08bdc15aeffc1bdf36a95122756a0e1927691d31"
   },
   "bindings": {
     "testFiles": {
@@ -3782,8 +3782,8 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC3: a warmed view-scoped redirect displays and navigates when its view is pushed, as stock",
       "title": "AC3: a warmed view-scoped redirect displays and navigates when its view is pushed, as stock",
       "status": "failed",
-      "nonFixtureRequests": 8,
-      "syntheticFulfils": 8
+      "nonFixtureRequests": 16,
+      "syntheticFulfils": 16
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3798,16 +3798,16 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: a view applied twice keeps the earlier views and replaces the one it names, as stock",
       "title": "AC1: a view applied twice keeps the earlier views and replaces the one it names, as stock",
       "status": "failed",
-      "nonFixtureRequests": 12,
-      "syntheticFulfils": 12
+      "nonFixtureRequests": 16,
+      "syntheticFulfils": 16
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1: the first push after applyResponse carries no declared scopes when the call passes none, and the scopes are spent, as stock",
       "title": "AC1: the first push after applyResponse carries no declared scopes when the call passes none, and the scopes are spent, as stock",
       "status": "failed",
-      "nonFixtureRequests": 16,
-      "syntheticFulfils": 16
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3838,72 +3838,72 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache",
       "title": "AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache",
       "status": "failed",
-      "nonFixtureRequests": 38,
-      "syntheticFulfils": 38
+      "nonFixtureRequests": 52,
+      "syntheticFulfils": 52
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does",
       "title": "AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does",
       "status": "failed",
-      "nonFixtureRequests": 72,
-      "syntheticFulfils": 72
+      "nonFixtureRequests": 96,
+      "syntheticFulfils": 96
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC3: a proposition-notification push that passes scopes sends the personalization query, warm or cold, as stock",
       "title": "AC3: a proposition-notification push that passes scopes sends the personalization query, warm or cold, as stock",
       "status": "failed",
-      "nonFixtureRequests": 24,
-      "syntheticFulfils": 24
+      "nonFixtureRequests": 16,
+      "syntheticFulfils": 16
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC4: placements, then applyResponse, then a push passing no scopes fetches none of the declared scopes, as stock",
       "title": "AC4: placements, then applyResponse, then a push passing no scopes fetches none of the declared scopes, as stock",
       "status": "failed",
-      "nonFixtureRequests": 12,
-      "syntheticFulfils": 12
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5: a push enqueued before an applyResponse finishes runs first with the declared scopes and a cold cache, as stock",
       "title": "AC5: a push enqueued before an applyResponse finishes runs first with the declared scopes and a cold cache, as stock",
       "status": "failed",
-      "nonFixtureRequests": 16,
-      "syntheticFulfils": 16
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 4): with no declared scopes, a push called before an applyResponse still sends the default view query, as stock",
       "title": "AC5 (round 4): with no declared scopes, a push called before an applyResponse still sends the default view query, as stock",
       "status": "failed",
-      "nonFixtureRequests": 12,
-      "syntheticFulfils": 12
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 5): a cold push that passes its own scopes, called before an applyResponse, also queries the default view, as stock",
       "title": "AC5 (round 5): a cold push that passes its own scopes, called before an applyResponse, also queries the default view, as stock",
       "status": "failed",
-      "nonFixtureRequests": 12,
-      "syntheticFulfils": 12
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 4): an applyResponse that fails does not warm the push called behind it when a later apply succeeds, as stock",
       "title": "AC5 (round 4): an applyResponse that fails does not warm the push called behind it when a later apply succeeds, as stock",
       "status": "failed",
-      "nonFixtureRequests": 2,
-      "syntheticFulfils": 2
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not",
       "title": "AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not",
       "status": "failed",
-      "nonFixtureRequests": 34,
-      "syntheticFulfils": 34
+      "nonFixtureRequests": 28,
+      "syntheticFulfils": 28
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
