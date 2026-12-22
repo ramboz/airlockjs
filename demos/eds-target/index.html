@@ -18,6 +18,7 @@
     <link nonce="aem" rel="preload" as="script" href="/scripts/airlock/alloy.min.js"/>
     <link nonce="aem" rel="preload" as="script" href="/airlock/chambers/alloy.config.js"/>
     <script nonce="aem">window.__airlockHubOptIn = /[?&]hubSession=1/.test(location.search);
+window.__airlockReturning = /[?&]returning=1/.test(location.search);
 if (window.__airlockHubOptIn) { var hl = document.createElement("link"); hl.rel = "modulepreload"; hl.href = "/scripts/airlock/hub-start.js"; document.head.appendChild(hl); }</script>
     <script nonce="aem">
 (function () {
@@ -47,7 +48,7 @@ if (window.__airlockHubOptIn) {
     bundleUrl: "/scripts/airlock/alloy.min.js", orgId: "DEMOPLACEHOLDER000000000@AdobeOrg", datastreamId: "00000000-0000-0000-0000-000000000000",
     edgeDomain: "edge.adobedc.net", context: ["web", "device", "environment"], thirdPartyCookiesEnabled: false, targetMigrationEnabled: false, clickCollectionEnabled: false,
     decisionScopes: ["demo-hero", "demo-xt-offer"], firstEvent: "propositionFetch", payloadDenylist: [], payloadDenylistOverride: null,
-    ...(/[?&]returning=1/.test(location.search) ? { storedConsent: true } : {}) } };
+    storedConsent: typeof window !== "undefined" && window.__airlockReturning === true } };
   import("/scripts/airlock/early-boot.js").then(function (m) { m.earlyBoot(); }, function (e) { window.__airlockEarlyFallback = "early-boot.js failed to load"; });
 } else {
   // Without the early hub boot the library is preloaded as before; with it, the library is fetched when initMartech runs, after the hub has started.
