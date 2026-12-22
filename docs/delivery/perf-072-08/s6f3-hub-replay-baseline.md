@@ -1,6 +1,6 @@
 # S6f f-3b: hub-ON offline replay baseline (D2), triaged
 
-Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar: 442 passed / 138 failed / 1 skipped, 0 per-test diffs (re-run after the shared rig helpers and the f-3b product changes; evidence committed).
+Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar: 443 passed / 138 failed / 1 skipped, 0 per-test diffs against the previous run (the one added test is the R22 consent-only case) (re-run after the shared rig helpers and the f-3b product changes; evidence committed).
 
 ## Numbers
 
@@ -17,7 +17,8 @@ Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar
 | after f-4b 4a + 4b-1 (hub→main `decisions` relay, G3) and the review-v2 fixes | 416 | 164 | 1 |
 | after the A' review-v3 follow-ups (this run, low-load attempt) | **416** | **164** | **1** |
 
-| flag-off bar | 442 | 138 | 1 |
+| after R22 (consent-only stored cookie no longer opens the 071-94 seal; one added test, 0 per-test diffs; load 6-20, VITEST_MAX_WORKERS=2) | **417** | **164** | **1** |
+| flag-off bar (443 after R22; 442 before) | 443 | 138 | 1 |
 
 A first attempt on this tree was voided: the host load average was 10-22 and the hub replay gave 409-416 passed with 24-26 unclassified Chromium timeouts and offline-guard failures that also failed in flag-off (flag-off itself gave 433/147/1 in one run). The cause was host load, not the product. The attempt above ran at a 1-minute load of about 3.5-9.6 with VITEST_MAX_WORKERS=2.
 
