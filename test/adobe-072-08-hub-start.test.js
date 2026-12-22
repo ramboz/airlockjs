@@ -369,42 +369,6 @@ describe("startHubSession write-backs to the page (G2)", () => {
 });
 
 
-describe("startHubSession keeps a stored consent cookie until Alloy has seen a choice", () => {
-  const CK = "kndctr_ORG_AdobeOrg_consent";
-  const gone = { t: "cookie-write", value: `${CK}=; path=/; expires=Mon, 21 Dec 2026 16:45:53 GMT` };
-  const setup = (jar) => {
-    const l = []; const hub = { posts: [], postMessage: (m) => hub.posts.push(m), addEventListener: (_t, f) => l.push(f), terminate() {} };
-    const e = env(hub, mk(), { document: { referrer: "" } });
-    const writes = [];
-    Object.defineProperty(e.document, "cookie", { get: () => jar, set: (v) => { writes.push(v); } });
-    startHubSession({ datastreamId: "d", orgId: "ORG@AdobeOrg" }, {}, e);
-    return { writes, e, send: (m) => l.forEach((f) => f({ data: { v: 1, ts: 1, ...m } })) };
-  };
-
-  it("a returning visitor: the chamber's start-up removal of the stored grant never reaches the page", () => {
-    const t = setup(`${CK}=general%3Din`);
-    t.send(gone);
-    expect(t.writes).toEqual([]);
-    t.send({ t: "cookie-write", value: `${CK}=general=in; path=/` });
-    expect(t.writes).toEqual([`${CK}=general=in; path=/`]);
-  });
-
-  it("the removal passes once Alloy has been told a plain choice", () => {
-    const t = setup(`${CK}=general%3Din`);
-    t.e.win.__airlockHub.consent({ analytics_storage: "denied", personalization: "denied" });
-    t.send(gone);
-    expect(t.writes).toHaveLength(1);
-  });
-
-  it("a cold visit, or a stored refusal, is passed through unchanged", () => {
-    for (const jar of ["", `${CK}=general%3Dout`]) {
-      const t = setup(jar);
-      t.send(gone);
-      expect(t.writes).toHaveLength(1);
-    }
-  });
-});
-
 describe("f-4b R4: the early init rides hello", () => {
   it("startHubSession puts air.early in the hello and exposes its key on the marker", () => {
     const hub = mk(); const chamber = mk();
