@@ -95,7 +95,7 @@ describe("earlyBoot (R1/R4/R6)", () => {
   });
 
   it("R6: a stored general=in grant goes through the one consent entry, seal-only, and only when declared", () => {
-    const cookie = "kndctr_ORG_AdobeOrg_consent=general=in";
+    const cookie = "kndctr_ORG_AdobeOrg_identity=abc; kndctr_ORG_AdobeOrg_consent=general=in";
     const declared = envOf({ __airlockEarly: { v: 1, options: { ...OPTS, storedConsent: true } } });
     declared.document.cookie = cookie;
     earlyBoot(declared);
@@ -106,6 +106,13 @@ describe("earlyBoot (R1/R4/R6)", () => {
     undeclared.document.cookie = cookie;
     earlyBoot(undeclared);
     expect(undeclared.hub.posts.filter((m) => m.t === "consent")).toEqual([]);
+  });
+
+  it("a stored consent cookie without the identity cookie grants nothing at head time (stock clears it)", () => {
+    const e = envOf({ __airlockEarly: { v: 1, options: { ...OPTS, storedConsent: true } } });
+    e.document.cookie = "kndctr_ORG_AdobeOrg_consent=general=in";
+    earlyBoot(e);
+    expect(e.hub.posts.filter((m) => m.t === "consent")).toEqual([]);
   });
 
   it("never imports the core adapter and uses no DOM global beyond the declared ones (N3)", () => {
@@ -211,9 +218,17 @@ describe("bootAlloy adopts the early session (stage 3)", () => {
 
   it("a stored grant the early boot did not see is a mismatch", async () => {
     const { release } = setup(buildEarlyInit(OPTS).key);
-    vi.stubGlobal("document", { cookie: "kndctr_ORG_AdobeOrg_consent=general=in", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), head: { appendChild() {} } });
+    vi.stubGlobal("document", { cookie: "kndctr_ORG_AdobeOrg_identity=abc; kndctr_ORG_AdobeOrg_consent=general=in", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), head: { appendChild() {} } });
     await bootAlloy({ ...page, consent: undefined });
     expect(release).toHaveBeenCalled();
+  });
+
+  it("a consent-only jar is not a stored grant for core either: the key agrees and the early session is adopted", async () => {
+    const { release } = setup(buildEarlyInit({ ...OPTS, storedConsent: true }).key);
+    vi.stubGlobal("document", { cookie: "kndctr_ORG_AdobeOrg_consent=general=in", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), head: { appendChild() {} } });
+    await bootAlloy({ ...page, consent: undefined });
+    expect(release).not.toHaveBeenCalled();
+    expect(window.__airlockEarlyFallback).toBeUndefined();
   });
 
   it("an early init the hub reports as failed rejects the boot, with the hub's reason", async () => {

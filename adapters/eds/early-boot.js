@@ -6,7 +6,7 @@ import { buildEarlyInit } from "./early-init.js";
 import { probeApexDomain } from "./apex-probe.js";
 import { startHubSession } from "./hub-start.js";
 import { alloyCookieNames } from "../../connectors/alloy/connector.js";
-import { storedAlloyConsentIn } from "../../connectors/alloy/consent.js";
+import { storedAlloyGrantIn } from "../../connectors/alloy/consent.js";
 import { resolveCookieGrant } from "../../core/cookie-scope.js";
 
 /**
@@ -24,7 +24,7 @@ export function earlyBoot(env = {}) {
   const doc = env.document || win.document;
   const o = decl.options;
   // R6: only a page that declared `storedConsent` and holds a stored Alloy consent cookie of `general=in` for its org grants early; the key carries that flag so core must agree.
-  const storedGrant = !!(o && o.storedConsent === true && typeof o.orgId === "string" && doc && storedAlloyConsentIn(doc.cookie, o.orgId));
+  const storedGrant = !!(o && o.storedConsent === true && typeof o.orgId === "string" && doc && storedAlloyGrantIn(doc.cookie, o.orgId));
   const built = buildEarlyInit(o, { storedGrant });
   if (!built.ok) return fall(built.reason);
   try {

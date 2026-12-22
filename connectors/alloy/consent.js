@@ -189,3 +189,13 @@ export function storedAlloyConsentIn(cookieString, orgId) {
   }
   return false;
 }
+
+/**
+ * The early-session key's stored-grant rule. Stock Alloy clears its stored consent when the identity cookie is missing, so a
+ * stored `general=in` only counts next to a non-empty `kndctr_<org>_identity`. The page head and core both compute the key through this one function.
+ */
+export function storedAlloyGrantIn(cookieString, orgId) {
+  if (!storedAlloyConsentIn(cookieString, orgId)) return false;
+  const identity = `kndctr_${orgId.replace(/@/g, "_")}_identity`;
+  return cookieString.split(";").some((part) => { const i = part.indexOf("="); return i > 0 && part.slice(0, i).trim() === identity && part.slice(i + 1).trim() !== ""; });
+}

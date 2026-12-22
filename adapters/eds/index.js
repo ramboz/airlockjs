@@ -40,7 +40,7 @@ import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host
 import { ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
 import { probeApexDomain } from "./apex-probe.js";
 import { canonical, chamberNarrowingOf, earlyKey } from "./early-init.js";
-import { shapeAlloyConsent, storedAlloyConsentIn } from "../../connectors/alloy/consent.js";
+import { shapeAlloyConsent, storedAlloyConsentIn, storedAlloyGrantIn } from "../../connectors/alloy/consent.js";
 import { createAlloyEngine } from "../../connectors/alloy/engine.js";
 import { createSessionHost } from "./session-host.js";
 import { hostOf } from "../../core/config-integrity.js";
@@ -1869,7 +1869,7 @@ export async function bootAlloy(pageOpts = {}) {
     const narrow = chamberNarrowingOf({ orgId, clickCollection: opts.clickCollection, storageGrantNarrowing });
     const scopes = deriveDecisionScopes(opts.placements, reservedPlacements && typeof reservedPlacements === "object" ? Object.keys(reservedPlacements) : []);
     const mineConfig = buildInitConfig({ datastreamId: resolvedDatastreamId, orgId, context, edgeDomainHost, edgeBasePath, defaultConsent, thirdPartyCookiesEnabled, targetMigrationEnabled, personalizationStorageEnabled, clickCollectionEnabled, downloadLinkQualifier: opts.downloadLinkQualifier, clickCollection: opts.clickCollection, minimalXdm, decisionScopes: scopes });
-    const storedGrant = !!(!consent && consentHold !== false && typeof document !== "undefined" && storedAlloyConsentIn(document.cookie, orgId));
+    const storedGrant = !!(!consent && consentHold !== false && typeof document !== "undefined" && storedAlloyGrantIn(document.cookie, orgId));
     const mine = earlyKey({ bundleUrl, config: mineConfig, pageRaw: buildPageRaw({ edgeDomain, edgeBasePath, edgeConfigOverrides }), environment: chamberEnvironment, cookieGrantNarrowing, chamberNarrowing: narrow.chamberNarrowing, storedGrant, payloadDenylist, payloadDenylistOverride });
     if (allowEdgeConfigOverrides !== undefined || mine !== adoptedSession.early.key) {
       abandonAdopted();

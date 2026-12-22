@@ -47,7 +47,11 @@ const OFFLINE_HOST = "airlock-perf.test";
 // --hub (spec 072-08 S6d) adds the opt-in hub-session arm: the same build and page as `airlock` with ?hubSession=1.
 const VARIANTS = { airlock: "/index.html?rum=stock", direct: "/direct.html", ...(process.argv.includes("--hub") ? { hub: "/index.html?rum=stock&hubSession=1" } : {}), ...(process.argv.includes("--returning") ? { "airlock-returning": "/index.html?rum=stock&returning=1", ...(process.argv.includes("--hub") ? { "hub-returning": "/index.html?rum=stock&hubSession=1&returning=1" } : {}) } : {}) };
 // A returning visitor has Alloy's consent cookie (general=in) for the demo org before the first request; the page declares storedConsent behind ?returning=1.
-const RETURNING_COOKIE = { name: "kndctr_DEMOPLACEHOLDER000000000_AdobeOrg_consent", value: "general=in" };
+// A returning jar as stock Alloy leaves it: the identity cookie next to the consent one (stock clears consent without identity). The identity value is Alloy-shaped but invented: no recorded pair exists for the demo org.
+const RETURNING_COOKIES = [
+  { name: "kndctr_DEMOPLACEHOLDER000000000_AdobeOrg_identity", value: "CiYxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3OFIPCNCtvpyjMRABGAEqBG9yMjA" },
+  { name: "kndctr_DEMOPLACEHOLDER000000000_AdobeOrg_consent", value: "general=in" },
+];
 // One live attempt per slice (072-07's attempt is spent and has its own markers): any of these existing means the owner's grant has been used.
 const SPENT_MARKERS = spentMarkers({ root: ROOT, home: homedir() });
 const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$/;
@@ -316,7 +320,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
     if (prof.viewport.mobile) await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 }, page);
     if (prof.cpu > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: prof.cpu }, page);
 
-    if (/-returning$/.test(variant)) await cdp.send("Network.setCookie", { ...RETURNING_COOKIE, url: origin }, page);
+    if (/-returning$/.test(variant)) for (const c of RETURNING_COOKIES) await cdp.send("Network.setCookie", { ...c, url: origin }, page);
     if (WARM) {
       // Warm pass (072-08): one priming load fills the HTTP cache and cookies, then the measured load is a repeat visit.
       await cdp.send("Page.navigate", { url: `${origin}${VARIANTS[variant]}` }, page);
