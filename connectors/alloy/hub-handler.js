@@ -303,7 +303,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     } else if (ev !== undefined) diag("early-event-rejected", { reason: "hello.early.event is not the propositions fetch" });
   }
 
-  const consentKey = () => JSON.stringify(Object.keys(consentRef || {}).sort().map((k) => [k, consentRef[k]]));
+  const consentKey = () => JSON.stringify(["analytics_storage", "personalization"].map((k) => [k, consentRef ? consentRef[k] : undefined]));
   function unclaimed(why) {
     earlyUnclaimed += 1;
     diag("early-event-unclaimed", { reason: why, count: earlyUnclaimed });
@@ -316,8 +316,9 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     // What this request carries, fixed now: the stock context the chamber holds (empty after the wait timed out) and every purpose's consent. Core claims it only against both.
     evt.stockFp = stockFp;
     evt.consentAtFire = consentKey();
-    evt.promise = Promise.resolve().then(() => host.driveEvent(evt.descriptor));
-    evt.promise.then(() => { evt.settled = true; }, () => { evt.settled = true; });
+    evt.promise = Promise.resolve().then(() => { if (disposed || !host) throw new Error("alloy host disposed"); return host.driveEvent(evt.descriptor); });
+    const lost = (why) => { if (!evt.taken && !evt.counted) { evt.counted = true; unclaimed(why); } };
+    evt.promise.then((out) => { evt.settled = true; if (out && out.status === 0) lost("the early request was refused or failed"); }, () => { evt.settled = true; lost("the early request was rejected"); });
   }
   // Consent moves through promise chains (an Edge verdict settles after its egress answer); a macrotask after each input sees the settled vector.
   function kickEarlyEvent() { if (earlyEvt && earlyEvt.state === "waiting") setTimeout(fireEarlyEvent, 0); }
@@ -328,7 +329,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     const evt = earlyEvt;
     if (!evt || evt.state === "declined") return { fired: false };
     const miss = (reason) => {
-      if (evt.state === "waiting") evt.state = "declined"; else { evt.discarded = true; if (!evt.taken) unclaimed(reason); }
+      if (evt.state === "waiting") evt.state = "declined"; else { evt.discarded = true; if (!evt.taken && !evt.counted) { evt.counted = true; unclaimed(reason); } }
       return { fired: false, reason };
     };
     if (typeof fp !== "string" || fp !== evt.fp) return miss("the first event differs from the declared one");
@@ -499,7 +500,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       // `configSettled` is a promise on the host, not a method; a getState snapshot crosses as plain data.
       if (m.name === "configSettled") { await host.configSettled; return { value: undefined }; }
       if (m.name === "dispose") {
-        if (earlyEvt && earlyEvt.state === "inflight" && !earlyEvt.taken) unclaimed("disposed before core claimed it");
+        if (earlyEvt && earlyEvt.state === "inflight" && !earlyEvt.taken && !earlyEvt.counted) { earlyEvt.counted = true; unclaimed("disposed before core claimed it"); }
         disposed = true;
         for (const [rid, p] of pending) { clearTimeout(p.timer); p.reject(new Error("alloy host disposed")); pending.delete(rid); }
         failHostCmds(new Error("airlock command: the handle was disposed"));
@@ -507,6 +508,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         return { value: undefined };
       }
       if (m.name === "hostCommand") return { value: await runHostCommand(args[0], args[1]) };
+      // The host drives one event at a time: core's own first event waits out an early request it did not claim (its error is not core's).
+      if (m.name === "driveEvent" && earlyEvt && earlyEvt.promise && !earlyEvt.settled) await earlyEvt.promise.catch(noop);
       const value = await host[m.name](...args);
       return { value: m.name === "getState" ? JSON.parse(JSON.stringify(value)) : value };
     },

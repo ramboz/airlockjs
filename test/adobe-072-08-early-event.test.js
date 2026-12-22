@@ -26,8 +26,13 @@ describe("the declared first event", () => {
     const { event: name, ...params } = seen[0];
     expect(canonical({ type: name, params })).toBe(firstEventOf(SCOPES).fp);
   });
+  it("R6: a firstEvent without an explicit payloadDenylist (even []) is refused", () => {
+    const { payloadDenylist: _d, ...o } = { ...headOptions(), firstEvent: "propositionFetch" };
+    expect(buildEarlyInit(o).ok).toBe(false);
+    expect(buildEarlyInit({ ...o, payloadDenylist: [] }).ok).toBe(true);
+  });
   it("is declared only by firstEvent: propositionFetch, and any other value is refused", () => {
-    const o = { bundleUrl: "https://s.test/a.js", orgId: ORG, datastreamId: DS, edgeDomain: "edge.example.net", decisionScopes: SCOPES };
+    const o = { bundleUrl: "https://s.test/a.js", orgId: ORG, datastreamId: DS, edgeDomain: "edge.example.net", decisionScopes: SCOPES, payloadDenylist: [] };
     expect(buildEarlyInit(o).event).toBeNull();
     expect(buildEarlyInit({ ...o, firstEvent: "propositionFetch" }).event.fp).toBe(firstEventOf(SCOPES).fp);
     expect(buildEarlyInit({ ...o, firstEvent: "page_view" }).ok).toBe(false);

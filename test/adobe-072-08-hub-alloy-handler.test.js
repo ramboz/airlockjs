@@ -872,6 +872,71 @@ describe("f-4b A': the claim is bound to what the request carried", () => {
       expect(r.unclaimed()).toHaveLength(1);
     } finally { vi.useRealTimers(); }
   });
+  it("B3: a claim miss while the early request is in flight: core's own driveEvent waits for it, then resolves and its decisions are relayed", async () => {
+    const MISSES = {
+      "stock fp": () => [FP, claimStockFingerprint({ web: { host: "b" } })],
+      "refusal": () => { return [FP, CLAIM]; },
+    };
+    for (const [name, args] of Object.entries(MISSES)) {
+      const r = mk();
+      await r.go();
+      expect(r.events()).toHaveLength(1);
+      if (name === "refusal") r.consent2({ analytics_storage: "granted", personalization: "denied" });
+      const miss = await r.ask("takeEarlyEvent", args());
+      expect(miss.fired, name).toBe(false);
+      let err = null;
+      const p = r.ask("driveEvent", [{ type: "page_view", params: {} }]).catch((e) => { err = e; });
+      await tick();
+      expect(r.events(), name).toHaveLength(1); // not yet: the host is still busy with the early one
+      r.chamberMsg({ type: "decisions", decisions: [{ id: "early" }] });
+      r.chamberMsg({ type: "result", summary: {}, ready: [] });
+      await tick();
+      expect(r.events(), name).toHaveLength(2);
+      r.chamberMsg({ type: "decisions", decisions: [{ id: "core" }] });
+      r.chamberMsg({ type: "result", summary: {}, ready: [] });
+      await p;
+      expect(err, name).toBeNull();
+      const ids = r.toMain.filter((m) => m.t === "decisions").map((m) => JSON.stringify(m));
+      expect(ids.some((x) => x.includes('"core"')), name).toBe(true);
+      expect(ids.some((x) => x.includes('"early"')), name).toBe(false);
+    }
+  });
+  it("B3: a consent change between fire and claim is a miss that core's driveEvent survives", async () => {
+    const r = mk();
+    await r.go();
+    r.consent2({ analytics_storage: "granted", personalization: "denied" });
+    r.consent2({ analytics_storage: "granted", personalization: "granted" });
+    const miss = await r.ask("takeEarlyEvent", [FP, CLAIM]);
+    expect(miss.fired).toBe(false);
+    const p = r.ask("driveEvent", [{ type: "page_view", params: {} }]);
+    await tick();
+    r.chamberMsg({ type: "result", summary: {}, ready: [] });
+    await tick();
+    r.chamberMsg({ type: "result", summary: {}, ready: [] });
+    await expect(p).resolves.toBeDefined();
+  });
+  it("R7: a dispose in the same tick as the grant, before the timer, drives nothing", async () => {
+    const r = mk({ consent: { analytics_storage: "denied", personalization: "denied" } });
+    await r.go();
+    r.consent2(GRANT);
+    await r.ask("dispose");
+    await tick();
+    expect(r.events()).toHaveLength(0);
+  });
+  it("R8: a consent change on a non-governing purpose does not void the claim", async () => {
+    const r = mk();
+    await r.go();
+    r.consent2({ ...GRANT, ad_storage: "granted" });
+    r.chamberMsg({ type: "result", summary: {}, ready: [] });
+    await expect(r.ask("takeEarlyEvent", [FP, CLAIM])).resolves.toMatchObject({ fired: true });
+  });
+  it("R9: a rejected early request is counted in the unclaimed diagnostic", async () => {
+    const r = mk();
+    await r.go();
+    r.chamberMsg({ type: "fatal", phase: "run", message: "boom" });
+    await tick(); await tick();
+    expect(r.unclaimed().length).toBeGreaterThanOrEqual(1);
+  });
   it("B2: with an equal fingerprint the claim succeeds (so the mismatch above is the context, not the harness)", async () => {
     const r = mk();
     await r.go();

@@ -42,7 +42,7 @@ describe("buildEarlyInit (R1/R5)", () => {
 
   it("keeps the cookie jar and the apex out of the key (both follow from the page and the key's own members)", () => {
     const k = earlyKey({ bundleUrl: "b", config: { c: 1 }, pageRaw: {}, cookieGrantNarrowing: undefined, chamberNarrowing: undefined });
-    expect(JSON.parse(k)).toEqual({ bundleUrl: "b", config: { c: 1 }, storedGrant: false });
+    expect(JSON.parse(k)).toEqual({ bundleUrl: "b", config: { c: 1 }, storedGrant: false, payloadDenylist: [] });
     expect(readFileSync(new URL("../adapters/eds/early-init.js", import.meta.url), "utf8")).not.toMatch(/document\.cookie|apex[A-Za-z]*\s*[,}]/);
   });
 });
@@ -65,7 +65,7 @@ describe("earlyBoot (R1/R4/R6)", () => {
   });
 
   it("A': the hello waits for the head's stock context and carries the first event; the chunk's context reaches the hub, a failing chunk sends none", async () => {
-    const e = envOf({ __airlockEarly: { v: 1, options: { ...OPTS, context: ["web"], firstEvent: "propositionFetch" } }, location: { href: "https://s.test/p", origin: "https://s.test", protocol: "https:", host: "s.test", hostname: "s.test", pathname: "/p", search: "", hash: "" } });
+    const e = envOf({ __airlockEarly: { v: 1, options: { ...OPTS, context: ["web"], firstEvent: "propositionFetch", payloadDenylist: [] } }, location: { href: "https://s.test/p", origin: "https://s.test", protocol: "https:", host: "s.test", hostname: "s.test", pathname: "/p", search: "", hash: "" } });
     earlyBoot(e);
     const hello = e.hub.posts.find((m) => m.t === "hello");
     expect(hello.early.awaitContext).toBe(true);
@@ -259,7 +259,7 @@ describe("bootAlloy adopts the early session (stage 3)", () => {
 
 describe("f-4b A' review: the site denylist, the guarded chunk", () => {
   const LOC = { href: "https://s.test/p", origin: "https://s.test", protocol: "https:", host: "s.test", hostname: "s.test", pathname: "/p", search: "", hash: "" };
-  const withOpts = (o) => envOf({ __airlockEarly: { v: 1, options: { ...OPTS, context: ["web"], firstEvent: "propositionFetch", ...o } }, location: LOC });
+  const withOpts = (o) => envOf({ __airlockEarly: { v: 1, options: { ...OPTS, context: ["web"], firstEvent: "propositionFetch", payloadDenylist: [], ...o } }, location: LOC });
   const sentContext = async (e) => { earlyBoot(e); await e.win.__airlockHub.early.stockReady; return e.hub.posts.find((m) => m.t === "stock-context").context; };
 
   it("B1: the head's denylist and override are in the key, and they govern the context the hub's request carries", async () => {

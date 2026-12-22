@@ -33,7 +33,7 @@ export function chamberNarrowingOf({ orgId, clickCollection, storageGrantNarrowi
  */
 export function earlyKey({ bundleUrl, config, pageRaw, environment, cookieGrantNarrowing, chamberNarrowing, storedGrant, payloadDenylist, payloadDenylistOverride }) {
   // B1: the site denylist governs the stock context the first request carries, so it is part of what must agree with core.
-  return canonical({ storedGrant: storedGrant === true, payloadDenylist, payloadDenylistOverride, bundleUrl, config, pageRaw: pageRaw && Object.keys(pageRaw).length ? pageRaw : undefined, environment, cookieGrantNarrowing, chamberNarrowing });
+  return canonical({ storedGrant: storedGrant === true, payloadDenylist: Array.isArray(payloadDenylist) ? payloadDenylist : [], payloadDenylistOverride, bundleUrl, config, pageRaw: pageRaw && Object.keys(pageRaw).length ? pageRaw : undefined, environment, cookieGrantNarrowing, chamberNarrowing });
 }
 
 /** The descriptor core queues for `sendEvent({ type: "decisioning.propositionFetch", renderDecisions: false, personalization: { sendDisplayEvent: false, decisionScopes } })`, and its fingerprint. */
@@ -66,6 +66,8 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
   if (o.payloadDenylist !== undefined && !(Array.isArray(o.payloadDenylist) && o.payloadDenylist.every((c) => typeof c === "string"))) return { ok: false, reason: "payloadDenylist must be a list of names" };
   if (o.payloadDenylistOverride !== undefined && o.payloadDenylistOverride !== false && !(Array.isArray(o.payloadDenylistOverride) && o.payloadDenylistOverride.every((c) => typeof c === "string"))) return { ok: false, reason: "payloadDenylistOverride must be false or a list of names" };
   if (o.firstEvent !== undefined && o.firstEvent !== "propositionFetch") return { ok: false, reason: 'firstEvent may only be "propositionFetch"' };
+  // The head's denylist governs the early request and its context; core's may differ, so it must be stated (even as []) whenever a first event is declared.
+  if (o.firstEvent === "propositionFetch" && o.payloadDenylist === undefined) return { ok: false, reason: "payloadDenylist must be declared (even as []) when firstEvent is set" };
   if (o.downloadLinkQualifier !== undefined && typeof o.downloadLinkQualifier !== "string") return { ok: false, reason: "downloadLinkQualifier must be a string" };
   let edgeDomainHost = null;
   if (o.edgeDomain != null) {

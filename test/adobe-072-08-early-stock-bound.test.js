@@ -11,7 +11,7 @@ describe("stockReady is bounded", () => {
       const posts = [];
       const mk = () => ({ postMessage: (m) => posts.push(m), addEventListener() {}, terminate() {} });
       const hub = mk(); const chamber = mk();
-      const win = { __airlockHubOptIn: true, __airlockEarly: { v: 1, options: { bundleUrl: "https://a.test/a.js", datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "O@AdobeOrg", edgeDomain: "edge.example.com", firstEvent: "propositionFetch" } },
+      const win = { __airlockHubOptIn: true, __airlockEarly: { v: 1, options: { bundleUrl: "https://a.test/a.js", datastreamId: "12345678-1234-1234-1234-123456789012", orgId: "O@AdobeOrg", edgeDomain: "edge.example.com", firstEvent: "propositionFetch", payloadDenylist: [] } },
         __airlockPrestart: { claim: (u) => (u.endsWith("hub.worker.js") ? hub : u.endsWith("alloy-chamber.worker.js") ? chamber : null) } };
       expect(earlyBoot({ win, location: { href: "https://s.test/", hostname: "s.test" }, document: { cookie: "", referrer: "" } }).started).toBe(true);
       let v = "pending";

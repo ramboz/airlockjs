@@ -48,12 +48,7 @@ export interface HelloMessage extends BridgeEnvelope<"hello"> {
    * outcome once with the `takeEarly` host command and checks `key` against what core would have built; a mismatch falls back to the
    * ordinary (non-hub) boot.
    */
-  early?: { key: string; init: { bundleUrl: string; config: Record<string, unknown>; pageRaw?: Record<string, unknown>; environment?: unknown; apex?: string };
-    /** Additive: the head collects the stock context in a separate chunk and sends it as `stock-context`; init (and the first event) wait for it. */
-    awaitContext?: boolean;
-    /** Additive: the first propositions request the hub fires once consent allows it; main claims it with `takeEarlyEvent(fp, stockFp)`: the descriptor, the stock context the request carried (the hub's, not the head's) and every purpose's consent at fire time must all match, otherwise the answer is discarded and never delivered; a refusal of analytics or personalization voids it until it is claimed. */
-    event?: { descriptor: Record<string, unknown>; fp: string };
-  };
+  early?: { key: string; init: { bundleUrl: string; config: Record<string, unknown>; pageRaw?: Record<string, unknown>; environment?: unknown; apex?: string } };
 }
 
 /**
@@ -298,4 +293,15 @@ export interface HandlerConfig {
   unload?: { critical: boolean; mapper: string };
   batch?: { maxBytes: number; maxWaitMs: number };
   render?: boolean;
+}
+
+/**
+ * Additive, experimental (S6f f-4b A'): further members of `hello.early`, carried next to `key` and `init` (the `early?` line above is unchanged).
+ * The head's `payloadDenylist` (even `[]`) governs the early request and the context it carries, so the head must declare it whenever it sets `firstEvent`.
+ */
+export interface HelloEarlyExtras {
+    /** Additive: the head collects the stock context in a separate chunk and sends it as `stock-context`; init (and the first event) wait for it. */
+    awaitContext?: boolean;
+    /** Additive: the first propositions request the hub fires once consent allows it; main claims it with `takeEarlyEvent(fp, stockFp)`: the descriptor, the stock context the request carried (the hub's, not the head's) and every purpose's consent at fire time must all match, otherwise the answer is discarded and never delivered; a refusal of analytics or personalization voids it until it is claimed. */
+    event?: { descriptor: Record<string, unknown>; fp: string };
 }
