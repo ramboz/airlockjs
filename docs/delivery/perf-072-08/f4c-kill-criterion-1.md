@@ -33,7 +33,18 @@ Direct (no airlock) for reference: mobile hero 2043, desktop 738; interact sent 
 
 - What the extra worker costs: about 55 KiB more JS before the interact request (the hub, 52 KiB of worker JS vs 22 KiB, plus 26 KiB more main-thread JS), and a later interact: +434 ms mobile, +77 ms desktop. Hero follows the interact: +438 / +77 ms. CPU adds only 3-14 ms main and 3-5 ms worker.
 - What it saves: consent to interact request is 33 ms (mobile) and 8 ms (desktop) shorter. That is far smaller than the added download time before the request can go.
-- Net offline: the hub arm does not beat flag-off on any hero or LCP metric; it is slower on both profiles. The cost exceeds the saving, so kill criterion 1 is not met here by these numbers. The decision belongs to the owner.
+- Net offline: kill criterion 1 is MET as measured (the hub adds ~54.7 KiB and replaces 0 bytes; +434/+77 ms cost vs −33/−8 ms saving), but inconclusive for the design. The owner decides.
+- Run conditions: the plain tree at gzip 6, not the minified tree. The scenario has no stored consent, so A' never fired at head time; the saving above is only the in-page consent path.
 - Main JS awaited before reveal stays 4429 B gzip (target 8192). The head context chunk size is not measured by this run.
 
 `consentToInteractMs` is a new per-run field in `perf-072.mjs` (interact request start minus the `:init` mark, where the demo supplies consent). It is additive; existing fields and evidence formats are unchanged.
+
+## Fixable causes (review-f4c-v1.md F1-F7)
+
+- F1: martech-core still ships the main-thread host stack that the hub duplicates (~13-15 KB gzip, more if split further).
+- F2: shared modules are copied into early-boot, hub-start and core (~8-10 KB gzip).
+- F3: the run used the plain tree; `--tree min` cuts the hub delta from ~54.7 to ~36.8 KB gzip.
+- F4: personalization-render loads in hub-start before interact with no applier until S7 (~4 KB gzip).
+- F5: no returning-visitor arm, the only scenario where A' can save hundreds of ms; it must be measured.
+- F6: chained fetches and no core preload in hub mode (~150-300 ms mobile).
+- F7: load 5.2-6.4 during the run; remeasure lower.
