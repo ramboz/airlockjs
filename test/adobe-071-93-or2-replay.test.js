@@ -180,6 +180,12 @@ describe.runIf(real)("071-93 or2 consent and identity-failure replay (real Chrom
       expect(interactOf(chamber)).toHaveLength(0);
       expect(noInputWarned(chamber)).toHaveLength(1);
     }, T);
+    // R22 (owner decision): stock Alloy clears a consent cookie that has no identity cookie, so on the flag-off path it stays pending too.
+    it("071-94 SR-27.2 a stored general=in with no identity cookie keeps the chamber send held, as stock does", async () => {
+      const noIdentity = WARM.filter((c) => c.name !== COOKIE_KEY("identity"));
+      const { chamber } = await pair("SR-27.2", "071-93-or2-stored-in", { seed: false, extraCookies: [...noIdentity, { name: COOKIE_KEY("consent"), value: "general=in" }], calls: [["sendEvent", { xdm: { eventType: PV } }]], stockConfig: { defaultConsent: "out" }, boot: { consentHold: null, defaultConsent: "out" }, relaxed: true });
+      expect(interactOf(chamber)).toHaveLength(0);
+    }, T);
     it("071-94 SR-27.2 a malformed or other-org consent cookie keeps the chamber send held", async () => {
       for (const cookies of [
         [{ name: COOKIE_KEY("consent"), value: "general=in2" }],

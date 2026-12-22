@@ -55,9 +55,19 @@ describe("072-08 bootAlloy adopts the hub session", () => {
     const { remote, chamber } = setup();
     const consent = vi.fn();
     window.__airlockHub = { remote, chamber, consent };
-    vi.stubGlobal("document", { cookie: "kndctr_ORG_AdobeOrg_consent=general=in", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), getElementById: () => null });
+    vi.stubGlobal("document", { cookie: "kndctr_ORG_AdobeOrg_identity=abc; kndctr_ORG_AdobeOrg_consent=general=in", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), getElementById: () => null });
     await boot({ consent: undefined });
     expect(consent).toHaveBeenCalledWith({ analytics_storage: "granted", personalization: "granted" }, { sealOnly: true });
+  });
+
+  // R22 (owner decision): stock Alloy clears a consent cookie that has no identity cookie, so the seal stays pending as well (071-94 uses the shared storedAlloyGrantIn).
+  it("R22: a stored general=in cookie with no identity cookie leaves the seal pending", async () => {
+    const { remote, chamber } = setup();
+    const consent = vi.fn();
+    window.__airlockHub = { remote, chamber, consent };
+    vi.stubGlobal("document", { cookie: "kndctr_ORG_AdobeOrg_consent=general=in", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), getElementById: () => null });
+    await boot({ consent: undefined });
+    expect(consent).not.toHaveBeenCalledWith(expect.objectContaining({ analytics_storage: "granted" }), expect.anything());
   });
 
   it("starts no worker, runs one init on the session's host, and keeps the boot handle shape", async () => {
@@ -183,7 +193,7 @@ describe("072-08 bootAlloy adopts the hub session", () => {
       const sent = [];
       setup();
       window.__airlockHub.consent = (v) => sent.push(v);
-      document.cookie = "kndctr_ORG_AdobeOrg_consent=general%3Din";
+      document.cookie = "kndctr_ORG_AdobeOrg_identity=abc; kndctr_ORG_AdobeOrg_consent=general%3Din";
       await boot({ consent: undefined, consentHold: true });
       expect(sent.some((v) => v.analytics_storage === "granted")).toBe(true);
     });
