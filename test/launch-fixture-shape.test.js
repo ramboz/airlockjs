@@ -1,0 +1,27 @@
+// Spec 072-08 f-4f: the hand-built Launch container the four-arm comparison runs is a realistic size and shape, and has no busy loops.
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { dataElements } from "../demos/eds-target/fixtures/launch/src/data-elements.js";
+import { rules } from "../demos/eds-target/fixtures/launch/src/rules.js";
+
+const SRC = new URL("../demos/eds-target/fixtures/launch/src/", import.meta.url);
+
+describe("072-08 f-4f: Launch fixture container", () => {
+  it("has the documented rule and data element counts, with unique names", () => {
+    expect(rules).toHaveLength(30);
+    expect(dataElements).toHaveLength(27);
+    expect(new Set(rules.map((r) => r.name)).size).toBe(rules.length);
+    expect(new Set(dataElements.map((d) => d.name)).size).toBe(dataElements.length);
+  });
+  it("every rule names an event and at least one action", () => {
+    for (const r of rules) {
+      expect(typeof r.event.type).toBe("string");
+      expect(r.actions.length).toBeGreaterThan(0);
+    }
+  });
+  it("contains no artificial busy loops or spin waits", () => {
+    for (const f of ["runtime.js", "data-elements.js", "extensions.js", "rules.js"]) {
+      expect(readFileSync(new URL(f, SRC), "utf8")).not.toMatch(/while\s*\(\s*(true|1)\s*\)|performance\.now\(\)\s*[-<]\s*\w+\s*<|for\s*\(\s*;\s*;\s*\)/);
+    }
+  });
+});

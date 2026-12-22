@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Airlock EDS Target demo (Launch + Alloy)</title>
+    <link rel="canonical" href="http://localhost:3112/launch.html">
+    <meta name="description" content="Fixture-only demo: a reserved hero and one Target XT block behind Airlock.">
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="script-src 'nonce-aem' 'strict-dynamic' 'unsafe-inline' http: https:; base-uri 'self'; object-src 'none'; frame-src 'self' https:; require-trusted-types-for 'script';"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <!-- Spec 072-08 f-4f: a Launch container (Web SDK extension, data layer, tags) loaded the usual way, with an async script in the head. -->
+    <script nonce="aem">
+      if (window.trustedTypes && window.trustedTypes.createPolicy) {
+        window.trustedTypes.createPolicy('default', { createHTML: (i) => i, createScriptURL: (i) => i, createScript: (i) => i });
+      }
+    </script>
+    <script nonce="aem">
+      window.__demoRumVariant = 'stock';
+    </script>
+    <script nonce="aem" async src="https://assets.adobedtm.com/launch-demo.min.js"></script>
+    <script nonce="aem" src="/scripts/aem.js" type="module"></script>
+    <script nonce="aem" src="/scripts/scripts-launch.js" type="module"></script>
+    <link rel="stylesheet" href="/styles/styles.css"/>
+    <link rel="preconnect" href="https://assets.adobedtm.com"/>
+    <link rel="preconnect" href="https://edge.adobedc.net"/>
+  </head>
+  <body>
+    <header></header>
+    <main>
+      <div>
+        <div class="hero">
+          <div><div>
+            <h1 id="hero-heading">Control hero: ship fast static sites</h1>
+            <p>This is the default hero. A Target activity can replace it before first paint.</p>
+          </div></div>
+        </div>
+        <p>Plain page content sits between the two personalized areas.</p>
+        <div class="offer">
+          <div><div>Control offer</div></div>
+        </div>
+      </div>
+    </main>
+    <footer></footer>
+  </body>
+</html>

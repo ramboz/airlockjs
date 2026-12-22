@@ -121,8 +121,19 @@ function loadDelayed(martech) {
   if (martech) setTimeout(() => Promise.resolve(martech.martech.martechDelayed()).catch((e) => console.warn('martechDelayed failed (page unaffected):', e)), 3000);
 }
 
+// ?tags=1 (spec 072-08 f-4f): the third-party tags the Launch arm runs, through the Airlock connectors. A separate dynamic import,
+// started in parallel with the lazy phase and never awaited, so it is not part of the Airlock JS awaited before the reveal.
+function startTags() {
+  if (new URLSearchParams(location.search).get('tags') !== '1') return;
+  import(`${window.hlx.codeBasePath}/scripts/airlock/airlock-tags.js`)
+    .then((m) => m.startTags())
+    .then(() => rec('airlock:tags'))
+    .catch((e) => { window.__demo.tagsFailed = String(e); console.warn('tags failed (page unaffected):', e); });
+}
+
 async function loadPage() {
   const martech = await loadEager(document);
+  startTags();
   await loadLazy(document, martech);
   loadDelayed(martech);
   window.__demo.done = true;

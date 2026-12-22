@@ -53,3 +53,4 @@ dist/
 # human-review copy is attached to the slice, not tracked as source.
 rig/out/
 demos/eds-target/.min/
+demos/eds-target/fixtures/third-party/assets.adobedtm.com/

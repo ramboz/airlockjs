@@ -71,7 +71,7 @@ export default [
   // chamber worker (which provides defineChamberConfig), build.mjs is Node. The vendored aem.js and the generated
   // scripts/airlock/ bundles are ignored above.
   {
-    files: ["demos/eds-target/blocks/**/*.js", "demos/eds-target/scripts/**/*.js", "demos/eds-target/fixtures/**/*.js"],
+    files: ["demos/eds-target/blocks/**/*.js", "demos/eds-target/scripts/**/*.js", "demos/eds-target/fixtures/**/*.js", "demos/eds-target/third-party/**/*.js"],
     languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: { ...globals.browser } },
   },
   {

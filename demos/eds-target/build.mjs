@@ -5,6 +5,7 @@
 // rig/adobe-b5-martech.mjs), plus the same pinned Alloy in place of the alloy.min.js aem-martech ships.
 import { build, transform } from "esbuild";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +30,7 @@ await build({
     "reserve-personalization": join(root, "adapters/eds/reserve-personalization.js"),
     eds: join(root, "adapters/eds/helix-rum-stub.js"), // the RUM sampling stub (OpTel airlock variant, 072-04; 072-08 S1)
     "eds-rum": join(root, "adapters/eds/eds-rum.js"), // the real RUM boot, fetched only by a sampled page
+    "airlock-tags": join(here, "third-party/airlock-tags.js"), // spec 072-08 f-4f: the third-party tags through connectors (?tags=1), a separate import never awaited by the page
   },
   outdir,
   bundle: true,
@@ -53,6 +55,21 @@ await build({
 // The trusted hub (ADR-0075) is a module worker the head snippet spawns beside the chamber; the demo opts in with airlock.hubSession.
 await build({
   entryPoints: { "hub.worker": join(root, "core/hub.worker.js") },
+  outdir,
+  bundle: true,
+    minify,
+  format: "esm",
+  platform: "browser",
+  target: "es2022",
+});
+
+// The connector chambers the tags arm spawns (core/airlock.js resolves them beside the bundle that imports it).
+await build({
+  entryPoints: {
+    "ga4-gtag-chamber.worker": join(root, "core/ga4-gtag-chamber.worker.js"),
+    "google-ads-chamber.worker": join(root, "core/google-ads-chamber.worker.js"),
+    "pixel-chamber.worker": join(root, "core/pixel-chamber.worker.js"),
+  },
   outdir,
   bundle: true,
     minify,
@@ -92,6 +109,17 @@ const plugin = join(here, "plugins/martech/src");
 mkdirSync(plugin, { recursive: true });
 for (const name of ["index.js", "acdl.min.js"]) writeFileSync(join(plugin, name), await ensureMartechAsset(name));
 copyFileSync(bundle, join(plugin, "alloy.min.js"));
+
+// Spec 072-08 f-4f: the hand-built Launch container (fixtures/launch/src), one minified file served by the local stub as
+// https://assets.adobedtm.com/launch-demo.min.js. It bundles the same pinned Alloy and acdl, so it is built after they are in place.
+{
+  const launchOut = join(here, "fixtures/third-party/assets.adobedtm.com/launch-demo.min.js");
+  await build({ entryPoints: [join(here, "fixtures/launch/src/index.js")], outfile: launchOut, bundle: true, minify: true, format: "iife", platform: "browser", target: "es2022", legalComments: "none" });
+  const { dataElements } = await import("./fixtures/launch/src/data-elements.js");
+  const { rules } = await import("./fixtures/launch/src/rules.js").catch(() => ({ rules: [] }));
+  const bytes = readFileSync(launchOut);
+  console.log(`Launch container: ${bytes.length} B min, ${gzipSync(bytes, { level: 6 }).length} B gzip, ${rules.length} rules, ${dataElements.length} data elements`);
+}
 
 // Spec 072-08: the same site with EVERY demo and plugin script minified, in .min/ (gitignored). Plain and minified are
 // served the same way (perf-072.mjs --tree plain|min), so an arm is never minified without the other: the page
