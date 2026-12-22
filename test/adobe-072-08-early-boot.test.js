@@ -1,0 +1,162 @@
+// 072-08 S6f f-4b stages 2-3: the declarative head boot (R1), the shared key (R6/R7) and core's adopt-or-fall-back compare.
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { bootAlloy } from "../adapters/eds/index.js";
+import { buildEarlyInit, earlyKey, chamberNarrowingOf } from "../adapters/eds/early-init.js";
+import { earlyBoot } from "../adapters/eds/early-boot.js";
+
+const DS = "12345678-1234-1234-1234-123456789012";
+const ORG = "ORG@AdobeOrg";
+const OPTS = { bundleUrl: "https://airlock.example/alloy.js", datastreamId: DS, orgId: ORG, edgeDomain: "edge.example.com", decisionScopes: ["hero"] };
+
+describe("buildEarlyInit (R1/R5)", () => {
+  it("builds the chamber init and a stable key from declarative data", () => {
+    const a = buildEarlyInit(OPTS);
+    const b = buildEarlyInit({ decisionScopes: ["hero"], edgeDomain: "edge.example.com", orgId: ORG, datastreamId: DS, bundleUrl: OPTS.bundleUrl });
+    expect(a.ok).toBe(true);
+    expect(a.key).toBe(b.key);
+    expect(a.init.config.decisionScopes).toEqual(["hero"]);
+    expect(buildEarlyInit({ ...OPTS, decisionScopes: ["other"] }).key).not.toBe(a.key);
+    expect(buildEarlyInit(OPTS, { storedGrant: true }).key).not.toBe(a.key);
+  });
+
+  it.each([
+    ["a host-owned override option", { allowEdgeConfigOverrides: true }],
+    ["configuration overrides", { edgeConfigOverrides: { a: 1 } }],
+    ["a callback", { onBeforeEventSend() {} }],
+    ["defaultConsent in", { defaultConsent: "in" }],
+    ["a missing datastream", { datastreamId: "" }],
+    ["an unsafe base path", { edgeBasePath: "../x" }],
+  ])("refuses %s, so the ordinary boot reports it as before", (_n, extra) => {
+    expect(buildEarlyInit({ ...OPTS, ...extra }).ok).toBe(false);
+  });
+
+  it("R7: the click collector's key is split out of the storage narrowing before the hello", () => {
+    const clickKey = chamberNarrowingOf({ orgId: ORG, clickCollection: { sessionStorageEnabled: true, eventGroupingEnabled: true }, storageGrantNarrowing: {} }).clickKey;
+    expect(clickKey).toBeTruthy();
+    const built = buildEarlyInit({ ...OPTS, clickCollection: { sessionStorageEnabled: true, eventGroupingEnabled: true }, storageGrantNarrowing: { sessionStorage: ["a", clickKey] } });
+    expect(built.chamberNarrowing).toEqual({ sessionStorage: ["a"] });
+  });
+
+  it("keeps the cookie jar and the apex out of the key (both follow from the page and the key's own members)", () => {
+    const k = earlyKey({ bundleUrl: "b", config: { c: 1 }, pageRaw: {}, cookieGrantNarrowing: undefined, chamberNarrowing: undefined });
+    expect(JSON.parse(k)).toEqual({ bundleUrl: "b", config: { c: 1 }, storedGrant: false });
+    expect(readFileSync(new URL("../adapters/eds/early-init.js", import.meta.url), "utf8")).not.toMatch(/document\.cookie|apex[A-Za-z]*\s*[,}]/);
+  });
+});
+
+const mk = () => { const posts = []; return { posts, postMessage: (m) => posts.push(m), addEventListener() {}, terminate() { posts.push("terminated"); } }; };
+const envOf = (over = {}) => {
+  const hub = mk(); const chamber = mk();
+  const win = { __airlockHubOptIn: true, __airlockEarly: { v: 1, options: OPTS }, __airlockPrestart: { claim: (u) => (u.endsWith("hub.worker.js") ? hub : u.endsWith("alloy-chamber.worker.js") ? chamber : null) }, ...over };
+  return { hub, chamber, win, location: { href: "https://s.test/p", hostname: "s.test" }, document: { cookie: "", referrer: "" } };
+};
+
+describe("earlyBoot (R1/R4/R6)", () => {
+  it("starts the hub with an early init in its hello, without any initMartech", () => {
+    const e = envOf();
+    expect(earlyBoot(e)).toEqual({ started: true });
+    const hello = e.hub.posts.find((m) => m.t === "hello");
+    expect(hello.early.key).toBe(buildEarlyInit(OPTS).key);
+    expect(hello.early.init.bundleUrl).toBe(OPTS.bundleUrl);
+    expect(e.win.__airlockEarlyHub.session).toBeTruthy();
+  });
+
+  it.each([
+    ["no opt-in", { __airlockHubOptIn: false }],
+    ["an unversioned config", { __airlockEarly: { options: OPTS } }],
+    ["a refused option", { __airlockEarly: { v: 1, options: { ...OPTS, allowEdgeConfigOverrides: true } } }],
+  ])("starts nothing for %s and leaves the workers unclaimed", (_n, over) => {
+    const e = envOf(over);
+    const r = earlyBoot(e);
+    expect(r.started).toBe(false);
+    expect(e.hub.posts).toEqual([]);
+  });
+
+  it("R6: a stored general=in grant goes through the one consent entry, seal-only, and only when declared", () => {
+    const cookie = "kndctr_ORG_AdobeOrg_consent=general=in";
+    const declared = envOf({ __airlockEarly: { v: 1, options: { ...OPTS, storedConsent: true } } });
+    declared.document.cookie = cookie;
+    earlyBoot(declared);
+    const consents = declared.hub.posts.filter((m) => m.t === "consent");
+    expect(consents.at(-1)).toMatchObject({ vector: { analytics_storage: "granted", personalization: "granted" }, sealOnly: true });
+    expect(buildEarlyInit({ ...OPTS, storedConsent: true }, { storedGrant: true }).key).not.toBe(buildEarlyInit({ ...OPTS, storedConsent: true }).key);
+    const undeclared = envOf();
+    undeclared.document.cookie = cookie;
+    earlyBoot(undeclared);
+    expect(undeclared.hub.posts.filter((m) => m.t === "consent")).toEqual([]);
+  });
+
+  it("never imports the core adapter and uses no DOM global beyond the declared ones (N3)", () => {
+    const src = readFileSync(new URL("../adapters/eds/early-boot.js", import.meta.url), "utf8");
+    expect(src).not.toMatch(/from "\.\/index\.js"|from "\.\/martech/);
+  });
+});
+
+class Worker {
+  constructor() { Worker.count++; this.handlers = []; this.messages = []; }
+  addEventListener(t, f) { if (t === "message") this.handlers.push(f); }
+  removeEventListener() {}
+  terminate() { this.terminated = true; }
+  postMessage(m) { this.messages.push(m); if (m.type === "init") setTimeout(() => { for (const h of this.handlers.slice()) h({ data: { type: "phase", name: "configured" } }); }, 0); }
+}
+Worker.count = 0;
+
+describe("bootAlloy adopts the early session (stage 3)", () => {
+  beforeEach(() => {
+    Worker.count = 0;
+    vi.stubGlobal("Worker", Worker);
+    vi.stubGlobal("fetch", vi.fn(() => { throw new Error("fetch must not be called"); }));
+    vi.stubGlobal("document", { cookie: "", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), head: { appendChild() {} } });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  const setup = (key, takeEarly = async () => ({ started: true })) => {
+    const chamber = new Worker(); Worker.count--;
+    const remote = { init: vi.fn(async () => {}), takeEarly: vi.fn(takeEarly), driveEvent: vi.fn(async () => undefined), reconsider: vi.fn(async () => {}), expectEdgeConsent: vi.fn(async () => {}), expectOptOutConsent: vi.fn(async () => {}), getState: vi.fn(async () => ({ phases: [], mainDispatch: { requests: [] } })), configSettled: vi.fn(async () => {}), dispose: vi.fn(async () => {}) };
+    const helloConfig = vi.fn(() => true);
+    const release = vi.fn();
+    const session = { remote, chamber, consent: vi.fn(), helloConfig, release, early: { key } };
+    vi.stubGlobal("window", { location: { replace: vi.fn() }, __airlockHubSession: true, __airlockHub: session });
+    return { remote, chamber, helloConfig, release, session };
+  };
+  const page = { type: "alloy", ...OPTS, consent: { analytics_storage: "granted", personalization: "granted" }, renderDecisions: false, placements: [{ scope: "hero" }] };
+
+  it("a matching key: no second init or hello-config, the early result is read, and the handle shape is unchanged", async () => {
+    const { remote, helloConfig, release } = setup(buildEarlyInit(OPTS).key);
+    const handle = await bootAlloy(page);
+    expect(remote.init).not.toHaveBeenCalled();
+    expect(helloConfig).not.toHaveBeenCalled();
+    expect(remote.takeEarly).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
+    expect(Worker.count).toBe(0);
+    expect(typeof handle.push).toBe("function");
+  });
+
+  it("a mismatching key abandons the early session and boots the ordinary way", async () => {
+    const { chamber, release, remote } = setup(buildEarlyInit({ ...OPTS, decisionScopes: ["other"] }).key);
+    await bootAlloy(page);
+    expect(release).toHaveBeenCalled();
+    expect(chamber.terminated).toBe(true);
+    expect(remote.takeEarly).not.toHaveBeenCalled();
+    expect(Worker.count).toBe(1);
+  });
+
+  it("R5: a host-only override option forces the fallback even with a matching key", async () => {
+    const { release } = setup(buildEarlyInit(OPTS).key);
+    await bootAlloy({ ...page, allowEdgeConfigOverrides: true });
+    expect(release).toHaveBeenCalled();
+    expect(Worker.count).toBe(1);
+  });
+
+  it("a stored grant the early boot did not see is a mismatch", async () => {
+    const { release } = setup(buildEarlyInit(OPTS).key);
+    vi.stubGlobal("document", { cookie: "kndctr_ORG_AdobeOrg_consent=general=in", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), head: { appendChild() {} } });
+    await bootAlloy({ ...page, consent: undefined });
+    expect(release).toHaveBeenCalled();
+  });
+
+  it("an early init the hub reports as failed rejects the boot, with the hub's reason", async () => {
+    setup(buildEarlyInit(OPTS).key, async () => ({ started: true, error: "boom" }));
+    await expect(bootAlloy(page)).rejects.toThrow(/hub-early-init-failed.*boom/);
+  });
+});

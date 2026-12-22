@@ -4,7 +4,7 @@ import { resolveConsent } from "../../core/consent.js";
 
 const EMPTY_STATE = Object.freeze({ phases: [], mainDispatch: { requests: [] } });
 
-export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConfig, onDisposed, expectEdge, expectOptOut, onDisposing } = {}) {
+export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConfig, onDisposed, expectEdge, expectOptOut, onDisposing, early = false } = {}) {
   let state = EMPTY_STATE;
   let live = null; // main's live consent ref (the strict gate reads it); its every change reaches the hub as a `consent` message
   const pushConsent = () => { if (live && typeof sendConsent === "function") sendConsent({ ...live }); };
@@ -30,6 +30,18 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
       // Consent reaches the hub as its own message. Init carries only an empty marker that a vector is wired: the hub boots the chamber from its own vector.
       const { consent: ref, ...rest } = args || {};
       if (ref && typeof ref === "object") { live = ref; rest.consent = {}; }
+      if (early) {
+        // The hub already started the chamber from the key-matched early init (core compared the key before it adopted): only the vector goes on, and the
+        // hub reports whether that init took. Neither hello-config nor `init` is sent again (the hub refuses a second init).
+        pushConsent();
+        started = true;
+        remote.takeEarly().then(
+          (r) => { if (r && r.started === true && !r.error) return remote.configSettled().then(settle.resolve, settle.reject); settle.reject(Object.assign(new Error(`the early init did not start${r && r.error ? `: ${r.error}` : ""}`), { detail: { code: "hub-early-init-failed" } })); },
+          settle.reject,
+        );
+        for (const w of waiting.splice(0)) w();
+        return;
+      }
       try {
         // The hub takes hello-config only after it holds a consent snapshot, so consent goes first.
         if (typeof helloConfig === "function") { pushConsent(); helloConfig(); }

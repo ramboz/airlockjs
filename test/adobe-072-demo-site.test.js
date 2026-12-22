@@ -104,6 +104,7 @@ describe("072-07: the direct-Alloy baseline page", () => {
   it("is index.html with only the title, canonical, RUM variant, entry script and preload hints changed", () => {
     const strip = (h) => h.replace(/<title>[^<]*<\/title>/, "").replace(/<link rel="canonical"[^>]*>/, "")
       .replace(/<!--[\s\S]*?-->\s*<script nonce="aem">[\s\S]*?<\/script>/, "")
+      .replace(/<!-- EXPERIMENTAL early hub boot[\s\S]*?-->\s*<script nonce="aem">[\s\S]*?<\/script>\s*/, "")
       .replace(/<link nonce="aem" rel="preload" as="script" href="\/scripts\/airlock\/alloy\.min\.js"\/>[\s\S]*?__airlockPrestart[\s\S]*?<\/script>\s*/, "").replace(/scripts-direct\.js|scripts\.js/, "")
       .replace(/<!--[^>]*-->\s*(<link (?:nonce="aem" )?rel="(?:preload|modulepreload|preconnect)"[^>]*>\s*)+(?=<\/head>)/, "");
     expect(strip(direct)).toBe(strip(read("index.html")));

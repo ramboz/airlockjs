@@ -1,0 +1,91 @@
+// The pure part of the early hub boot (spec 072-08 S6f f-4b, arch-s6f-v2 R1/R4/R7). DOM-free: the head module (early-boot.js) builds the
+// chamber init from a declarative page config with it, and core (bootAlloy) recomputes the same key from its own resolved options before it
+// adopts the session. Equal keys mean the early init is exactly the one core would have sent; any difference falls back to the normal path.
+import { buildInitConfig, buildPageRaw } from "./init-args.js";
+import { ALLOY_DEFAULT_CONTEXT, alloyClickDataKey, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
+
+/** Key-sorted JSON, so two equal values give one string whatever their key order. Undefined members are dropped like JSON does. */
+export function canonical(v) {
+  if (Array.isArray(v)) return `[${v.map((x) => (x === undefined ? "null" : canonical(x))).join(",")}]`;
+  if (v && typeof v === "object") {
+    return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(v) ?? "null";
+}
+
+/** 071-10: the click collector's own opt-in key is split out of the storage narrowing before the chamber (and the hub) see it. */
+export function chamberNarrowingOf({ orgId, clickCollection, storageGrantNarrowing }) {
+  const clickKey = clickCollection && clickCollection.sessionStorageEnabled === true && clickCollection.eventGroupingEnabled === true ? alloyClickDataKey(orgId) : null;
+  let chamberNarrowing = storageGrantNarrowing;
+  let clickGranted = !!clickKey;
+  if (clickKey && storageGrantNarrowing && typeof storageGrantNarrowing === "object" && Array.isArray(storageGrantNarrowing.sessionStorage)) {
+    clickGranted = storageGrantNarrowing.sessionStorage.includes(clickKey);
+    chamberNarrowing = { ...storageGrantNarrowing, sessionStorage: storageGrantNarrowing.sessionStorage.filter((k) => k !== clickKey) };
+  }
+  return { clickKey, clickGranted, chamberNarrowing };
+}
+
+/**
+ * What identifies an early init. The seed cookie, the storage seed and the apex domain are deliberately not in it: the hub seeds from the page jar
+ * at hello (the same jar core reads, before any chamber write-back), and the apex is a function of the page's host that the head and core compute
+ * with the one `probeApexDomain` from the same granted names (both are in the key). The stock context is not in it either: core still sends it ahead of its first event.
+ */
+export function earlyKey({ bundleUrl, config, pageRaw, environment, cookieGrantNarrowing, chamberNarrowing, storedGrant }) {
+  return canonical({ storedGrant: storedGrant === true, bundleUrl, config, pageRaw: pageRaw && Object.keys(pageRaw).length ? pageRaw : undefined, environment, cookieGrantNarrowing, chamberNarrowing });
+}
+
+// Everything the declarative head config may carry: data only. Host-owned options (`allowEdgeConfigOverrides`, per-event or configuration
+// `edgeConfigOverrides`, callbacks) are not on this list, so naming one refuses the early path and the normal boot reports it as it always did (R5).
+const ALLOWED = new Set(["bundleUrl", "datastreamId", "orgId", "edgeDomain", "edgeBasePath", "context", "thirdPartyCookiesEnabled", "targetMigrationEnabled", "personalizationStorageEnabled",
+  "clickCollectionEnabled", "clickCollection", "downloadLinkQualifier", "minimalXdm", "decisionScopes", "defaultConsent", "cookieGrantNarrowing", "storageGrantNarrowing", "storedConsent", "environment"]);
+const BOOLEANS = ["thirdPartyCookiesEnabled", "targetMigrationEnabled", "personalizationStorageEnabled", "clickCollectionEnabled", "minimalXdm", "storedConsent"];
+
+/**
+ * Build the early init from the declarative options. Returns `{ ok: false, reason }` for anything that is not plain, valid data: the caller then
+ * starts nothing and the page's own initMartech runs the ordinary boot (and its refusals) untouched.
+ */
+export function buildEarlyInit(options, { storedGrant = false } = {}) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) return { ok: false, reason: "the early config is not an object" };
+  for (const k of Object.keys(options)) if (!ALLOWED.has(k)) return { ok: false, reason: `the early config does not carry "${k}"` };
+  const o = options;
+  if (typeof o.bundleUrl !== "string" || !o.bundleUrl) return { ok: false, reason: "bundleUrl is required" };
+  if (typeof o.datastreamId !== "string" || !o.datastreamId) return { ok: false, reason: "datastreamId is required" };
+  if (typeof o.orgId !== "string" || !o.orgId) return { ok: false, reason: "orgId is required" };
+  for (const k of BOOLEANS) if (o[k] !== undefined && typeof o[k] !== "boolean") return { ok: false, reason: `${k} must be a boolean` };
+  if (o.edgeBasePath !== undefined && !isSafeEdgeBasePath(o.edgeBasePath)) return { ok: false, reason: "edgeBasePath is not a safe path segment" };
+  if (o.defaultConsent !== undefined && o.defaultConsent !== "out" && o.defaultConsent !== "pending") return { ok: false, reason: "defaultConsent must be out or pending" };
+  if (o.context !== undefined && !(Array.isArray(o.context) && o.context.every((c) => typeof c === "string"))) return { ok: false, reason: "context must be a list of names" };
+  if (o.decisionScopes !== undefined && !(Array.isArray(o.decisionScopes) && o.decisionScopes.every((c) => typeof c === "string"))) return { ok: false, reason: "decisionScopes must be a list of names" };
+  if (o.downloadLinkQualifier !== undefined && typeof o.downloadLinkQualifier !== "string") return { ok: false, reason: "downloadLinkQualifier must be a string" };
+  let edgeDomainHost = null;
+  if (o.edgeDomain != null) {
+    try { allowlistForEdgeDomain(o.edgeDomain); edgeDomainHost = String(o.edgeDomain).trim().toLowerCase(); } catch { return { ok: false, reason: "edgeDomain is not a host" }; }
+  }
+  let plain;
+  try { plain = JSON.parse(JSON.stringify(o)); } catch { return { ok: false, reason: "the early config is not plain data" }; }
+  const context = plain.context || [...ALLOY_DEFAULT_CONTEXT];
+  const decisionScopes = plain.decisionScopes && plain.decisionScopes.length ? plain.decisionScopes : [];
+  const config = buildInitConfig({
+    datastreamId: plain.datastreamId, orgId: plain.orgId, context, edgeDomainHost, edgeBasePath: plain.edgeBasePath, defaultConsent: plain.defaultConsent,
+    thirdPartyCookiesEnabled: plain.thirdPartyCookiesEnabled, targetMigrationEnabled: plain.targetMigrationEnabled, personalizationStorageEnabled: plain.personalizationStorageEnabled,
+    clickCollectionEnabled: plain.clickCollectionEnabled, downloadLinkQualifier: plain.downloadLinkQualifier, clickCollection: plain.clickCollection, minimalXdm: plain.minimalXdm, decisionScopes,
+  });
+  const pageRaw = buildPageRaw({ edgeDomain: plain.edgeDomain, edgeBasePath: plain.edgeBasePath });
+  const { chamberNarrowing } = chamberNarrowingOf({ orgId: plain.orgId, clickCollection: plain.clickCollection, storageGrantNarrowing: plain.storageGrantNarrowing });
+  const key = earlyKey({ bundleUrl: plain.bundleUrl, config, pageRaw, environment: plain.environment, cookieGrantNarrowing: plain.cookieGrantNarrowing, chamberNarrowing, storedGrant });
+  // What `helloConfigOf` reads (the carried keys) and the narrowings the hub applies from hello (R7: the chamber narrowing, click key already split out).
+  const webSDKConfig = { orgId: plain.orgId, datastreamId: plain.datastreamId, context, ...(plain.edgeDomain != null ? { edgeDomain: plain.edgeDomain } : {}),
+    ...(plain.edgeBasePath !== undefined ? { edgeBasePath: plain.edgeBasePath } : {}), ...(plain.thirdPartyCookiesEnabled !== undefined ? { thirdPartyCookiesEnabled: plain.thirdPartyCookiesEnabled } : {}),
+    ...(plain.clickCollectionEnabled !== undefined ? { clickCollectionEnabled: plain.clickCollectionEnabled } : {}), ...(plain.targetMigrationEnabled !== undefined ? { targetMigrationEnabled: plain.targetMigrationEnabled } : {}),
+    ...(plain.personalizationStorageEnabled !== undefined ? { personalizationStorageEnabled: plain.personalizationStorageEnabled } : {}) };
+  return {
+    ok: true,
+    key,
+    cookieGrantNarrowing: plain.cookieGrantNarrowing,
+    chamberNarrowing,
+    webSDKConfig,
+    init: { bundleUrl: plain.bundleUrl, config, ...(Object.keys(pageRaw).length ? { pageRaw } : {}), ...(plain.environment !== undefined ? { environment: plain.environment } : {}) },
+    storedConsent: plain.storedConsent === true,
+    orgId: plain.orgId,
+  };
+}

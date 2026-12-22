@@ -55,4 +55,34 @@ describe("loader -> hub-start -> core double", () => {
     expect(claims.at(-1)).toBe(objects()[0].id);
     expect(coreSent).toHaveLength(0);
   });
+
+  describe("f-4b: a head early boot already started the hub", () => {
+    const withEarly = async () => {
+      const { startHubSession } = await import("../adapters/eds/hub-start.js");
+      const started = startHubSession(cfg, {});
+      window.__airlockEarlyHub = started;
+      return started;
+    };
+
+    it("initMartech takes the early session: the prestart claims are not repeated and no second hello goes out", async () => {
+      const m = await load();
+      await withEarly();
+      const claimsBefore = Object.keys(window.__airlockPrestart).length;
+      const helloCount = () => hub.posts.filter((x) => x.t === "hello").length;
+      expect(helloCount()).toBe(1);
+      await m.initMartech(cfg, { airlock: { hubSession: true } });
+      expect(helloCount()).toBe(1);
+      expect(Object.keys(window.__airlockPrestart).length).toBe(claimsBefore);
+    });
+
+    it("a consent call before init goes straight to the hub, vector only, and is not replayed at init", async () => {
+      const m = await load();
+      await withEarly();
+      m.updateUserConsent({ collect: true, personalize: true }).catch(() => {});
+      expect(hub.posts.filter((x) => x.t === "consent")).toHaveLength(1);
+      expect(objects()).toHaveLength(0);
+      await m.initMartech(cfg, { airlock: { hubSession: true } });
+      expect(hub.posts.filter((x) => x.t === "consent")).toHaveLength(1);
+    });
+  });
 });

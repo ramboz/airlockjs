@@ -38,13 +38,15 @@ import { unloadMapper as floodlightUnloadMapper } from "../../connectors/floodli
 import { unloadMapper as pixelUnloadMapper } from "../../connectors/pixel/unload-mapper.js";
 import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host.js";
 import { ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
+import { probeApexDomain } from "./apex-probe.js";
+import { chamberNarrowingOf, earlyKey } from "./early-init.js";
 import { shapeAlloyConsent, storedAlloyConsentIn } from "../../connectors/alloy/consent.js";
 import { createAlloyEngine } from "../../connectors/alloy/engine.js";
 import { createSessionHost } from "./session-host.js";
 import { hostOf } from "../../core/config-integrity.js";
 import { resolveConsent } from "../../core/consent.js";
 import { resolveOnetrustBootConsent, subscribeOnetrustConsentChanges } from "../../drivers/consent/onetrust.js";
-import { ALLOY_DEFAULT_CONTEXT, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain, stockEndpointsForBasePath, alloyCookieNames, alloyCookiePurposes, alloyStorageGrant, alloyClickDataKey, ALLOY_EVENTS, ALLOY_EGRESS_PURPOSES } from "../../connectors/alloy/connector.js";
+import { ALLOY_DEFAULT_CONTEXT, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPES, allowlistForEdgeDomain, stockEndpointsForBasePath, alloyCookieNames, alloyCookiePurposes, alloyStorageGrant, ALLOY_EVENTS, ALLOY_EGRESS_PURPOSES } from "../../connectors/alloy/connector.js";
 // spec 014-03: GA4-MP's declared vocabulary — its SOT manifest home (imported, not mirrored; see the
 // retired mirror-const note below). Only the vocab consts are imported (esbuild tree-shakes the factory).
 import { GA4_EVENTS, GA4_EGRESS_PURPOSES } from "../../connectors/ga4/connector.js";
@@ -1600,31 +1602,6 @@ function pageStorage() {
   return out;
 }
 
-/**
- * The registrable domain the browser would accept a cookie for, found the way Alloy does: write a
- * probe cookie at each shorter host suffix and keep the first the real jar reads back. The chamber
- * has no public-suffix list, so it takes this answer instead of accepting every Domain attribute
- * (an `aem.page` write would otherwise "succeed" and Alloy would scope its state to a suffix the
- * browser rejects). Empty when there is no document.
- */
-function probeApexDomain(granted) {
-  if (Array.isArray(granted) && !granted.includes("com.adobe.alloy.getTld")) return "";
-  if (typeof document === "undefined" || typeof location === "undefined" || !location.hostname) return "";
-  const parts = location.hostname.split(".");
-  const name = "com.adobe.alloy.getTld";
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const candidate = parts.slice(i).join(".");
-    try {
-      document.cookie = `${name}=1; domain=${candidate}`;
-      if (document.cookie.includes(`${name}=1`)) {
-        document.cookie = `${name}=; domain=${candidate}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-        return candidate;
-      }
-    } catch { /* try the next suffix */ }
-  }
-  return "";
-}
-
 // Stock Alloy 2.31.1 validates subscribeRulesetItems options with objectOf({ surfaces, schemas, callback }).noUnknownFields()
 // (RulesEngine/createSubscribeRulesetItems.js) and wraps a failure as below (validateCommandOptions.js, injectHandleError.js).
 const SUBSCRIBE_OPTION_KEYS = { surfaces: true, schemas: true, callback: true };
@@ -1886,6 +1863,21 @@ export async function bootAlloy(pageOpts = {}) {
     abandonAdopted();
     throw Object.assign(new Error(`airlock bootAlloy: the hub session started with edgeBasePath "${adoptedSession.edgeBasePath}" but the resolved config has "${basePath}"; set the same edgeBasePath on the page's initMartech config`), { code: "hub-config-mismatch" });
   }
+  // f-4b: a head early boot already asked the hub to start the chamber. It is adopted only when core's own resolved options give the same key; any
+  // difference (or a host-only option the early path never carries) abandons it and boots exactly as without an early start, before anything else ran.
+  if (adoptedSession && adoptedSession.early) {
+    const narrow = chamberNarrowingOf({ orgId, clickCollection: opts.clickCollection, storageGrantNarrowing });
+    const scopes = deriveDecisionScopes(opts.placements, reservedPlacements && typeof reservedPlacements === "object" ? Object.keys(reservedPlacements) : []);
+    const mineConfig = buildInitConfig({ datastreamId: resolvedDatastreamId, orgId, context, edgeDomainHost, edgeBasePath, defaultConsent, thirdPartyCookiesEnabled, targetMigrationEnabled, personalizationStorageEnabled, clickCollectionEnabled, downloadLinkQualifier: opts.downloadLinkQualifier, clickCollection: opts.clickCollection, minimalXdm, decisionScopes: scopes });
+    const storedGrant = !!(!consent && consentHold !== false && typeof document !== "undefined" && storedAlloyConsentIn(document.cookie, orgId));
+    const mine = earlyKey({ bundleUrl, config: mineConfig, pageRaw: buildPageRaw({ edgeDomain, edgeBasePath, edgeConfigOverrides }), environment: chamberEnvironment, cookieGrantNarrowing, chamberNarrowing: narrow.chamberNarrowing, storedGrant });
+    if (allowEdgeConfigOverrides !== undefined || mine !== adoptedSession.early.key) {
+      abandonAdopted();
+      // The released session clears its own markers; the early handle and the markers are cleared here too so the retry cannot see the dead session.
+      try { delete window.__airlockHub; delete window.__airlockHubSession; delete window.__airlockEarlyHub; } catch (e) { /* frozen window */ }
+      return bootAlloy(pageOpts);
+    }
+  }
   let chamberHref = "";
   try { chamberHref = workerUrl ? new URL(workerUrl, location.href).href : new URL("./alloy-chamber.worker.js", import.meta.url).href; } catch (e) { /* no adoption */ }
   const early = !adoptedSession && chamberHref && prestart && typeof prestart.claim === "function" ? prestart.claim(String(chamberHref)) : null;
@@ -2134,15 +2126,9 @@ export async function bootAlloy(pageOpts = {}) {
   // 064-27: the stock storage set for this org (consent-hash keys carry the org id).
   const stockStorage = alloyStorageGrant(orgId, { personalizationStorageEnabled });
   // 071-10: the click collector's own opt-in key. The chamber grant, seed and write-back never see it, so it is split out of the narrowing.
-  const clickKey = opts.clickCollection && opts.clickCollection.sessionStorageEnabled === true && opts.clickCollection.eventGroupingEnabled === true ? alloyClickDataKey(orgId) : null;
-  let chamberNarrowing = storageGrantNarrowing;
-  let clickGranted = !!clickKey;
-  if (clickKey && storageGrantNarrowing && typeof storageGrantNarrowing === "object" && Array.isArray(storageGrantNarrowing.sessionStorage)) {
-    clickGranted = storageGrantNarrowing.sessionStorage.includes(clickKey);
-    chamberNarrowing = { ...storageGrantNarrowing, sessionStorage: storageGrantNarrowing.sessionStorage.filter((k) => k !== clickKey) };
-  }
+  const { clickKey, clickGranted, chamberNarrowing } = chamberNarrowingOf({ orgId, clickCollection: opts.clickCollection, storageGrantNarrowing });
   // Adopting the hub session: the host (and the egress behind it) lives in the hub; this one only drives it.
-  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, expectEdge: adoptedSession.expectEdge, expectOptOut: adoptedSession.expectOptOut, onDisposing: adoptedSession.beginDispose, onDisposed: () => { if (typeof adoptedSession.release === "function") adoptedSession.release(); }, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }, opts.onDiagnostic) }) : createWrappedSdkHost({
+  const host = adoptedSession ? createSessionHost(adoptedSession.remote, { onDiagnostic: opts.onDiagnostic, sendConsent: adoptedSession.consent, expectEdge: adoptedSession.expectEdge, expectOptOut: adoptedSession.expectOptOut, onDisposing: adoptedSession.beginDispose, early: adoptedSession.early !== null && adoptedSession.early !== undefined, onDisposed: () => { if (typeof adoptedSession.release === "function") adoptedSession.release(); }, helloConfig: () => sendHubHelloConfig(adoptedSession, { cookieGrantNarrowing, storageGrantNarrowing: chamberNarrowing }, opts.onDiagnostic) }) : createWrappedSdkHost({
     chamber,
     caps,
     // spec 028: thread the inspector's diagnostic sink onto THIS seam — critically,

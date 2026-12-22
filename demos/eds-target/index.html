@@ -38,6 +38,18 @@ if (window.__airlockHubOptIn) { var hl = document.createElement("link"); hl.rel 
   } }) });
 })();
     </script>
+    <!-- EXPERIMENTAL early hub boot (spec 072-08 f-4b, v1): with the opt-in, the head declares the Alloy options as data and a tiny module starts the hub and
+         chamber at first parse, without waiting for initMartech. initMartech adopts it only when its own resolved options give the same key; otherwise the
+         ordinary boot runs. The declaration is data only (no callbacks, no override options); the snippet is versioned by `v`. -->
+    <script nonce="aem">
+if (window.__airlockHubOptIn) {
+  window.__airlockEarly = { v: 1, options: {
+    bundleUrl: "/scripts/airlock/alloy.min.js", orgId: "DEMOPLACEHOLDER000000000@AdobeOrg", datastreamId: "00000000-0000-0000-0000-000000000000",
+    edgeDomain: "edge.adobedc.net", defaultConsent: "pending", thirdPartyCookiesEnabled: false, targetMigrationEnabled: false, clickCollectionEnabled: false,
+    decisionScopes: ["demo-hero", "demo-xt-offer"] } };
+  import("/scripts/airlock/early-boot.js").then(function (m) { m.earlyBoot(); }, function (e) { window.__airlockEarlyFallback = "early-boot.js failed to load"; });
+}
+    </script>
     <script nonce="aem" src="/scripts/aem.js" type="module"></script>
     <script nonce="aem" src="/scripts/scripts.js" type="module"></script>
     <link rel="stylesheet" href="/styles/styles.css"/>

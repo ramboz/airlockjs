@@ -31,7 +31,9 @@ export const initMartech = (webSDKConfig, martechConfig = {}) => {
   initCalled = true;
   const { hubSession, ...airlock } = martechConfig.airlock || {};
   if (hubSession === true) {
-    hub = import("./hub-start.js").then((m) => m.startHubSession(webSDKConfig, { ...martechConfig, airlock: { cookieGrantNarrowing: airlock.cookieGrantNarrowing, storageGrantNarrowing: airlock.storageGrantNarrowing } }), () => { try { window.__airlockHubFallback = "hub-start.js failed to load"; } catch { /* no window or frozen window */ } return null; });
+    // f-4b: a head early boot already started the hub; initMartech takes that session instead of starting a second one.
+    const earlyHub = typeof window !== "undefined" && window.__airlockEarlyHub && window.__airlockEarlyHub.session ? window.__airlockEarlyHub : null;
+    hub = earlyHub ? Promise.resolve(earlyHub) : import("./hub-start.js").then((m) => m.startHubSession(webSDKConfig, { ...martechConfig, airlock: { cookieGrantNarrowing: airlock.cookieGrantNarrowing, storageGrantNarrowing: airlock.storageGrantNarrowing } }), () => { try { window.__airlockHubFallback = "hub-start.js failed to load"; } catch { /* no window or frozen window */ } return null; });
     // Calls made before init are rejected by core, so they carry the vector only (no early object for core to claim).
     for (const c of preInitConsent) hub = hub.then((s) => { if (s) s.consent(c, { vectorOnly: true }); return s; });
     hub = hub.then((s) => { settledSession = s; return s; });
@@ -54,7 +56,11 @@ const forwardConsent = forward("updateUserConsent");
 export const updateUserConsent = (consent) => {
   if (settledSession) settledSession.consent(consent);
   else if (hub) hub = hub.then((s) => { if (s) s.consent(consent); return s; });
-  else if (!initCalled) preInitConsent.push(consent);
+  else if (!initCalled) {
+    // With an early hub the vector goes straight to it (vector only, as the replay would); the call is not held for initMartech.
+    const early = typeof window !== "undefined" && window.__airlockEarlyHub && window.__airlockEarlyHub.session ? window.__airlockEarlyHub : null;
+    if (early) early.consent(consent, { vectorOnly: true }); else preInitConsent.push(consent);
+  }
   return forwardConsent(consent);
 };
 export const getPersonalizationForView = forward("getPersonalizationForView");
