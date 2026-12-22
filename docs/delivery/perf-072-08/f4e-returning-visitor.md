@@ -15,6 +15,17 @@ Run: 5 runs per arm, `--tree min`, load 5.96 at start and 4.68 at end (above the
 | desktop | consent to interact ms | 217 | 203 | 202 | 218 | 332 (330-332) |
 | desktop | main JS KiB | 112.7 | 62.5 | 130.2 | 112.7 | 130.2 |
 
-Did the early request fire at head time? Consent to interact is the interact start minus the `:init` mark; a value near 0 means the request went out at head time. Per run, hub-returning mobile: 333, 4, 336, 334, 4 (two runs fired at head time, three were held). Desktop: 330, 332, 330, 339, 332 (all held). Alloy's pending state holds the early request until it has seen stored consent, so A' fires at head time only when that race is won. The raw runs are in `rig/out/perf-072/f4e` (not committed).
+Timing of the first interact, hub-returning, per run (ms from navigation start; init = core's `:init` mark; sent = interact request start):
+
+| run | profile | init | sent | sent - init |
+|---|---|---|---|---|
+| 1 | mobile | 1990 | 2323 | 333 |
+| 2 | mobile | 1982 | 1986 | 4 |
+| 3 | mobile | 1980 | 2316 | 336 |
+| 4 | mobile | 1989 | 2322 | 334 |
+| 5 | mobile | 1982 | 1985 | 4 |
+| 1-5 | desktop | 448-452 | 780-788 | 330-339 |
+
+Reading: a value near 4 ms means the request left ~4 ms after core init, not at head time (a real head-time fire would read hundreds of ms negative). Runs 2 and 5 only show that the request was released right after core's init; the three others waited ~333 ms. The cause of the ~333 ms hold (Alloy's pending state until it has seen stored consent) is a **hypothesis**, not measured. Chamber-side timestamps (early fire, Alloy send, request out) are not recorded by the perf script; only the request-out time above is. The identity cookie value is invented, so the realistic-jar claim is limited to the cookie names and the stock rule. The raw runs are in `rig/out/perf-072/f4e` (not committed).
 
 Takeaway: the held runs show no consent-to-request saving, and the hub arm still costs the extra worker (+335 ms mobile hero, +181 ms desktop hero over airlock-returning). Desktop hub-returning is ~130 ms slower than cold hub; cause not diagnosed.

@@ -115,6 +115,15 @@ describe("earlyBoot (R1/R4/R6)", () => {
     expect(e.hub.posts.filter((m) => m.t === "consent")).toEqual([]);
   });
 
+  it("R25: narrowing that hides the identity cookie from the chamber declines the early session", () => {
+    const e = envOf({ __airlockEarly: { v: 1, options: { ...OPTS, storedConsent: true, cookieGrantNarrowing: ["kndctr_ORG_AdobeOrg_consent"] } } });
+    e.document.cookie = "kndctr_ORG_AdobeOrg_identity=abc; kndctr_ORG_AdobeOrg_consent=general=in";
+    const r = earlyBoot(e);
+    expect(r.started).toBe(false);
+    expect(r.reason).toMatch(/identity/);
+    expect(e.hub.posts).toEqual([]);
+  });
+
   it("never imports the core adapter and uses no DOM global beyond the declared ones (N3)", () => {
     const src = readFileSync(new URL("../adapters/eds/early-boot.js", import.meta.url), "utf8");
     expect(src).not.toMatch(/from "\.\/index\.js"|from "\.\/martech/);

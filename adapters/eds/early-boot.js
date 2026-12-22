@@ -23,12 +23,13 @@ export function earlyBoot(env = {}) {
   if (win.__airlockEarlyHub || win.__airlockHub) return fall("a hub session is already started");
   const doc = env.document || win.document;
   const o = decl.options;
-  // R6: only a page that declared `storedConsent` and holds a stored Alloy consent cookie of `general=in` for its org grants early; the key carries that flag so core must agree.
+  // R6: only a page that declared `storedConsent` and holds a stored Alloy `general=in` consent cookie next to a non-empty identity cookie for its org grants early (stock Alloy clears consent without identity); the key carries that flag so core must agree.
   const storedGrant = !!(o && o.storedConsent === true && typeof o.orgId === "string" && doc && storedAlloyGrantIn(doc.cookie, o.orgId));
   const built = buildEarlyInit(o, { storedGrant });
   if (!built.ok) return fall(built.reason);
   try {
     const granted = resolveCookieGrant(alloyCookieNames(built.webSDKConfig.targetMigrationEnabled === true), built.cookieGrantNarrowing);
+    if (storedGrant && granted.narrowed && !granted.names.includes(`kndctr_${o.orgId.replace(/@/g, "_")}_identity`)) return fall("cookie narrowing hides the identity cookie");
     const apex = probeApexDomain(granted.narrowed ? granted.names : null);
     const started = startHubSession(built.webSDKConfig, {
       airlock: { cookieGrantNarrowing: built.cookieGrantNarrowing, storageGrantNarrowing: built.chamberNarrowing, early: { key: built.key, init: { ...built.init, ...(apex ? { apex } : {}) }, awaitContext: true, ...(built.event ? { event: built.event } : {}) } },

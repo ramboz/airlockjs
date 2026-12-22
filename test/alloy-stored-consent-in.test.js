@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { storedAlloyConsentIn } from "../connectors/alloy/consent.js";
+import { storedAlloyConsentIn, storedAlloyGrantIn } from "../connectors/alloy/consent.js";
 
 // 071-94 (SR-27.2): only a stored `general=in` consent cookie of the configured org counts.
 const ORG = "DEADBEEFDEADBEEFDEADBEEF@AdobeOrg";
@@ -31,5 +31,21 @@ describe("storedAlloyConsentIn", () => {
   it("uses the first cookie of a duplicated name", () => {
     expect(storedAlloyConsentIn(`${KEY}=general=in; ${KEY}=general=out`, ORG)).toBe(true);
     expect(storedAlloyConsentIn(`${KEY}=general=out; ${KEY}=general=in`, ORG)).toBe(false);
+  });
+});
+
+describe("storedAlloyGrantIn", () => {
+  const ID = "kndctr_DEADBEEFDEADBEEFDEADBEEF_AdobeOrg_identity";
+  it("needs general=in and a non-empty identity of the same org", () => {
+    expect(storedAlloyGrantIn(`${ID}=abc; ${KEY}=general=in`, ORG)).toBe(true);
+    expect(storedAlloyGrantIn(`${ID}=abc; ${KEY}=general=out`, ORG)).toBe(false);
+    expect(storedAlloyGrantIn(`${ID}=abc; ${KEY}=garbage`, ORG)).toBe(false);
+  });
+  it("rejects an empty identity value and a consent-only jar", () => {
+    expect(storedAlloyGrantIn(`${ID}=; ${KEY}=general=in`, ORG)).toBe(false);
+    expect(storedAlloyGrantIn(`${KEY}=general=in`, ORG)).toBe(false);
+  });
+  it("rejects another org's identity cookie", () => {
+    expect(storedAlloyGrantIn(`kndctr_0000000000000000000000AA_AdobeOrg_identity=abc; ${KEY}=general=in`, ORG)).toBe(false);
   });
 });
