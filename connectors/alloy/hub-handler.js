@@ -316,7 +316,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     // What this request carries, fixed now: the stock context the chamber holds (empty after the wait timed out) and every purpose's consent. Core claims it only against both.
     evt.stockFp = stockFp;
     evt.consentAtFire = consentKey();
-    evt.promise = Promise.resolve().then(() => { if (disposed || !host) throw new Error("alloy host disposed"); return host.driveEvent(evt.descriptor); });
+    evt.promise = Promise.resolve().then(() => { if (!host) throw new Error("alloy host disposed"); return host.driveEvent(evt.descriptor); });
     const lost = (why) => { if (!evt.taken && !evt.counted) { evt.counted = true; unclaimed(why); } };
     evt.promise.then(() => { evt.settled = true; }, () => { evt.settled = true; lost("the early request was rejected"); });
   }

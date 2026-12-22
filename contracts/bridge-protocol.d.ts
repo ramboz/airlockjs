@@ -302,7 +302,7 @@ export interface HandlerConfig {
 export interface HelloEarlyExtras {
     /** Additive: the head collects the stock context in a separate chunk and sends it as `stock-context`; init (and the first event) wait for it. */
     awaitContext?: boolean;
-    /** Additive: the first propositions request the hub fires once consent allows it; main claims it with `takeEarlyEvent(fp, stockFp)`: the descriptor, the stock context the request carried (the hub's, not the head's) and every purpose's consent at fire time must all match, otherwise the answer is discarded and never delivered; a refusal of analytics or personalization voids it until it is claimed. */
+    /** Additive: the first propositions request the hub fires once consent allows it; main claims it with `takeEarlyEvent(fp, stockFp)`: the descriptor, the stock context the request carried (the hub's, not the head's) and the consent of analytics_storage and personalization at fire time must all match, otherwise the answer is discarded and never delivered; a refusal of analytics or personalization voids it until it is claimed. */
     event?: { descriptor: Record<string, unknown>; fp: string };
 }
 

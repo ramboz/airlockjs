@@ -936,6 +936,15 @@ describe("f-4b A': the claim is bound to what the request carried", () => {
     await d.ask("dispose");
     expect(d.unclaimed()).toHaveLength(1);
   });
+  it("R16: a request counted on reject is not counted again when the handler is then disposed", async () => {
+    const r = mk();
+    await r.go();
+    r.chamberMsg({ type: "fatal", phase: "run", message: "boom" });
+    await tick(); await tick();
+    expect(r.unclaimed()).toHaveLength(1);
+    await r.ask("dispose");
+    expect(r.unclaimed()).toHaveLength(1);
+  });
   it("R8: a consent change on a non-governing purpose does not void the claim", async () => {
     const r = mk();
     await r.go();

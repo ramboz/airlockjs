@@ -17,9 +17,9 @@ Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar
 | after f-4b 4a + 4b-1 (hub→main `decisions` relay, G3) and the review-v2 fixes | 416 | 164 | 1 |
 | after the A' review-v3 follow-ups (this run, low-load attempt) | **416** | **164** | **1** |
 
-A first attempt on this tree was voided: the host load average was 10-22 and the hub replay gave 409-416 passed with 24-26 unclassified Chromium timeouts and offline-guard failures that also failed in flag-off (flag-off itself gave 433/147/1 in one run). The cause was host load, not the product. The attempt above ran at a 1-minute load of about 3.5-9.6 with VITEST_MAX_WORKERS=2.
-
 | flag-off bar | 442 | 138 | 1 |
+
+A first attempt on this tree was voided: the host load average was 10-22 and the hub replay gave 409-416 passed with 24-26 unclassified Chromium timeouts and offline-guard failures that also failed in flag-off (flag-off itself gave 433/147/1 in one run). The cause was host load, not the product. The attempt above ran at a 1-minute load of about 3.5-9.6 with VITEST_MAX_WORKERS=2.
 
 44 tests differ (the checker's count, volatile ones included, 0 unclassified, 0 stale; it varies by one or two per run because volatile tests change reason between runs). Same status does not mean same failure: `rig/hub-replay-diff.mjs` compares the request-id-normalized first 160 characters of the first failure for failed/failed pairs, so a failure that changes reason is a difference too. The 9 skips of `071-63` are gone: they were a hub-path boot failure (no write-back), fixed by G2.
 
