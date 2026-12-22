@@ -29,7 +29,7 @@ import { brotliCompressSync, constants as zc, gzipSync } from "node:zlib";
 import { createHash, createPublicKey } from "node:crypto";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { hubArmMismatch,
+import { hubArmMismatch, hubFallbackOf,
   bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, edgeErrorCount, groupStats, liveRefusals, liveRoute, outputLeakFindings, parseMode, plannedLoads,
   renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "./perf-072-core.mjs";
@@ -363,13 +363,14 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
     await clickAt;
     await sleep(4000); // martechDelayed fires 3 s after loadDelayed
     const probe = (await cdp.send("Runtime.evaluate", {
-      expression: `JSON.stringify({ p: window.__perf, navStart: performance.timeOrigin, demo: { failed: window.__demo && window.__demo.martechFailed || null, events: window.__demo && window.__demo.events || [] }, h1: (document.querySelector('main .hero h1') || {}).textContent || null, filledOffer: !!document.querySelector('main .offer[data-airlock-filled="1"]'), alloyOnMain: typeof window.alloy === 'function', hubSession: window.__airlockHubSession === true, hubFallback: window.__airlockHubFallback || null, end: performance.now() })`,
+      expression: `JSON.stringify({ p: window.__perf, navStart: performance.timeOrigin, demo: { failed: window.__demo && window.__demo.martechFailed || null, events: window.__demo && window.__demo.events || [] }, h1: (document.querySelector('main .hero h1') || {}).textContent || null, filledOffer: !!document.querySelector('main .offer[data-airlock-filled="1"]'), alloyOnMain: typeof window.alloy === 'function', hubSession: window.__airlockHubSession === true, hubFallback: window.__airlockHubFallback || null, earlyFallback: window.__airlockEarlyFallback || null, earlyAdopted: window.__airlockEarlyAdopted === true, end: performance.now() })`,
       returnByValue: true,
     }, page)).result.value;
     await cdp.send("Tracing.end");
     const traceEvents = await readStream(cdp, await traceDone);
     if (process.env.PERF072_DUMP_TRACE && offline) writeFileSync(process.env.PERF072_DUMP_TRACE, JSON.stringify(traceEvents));
-    const { p, demo, h1, filledOffer, alloyOnMain, hubSession, hubFallback } = JSON.parse(probe);
+    const { p, demo, h1, filledOffer, alloyOnMain, hubSession, earlyFallback, earlyAdopted, hubFallback: hubFallbackRaw } = JSON.parse(probe);
+    const hubFallback = hubFallbackOf({ hubSession, hubFallback: hubFallbackRaw, earlyFallback, earlyAdopted });
     const documentUrl = `${origin}${VARIANTS[variant]}`;
     const trace = summarizeTrace(traceEvents, { documentUrl });
     const toHero = p.heroPersonalized === null ? null : summarizeTrace(traceEvents, { documentUrl, endTs: trace.navStartTs + p.heroPersonalized * 1000 });

@@ -139,6 +139,17 @@ describe("bootAlloy adopts the early session (stage 3)", () => {
     expect(typeof handle.push).toBe("function");
   });
 
+  it("records the adoption on window.__airlockEarlyAdopted only when the hub's early init took (the perf hub arm reads it)", async () => {
+    setup(buildEarlyInit(OPTS).key);
+    await bootAlloy(page);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(window.__airlockEarlyAdopted).toBe(true);
+    setup(buildEarlyInit(OPTS).key, async () => ({ started: true, error: "boom" }));
+    await bootAlloy(page).catch(() => {});
+    await new Promise((r) => setTimeout(r, 5));
+    expect(window.__airlockEarlyAdopted).toBeUndefined();
+  });
+
   it("a mismatching key abandons the early session and boots the ordinary way", async () => {
     const { chamber, release, remote } = setup(buildEarlyInit({ ...OPTS, decisionScopes: ["other"] }).key);
     await bootAlloy(page);
@@ -160,6 +171,7 @@ describe("bootAlloy adopts the early session (stage 3)", () => {
     const { release } = setup(buildEarlyInit(OPTS).key);
     await bootAlloy({ ...page, allowEdgeConfigOverrides: true });
     expect(release).toHaveBeenCalled();
+    expect(window.__airlockEarlyFallback).toMatch(/allowEdgeConfigOverrides/);
     expect(Worker.count).toBe(1);
   });
 

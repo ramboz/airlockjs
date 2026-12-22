@@ -90,10 +90,10 @@ describe("loader -> hub-start -> core double", () => {
     });
 
     it("R5: a head boot that finishes after initMartech without hubSession is declined, not adopted", async () => {
+      window.__airlockHubOptIn = true;
       const m = await load();
       await m.initMartech(cfg, {});
       const { earlyBoot } = await import("../adapters/eds/early-boot.js");
-      window.__airlockHubOptIn = true;
       window.__airlockEarly = { v: 1, options: { bundleUrl: "/a.js", orgId: "O@AdobeOrg", datastreamId: "d" } };
       const r = earlyBoot({ win: window });
       expect(r.started).toBe(false);

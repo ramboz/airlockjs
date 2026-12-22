@@ -48,6 +48,9 @@ if (window.__airlockHubOptIn) {
     edgeDomain: "edge.adobedc.net", context: ["web", "device", "environment"], thirdPartyCookiesEnabled: false, targetMigrationEnabled: false, clickCollectionEnabled: false,
     decisionScopes: ["demo-hero", "demo-xt-offer"] } };
   import("/scripts/airlock/early-boot.js").then(function (m) { m.earlyBoot(); }, function (e) { window.__airlockEarlyFallback = "early-boot.js failed to load"; });
+} else {
+  // Without the early hub boot the library is preloaded as before; with it, the library is fetched when initMartech runs, after the hub has started.
+  var l = document.createElement("link"); l.rel = "modulepreload"; l.href = "/scripts/airlock/martech-core.js"; document.head.appendChild(l);
 }
     </script>
     <script nonce="aem" src="/scripts/aem.js" type="module"></script>
@@ -58,7 +61,6 @@ if (window.__airlockHubOptIn) {
          worker's own two fetches (Alloy, then the chamber config) into the HTTP cache, so its importScripts calls hit the cache. -->
     <link rel="modulepreload" href="/scripts/airlock/reserve-personalization.js"/>
     <link rel="modulepreload" href="/scripts/airlock/martech.js"/>
-    <link rel="modulepreload" href="/scripts/airlock/martech-core.js"/>
     <link rel="preconnect" href="https://edge.adobedc.net"/>
   </head>
   <body>

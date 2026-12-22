@@ -36,7 +36,7 @@ export function createSessionHost(remote, { onDiagnostic, sendConsent, helloConf
         pushConsent();
         started = true;
         remote.takeEarly().then(
-          (r) => { if (r && r.started === true && !r.error) return remote.configSettled().then(settle.resolve, settle.reject); settle.reject(Object.assign(new Error(`the early init did not start${r && r.error ? `: ${r.error}` : ""}`), { detail: { code: "hub-early-init-failed" } })); },
+          (r) => { if (r && r.started === true && !r.error) { try { window.__airlockEarlyAdopted = true; } catch (e) { void e; /* no window */ } return remote.configSettled().then(settle.resolve, settle.reject); } settle.reject(Object.assign(new Error(`the early init did not start${r && r.error ? `: ${r.error}` : ""}`), { detail: { code: "hub-early-init-failed" } })); },
           settle.reject,
         );
         for (const w of waiting.splice(0)) w();

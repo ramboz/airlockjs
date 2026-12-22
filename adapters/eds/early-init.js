@@ -2,6 +2,7 @@
 // chamber init from a declarative page config with it, and core (bootAlloy) recomputes the same key from its own resolved options before it
 // adopts the session. Equal keys mean the early init is exactly the one core would have sent; any difference falls back to the normal path.
 import { buildInitConfig, buildPageRaw } from "./init-args.js";
+import { findConfigFunction } from "./chamber-config.js";
 import { alloyClickDataKey, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
 
 /** Key-sorted JSON, so two equal values give one string whatever their key order. Undefined members are dropped like JSON does. */
@@ -60,6 +61,9 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
   if (o.edgeDomain != null) {
     try { allowlistForEdgeDomain(o.edgeDomain); edgeDomainHost = String(o.edgeDomain).trim().toLowerCase(); } catch { return { ok: false, reason: "edgeDomain is not a host" }; }
   }
+  // A callback would be dropped by the data copy below, so the hub would boot without it while initMartech rejects the page: refuse it here and let initMartech report it.
+  const fn = findConfigFunction(o);
+  if (fn) return { ok: false, reason: `the early config carries a function at ${fn}` };
   let plain;
   try { plain = JSON.parse(JSON.stringify(o)); } catch { return { ok: false, reason: "the early config is not plain data" }; }
   // The loader's own default (martech.js), not the stock Alloy one: it does not carry placeContext, and the key must match what core derives.

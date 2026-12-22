@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  bootstrapMedianDiff, claimMarker, hubArmMismatch, createStopRule, cumulativeLayoutShift, describe, groupStats, LIVE_HOSTS, liveRefusals, liveRoute, MAX_LIVE_LOADS,
+  bootstrapMedianDiff, claimMarker, hubArmMismatch, hubFallbackOf, createStopRule, cumulativeLayoutShift, describe, groupStats, LIVE_HOSTS, liveRefusals, liveRoute, MAX_LIVE_LOADS,
   edgeErrorCount, outputLeakFindings, parseMode, plannedLoads, quantile, renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "../demos/eds-target/perf/perf-072-core.mjs";
 
@@ -287,6 +287,13 @@ suite("072-07 live-mode guards", () => {
 });
 
 suite("072-08 S6d: hub arm guard", () => {
+  it("a hub run that did not adopt its early session reports a fallback, so it never becomes a median", () => {
+    const ok = { hubSession: true, hubFallback: null, earlyFallback: null, earlyAdopted: true };
+    expect(hubArmMismatch("hub", true, hubFallbackOf(ok))).toBe(false);
+    expect(hubArmMismatch("hub", true, hubFallbackOf({ ...ok, earlyAdopted: false }))).toBe(true);
+    expect(hubArmMismatch("hub", true, hubFallbackOf({ ...ok, earlyFallback: "does not match" }))).toBe(true);
+    expect(hubFallbackOf({ ...ok, hubFallback: "invalid hub config" })).toBe("invalid hub config");
+  });
   it("flags a hub run that fell back or never opted in, and any other arm that took the hub path", () => {
     expect(hubArmMismatch("hub", true, null)).toBe(false);
     expect(hubArmMismatch("hub", true, "invalid hub config")).toBe(true);
