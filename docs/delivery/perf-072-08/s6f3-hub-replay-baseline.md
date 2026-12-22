@@ -12,7 +12,8 @@ Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar
 | after the chamber port tee (H) | 332 | 239 | 10 |
 | after G2 (cookie and storage write-backs) and G1 (host commands) | 390 | 190 | 1 |
 | after the N4 seal-only consent fix | 392 | 188 | 1 |
-| after the f-4a G14 fix, pump teardown and re-boot guard (this run) | **403** | **177** | **1** |
+| after the f-4a G14 fix, pump teardown and re-boot guard | 403 | **177** | **1** |
+| after f-4b stages 1-3 and review fixes (this run; the replay does not take the early path, so no new diff class) | **403** | **177** | **1** |
 | flag-off bar | 442 | 138 | 1 |
 
 72 tests differ (the f-4a count; it varies by one or two per run because 2 volatile tests change reason between runs). Same status does not mean same failure: `rig/hub-replay-diff.mjs` compares the request-id-normalized first 160 characters of the first failure for failed/failed pairs, so a failure that changes reason is a difference too. The 9 skips of `071-63` are gone: they were a hub-path boot failure (no write-back), fixed by G2.
