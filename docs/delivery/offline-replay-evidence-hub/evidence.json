@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "3baab83b7ee01f050e7a74770b23ea71414f37d1",
-  "tree": "4e8adf41ebfe898900d63417ee65f6e46e8815f6",
+  "head": "88803847c2da20065727cc13b5894222f867ddb8",
+  "tree": "b1560593bc1406eab799715af301974a8f94c628",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-125-two-consent-standards-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-119-get-identity-overrides.test.js test/adobe-071-120-get-identity-null-namespace.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-072-03-action-replays.test.js test/adobe-071-118-stored-click-page-name.test.js test/adobe-071-114-apex-probe.test.js test/adobe-071-113-assurance-validation.test.js test/adobe-071-115-org-cookie-names.test.js test/adobe-071-116-prehiding-request.test.js test/adobe-071-117-target-migration-cookies.test.js test/adobe-071-121-identity-cookie-not-found.test.js test/adobe-071-122-corrupt-ecid-cookie.test.js test/adobe-071-123-id-sync-failure.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence-hub/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "e302d426e9032ccdbcb3371fb93ebcb8daa27bfee6e23ace3c9c3240fef4c754",
+  "reportSha256": "77163e5d702d0c08f77d10a2fa36d591e5cb65e6025afd7ccb3087059b73bccd",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "599a18dd7a93751055f7f61993e066aac5819d0cd632476e66f142aafd380741",
-    "adobe-069-01-handle-results-chromium.test.js.json": "993893242e66d963f544f06b59f222cdeeea8a2bc7c6469b7d23e8b94184f93b",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "4d7eb2d615ce0238572cb63504dd6c7077e210aad16bf113387e803911afd143",
+    "adobe-069-01-handle-results-chromium.test.js.json": "4684b9ac2753aefe333c51f6f6c91dd33cda8f1079f82dbfcbe2821c14096caa",
     "adobe-069-02-datalayer-chromium.test.js.json": "caf87d167f88e3d7ff866e729b386bc30bedae5abeb8248760029598b1831d1e",
     "adobe-071-100-edge-domain.test.js.json": "f5c24e9dad3b46c7410f8d55c40ca2557995c4b0274df09c7b29e51f9cf934f4",
     "adobe-071-101-per-call-fields.test.js.json": "1eaf839d21df845dddb9e7cba63ac6b1637e3fdfac8fa30f204cfafb7bd0bc6e",
@@ -59,14 +59,14 @@
     "adobe-071-98-id-migration.test.js.json": "2d0125cd605fa5b6466e7f32d5288b59a50bb3799b6c6f80c52bd44a7687a889",
     "adobe-071-99-debug-followups.test.js.json": "ac7b45f2d13ac98d88935d10d44ec10ebfeeddbe413ca2a2afdbfa41f6ae4172",
     "adobe-072-03-action-replays.test.js.json": "21710ad13c2b2e9aaf58a500fc9c3c6ff8ad52d2c1722a214cbb4ad3b8a32423",
-    "adobe-b1-replay.test.js.json": "166215c4f9ab0b5c0c79ce7cebd72d121bf339a0ae2b5541abd18a1bb313ad0e",
-    "adobe-b2-egress.test.js.json": "14237a0278dd88e5a3d91f5e28d555491e4a6c8a5c7e03ddbe8f45e5167d1f0f",
-    "adobe-b3-commands.test.js.json": "f3dcef11470efb13cb6f026c888b75e142ffc286f53d2942eebf25ce5567ce34",
-    "adobe-b4-personalization.test.js.json": "e8c4f50915997e45973133b602a5b3a78512c43436f6bcf9701c8ea7459621a8",
-    "adobe-b5-martech.test.js.json": "14ce89cf603fcdea11ed5b85109ac50bf0d534e44fcb1215d51179958241eab3",
-    "adobe-b6-surface.test.js.json": "9e2a20358e0d655fffd5cb2edbbe2185b18f37324b464ee41fb6da8532995253",
-    "adobe-h1-host-command.test.js.json": "1e054ef7a6c27458f5840bf26deb9dde5b0aeaf336c128d4abfed1d3c75d6a1e",
-    "adobe-storage-grant.test.js.json": "0f7f1bef959c7da3d78c4e2b50e79f743e2202855982135eb05c146d3ed3bd43"
+    "adobe-b1-replay.test.js.json": "79c0b0b51814ffa3922a98888fa9c6bc0aa20872cb6f8cc187321b622244503a",
+    "adobe-b2-egress.test.js.json": "c8bd627c8db137f13a8312fec0da6ae2bab59784e66d885ef24798f693ee57d0",
+    "adobe-b3-commands.test.js.json": "fe45c1d825c7a1b94fa9515bb07055b6a323f440db053978fc2528073b5ac7a4",
+    "adobe-b4-personalization.test.js.json": "26a10567d4e8188f022fd29529b68b63b6f822b5eaba98ce9416210c8be0c9d2",
+    "adobe-b5-martech.test.js.json": "be5439511aa6e3c77510b088604ceeb4efd1e66f69aaeafad6e189c9c5675838",
+    "adobe-b6-surface.test.js.json": "2a9f6140312b1a2a89f29ee53a0e83fd76284ed45edc247677cfa6f7f3b83a75",
+    "adobe-h1-host-command.test.js.json": "aac52ddd259411bd76d206435261c92464464ee64619374fbd4ad844c6234d40",
+    "adobe-storage-grant.test.js.json": "549823b1c944105d3dcee3c69d632a1845ad479e3a06fcf8aed8df93dd4583dd"
   },
   "bindings": {
     "testFiles": {
@@ -3782,8 +3782,8 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC3: a warmed view-scoped redirect displays and navigates when its view is pushed, as stock",
       "title": "AC3: a warmed view-scoped redirect displays and navigates when its view is pushed, as stock",
       "status": "failed",
-      "nonFixtureRequests": 14,
-      "syntheticFulfils": 14
+      "nonFixtureRequests": 16,
+      "syntheticFulfils": 16
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3878,16 +3878,16 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 4): with no declared scopes, a push called before an applyResponse still sends the default view query, as stock",
       "title": "AC5 (round 4): with no declared scopes, a push called before an applyResponse still sends the default view query, as stock",
       "status": "failed",
-      "nonFixtureRequests": 0,
-      "syntheticFulfils": 0
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 5): a cold push that passes its own scopes, called before an applyResponse, also queries the default view, as stock",
       "title": "AC5 (round 5): a cold push that passes its own scopes, called before an applyResponse, also queries the default view, as stock",
       "status": "failed",
-      "nonFixtureRequests": 16,
-      "syntheticFulfils": 16
+      "nonFixtureRequests": 8,
+      "syntheticFulfils": 8
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
