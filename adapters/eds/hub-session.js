@@ -73,6 +73,8 @@ export function createHubSession({
     close() {
       if (closed) return;
       closed = true;
+      heldDecisions.length = 0;
+      decisionsSink = null;
       try { hubWorker.removeEventListener("message", onHubMessage); } catch { /* the worker is gone */ }
       pump.close();
     },
@@ -86,6 +88,7 @@ export function createHubSession({
     sendAdobeConsent(m) { post({ v: 1, t: "adobe-consent", ts: now(), ...m }); },
     /** Where the chamber's propositions land on main (the same sink the flag-off path wires); held ones are replayed first. */
     setDecisionsSink(fn) {
+      if (closed) return;
       decisionsSink = fn;
       if (typeof fn === "function") for (const d of heldDecisions.splice(0)) fn(d);
     },

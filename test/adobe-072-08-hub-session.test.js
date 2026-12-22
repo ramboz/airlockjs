@@ -189,4 +189,22 @@ describe("4b: decisions sink", () => {
     s.setDecisionsSink((d) => got.push(d));
     expect(got.length).toBeLessThanOrEqual(16);
   });
+  it("I1: replayed decisions are emptied, so a second sink gets none of them again", () => {
+    const { s, hub } = make();
+    hub.emit({ v: 1, t: "decisions", ts: 1, decisions: [{ id: "a" }] });
+    s.setDecisionsSink(() => {});
+    const second = [];
+    s.setDecisionsSink((d) => second.push(d));
+    expect(second).toEqual([]);
+  });
+  it("R2: close() forgets held decisions and a sink set afterwards gets nothing", () => {
+    const { s, hub } = make();
+    hub.emit({ v: 1, t: "decisions", ts: 1, decisions: [{ id: "a" }] });
+    s.close();
+    const got = [];
+    s.setDecisionsSink((d) => got.push(d));
+    expect(got).toEqual([]);
+    hub.emit({ v: 1, t: "decisions", ts: 2, decisions: [{ id: "b" }] });
+    expect(got).toEqual([]);
+  });
 });

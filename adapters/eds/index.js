@@ -2667,7 +2667,7 @@ export async function bootAlloy(pageOpts = {}) {
   if (adoptedSession) {
     if (typeof adoptedSession.onConsentOutcome === "function") adoptedSession.onConsentOutcome((m) => settleConsentOutcome({ ...m, type: "consent-outcome" }));
     // The hub's propositions arrive as data and take the same sink as without a hub (onDecisions, ruleset items, the reserved fill).
-    if (typeof adoptedSession.onDecisions === "function") adoptedSession.onDecisions((d) => { if (caps.decisions && typeof caps.decisions.deliver === "function") { try { const r = caps.decisions.deliver(d); if (r && typeof r.catch === "function") r.catch(() => {}); } catch (e) { /* the sink self-guards */ } } });
+    if (typeof adoptedSession.onDecisions === "function") adoptedSession.onDecisions((d) => { if (!disposed && caps.decisions && typeof caps.decisions.deliver === "function") { try { const r = caps.decisions.deliver(d); if (r && typeof r.catch === "function") r.catch(() => {}); } catch (e) { /* the sink self-guards */ } } });
     if (typeof adoptedSession.configureEdge === "function" && !adoptedSession.configureEdge({ consentEdge: ALLOY_CONSENT_EDGE, onEdgeResponse: (r) => settleEdgeRequest(r.request, r) })) {
       warnDiagnostic({ level: "warn", kind: "consent", disposition: "edge-consent-unavailable", reason: "the hub session's Edge consent declaration was already set, so a TCF / Adobe 1.0 consent call cannot be answered through the hub" });
     }
@@ -2935,6 +2935,7 @@ export async function bootAlloy(pageOpts = {}) {
     dispose: () => {
       if (disposed) return; // idempotent (021-01 AC1)
       disposed = true;
+      if (adoptedSession && typeof adoptedSession.onDecisions === "function") adoptedSession.onDecisions(null);
       rulesetDisposed = true;
       rulesetSubscribers.clear();
       rulesetLatest = null;
