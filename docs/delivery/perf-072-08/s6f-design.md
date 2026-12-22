@@ -77,3 +77,25 @@ S6e hub arm 200.3 KiB (152.4 main + 47.9 workers); base 180.3; old path 160.9; c
 ## 11. ADR, seal bypass, frozen contracts
 
 None needed. Protocol additions are additive and experimental (`bridge-protocol.d.ts`). When S6 closes, add a status note to the S6 row ("closes the hero gap offline"): S7 owns render (N4). Anything that let core or the loader skip the pump re-check would be a seal bypass and is out of scope.
+
+## 12. Head early config (f-4b, EXPERIMENTAL v1)
+
+A page opts in to booting the hub from the document head. Nothing here is a stable API; the shape is versioned by `v` and may change.
+
+Versioned prestart snippet (the demo's `index.html` carries the live copy):
+
+```html
+<script>
+if (window.__airlockHubOptIn) {
+  window.__airlockEarly = { v: 1, options: { bundleUrl, orgId, datastreamId, edgeDomain, context, thirdPartyCookiesEnabled,
+    targetMigrationEnabled, clickCollectionEnabled, decisionScopes: [...], storedConsent?: true } };
+  import("/scripts/airlock/early-boot.js").then((m) => m.earlyBoot());
+}
+</script>
+```
+
+- Data only: no callbacks and no host-owned override options (`allowEdgeConfigOverrides` stays undefined). Unknown or invalid input falls back (reason on `window.__airlockEarlyFallback`).
+- The early session carries an `earlyKey` (bundleUrl, config, pageRaw, environment, cookieGrantNarrowing, chamberNarrowing, storedGrant). Core adopts it only when its own resolved options give the same key; any mismatch releases the early hub and boots the ordinary (non-hub) way. Apex is derived from the hostname by the shared probe and the cookie seed is read at head time (early) or core time (ordinary), so neither is in the key.
+- **`hubSession: true` in `initMartech` is still the opt-in (R2).** The head declaration alone never opts core in: without it the loader releases the early hub and core boots normally.
+- Consent: nothing is sent before consent allows it; every send goes through the pump. A stored `general=in` cookie grants only when `storedConsent: true` is declared (R6).
+- Request order across the early and ordinary paths is an intended class of difference, not a regression (N2).
