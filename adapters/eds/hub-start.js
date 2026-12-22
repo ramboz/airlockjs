@@ -154,6 +154,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
       return e.id;
     },
     onConsentOutcome: (fn) => session.setConsentOutcomeSink(fn),
+    onDecisions: (fn) => session.setDecisionsSink(fn),
     configureEdge: (o) => session.pump.configureEdge(o),
     expectEdge: (values) => session.pump.expectEdge(values), expectOptOut: (values, companions) => session.pump.expectOptOut(values, companions), helloConfig, edgeBasePath: basePath,
     narrowing: { cookieGrantNarrowing: config.cookieGrantNarrowing, storageGrantNarrowing: config.storageGrantNarrowing },

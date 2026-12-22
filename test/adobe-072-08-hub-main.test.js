@@ -69,3 +69,14 @@ describe("3c-2c-b: the hub's consent outcome", () => {
     expect(pump.onEgressReq).not.toHaveBeenCalled();
   });
 });
+
+describe("4b: decisions are hub -> main data", () => {
+  it("routes decisions to the decisions sink only", () => {
+    const pump = { onEgressReq: vi.fn(), onEgressCancel: vi.fn(), onUnloadCache: vi.fn() };
+    const onDecisions = vi.fn();
+    const router = createHubMainRouter({ pump, remoteHost: { onResult: vi.fn() }, onDecisions });
+    router.handle(env("decisions", { decisions: [{ id: "p" }] }));
+    expect(onDecisions).toHaveBeenCalledWith(expect.objectContaining({ decisions: [{ id: "p" }] }));
+    expect(pump.onEgressReq).not.toHaveBeenCalled();
+  });
+});

@@ -139,6 +139,20 @@ describe("bootAlloy adopts the early session (stage 3)", () => {
     expect(typeof handle.push).toBe("function");
   });
 
+  it("4b G3: the hub's decisions reach the page's onDecisions through the same sink as without a hub", async () => {
+    const { session } = setup(buildEarlyInit(OPTS).key);
+    let sink = null;
+    session.onDecisions = vi.fn((fn) => { sink = fn; });
+    const onDecisions = vi.fn();
+    await bootAlloy({ ...page, onDecisions });
+    expect(session.onDecisions).toHaveBeenCalledTimes(1);
+    const props = [{ scope: "hero", content: { id: "p1", scope: "hero", items: [{ schema: "https://ns.adobe.com/personalization/json-content-item", data: { content: { a: 1 } } }] } }];
+    sink(props);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(onDecisions).toHaveBeenCalledTimes(1);
+    expect(onDecisions.mock.calls[0][0][0].id).toBe("p1");
+  });
+
   it("records the adoption on window.__airlockEarlyAdopted only when the hub's early init took (the perf hub arm reads it)", async () => {
     setup(buildEarlyInit(OPTS).key);
     await bootAlloy(page);

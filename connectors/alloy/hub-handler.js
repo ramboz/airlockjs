@@ -209,6 +209,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         egress: engine.egress,
         cookies: { reconcile: (value, withAttrs) => send("cookie-write", { value, withAttrs }) },
         storage: { reconcile: (area, key, value) => send("storage-write", { area, key, value }) },
+        // The chamber's propositions are data (renderDecisions:false). They cross to main as data only: no egress, and main applies them as it does without a hub.
+        decisions: { deliver: (decisions) => { if (Array.isArray(decisions)) send("decisions", { decisions }); } },
       },
       onDiagnostic: (d) => diag("host-diagnostic", d),
       consent: consentRef,

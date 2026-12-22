@@ -27,7 +27,7 @@ export function createHubSession({
   cookieJar = "", cookieNames, cookieGrantNarrowing,
   storages = {}, storageStock, storageGrantNarrowing,
   stock = {}, early, pumpOptions = {},
-  onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats, onConsentOutcome, now = Date.now,
+  onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats, onConsentOutcome, onDecisions, now = Date.now,
 } = {}) {
   // Resolve both grants first: a bad narrowing throws before any listener or port is wired.
   const cookieNamesGranted = resolveCookieGrant(cookieNames, cookieGrantNarrowing).names;
@@ -47,7 +47,11 @@ export function createHubSession({
   let outcomeSink = onConsentOutcome;
   // Outcomes that arrive before any sink exists (an early set-consent answered before core loads) are kept, bounded, and replayed to the first sink.
   const heldOutcomes = [];
+  let decisionsSink = onDecisions;
+  // Decisions that arrive before main has a sink (an early request answered before core loads) are kept, bounded, and replayed in order to the first sink.
+  const heldDecisions = [];
   const router = createHubMainRouter({
+    onDecisions: (m) => { if (typeof decisionsSink === "function") decisionsSink(m.decisions); else if (heldDecisions.length < 16) heldDecisions.push(m.decisions); else bump("decisions-overflow"); },
     pump, onConsentOutcome: (m) => { if (typeof outcomeSink === "function") outcomeSink(m); else if (heldOutcomes.length < 16) heldOutcomes.push(m); }, remoteHost: remote, onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats,
     onRender: (m) => { if (renders.length < MAX_RENDERS) renders.push(m); else bump("render-overflow"); },
   });
@@ -80,6 +84,11 @@ export function createHubSession({
     sendStockContext(context) { post({ v: 1, t: "stock-context", ts: now(), context }); },
     /** The page's Adobe consent object, ahead of the consent message that pairs with it; the hub hands it to the chamber. */
     sendAdobeConsent(m) { post({ v: 1, t: "adobe-consent", ts: now(), ...m }); },
+    /** Where the chamber's propositions land on main (the same sink the flag-off path wires); held ones are replayed first. */
+    setDecisionsSink(fn) {
+      decisionsSink = fn;
+      if (typeof fn === "function") for (const d of heldDecisions.splice(0)) fn(d);
+    },
     /** Where the chamber's setConsent outcomes land on main (bootAlloy settles the page's promise from them). */
     setConsentOutcomeSink(fn) {
       outcomeSink = fn;

@@ -213,6 +213,11 @@ export interface RenderMessage extends BridgeEnvelope<"render"> {
   redirect?: string;
 }
 
+/** The chamber's propositions as plain data (additive; hub -> main only). Main applies them as it does without a hub; it never carries egress. */
+export interface DecisionsMessage extends BridgeEnvelope<"decisions"> {
+  decisions: unknown[];
+}
+
 /** Write-back for the chamber's identity cookies and storage. */
 export interface CookieWriteMessage extends BridgeEnvelope<"cookie-write"> {
   entries: Array<{ name: string; value: string; attrs?: Record<string, string> }>;
@@ -262,6 +267,7 @@ export type HubToMainMessage =
   | EgressCancelMessage
   | UnloadCacheMessage
   | RenderMessage
+  | DecisionsMessage
   | CookieWriteMessage
   | StorageWriteMessage
   | ResultMessage

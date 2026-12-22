@@ -170,3 +170,23 @@ describe("f-4a: close at release", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("4b: decisions sink", () => {
+  it("decisions arriving before a sink exists are held (bounded) and replayed in order to the first sink", () => {
+    const { s, hub } = make();
+    hub.emit({ v: 1, t: "decisions", ts: 1, decisions: [{ id: "a" }] });
+    hub.emit({ v: 1, t: "decisions", ts: 2, decisions: [{ id: "b" }] });
+    const got = [];
+    s.setDecisionsSink((d) => got.push(d.map((x) => x.id).join()));
+    expect(got).toEqual(["a", "b"]);
+    hub.emit({ v: 1, t: "decisions", ts: 3, decisions: [{ id: "c" }] });
+    expect(got).toEqual(["a", "b", "c"]);
+  });
+  it("the held backlog is bounded", () => {
+    const { s, hub } = make();
+    for (let i = 0; i < 40; i++) hub.emit({ v: 1, t: "decisions", ts: i, decisions: [{ id: `d${i}` }] });
+    const got = [];
+    s.setDecisionsSink((d) => got.push(d));
+    expect(got.length).toBeLessThanOrEqual(16);
+  });
+});

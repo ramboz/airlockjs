@@ -722,3 +722,22 @@ describe("f-4b R4: the hub starts the chamber itself from hello.early", () => {
     await expect(ask(r, "takeEarly")).resolves.toMatchObject({ started: false, error: expect.any(String) });
   });
 });
+
+describe("4b G3: the chamber's decisions reach main as data", () => {
+  it("a decisions message from the chamber is relayed as a plain-data decisions message, and nothing else is sent for it", () => {
+    const r = rig();
+    r.hello(GRANT);
+    const decisions = [{ id: "p1", scope: "hero", items: [{ data: { content: "<b>x</b>" } }] }];
+    r.chamberMsg({ type: "decisions", decisions });
+    const out = r.toMain.filter((m) => m.t === "decisions");
+    expect(out).toHaveLength(1);
+    expect(out[0].decisions).toEqual(decisions);
+    expect(r.toMain.filter((m) => m.t === "egress-req")).toHaveLength(0);
+  });
+  it("a non-array payload is not relayed", () => {
+    const r = rig();
+    r.hello(GRANT);
+    r.chamberMsg({ type: "decisions", decisions: "nope" });
+    expect(r.toMain.filter((m) => m.t === "decisions")).toHaveLength(0);
+  });
+});

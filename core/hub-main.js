@@ -3,7 +3,7 @@
 // to the RemoteHost. Render, flush-ack and stats go to sinks (the render applier is a later step), as do cookie and
 // storage write-backs and diagnostics. Anything else is dropped and counted, so the hub has no path to the network
 // or the page except these.
-export function createHubMainRouter({ pump, remoteHost, onCookieWrite = () => {}, onStorageWrite = () => {}, onDiag = () => {}, onRender = () => {}, onFlushAck = () => {}, onStats = () => {}, onConsentOutcome = () => {} } = {}) {
+export function createHubMainRouter({ pump, remoteHost, onCookieWrite = () => {}, onStorageWrite = () => {}, onDiag = () => {}, onRender = () => {}, onDecisions = () => {}, onFlushAck = () => {}, onStats = () => {}, onConsentOutcome = () => {} } = {}) {
   const dropped = {};
   const count = (k) => { dropped[k] = (dropped[k] || 0) + 1; };
   const run = (fn, m) => {
@@ -22,6 +22,7 @@ export function createHubMainRouter({ pump, remoteHost, onCookieWrite = () => {}
         case "cookie-write": run(onCookieWrite, m); break;
         case "storage-write": run(onStorageWrite, m); break;
         case "diag": run(onDiag, m); break;
+        case "decisions": run(onDecisions, m); break;
         case "render": run(onRender, m); break;
         case "flush-ack": run(onFlushAck, m); break;
         case "stats": run(onStats, m); break;
