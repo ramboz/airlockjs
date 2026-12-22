@@ -318,7 +318,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     evt.consentAtFire = consentKey();
     evt.promise = Promise.resolve().then(() => { if (disposed || !host) throw new Error("alloy host disposed"); return host.driveEvent(evt.descriptor); });
     const lost = (why) => { if (!evt.taken && !evt.counted) { evt.counted = true; unclaimed(why); } };
-    evt.promise.then((out) => { evt.settled = true; if (out && out.status === 0) lost("the early request was refused or failed"); }, () => { evt.settled = true; lost("the early request was rejected"); });
+    evt.promise.then(() => { evt.settled = true; }, () => { evt.settled = true; lost("the early request was rejected"); });
   }
   // Consent moves through promise chains (an Edge verdict settles after its egress answer); a macrotask after each input sees the settled vector.
   function kickEarlyEvent() { if (earlyEvt && earlyEvt.state === "waiting") setTimeout(fireEarlyEvent, 0); }

@@ -923,6 +923,19 @@ describe("f-4b A': the claim is bound to what the request carried", () => {
     await tick();
     expect(r.events()).toHaveLength(0);
   });
+  it("R12: a request counted on reject is not counted again by a later miss; one counted on dispose is not counted by a miss either", async () => {
+    const r = mk();
+    await r.go();
+    r.chamberMsg({ type: "fatal", phase: "run", message: "boom" });
+    await tick(); await tick();
+    expect(r.unclaimed()).toHaveLength(1);
+    await r.ask("takeEarlyEvent", [FP, claimStockFingerprint({ web: { host: "b" } })]);
+    expect(r.unclaimed()).toHaveLength(1);
+    const d = mk();
+    await d.go();
+    await d.ask("dispose");
+    expect(d.unclaimed()).toHaveLength(1);
+  });
   it("R8: a consent change on a non-governing purpose does not void the claim", async () => {
     const r = mk();
     await r.go();

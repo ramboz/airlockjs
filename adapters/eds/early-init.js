@@ -64,10 +64,11 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
   if (o.context !== undefined && !(Array.isArray(o.context) && o.context.every((c) => typeof c === "string"))) return { ok: false, reason: "context must be a list of names" };
   if (o.decisionScopes !== undefined && !(Array.isArray(o.decisionScopes) && o.decisionScopes.every((c) => typeof c === "string"))) return { ok: false, reason: "decisionScopes must be a list of names" };
   if (o.payloadDenylist !== undefined && !(Array.isArray(o.payloadDenylist) && o.payloadDenylist.every((c) => typeof c === "string"))) return { ok: false, reason: "payloadDenylist must be a list of names" };
-  if (o.payloadDenylistOverride !== undefined && o.payloadDenylistOverride !== false && !(Array.isArray(o.payloadDenylistOverride) && o.payloadDenylistOverride.every((c) => typeof c === "string"))) return { ok: false, reason: "payloadDenylistOverride must be false or a list of names" };
+  if (o.payloadDenylistOverride !== undefined && o.payloadDenylistOverride !== null && o.payloadDenylistOverride !== false && !(Array.isArray(o.payloadDenylistOverride) && o.payloadDenylistOverride.every((c) => typeof c === "string"))) return { ok: false, reason: "payloadDenylistOverride must be null (the built-in list), false or a list of names" };
   if (o.firstEvent !== undefined && o.firstEvent !== "propositionFetch") return { ok: false, reason: 'firstEvent may only be "propositionFetch"' };
   // The head's denylist governs the early request and its context; core's may differ, so it must be stated (even as []) whenever a first event is declared.
   if (o.firstEvent === "propositionFetch" && o.payloadDenylist === undefined) return { ok: false, reason: "payloadDenylist must be declared (even as []) when firstEvent is set" };
+  if (o.firstEvent === "propositionFetch" && o.payloadDenylistOverride === undefined) return { ok: false, reason: "payloadDenylistOverride must be declared (null for the built-in list) when firstEvent is set" };
   if (o.downloadLinkQualifier !== undefined && typeof o.downloadLinkQualifier !== "string") return { ok: false, reason: "downloadLinkQualifier must be a string" };
   let edgeDomainHost = null;
   if (o.edgeDomain != null) {
@@ -88,7 +89,7 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
   });
   const pageRaw = buildPageRaw({ edgeDomain: plain.edgeDomain, edgeBasePath: plain.edgeBasePath });
   const { chamberNarrowing } = chamberNarrowingOf({ orgId: plain.orgId, clickCollection: plain.clickCollection, storageGrantNarrowing: plain.storageGrantNarrowing });
-  const key = earlyKey({ bundleUrl: plain.bundleUrl, config, pageRaw, environment: plain.environment, cookieGrantNarrowing: plain.cookieGrantNarrowing, chamberNarrowing, storedGrant, payloadDenylist: plain.payloadDenylist, payloadDenylistOverride: plain.payloadDenylistOverride });
+  const key = earlyKey({ bundleUrl: plain.bundleUrl, config, pageRaw, environment: plain.environment, cookieGrantNarrowing: plain.cookieGrantNarrowing, chamberNarrowing, storedGrant, payloadDenylist: plain.payloadDenylist, payloadDenylistOverride: plain.payloadDenylistOverride ?? undefined });
   // What `helloConfigOf` reads (the carried keys) and the narrowings the hub applies from hello (R7: the chamber narrowing, click key already split out).
   const webSDKConfig = { orgId: plain.orgId, datastreamId: plain.datastreamId, context, ...(plain.edgeDomain != null ? { edgeDomain: plain.edgeDomain } : {}),
     ...(plain.edgeBasePath !== undefined ? { edgeBasePath: plain.edgeBasePath } : {}), ...(plain.thirdPartyCookiesEnabled !== undefined ? { thirdPartyCookiesEnabled: plain.thirdPartyCookiesEnabled } : {}),
@@ -103,7 +104,7 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
     ok: true,
     key,
     contextGroups: context,
-    denylist: { payloadDenylist: plain.payloadDenylist, payloadDenylistOverride: plain.payloadDenylistOverride },
+    denylist: { payloadDenylist: plain.payloadDenylist, payloadDenylistOverride: plain.payloadDenylistOverride ?? undefined },
     event,
     cookieGrantNarrowing: plain.cookieGrantNarrowing,
     chamberNarrowing,

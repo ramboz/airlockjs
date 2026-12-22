@@ -29,10 +29,19 @@ describe("the declared first event", () => {
   it("R6: a firstEvent without an explicit payloadDenylist (even []) is refused", () => {
     const { payloadDenylist: _d, ...o } = { ...headOptions(), firstEvent: "propositionFetch" };
     expect(buildEarlyInit(o).ok).toBe(false);
-    expect(buildEarlyInit({ ...o, payloadDenylist: [] }).ok).toBe(true);
+    expect(buildEarlyInit({ ...o, payloadDenylist: [], payloadDenylistOverride: null }).ok).toBe(true);
+  });
+  it("R11: a firstEvent without a declared payloadDenylistOverride (null = the built-in list) is refused; null keys like core's absent one", () => {
+    const o = { ...headOptions(), firstEvent: "propositionFetch" };
+    const { payloadDenylistOverride: _p, ...bare } = o;
+    expect(buildEarlyInit(bare).ok).toBe(false);
+    const a = buildEarlyInit({ ...o, payloadDenylistOverride: null });
+    expect(a.ok).toBe(true);
+    expect(a.denylist.payloadDenylistOverride).toBeUndefined();
+    expect(buildEarlyInit({ ...o, payloadDenylistOverride: false }).key).not.toBe(a.key);
   });
   it("is declared only by firstEvent: propositionFetch, and any other value is refused", () => {
-    const o = { bundleUrl: "https://s.test/a.js", orgId: ORG, datastreamId: DS, edgeDomain: "edge.example.net", decisionScopes: SCOPES, payloadDenylist: [] };
+    const o = { bundleUrl: "https://s.test/a.js", orgId: ORG, datastreamId: DS, edgeDomain: "edge.example.net", decisionScopes: SCOPES, payloadDenylist: [], payloadDenylistOverride: null };
     expect(buildEarlyInit(o).event).toBeNull();
     expect(buildEarlyInit({ ...o, firstEvent: "propositionFetch" }).event.fp).toBe(firstEventOf(SCOPES).fp);
     expect(buildEarlyInit({ ...o, firstEvent: "page_view" }).ok).toBe(false);

@@ -305,3 +305,9 @@ export interface HelloEarlyExtras {
     /** Additive: the first propositions request the hub fires once consent allows it; main claims it with `takeEarlyEvent(fp, stockFp)`: the descriptor, the stock context the request carried (the hub's, not the head's) and every purpose's consent at fire time must all match, otherwise the answer is discarded and never delivered; a refusal of analytics or personalization voids it until it is claimed. */
     event?: { descriptor: Record<string, unknown>; fp: string };
 }
+
+/**
+ * How the additive members compose: `HelloMessage.early` carries `key` and `init`; at runtime it also carries the members of `HelloEarlyExtras`
+ * (`awaitContext`, `event`). `HelloMessageWithEarly` is the full shape. The frozen `early?:` line above is deliberately left as it was.
+ */
+export type HelloMessageWithEarly = HelloMessage & { early?: NonNullable<HelloMessage["early"]> & HelloEarlyExtras };
