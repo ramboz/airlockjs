@@ -368,3 +368,19 @@ describe("startHubSession write-backs to the page (G2)", () => {
   });
 });
 
+
+describe("f-4b R4: the early init rides hello", () => {
+  it("startHubSession puts air.early in the hello and exposes its key on the marker", () => {
+    const hub = mk(); const chamber = mk();
+    const early = { key: "k9", init: { bundleUrl: "https://s.test/a.js", config: { datastreamId: "d", orgId: "o@AdobeOrg" } } };
+    const e = env(hub, chamber);
+    startHubSession({ datastreamId: "d", orgId: "o@AdobeOrg" }, { airlock: { early } }, e);
+    expect(e.win.__airlockHub.early).toEqual({ key: "k9" });
+    expect(hub.posts.find((p) => p && p.t === "hello").early).toEqual(early);
+    const hub2 = mk();
+    const e2 = env(hub2, mk());
+    startHubSession({ datastreamId: "d", orgId: "o@AdobeOrg" }, {}, e2);
+    expect(e2.win.__airlockHub.early).toBeNull();
+    expect(hub2.posts.find((p) => p && p.t === "hello").early).toBeUndefined();
+  });
+});

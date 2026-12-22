@@ -84,6 +84,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     storages: { localStorage: storageOf("localStorage"), sessionStorage: storageOf("sessionStorage") },
     storageStock,
     storageGrantNarrowing: config.storageGrantNarrowing,
+    ...(air.early ? { early: air.early } : {}),
     // The hub's wrapped host already filters write-backs by grant and consent; main re-checks the grant before touching the page.
     onCookieWrite: (m) => {
       try {
@@ -134,6 +135,8 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     // Set the moment the handle's dispose begins: a boot that starts before release() must not adopt this dying session.
     beginDispose: () => { marker.disposing = true; },
     remote: session.remote, chamber: chamberWorker, consent: sendVector,
+    // The early init the hub was asked to start in hello (R4), if any: core compares the key before it adopts.
+    early: air.early ? { key: air.early.key } : null,
     // Main-side only: the page's Adobe consent object to the hub, the outcome sink, and the pump's edge declaration and registrations.
     // The chamber applies the object with the very next vector message, so that message is sent even if it repeats the held vector.
     stockContext: (context) => session.sendStockContext(context),

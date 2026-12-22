@@ -78,7 +78,7 @@ function hostOptionsFromHello(config) {
 }
 const HELLO_CONFIG_KEYS = Object.freeze(["edgeBasePath", "cookieGrantNarrowing", "storageGrantNarrowing"]);
 const CHAMBER_SEND = "post" + "Message"; // the chamber transport method; spelled so the DOM-global seam guard stays exact
-const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "hostCommand", "dispose"]);
+const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "hostCommand", "dispose", "takeEarly"]);
 
 /**
  * @param {object} o
@@ -107,6 +107,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   let hello = null;
   let helloConfigSeen = false;
   let interacted = false;
+  let earlyStatus = { started: false }; // the hub-driven early init (hello.early): main reads it once with `takeEarly`
   let grants = null; // the effective (narrowed) cookie names and storage areas: what hello may seed into init
   const viewCache = createViewCache();
   const hostCmds = new Map(); // chamber command id -> { resolve, reject }
@@ -250,6 +251,26 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     });
   }
 
+  // Early boot (S6f f-4b, R4): hello carries the init inputs, so the hub starts the chamber itself once it holds a consent snapshot, without waiting for
+  // martech-core. Only the plain-data inputs cross; the consent marker is replaced by the hub's own vector, the cookie jar and storage seed come from hello.
+  // Starting it is the first interact, which closes the hello-config window: the narrowing has to be in hello.
+  function startEarly() {
+    const e = hello && hello.early;
+    if (e === undefined || !host || helloInvalid || disposed) return;
+    const i = e && typeof e === "object" ? e.init : null;
+    if (!i || typeof i !== "object" || Array.isArray(i) || typeof i.bundleUrl !== "string" || !i.bundleUrl || !i.config || typeof i.config !== "object" || Array.isArray(i.config)) {
+      diag("early-init-rejected", { reason: "hello.early carries no init with a bundleUrl and a config object" });
+      earlyStatus = { started: false, error: "malformed early init" };
+      return;
+    }
+    const args = { bundleUrl: i.bundleUrl, config: i.config, consent: {}, ...(i.pageRaw && typeof i.pageRaw === "object" ? { pageRaw: i.pageRaw } : {}), ...(i.environment !== undefined ? { environment: i.environment } : {}), ...(typeof i.apex === "string" && i.apex ? { apex: i.apex } : {}) };
+    interacted = true;
+    try { host.init(initFromHello(args)); earlyStatus = { started: true }; } catch (err) {
+      earlyStatus = { started: true, error: String((err && err.message) || err) };
+      diag("early-init-failed", { reason: earlyStatus.error });
+    }
+  }
+
   // `init` fills the keys the caller left out from hello: the grant-scoped cookie jar, the config and the scoped storage.
   function initFromHello(arg) {
     const a = arg && typeof arg === "object" ? { ...arg } : {};
@@ -359,6 +380,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       if (!booted) {
         consentRef = { ...vector };
         build();
+        startEarly();
         return;
       }
       if (sealOnly && Object.values(vector).length > 0 && Object.values(vector).every((v) => v === "granted")) { Object.assign(consentRef, vector); host.reconsider(); return; } // a stored grant: the seal moves, Alloy sends no set-consent
@@ -388,6 +410,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         throw Object.assign(new Error(helloInvalid ? "alloy host not started: the hello config was refused (see the hello-config-invalid diagnostic)" : "alloy host not ready: no consent snapshot yet"), { detail: { code } });
       }
       if (!HOST_METHODS.includes(m.name)) throw new Error(`unknown host method: ${String(m.name)}`);
+      if (m.name === "takeEarly") return { value: { ...earlyStatus } };
+      if (m.name === "init" && earlyStatus.started) throw new Error("alloy host already initialized by the early boot");
       const args = Array.isArray(m.args) ? m.args.slice() : [];
       if (m.name === "init" || m.name === "driveEvent") interacted = true;
       if (m.name === "init") args[0] = initFromHello(args[0]);

@@ -681,3 +681,44 @@ describe("f-4a G14: the chamber boots with the hub's own consent posture", () =>
     expect(r.toMain.some((m) => m.t === "egress-req")).toBe(false);
   });
 });
+
+describe("f-4b R4: the hub starts the chamber itself from hello.early", () => {
+  const early = { key: "k1", init: { bundleUrl: "https://s.test/alloy.js", config: { datastreamId: "abc", orgId: "o@AdobeOrg" } } };
+  const mk = (e) => {
+    const r = rig();
+    r.hub.handle({ v: 1, t: "hello", ts: 1, consent: GRANT, config: { datastreamId: "abc" }, ...(e === undefined ? {} : { early: e }) });
+    return r;
+  };
+  const ask = (r, name, args = []) => {
+    const rh = createRemoteHost({ post: (m) => r.hub.handle(m), timeoutMs: 500 });
+    const tm = r.toMain;
+    const orig = tm.push.bind(tm);
+    tm.push = (m) => { if (m.t === "result") rh.onResult(m); return orig(m); };
+    return rh[name](...args);
+  };
+  it("posts init to the chamber with no martech-core command, consent replaced by the hub's own vector", async () => {
+    const r = mk(early);
+    await tick();
+    const init = r.toChamber.find((m) => m.type === "init");
+    expect(init).toBeTruthy();
+    expect(JSON.stringify(init)).toContain("https://s.test/alloy.js");
+  });
+  it("takeEarly reports the start; a later core init is refused (no second chamber init)", async () => {
+    const r = mk(early);
+    await expect(ask(r, "takeEarly")).resolves.toEqual({ started: true });
+    await expect(ask(r, "init", [{ bundleUrl: "x", config: {} }])).rejects.toThrow(/already initialized/);
+  });
+  it("no hello.early: nothing starts and takeEarly says so", async () => {
+    const r = mk();
+    await tick();
+    expect(r.toChamber).toEqual([]);
+    await expect(ask(r, "takeEarly")).resolves.toEqual({ started: false });
+  });
+  it("a malformed early init is refused with a diagnostic and starts nothing", async () => {
+    const r = mk({ key: "k", init: { config: {} } });
+    await tick();
+    expect(r.toChamber).toEqual([]);
+    expect(r.toMain.some((m) => m.t === "diag" && /early-init-rejected/.test(JSON.stringify(m)))).toBe(true);
+    await expect(ask(r, "takeEarly")).resolves.toMatchObject({ started: false, error: expect.any(String) });
+  });
+});

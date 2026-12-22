@@ -26,7 +26,7 @@ export function createHubSession({
   page = { url: "", ref: "" }, config = {}, consent = {},
   cookieJar = "", cookieNames, cookieGrantNarrowing,
   storages = {}, storageStock, storageGrantNarrowing,
-  stock = {}, pumpOptions = {},
+  stock = {}, early, pumpOptions = {},
   onCookieWrite, onStorageWrite, onDiag, onFlushAck, onStats, onConsentOutcome, now = Date.now,
 } = {}) {
   // Resolve both grants first: a bad narrowing throws before any listener or port is wired.
@@ -59,7 +59,7 @@ export function createHubSession({
   const storage = scopeSeedStorage(storages, storageAreas);
   pump.setConsent(consent, 0);
   // hello first (arch-08 §4.2); the hub's late chamber port queues anything for the chamber until the link below lands.
-  post({ v: 1, t: "hello", ts: now(), page, config, consent, cookies, storage, stock });
+  post({ v: 1, t: "hello", ts: now(), page, config, consent, cookies, storage, stock, ...(early ? { early } : {}) });
   linkHubAndChamber(hubWorker, chamberWorker, makeChannel);
 
   return {
