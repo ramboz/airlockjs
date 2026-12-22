@@ -11,6 +11,7 @@
 // realm in front of the untrusted chamber.
 import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host.js";
 import { shapeAlloyConsent } from "./consent.js";
+import { resolveConsent } from "../../core/consent.js";
 import { createAlloyEngine } from "./engine.js";
 import { createViewCache, isViewProposition } from "../../adapters/eds/personalization-render.js";
 import { hostOf } from "../../core/config-integrity.js";
@@ -26,6 +27,7 @@ const INIT_KEYS = ["cache", "credentials", "referrerPolicy", "keepalive"];
 
 const MAX_HELD = 200;
 const noop = () => {};
+const EARLY_CONTEXT_WAIT_MS = 3000; // how long a hello.early init waits for the head's stock context
 // A plain {key: value} record as the Storage-like object scopeSeedStorage reads.
 const asStore = (rec) => {
   if (!rec || typeof rec !== "object") return null;
@@ -78,7 +80,7 @@ function hostOptionsFromHello(config) {
 }
 const HELLO_CONFIG_KEYS = Object.freeze(["edgeBasePath", "cookieGrantNarrowing", "storageGrantNarrowing"]);
 const CHAMBER_SEND = "post" + "Message"; // the chamber transport method; spelled so the DOM-global seam guard stays exact
-const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "hostCommand", "dispose", "takeEarly"]);
+const HOST_METHODS = Object.freeze(["init", "driveEvent", "reconsider", "expectEdgeConsent", "expectOptOutConsent", "getState", "configSettled", "hostCommand", "dispose", "takeEarly", "takeEarlyEvent"]);
 
 /**
  * @param {object} o
@@ -108,6 +110,10 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
   let helloConfigSeen = false;
   let interacted = false;
   let earlyStatus = { started: false }; // the hub-driven early init (hello.early): main reads it once with `takeEarly`
+  let stockSeen = false;
+  let earlyWait = null; // hello.early asked for the head's stock context first: { timer }, until it arrives (or the wait is over)
+  let earlyDone = null; // settles once the early init has been attempted; `takeEarly` waits on it while the context is awaited
+  let earlyEvt = null; // the first event the head declared: { state: waiting | inflight | declined, descriptor, fp, promise, discarded }
   let grants = null; // the effective (narrowed) cookie names and storage areas: what hello may seed into init
   const viewCache = createViewCache();
   const hostCmds = new Map(); // chamber command id -> { resolve, reject }
@@ -210,7 +216,7 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         cookies: { reconcile: (value, withAttrs) => send("cookie-write", { value, withAttrs }) },
         storage: { reconcile: (area, key, value) => send("storage-write", { area, key, value }) },
         // The chamber's propositions are data (renderDecisions:false). They cross to main as data only: no egress, and main applies them as it does without a hub.
-        decisions: { deliver: (decisions) => { if (Array.isArray(decisions)) send("decisions", { decisions }); } },
+        decisions: { deliver: (decisions) => { if (earlyEvt && earlyEvt.discarded && !earlyEvt.settled) return; if (Array.isArray(decisions)) send("decisions", { decisions }); } },
       },
       onDiagnostic: (d) => diag("host-diagnostic", d),
       consent: consentRef,
@@ -265,12 +271,58 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
       earlyStatus = { started: false, error: "malformed early init" };
       return;
     }
+    // The chamber needs the page's stock context before `configure`, so with `awaitContext` the init waits for the head's `stock-context` message (bounded: without it
+    // the init still goes, and core's own context follows before its first event).
+    if (e.awaitContext === true && !stockSeen) {
+      earlyDone = new Promise((resolve) => {
+        earlyWait = { resolve, timer: setTimeout(() => { if (earlyWait) { earlyWait = null; runEarlyInit(e, i); resolve(); } }, EARLY_CONTEXT_WAIT_MS) };
+      });
+      return;
+    }
+    runEarlyInit(e, i);
+  }
+
+  function runEarlyInit(e, i) {
+    if (disposed || !host || helloInvalid) return;
     const args = { bundleUrl: i.bundleUrl, config: i.config, consent: {}, ...(i.pageRaw && typeof i.pageRaw === "object" ? { pageRaw: i.pageRaw } : {}), ...(i.environment !== undefined ? { environment: i.environment } : {}), ...(typeof i.apex === "string" && i.apex ? { apex: i.apex } : {}) };
     interacted = true;
     try { host.init(initFromHello(args)); earlyStatus = { started: true }; } catch (err) {
       earlyStatus = { started: true, error: String((err && err.message) || err) };
       diag("early-init-failed", { reason: earlyStatus.error });
+      return;
     }
+    // The first event, only the propositions fetch the head declared: it is held until the seal's consent is granted, then driven like core would.
+    const ev = e.event;
+    const d = ev && typeof ev === "object" ? ev.descriptor : null;
+    if (d && d.type === "page_view" && d.params && typeof d.params === "object" && d.params.xdm && d.params.xdm.eventType === "decisioning.propositionFetch" && typeof ev.fp === "string") {
+      earlyEvt = { state: "waiting", descriptor: d, fp: ev.fp, promise: null, discarded: false };
+      kickEarlyEvent();
+    } else if (ev !== undefined) diag("early-event-rejected", { reason: "hello.early.event is not the propositions fetch" });
+  }
+
+  function fireEarlyEvent() {
+    if (!earlyEvt || earlyEvt.state !== "waiting" || disposed || !host || !consentRef) return;
+    if (resolveConsent(consentRef, "analytics_storage") !== "granted") return;
+    const evt = earlyEvt;
+    evt.state = "inflight";
+    evt.promise = Promise.resolve().then(() => host.driveEvent(evt.descriptor));
+    evt.promise.then(() => { evt.settled = true; }, () => { evt.settled = true; });
+  }
+  // Consent moves through promise chains (an Edge verdict settles after its egress answer); a macrotask after each input sees the settled vector.
+  function kickEarlyEvent() { if (earlyEvt && earlyEvt.state === "waiting") setTimeout(fireEarlyEvent, 0); }
+
+  // Core's first event claims the hub-fired request only when it is the very one the head declared (same fingerprint) and it has not been refused:
+  // otherwise core drives its own, and the hub never fires a declined one later.
+  async function takeEarlyEvent(fp) {
+    const evt = earlyEvt;
+    if (!evt || evt.state === "declined") return { fired: false };
+    if (typeof fp !== "string" || fp !== evt.fp) { if (evt.state === "waiting") evt.state = "declined"; else evt.discarded = true; return { fired: false, reason: "the first event differs from the declared one" }; }
+    if (evt.state === "waiting") { evt.state = "declined"; return { fired: false }; }
+    if (evt.taken) return { fired: false, reason: "already claimed" };
+    evt.taken = true;
+    const driven = await evt.promise;
+    if (evt.discarded) return { fired: true, discarded: true };
+    return { fired: true, driven: JSON.parse(JSON.stringify(driven === undefined ? null : driven)) };
   }
 
   // `init` fills the keys the caller left out from hello: the grant-scoped cookie jar, the config and the scoped storage.
@@ -319,6 +371,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
     onStockContext(m) {
       if (disposed || !m || !m.context || typeof m.context !== "object" || Array.isArray(m.context)) { diag("stock-context-rejected", { reason: disposed ? "the handler is disposed" : "malformed stock-context" }); return; }
       chamber[CHAMBER_SEND]({ type: "stock-context", context: m.context });
+      stockSeen = true;
+      if (earlyWait) { const w = earlyWait; earlyWait = null; clearTimeout(w.timer); const e = hello && hello.early; if (e && e.init) runEarlyInit(e, e.init); w.resolve(); }
     },
     /**
      * `hello-config`: main narrows what hello configured (the page's `edgeBasePath` and the grant narrowings), once, before the first
@@ -385,11 +439,15 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         startEarly();
         return;
       }
-      if (sealOnly && Object.values(vector).length > 0 && Object.values(vector).every((v) => v === "granted")) { Object.assign(consentRef, vector); host.reconsider(); return; } // a stored grant: the seal moves, Alloy sends no set-consent
+      if (sealOnly && Object.values(vector).length > 0 && Object.values(vector).every((v) => v === "granted")) { Object.assign(consentRef, vector); host.reconsider(); kickEarlyEvent(); return; } // a stored grant: the seal moves, Alloy sends no set-consent
       engine.applyVector(vector);
+      // A refusal while the first request is out: its answer is never delivered (the result and any decisions it carries are dropped).
+      if (earlyEvt && earlyEvt.state === "inflight" && !earlyEvt.settled && vector.analytics_storage === "denied") earlyEvt.discarded = true;
+      kickEarlyEvent();
     },
     /** `egress-res` from the main pump: settle the matching round trip (status 0 = refused or failed on main). */
     onEgressRes(m) {
+      kickEarlyEvent();
       const p = pending.get(m.id);
       if (!p) return;
       pending.delete(m.id);
@@ -412,7 +470,8 @@ export function createAlloyHubHandler({ chamber, hostConfig = {}, engineDeps = {
         throw Object.assign(new Error(helloInvalid ? "alloy host not started: the hello config was refused (see the hello-config-invalid diagnostic)" : "alloy host not ready: no consent snapshot yet"), { detail: { code } });
       }
       if (!HOST_METHODS.includes(m.name)) throw new Error(`unknown host method: ${String(m.name)}`);
-      if (m.name === "takeEarly") return { value: { ...earlyStatus } };
+      if (m.name === "takeEarly") { if (earlyDone) await earlyDone; return { value: { ...earlyStatus } }; }
+      if (m.name === "takeEarlyEvent") return { value: await takeEarlyEvent(m.args && m.args[0]) };
       if (m.name === "init" && earlyStatus.started) throw new Error("alloy host already initialized by the early boot");
       const args = Array.isArray(m.args) ? m.args.slice() : [];
       if (m.name === "init" || m.name === "driveEvent") interacted = true;

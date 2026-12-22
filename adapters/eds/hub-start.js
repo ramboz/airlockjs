@@ -130,13 +130,16 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     session.sendHelloConfig(update);
     return true;
   };
+  let stockResolve = () => {};
+  const stockReady = new Promise((resolve) => { stockResolve = resolve; setTimeout(() => resolve(null), 4000); });
   const marker = {
     disposing: false,
     // Set the moment the handle's dispose begins: a boot that starts before release() must not adopt this dying session.
     beginDispose: () => { marker.disposing = true; },
     remote: session.remote, chamber: chamberWorker, consent: sendVector,
     // The early init the hub was asked to start in hello (R4), if any: core compares the key before it adopts.
-    early: air.early ? { key: air.early.key } : null,
+    // `stockReady` settles with the head's stock-context fingerprint (null when the head could not collect it): core claims the hub-fired first request only against its own.
+    early: air.early ? { key: air.early.key, eventFp: air.early.event && typeof air.early.event.fp === "string" ? air.early.event.fp : null, stockReady, setStock: (r) => { stockResolve(r ? r.fp : null); session.sendStockContext(r ? r.context : {}); } } : null,
     // Main-side only: the page's Adobe consent object to the hub, the outcome sink, and the pump's edge declaration and registrations.
     // The chamber applies the object with the very next vector message, so that message is sent even if it repeats the held vector.
     stockContext: (context) => session.sendStockContext(context),
@@ -155,6 +158,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     },
     onConsentOutcome: (fn) => session.setConsentOutcomeSink(fn),
     onDecisions: (fn) => session.setDecisionsSink(fn),
+    dropHeldDecisions: () => session.dropHeldDecisions(),
     configureEdge: (o) => session.pump.configureEdge(o),
     expectEdge: (values) => session.pump.expectEdge(values), expectOptOut: (values, companions) => session.pump.expectOptOut(values, companions), helloConfig, edgeBasePath: basePath,
     narrowing: { cookieGrantNarrowing: config.cookieGrantNarrowing, storageGrantNarrowing: config.storageGrantNarrowing },

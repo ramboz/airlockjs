@@ -80,12 +80,16 @@ export function createHubSession({
     },
     sendConsent(vector, gen, sealOnly = false) {
       pump.setConsent(vector, gen);
+      // A refusal takes back the propositions an early request answered before main could use them (its answer is never delivered).
+      if (vector && vector.analytics_storage === "denied") heldDecisions.length = 0;
       post({ v: 1, t: "consent", ts: now(), vector, gen, ...(sealOnly ? { sealOnly: true } : {}) });
     },
     /** The page's stock-context groups, relayed to the chamber by the hub. */
     sendStockContext(context) { post({ v: 1, t: "stock-context", ts: now(), context }); },
     /** The page's Adobe consent object, ahead of the consent message that pairs with it; the hub hands it to the chamber. */
     sendAdobeConsent(m) { post({ v: 1, t: "adobe-consent", ts: now(), ...m }); },
+    /** Forgets the propositions held for a sink that never came (an early request core did not claim). */
+    dropHeldDecisions() { heldDecisions.length = 0; },
     /** Where the chamber's propositions land on main (the same sink the flag-off path wires); held ones are replayed first. */
     setDecisionsSink(fn) {
       if (closed) return;

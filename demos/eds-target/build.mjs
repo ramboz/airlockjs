@@ -24,6 +24,7 @@ await build({
     martech: join(root, "adapters/eds/martech-loader.js"), // the lean loader (spec 072-08)
     "martech-core": join(root, "adapters/eds/martech.js"), // the full library, an extra request (fetched by the loader)
     "hub-start": join(root, "adapters/eds/hub-start.js"), // opt-in early hub session (airlock.hubSession), fetched only on opt-in
+    "early-context": join(root, "adapters/eds/early-context.js"), // the head's stock-context collector, imported dynamically by early-boot (never critical path)
     "early-boot": join(root, "adapters/eds/early-boot.js"), // opt-in head early hub boot (declarative window.__airlockEarly), a tiny module beside hub-start
     "reserve-personalization": join(root, "adapters/eds/reserve-personalization.js"),
     eds: join(root, "adapters/eds/helix-rum-stub.js"), // the RUM sampling stub (OpTel airlock variant, 072-04; 072-08 S1)
@@ -31,7 +32,7 @@ await build({
   },
   outdir,
   bundle: true,
-  external: [...DEFERRED_SIBLINGS, "./eds-rum.js"], // eds.js (the stub) imports eds-rum.js only on a sampled page
+  external: [...DEFERRED_SIBLINGS, "./eds-rum.js", "./early-context.js"], // eds.js (the stub) imports eds-rum.js only on a sampled page
     minify,
   format: "esm",
   platform: "browser",

@@ -46,7 +46,7 @@ if (window.__airlockHubOptIn) {
   window.__airlockEarly = { v: 1, options: {
     bundleUrl: "/scripts/airlock/alloy.min.js", orgId: "DEMOPLACEHOLDER000000000@AdobeOrg", datastreamId: "00000000-0000-0000-0000-000000000000",
     edgeDomain: "edge.adobedc.net", context: ["web", "device", "environment"], thirdPartyCookiesEnabled: false, targetMigrationEnabled: false, clickCollectionEnabled: false,
-    decisionScopes: ["demo-hero", "demo-xt-offer"] } };
+    decisionScopes: ["demo-hero", "demo-xt-offer"], firstEvent: "propositionFetch" } };
   import("/scripts/airlock/early-boot.js").then(function (m) { m.earlyBoot(); }, function (e) { window.__airlockEarlyFallback = "early-boot.js failed to load"; });
 } else {
   // Without the early hub boot the library is preloaded as before; with it, the library is fetched when initMartech runs, after the hub has started.

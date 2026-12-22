@@ -39,7 +39,7 @@ import { unloadMapper as pixelUnloadMapper } from "../../connectors/pixel/unload
 import { createWrappedSdkHost, pickContained } from "../../core/wrapped-sdk-host.js";
 import { ALLOY_CONSENT_OPT_OUT, ALLOY_CONSENT_EDGE, carriesPersonalizationQuery } from "../../connectors/alloy/connector.js";
 import { probeApexDomain } from "./apex-probe.js";
-import { chamberNarrowingOf, earlyKey } from "./early-init.js";
+import { canonical, chamberNarrowingOf, earlyKey } from "./early-init.js";
 import { shapeAlloyConsent, storedAlloyConsentIn } from "../../connectors/alloy/consent.js";
 import { createAlloyEngine } from "../../connectors/alloy/engine.js";
 import { createSessionHost } from "./session-host.js";
@@ -50,7 +50,7 @@ import { ALLOY_DEFAULT_CONTEXT, ALLOY_INTERACT_ENDPOINT, ALLOY_KNOWN_HANDLE_TYPE
 // spec 014-03: GA4-MP's declared vocabulary — its SOT manifest home (imported, not mirrored; see the
 // retired mirror-const note below). Only the vocab consts are imported (esbuild tree-shakes the factory).
 import { GA4_EVENTS, GA4_EGRESS_PURPOSES } from "../../connectors/ga4/connector.js";
-import { collectStockContext, stockContextFingerprint, STOCK_CONTEXT_MESSAGE } from "../../core/stock-context.js";
+import { collectGovernedStock, stockContextFingerprint, STOCK_CONTEXT_MESSAGE } from "../../core/stock-context.js";
 import { DEFAULT_DENYLIST, resolveDenylist } from "../../core/payload-governance.js";
 import { scopeSeedCookies, resolveCookieGrant } from "../../core/cookie-scope.js";
 import { resolveStorageGrant, scopeSeedStorage } from "../../core/storage-scope.js";
@@ -2216,16 +2216,10 @@ export async function bootAlloy(pageOpts = {}) {
   const stockOverride = resolveDenylist(payloadDenylistOverride);
   const stockBuiltin = stockOverride.overridden ? stockOverride.list : DEFAULT_DENYLIST;
   let stockFingerprint = null;
+  let wireDecisions = () => {};
+  let earlyEventLeft = !!(adoptedSession && adoptedSession.early && adoptedSession.early.eventFp && typeof host.takeEarlyEvent === "function");
   const sendStockContext = () => {
-    // `web` is always collected for the host identity the cookie scope needs; when the site did not
-    // list it, only those four fields cross, never the URL or title. The referrer crosses too, but
-    // only when the site listed `oneTimeAnalyticsReferrer` (SR-30.6).
-    const withHost = stockGroups.includes("web") ? stockGroups : [...stockGroups, "web"];
-    const collected = collectStockContext({ groups: withHost, denylist: payloadDenylist, builtin: stockBuiltin });
-    if (!stockGroups.includes("web") && collected.web) {
-      const keep = ["origin", "protocol", "host", "hostname", ...(stockGroups.includes("oneTimeAnalyticsReferrer") ? ["referrer"] : [])];
-      collected.web = Object.fromEntries(keep.filter((k) => k in collected.web).map((k) => [k, collected.web[k]]));
-    }
+    const collected = collectGovernedStock({ groups: stockGroups, denylist: payloadDenylist, builtin: stockBuiltin });
     if (!Object.values(collected).some((r) => r && Object.keys(r).length)) return;
     const fp = stockContextFingerprint(collected);
     if (fp === stockFingerprint) return;
@@ -2464,7 +2458,13 @@ export async function bootAlloy(pageOpts = {}) {
       // notification into this event, as stock does.
       if (ctx && ctx.warm && ctx.viewName && ctx.render) toSend = await withViewDisplay(toSend, ctx.viewName);
       if (toSend && attached.length) toSend = foldDisplayed(toSend, attached);
-      driven = toSend ? await host.driveEvent(toSend) : undefined;
+      // f-4b stage 4: the head's hub-fired first request is claimed only by an event with the very descriptor and stock context it declared; anything else drives its own.
+      let claimed;
+      if (earlyEventLeft) {
+        earlyEventLeft = false;
+        claimed = await claimEarlyEvent(toSend);
+      }
+      driven = claimed ? claimed.driven : toSend ? await host.driveEvent(toSend) : undefined;
       // 071-36 (ADR-0069): Alloy rejected the call's options, so stock never consumed the click; give it back (refused if anything moved since the take).
       const verdictRejected = !!(driven && driven.summary && driven.summary.validationRejected === true && Array.isArray(driven.summary.dropped) && driven.summary.dropped.length > 0);
       if (clickToken && verdictRejected) uninstallClicks.restore(clickToken);
@@ -2498,6 +2498,19 @@ export async function bootAlloy(pageOpts = {}) {
   const settleDeliveries = (ctx) => drainDisplaysUntil(deliveries.settled(), ctx);
   const drainDisplaysUntil = (promise, ctx) => engine.drainDisplaysUntil(promise, ctx);
   const pump = () => engine.pump();
+  // The hub-fired first request: `{ driven }` when this event takes it, `null` when the event must drive its own (an unclaimed request's propositions are dropped).
+  const claimEarlyEvent = async (toSend) => {
+    const early = adoptedSession.early;
+    let result;
+    try {
+      const stockFp = await early.stockReady;
+      const eligible = !!toSend && typeof stockFp === "string" && stockFp === (typeof stockFingerprint === "string" ? stockFingerprint : "");
+      result = await host.takeEarlyEvent(eligible ? canonical(toSend) : "");
+    } catch (e) { result = { fired: false }; }
+    if (!(result && result.fired === true && !result.discarded)) { if (typeof adoptedSession.dropHeldDecisions === "function") adoptedSession.dropHeldDecisions(); }
+    wireDecisions();
+    return result && result.fired === true && !result.discarded ? { driven: result.driven === null ? undefined : result.driven } : null;
+  };
   // Stock Alloy remembers the last page name (`webPageDetails.name`) and reuses it as the link-click `activitymap.page`.
   // 071-38: one record per named call, linked newest-last. A rejected record is unlinked; a validated one cuts the older chain.
   let pageNameHead = null;
@@ -2667,7 +2680,9 @@ export async function bootAlloy(pageOpts = {}) {
   if (adoptedSession) {
     if (typeof adoptedSession.onConsentOutcome === "function") adoptedSession.onConsentOutcome((m) => settleConsentOutcome({ ...m, type: "consent-outcome" }));
     // The hub's propositions arrive as data and take the same sink as without a hub (onDecisions, ruleset items, the reserved fill).
-    if (typeof adoptedSession.onDecisions === "function") adoptedSession.onDecisions((d) => { if (!disposed && caps.decisions && typeof caps.decisions.deliver === "function") { try { const r = caps.decisions.deliver(d); if (r && typeof r.catch === "function") r.catch(() => {}); } catch (e) { /* the sink self-guards */ } } });
+    // With a hub-fired first request in flight the sink is wired by the first entry (after it knows whose request that is); otherwise now.
+    wireDecisions = () => { wireDecisions = () => {}; if (typeof adoptedSession.onDecisions === "function") adoptedSession.onDecisions((d) => { if (!disposed && caps.decisions && typeof caps.decisions.deliver === "function") { try { const r = caps.decisions.deliver(d); if (r && typeof r.catch === "function") r.catch(() => {}); } catch (e) { /* the sink self-guards */ } } }); };
+    if (!(adoptedSession.early && adoptedSession.early.eventFp)) wireDecisions();
     if (typeof adoptedSession.configureEdge === "function" && !adoptedSession.configureEdge({ consentEdge: ALLOY_CONSENT_EDGE, onEdgeResponse: (r) => settleEdgeRequest(r.request, r) })) {
       warnDiagnostic({ level: "warn", kind: "consent", disposition: "edge-consent-unavailable", reason: "the hub session's Edge consent declaration was already set, so a TCF / Adobe 1.0 consent call cannot be answered through the hub" });
     }

@@ -26,6 +26,7 @@ describe("buildEarlyInit (R1/R5)", () => {
     ["a callback", { onBeforeEventSend() {} }],
     ["defaultConsent in", { defaultConsent: "in" }],
     ["defaultConsent pending (aem-martech never passes it)", { defaultConsent: "pending" }],
+    ["a firstEvent other than propositionFetch", { firstEvent: "pageView" }],
     ["a missing datastream", { datastreamId: "" }],
     ["an unsafe base path", { edgeBasePath: "../x" }],
   ])("refuses %s, so the ordinary boot reports it as before", (_n, extra) => {
@@ -61,6 +62,25 @@ describe("earlyBoot (R1/R4/R6)", () => {
     expect(hello.early.key).toBe(buildEarlyInit(OPTS).key);
     expect(hello.early.init.bundleUrl).toBe(OPTS.bundleUrl);
     expect(e.win.__airlockEarlyHub.session).toBeTruthy();
+  });
+
+  it("A': the hello waits for the head's stock context and carries the first event; the chunk's context reaches the hub, a failing chunk sends none", async () => {
+    const e = envOf({ __airlockEarly: { v: 1, options: { ...OPTS, context: ["web"], firstEvent: "propositionFetch" } }, location: { href: "https://s.test/p", origin: "https://s.test", protocol: "https:", host: "s.test", hostname: "s.test", pathname: "/p", search: "", hash: "" } });
+    earlyBoot(e);
+    const hello = e.hub.posts.find((m) => m.t === "hello");
+    expect(hello.early.awaitContext).toBe(true);
+    expect(hello.early.event.fp).toBeTruthy();
+    const fp = await e.win.__airlockHub.early.stockReady;
+    expect(typeof fp).toBe("string");
+    const sent = e.hub.posts.filter((m) => m.t === "stock-context");
+    expect(sent.length).toBe(1);
+    expect(fp).toBe(JSON.stringify(sent[0].context));
+    expect(fp).not.toBe("");
+  });
+  it("no firstEvent declared: the hello has no event", () => {
+    const e = envOf();
+    earlyBoot(e);
+    expect(e.hub.posts.find((m) => m.t === "hello").early.event).toBeUndefined();
   });
 
   it.each([

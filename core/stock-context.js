@@ -178,6 +178,21 @@ export function collectStockContext({ groups = STOCK_CONTEXT_GROUPS, denylist = 
 }
 
 /**
+ * The context the page's listed groups send, governed by the denylist. `web` is always collected for the host identity the cookie scope needs; when the
+ * site did not list it, only those four fields cross, never the URL or title, and the referrer only when `oneTimeAnalyticsReferrer` is listed (SR-30.6).
+ * One function for core (before each event) and for the head's early collection, so the two cannot drift.
+ */
+export function collectGovernedStock({ groups = [], denylist = [], builtin = DEFAULT_DENYLIST, win = globalThis, now } = {}) {
+  const withHost = groups.includes("web") ? groups : [...groups, "web"];
+  const collected = collectStockContext({ groups: withHost, denylist, builtin, win, ...(now ? { now } : {}) });
+  if (!groups.includes("web") && collected.web) {
+    const keep = ["origin", "protocol", "host", "hostname", ...(groups.includes("oneTimeAnalyticsReferrer") ? ["referrer"] : [])];
+    collected.web = Object.fromEntries(keep.filter((k) => k in collected.web).map((k) => [k, collected.web[k]]));
+  }
+  return collected;
+}
+
+/**
  * Apply the denylist to a collected context. The built-in credentials list is
  * merged in unless the site set `payloadDenylistOverride` (067-09, passed as
  * `builtin`); otherwise a site can only add to it. Bare names match inside each

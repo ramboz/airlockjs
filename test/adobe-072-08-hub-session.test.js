@@ -207,4 +207,26 @@ describe("4b: decisions sink", () => {
     hub.emit({ v: 1, t: "decisions", ts: 2, decisions: [{ id: "b" }] });
     expect(got).toEqual([]);
   });
+  it("dropHeldDecisions forgets what no sink claimed", () => {
+    const { s, hub } = make();
+    hub.emit({ v: 1, t: "decisions", ts: 1, decisions: [{ id: "a" }] });
+    s.dropHeldDecisions();
+    const got = [];
+    s.setDecisionsSink((d) => got.push(d));
+    expect(got).toEqual([]);
+  });
+  it("a refusal takes back held decisions; a grant does not", () => {
+    const { s, hub } = make();
+    hub.emit({ v: 1, t: "decisions", ts: 1, decisions: [{ id: "a" }] });
+    s.sendConsent({ analytics_storage: "granted" }, 1);
+    const kept = [];
+    s.setDecisionsSink((d) => kept.push(d));
+    expect(kept.length).toBe(1);
+    const m = make();
+    m.hub.emit({ v: 1, t: "decisions", ts: 1, decisions: [{ id: "b" }] });
+    m.s.sendConsent({ analytics_storage: "denied" }, 2);
+    const gone = [];
+    m.s.setDecisionsSink((d) => gone.push(d));
+    expect(gone).toEqual([]);
+  });
 });

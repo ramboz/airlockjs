@@ -35,10 +35,16 @@ export function earlyKey({ bundleUrl, config, pageRaw, environment, cookieGrantN
   return canonical({ storedGrant: storedGrant === true, bundleUrl, config, pageRaw: pageRaw && Object.keys(pageRaw).length ? pageRaw : undefined, environment, cookieGrantNarrowing, chamberNarrowing });
 }
 
+/** The descriptor core queues for `sendEvent({ type: "decisioning.propositionFetch", renderDecisions: false, personalization: { sendDisplayEvent: false, decisionScopes } })`, and its fingerprint. */
+export function firstEventOf(decisionScopes) {
+  const descriptor = { type: "page_view", params: { xdm: { eventType: "decisioning.propositionFetch" }, personalization: { sendDisplayEvent: false, ...(decisionScopes && decisionScopes.length ? { decisionScopes: [...decisionScopes] } : {}) }, renderDecisions: false } };
+  return { descriptor, fp: canonical(descriptor) };
+}
+
 // Everything the declarative head config may carry: data only. Host-owned options (`allowEdgeConfigOverrides`, per-event or configuration
 // `edgeConfigOverrides`, callbacks) are not on this list, so naming one refuses the early path and the normal boot reports it as it always did (R5).
 const ALLOWED = new Set(["bundleUrl", "datastreamId", "orgId", "edgeDomain", "edgeBasePath", "context", "thirdPartyCookiesEnabled", "targetMigrationEnabled", "personalizationStorageEnabled",
-  "clickCollectionEnabled", "clickCollection", "downloadLinkQualifier", "minimalXdm", "decisionScopes", "cookieGrantNarrowing", "storageGrantNarrowing", "storedConsent", "environment"]);
+  "clickCollectionEnabled", "clickCollection", "downloadLinkQualifier", "minimalXdm", "decisionScopes", "cookieGrantNarrowing", "storageGrantNarrowing", "storedConsent", "environment", "firstEvent"]);
 const BOOLEANS = ["thirdPartyCookiesEnabled", "targetMigrationEnabled", "personalizationStorageEnabled", "clickCollectionEnabled", "minimalXdm", "storedConsent"];
 
 /**
@@ -56,6 +62,7 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
   if (o.edgeBasePath !== undefined && !isSafeEdgeBasePath(o.edgeBasePath)) return { ok: false, reason: "edgeBasePath is not a safe path segment" };
   if (o.context !== undefined && !(Array.isArray(o.context) && o.context.every((c) => typeof c === "string"))) return { ok: false, reason: "context must be a list of names" };
   if (o.decisionScopes !== undefined && !(Array.isArray(o.decisionScopes) && o.decisionScopes.every((c) => typeof c === "string"))) return { ok: false, reason: "decisionScopes must be a list of names" };
+  if (o.firstEvent !== undefined && o.firstEvent !== "propositionFetch") return { ok: false, reason: 'firstEvent may only be "propositionFetch"' };
   if (o.downloadLinkQualifier !== undefined && typeof o.downloadLinkQualifier !== "string") return { ok: false, reason: "downloadLinkQualifier must be a string" };
   let edgeDomainHost = null;
   if (o.edgeDomain != null) {
@@ -82,9 +89,16 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
     ...(plain.edgeBasePath !== undefined ? { edgeBasePath: plain.edgeBasePath } : {}), ...(plain.thirdPartyCookiesEnabled !== undefined ? { thirdPartyCookiesEnabled: plain.thirdPartyCookiesEnabled } : {}),
     ...(plain.clickCollectionEnabled !== undefined ? { clickCollectionEnabled: plain.clickCollectionEnabled } : {}), ...(plain.targetMigrationEnabled !== undefined ? { targetMigrationEnabled: plain.targetMigrationEnabled } : {}),
     ...(plain.personalizationStorageEnabled !== undefined ? { personalizationStorageEnabled: plain.personalizationStorageEnabled } : {}) };
+  // The one first event the head may declare: the propositions fetch aem-martech's `applyPropositions` sends (the descriptor core builds for it, byte for byte; core claims
+  // the hub-fired request only when its own first event has this fingerprint).
+  const event = plain.firstEvent === "propositionFetch"
+    ? firstEventOf(decisionScopes)
+    : null;
   return {
     ok: true,
     key,
+    contextGroups: context,
+    event,
     cookieGrantNarrowing: plain.cookieGrantNarrowing,
     chamberNarrowing,
     webSDKConfig,

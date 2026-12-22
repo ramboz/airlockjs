@@ -31,10 +31,13 @@ export function earlyBoot(env = {}) {
     const granted = resolveCookieGrant(alloyCookieNames(built.webSDKConfig.targetMigrationEnabled === true), built.cookieGrantNarrowing);
     const apex = probeApexDomain(granted.narrowed ? granted.names : null);
     const started = startHubSession(built.webSDKConfig, {
-      airlock: { cookieGrantNarrowing: built.cookieGrantNarrowing, storageGrantNarrowing: built.chamberNarrowing, early: { key: built.key, init: { ...built.init, ...(apex ? { apex } : {}) } } },
+      airlock: { cookieGrantNarrowing: built.cookieGrantNarrowing, storageGrantNarrowing: built.chamberNarrowing, early: { key: built.key, init: { ...built.init, ...(apex ? { apex } : {}) }, awaitContext: true, ...(built.event ? { event: built.event } : {}) } },
     }, { win, location: env.location, document: doc });
     if (!started || !started.session) return fall(win.__airlockHubFallback || "the hub session did not start");
     win.__airlockEarlyHub = started;
+    // The page's stock context is collected by a separate chunk (never in the critical path), with the very code core uses; the hub's init waits for it (bounded).
+    // A chunk that cannot load sends an empty context and no fingerprint: core then drives its own first event.
+    import("./early-context.js").then((m) => win.__airlockHub.early.setStock(m.collectEarlyStock(built.contextGroups, win)), () => { const h = win.__airlockHub; if (h && h.early) h.early.setStock(null); });
     // R6: a stored Alloy consent cookie of `general=in` opens the seal through the one consent entry, seal-only, as core does (071-94).
     if (storedGrant) win.__airlockHub.consent({ analytics_storage: "granted", personalization: "granted" }, { sealOnly: true });
     return { started: true };

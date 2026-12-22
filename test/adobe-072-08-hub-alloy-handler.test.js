@@ -741,3 +741,96 @@ describe("4b G3: the chamber's decisions reach main as data", () => {
     expect(r.toMain.filter((m) => m.t === "decisions")).toHaveLength(0);
   });
 });
+
+describe("f-4b stage 4: the hub-fired first request", () => {
+  const DESC = { type: "page_view", params: { xdm: { eventType: "decisioning.propositionFetch" }, renderDecisions: false } };
+  const FP = JSON.stringify(DESC);
+  const base = { key: "k1", init: { bundleUrl: "https://s.test/alloy.js", config: { datastreamId: "abc", orgId: "o@AdobeOrg" } } };
+  const mk = ({ consent = GRANT, early = {} } = {}) => {
+    const r = rig();
+    r.hub.handle({ v: 1, t: "hello", ts: 1, consent, config: { datastreamId: "abc" }, early: { ...base, awaitContext: true, event: { descriptor: DESC, fp: FP }, ...early } });
+    const events = () => r.toChamber.filter((m) => m.type === "event");
+    const configure = () => r.chamberMsg({ type: "phase", name: "configured" });
+    const ask = (name, args = []) => {
+      const rh = createRemoteHost({ post: (m) => r.hub.handle(m), timeoutMs: 500 });
+      const orig = r.toMain.push.bind(r.toMain);
+      r.toMain.push = (m) => { if (m.t === "result") rh.onResult(m); return orig(m); };
+      return rh[name](...args);
+    };
+    return { ...r, events, configure, ask };
+  };
+  it("fires the first event when the context and a grant are in, once, and takeEarlyEvent hands back its answer", async () => {
+    const r = mk();
+    await tick();
+    expect(r.toChamber.some((m) => m.type === "init")).toBe(false); // waits for the head's context
+    r.hub.handle({ v: 1, t: "stock-context", ts: 2, context: { web: { host: "a" } } });
+    await tick();
+    expect(r.toChamber.some((m) => m.type === "init")).toBe(true);
+    r.configure();
+    await tick();
+    expect(r.events()).toHaveLength(1);
+    expect(r.events()[0].event).toEqual(DESC);
+    r.chamberMsg({ type: "result", summary: { ok: 1 }, ready: [] });
+    await expect(r.ask("takeEarlyEvent", [FP])).resolves.toMatchObject({ fired: true, driven: { summary: { ok: 1 } } });
+  });
+  it("never fires while consent is pending, then fires when it is granted", async () => {
+    const r = mk({ consent: { analytics_storage: "pending", personalization: "pending" } });
+    r.hub.handle({ v: 1, t: "stock-context", ts: 2, context: {} });
+    await tick();
+    r.configure();
+    await tick();
+    expect(r.events()).toHaveLength(0);
+    r.hub.handle({ v: 1, t: "consent", ts: 3, vector: GRANT, gen: 1 });
+    await tick();
+    expect(r.events()).toHaveLength(1);
+  });
+  it("a refusal while the request is out discards its answer: no decisions relayed, takeEarlyEvent says discarded", async () => {
+    const r = mk();
+    r.hub.handle({ v: 1, t: "stock-context", ts: 2, context: {} });
+    await tick();
+    r.configure();
+    await tick();
+    r.hub.handle({ v: 1, t: "consent", ts: 3, vector: { analytics_storage: "denied", personalization: "denied" }, gen: 1 });
+    r.chamberMsg({ type: "decisions", decisions: [{ id: "p" }] });
+    r.chamberMsg({ type: "result", summary: {}, ready: [] });
+    await tick();
+    expect(r.toMain.filter((m) => m.t === "decisions")).toHaveLength(0);
+    await expect(r.ask("takeEarlyEvent", [FP])).resolves.toEqual({ fired: true, discarded: true });
+  });
+  it("a different fingerprint is declined: nothing fires later, and an in-flight answer is dropped", async () => {
+    const r = mk({ consent: { analytics_storage: "pending", personalization: "pending" } });
+    r.hub.handle({ v: 1, t: "stock-context", ts: 2, context: {} });
+    await tick();
+    r.configure();
+    await expect(r.ask("takeEarlyEvent", ["other"])).resolves.toMatchObject({ fired: false });
+    r.hub.handle({ v: 1, t: "consent", ts: 3, vector: GRANT, gen: 1 });
+    await tick();
+    expect(r.events()).toHaveLength(0);
+  });
+  it("a different fingerprint while the request is out: not claimed, and its propositions are never relayed", async () => {
+    const r = mk();
+    r.hub.handle({ v: 1, t: "stock-context", ts: 2, context: {} });
+    await tick();
+    r.configure();
+    await tick();
+    expect(r.events()).toHaveLength(1);
+    await expect(r.ask("takeEarlyEvent", ["other"])).resolves.toMatchObject({ fired: false });
+    r.chamberMsg({ type: "decisions", decisions: [{ id: "p" }] });
+    expect(r.toMain.filter((m) => m.t === "decisions")).toHaveLength(0);
+  });
+  it("takeEarly waits for the deferred init, then reports the start", async () => {
+    const r = mk();
+    const p = r.ask("takeEarly");
+    await tick();
+    r.hub.handle({ v: 1, t: "stock-context", ts: 2, context: {} });
+    await expect(p).resolves.toEqual({ started: true });
+  });
+  it("without the context within the wait, the init still starts (the head's chunk failed)", async () => {
+    vi.useFakeTimers();
+    try {
+      const r = mk();
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(r.toChamber.some((m) => m.type === "init")).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+});

@@ -375,12 +375,41 @@ describe("f-4b R4: the early init rides hello", () => {
     const early = { key: "k9", init: { bundleUrl: "https://s.test/a.js", config: { datastreamId: "d", orgId: "o@AdobeOrg" } } };
     const e = env(hub, chamber);
     startHubSession({ datastreamId: "d", orgId: "o@AdobeOrg" }, { airlock: { early } }, e);
-    expect(e.win.__airlockHub.early).toEqual({ key: "k9" });
+    expect(e.win.__airlockHub.early).toMatchObject({ key: "k9", eventFp: null });
     expect(hub.posts.find((p) => p && p.t === "hello").early).toEqual(early);
     const hub2 = mk();
     const e2 = env(hub2, mk());
     startHubSession({ datastreamId: "d", orgId: "o@AdobeOrg" }, {}, e2);
     expect(e2.win.__airlockHub.early).toBeNull();
     expect(hub2.posts.find((p) => p && p.t === "hello").early).toBeUndefined();
+  });
+
+  it("A': the marker's dropHeldDecisions forgets decisions no sink has claimed", () => {
+    const hub = mk(); const handlers = [];
+    hub.addEventListener = (_t, fn) => handlers.push(fn);
+    hub.emit = (data) => handlers.forEach((fn) => fn({ data }));
+    const e = env(hub, mk());
+    startHubSession({ datastreamId: "d", orgId: "o@AdobeOrg" }, {}, e);
+    hub.emit({ v: 1, t: "decisions", ts: 1, decisions: [{ id: "a" }] });
+    e.win.__airlockHub.dropHeldDecisions();
+    const got = [];
+    e.win.__airlockHub.onDecisions(() => got.push(1));
+    expect(got).toEqual([]);
+  });
+
+  it("A': setStock settles stockReady with the fingerprint and relays the context; a failed chunk settles null and relays an empty one", async () => {
+    const mkEarly = (event) => ({ key: "k", init: { bundleUrl: "https://s.test/a.js", config: { datastreamId: "d", orgId: "o@AdobeOrg" } }, awaitContext: true, ...(event ? { event } : {}) });
+    const hub = mk(); const e = env(hub, mk());
+    startHubSession({ datastreamId: "d", orgId: "o@AdobeOrg" }, { airlock: { early: mkEarly({ descriptor: {}, fp: "FP" }) } }, e);
+    const early = e.win.__airlockHub.early;
+    expect(early.eventFp).toBe("FP");
+    early.setStock({ context: { web: { host: "s.test" } }, fp: "STOCK" });
+    expect(await early.stockReady).toBe("STOCK");
+    expect(hub.posts.filter((p) => p && p.t === "stock-context").map((p) => p.context)).toEqual([{ web: { host: "s.test" } }]);
+    const hub2 = mk(); const e2 = env(hub2, mk());
+    startHubSession({ datastreamId: "d", orgId: "o@AdobeOrg" }, { airlock: { early: mkEarly() } }, e2);
+    e2.win.__airlockHub.early.setStock(null);
+    expect(await e2.win.__airlockHub.early.stockReady).toBeNull();
+    expect(hub2.posts.filter((p) => p && p.t === "stock-context").map((p) => p.context)).toEqual([{}]);
   });
 });

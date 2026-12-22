@@ -48,7 +48,12 @@ export interface HelloMessage extends BridgeEnvelope<"hello"> {
    * outcome once with the `takeEarly` host command and checks `key` against what core would have built; a mismatch falls back to the
    * ordinary (non-hub) boot.
    */
-  early?: { key: string; init: { bundleUrl: string; config: Record<string, unknown>; pageRaw?: Record<string, unknown>; environment?: unknown; apex?: string } };
+  early?: { key: string; init: { bundleUrl: string; config: Record<string, unknown>; pageRaw?: Record<string, unknown>; environment?: unknown; apex?: string };
+    /** Additive: the head collects the stock context in a separate chunk and sends it as `stock-context`; init (and the first event) wait for it. */
+    awaitContext?: boolean;
+    /** Additive: the first propositions request the hub fires once consent allows it; main claims it with `takeEarlyEvent(fp)` (a mismatch or a refusal in flight discards the answer, never delivers it). */
+    event?: { descriptor: Record<string, unknown>; fp: string };
+  };
 }
 
 /**
