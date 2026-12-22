@@ -17,6 +17,7 @@ export function earlyBoot(env = {}) {
   const win = env.win || (typeof window !== "undefined" ? window : undefined);
   if (!win || win.__airlockHubOptIn !== true) return { started: false, reason: "no hub opt-in" };
   const fall = (reason) => { win.__airlockEarlyFallback = reason; return { started: false, reason }; };
+  if (win.__airlockEarlyDeclined === true) return fall("initMartech ran without hubSession:true");
   const decl = win.__airlockEarly;
   if (!decl || decl.v !== 1) return fall("no versioned early config");
   if (win.__airlockEarlyHub || win.__airlockHub) return fall("a hub session is already started");

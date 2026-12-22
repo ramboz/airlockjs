@@ -25,6 +25,7 @@ describe("buildEarlyInit (R1/R5)", () => {
     ["configuration overrides", { edgeConfigOverrides: { a: 1 } }],
     ["a callback", { onBeforeEventSend() {} }],
     ["defaultConsent in", { defaultConsent: "in" }],
+    ["defaultConsent pending (aem-martech never passes it)", { defaultConsent: "pending" }],
     ["a missing datastream", { datastreamId: "" }],
     ["an unsafe base path", { edgeBasePath: "../x" }],
   ])("refuses %s, so the ordinary boot reports it as before", (_n, extra) => {
@@ -102,6 +103,12 @@ class Worker {
 }
 Worker.count = 0;
 
+describe("head builder defaults mirror the loader (R7)", () => {
+  it("the default context is the loader's, without placeContext", () => {
+    expect(buildEarlyInit(OPTS).init.config.context).toEqual(["web", "device", "environment"]);
+  });
+});
+
 describe("bootAlloy adopts the early session (stage 3)", () => {
   beforeEach(() => {
     Worker.count = 0;
@@ -119,7 +126,7 @@ describe("bootAlloy adopts the early session (stage 3)", () => {
     vi.stubGlobal("window", { location: { replace: vi.fn() }, __airlockHubSession: true, __airlockHub: session });
     return { remote, chamber, helloConfig, release, session };
   };
-  const page = { type: "alloy", ...OPTS, consent: { analytics_storage: "granted", personalization: "granted" }, renderDecisions: false, placements: [{ scope: "hero" }] };
+  const page = { type: "alloy", ...OPTS, context: ["web", "device", "environment"], consent: { analytics_storage: "granted", personalization: "granted" }, renderDecisions: false, placements: [{ scope: "hero" }] };
 
   it("a matching key: no second init or hello-config, the early result is read, and the handle shape is unchanged", async () => {
     const { remote, helloConfig, release } = setup(buildEarlyInit(OPTS).key);
@@ -139,6 +146,14 @@ describe("bootAlloy adopts the early session (stage 3)", () => {
     expect(chamber.terminated).toBe(true);
     expect(remote.takeEarly).not.toHaveBeenCalled();
     expect(Worker.count).toBe(1);
+  });
+
+  it("R7: a mismatch records the fallback reason and emits a diagnostic", async () => {
+    setup(buildEarlyInit({ ...OPTS, decisionScopes: ["other"] }).key);
+    const onDiagnostic = vi.fn();
+    await bootAlloy({ ...page, onDiagnostic });
+    expect(window.__airlockEarlyFallback).toMatch(/does not match/);
+    expect(onDiagnostic.mock.calls.map((c) => c[0]).filter((r) => r.kind === "early-boot")).toHaveLength(1);
   });
 
   it("R5: a host-only override option forces the fallback even with a matching key", async () => {

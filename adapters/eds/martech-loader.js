@@ -49,6 +49,8 @@ export const initMartech = (webSDKConfig, martechConfig = {}) => {
   }
   preInitConsent = [];
   // The head declaration alone never opts core into the hub: without `hubSession: true` the early hub is released and core boots the ordinary way.
+  // A head boot that finishes after this call must not start either, so the decline is recorded for earlyBoot to read.
+  if (typeof window !== "undefined") { try { window.__airlockEarlyDeclined = true; } catch (e) { /* frozen window */ } }
   if (typeof window !== "undefined" && window.__airlockEarlyHub) {
     const m = window.__airlockHub;
     if (m) {

@@ -1873,6 +1873,9 @@ export async function bootAlloy(pageOpts = {}) {
     const mine = earlyKey({ bundleUrl, config: mineConfig, pageRaw: buildPageRaw({ edgeDomain, edgeBasePath, edgeConfigOverrides }), environment: chamberEnvironment, cookieGrantNarrowing, chamberNarrowing: narrow.chamberNarrowing, storedGrant });
     if (allowEdgeConfigOverrides !== undefined || mine !== adoptedSession.early.key) {
       abandonAdopted();
+      const why = allowEdgeConfigOverrides !== undefined ? "allowEdgeConfigOverrides is host-owned and never carried by the early path" : "the head early config does not match the options initMartech resolved";
+      try { window.__airlockEarlyFallback = why; } catch (e) { /* frozen window */ }
+      try { (typeof opts.onDiagnostic === "function" ? opts.onDiagnostic : (r) => console.warn(`[airlock] ${r.kind}: ${r.reason}`))({ level: "warn", kind: "early-boot", disposition: "fallback", reason: `${why}; booting the ordinary way` }); } catch (e) { /* a throwing sink never breaks the page */ }
       // The released session clears its own markers; the early handle and the markers are cleared here too so the retry cannot see the dead session.
       try { delete window.__airlockHub; delete window.__airlockHubSession; delete window.__airlockEarlyHub; } catch (e) { /* checked below */ }
       // The retry is the ordinary boot only if the dead session is really gone; otherwise it would adopt it again, so stop instead of recursing.

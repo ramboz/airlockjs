@@ -2,7 +2,7 @@
 // chamber init from a declarative page config with it, and core (bootAlloy) recomputes the same key from its own resolved options before it
 // adopts the session. Equal keys mean the early init is exactly the one core would have sent; any difference falls back to the normal path.
 import { buildInitConfig, buildPageRaw } from "./init-args.js";
-import { ALLOY_DEFAULT_CONTEXT, alloyClickDataKey, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
+import { alloyClickDataKey, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
 
 /** Key-sorted JSON, so two equal values give one string whatever their key order. Undefined members are dropped like JSON does. */
 export function canonical(v) {
@@ -37,7 +37,7 @@ export function earlyKey({ bundleUrl, config, pageRaw, environment, cookieGrantN
 // Everything the declarative head config may carry: data only. Host-owned options (`allowEdgeConfigOverrides`, per-event or configuration
 // `edgeConfigOverrides`, callbacks) are not on this list, so naming one refuses the early path and the normal boot reports it as it always did (R5).
 const ALLOWED = new Set(["bundleUrl", "datastreamId", "orgId", "edgeDomain", "edgeBasePath", "context", "thirdPartyCookiesEnabled", "targetMigrationEnabled", "personalizationStorageEnabled",
-  "clickCollectionEnabled", "clickCollection", "downloadLinkQualifier", "minimalXdm", "decisionScopes", "defaultConsent", "cookieGrantNarrowing", "storageGrantNarrowing", "storedConsent", "environment"]);
+  "clickCollectionEnabled", "clickCollection", "downloadLinkQualifier", "minimalXdm", "decisionScopes", "cookieGrantNarrowing", "storageGrantNarrowing", "storedConsent", "environment"]);
 const BOOLEANS = ["thirdPartyCookiesEnabled", "targetMigrationEnabled", "personalizationStorageEnabled", "clickCollectionEnabled", "minimalXdm", "storedConsent"];
 
 /**
@@ -53,7 +53,6 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
   if (typeof o.orgId !== "string" || !o.orgId) return { ok: false, reason: "orgId is required" };
   for (const k of BOOLEANS) if (o[k] !== undefined && typeof o[k] !== "boolean") return { ok: false, reason: `${k} must be a boolean` };
   if (o.edgeBasePath !== undefined && !isSafeEdgeBasePath(o.edgeBasePath)) return { ok: false, reason: "edgeBasePath is not a safe path segment" };
-  if (o.defaultConsent !== undefined && o.defaultConsent !== "out" && o.defaultConsent !== "pending") return { ok: false, reason: "defaultConsent must be out or pending" };
   if (o.context !== undefined && !(Array.isArray(o.context) && o.context.every((c) => typeof c === "string"))) return { ok: false, reason: "context must be a list of names" };
   if (o.decisionScopes !== undefined && !(Array.isArray(o.decisionScopes) && o.decisionScopes.every((c) => typeof c === "string"))) return { ok: false, reason: "decisionScopes must be a list of names" };
   if (o.downloadLinkQualifier !== undefined && typeof o.downloadLinkQualifier !== "string") return { ok: false, reason: "downloadLinkQualifier must be a string" };
@@ -63,10 +62,11 @@ export function buildEarlyInit(options, { storedGrant = false } = {}) {
   }
   let plain;
   try { plain = JSON.parse(JSON.stringify(o)); } catch { return { ok: false, reason: "the early config is not plain data" }; }
-  const context = plain.context || [...ALLOY_DEFAULT_CONTEXT];
+  // The loader's own default (martech.js), not the stock Alloy one: it does not carry placeContext, and the key must match what core derives.
+  const context = plain.context || ["web", "device", "environment"];
   const decisionScopes = plain.decisionScopes && plain.decisionScopes.length ? plain.decisionScopes : [];
   const config = buildInitConfig({
-    datastreamId: plain.datastreamId, orgId: plain.orgId, context, edgeDomainHost, edgeBasePath: plain.edgeBasePath, defaultConsent: plain.defaultConsent,
+    datastreamId: plain.datastreamId, orgId: plain.orgId, context, edgeDomainHost, edgeBasePath: plain.edgeBasePath, 
     thirdPartyCookiesEnabled: plain.thirdPartyCookiesEnabled, targetMigrationEnabled: plain.targetMigrationEnabled, personalizationStorageEnabled: plain.personalizationStorageEnabled,
     clickCollectionEnabled: plain.clickCollectionEnabled, downloadLinkQualifier: plain.downloadLinkQualifier, clickCollection: plain.clickCollection, minimalXdm: plain.minimalXdm, decisionScopes,
   });
