@@ -46,7 +46,7 @@ export interface HelloMessage extends BridgeEnvelope<"hello"> {
    * Additive, experimental (S6f f-4b, R4): plain-data init inputs so the hub starts the Alloy chamber itself once it holds a consent
    * snapshot, without an `init` command from martech-core. Consent is never part of it (the hub uses its own vector). Main reads the
    * outcome once with the `takeEarly` host command and checks `key` against what core would have built; a mismatch falls back to the
-   * ordinary `init` path on a fresh session.
+   * ordinary (non-hub) boot.
    */
   early?: { key: string; init: { bundleUrl: string; config: Record<string, unknown>; pageRaw?: Record<string, unknown>; environment?: unknown; apex?: string } };
 }

@@ -1874,7 +1874,11 @@ export async function bootAlloy(pageOpts = {}) {
     if (allowEdgeConfigOverrides !== undefined || mine !== adoptedSession.early.key) {
       abandonAdopted();
       // The released session clears its own markers; the early handle and the markers are cleared here too so the retry cannot see the dead session.
-      try { delete window.__airlockHub; delete window.__airlockHubSession; delete window.__airlockEarlyHub; } catch (e) { /* frozen window */ }
+      try { delete window.__airlockHub; delete window.__airlockHubSession; delete window.__airlockEarlyHub; } catch (e) { /* checked below */ }
+      // The retry is the ordinary boot only if the dead session is really gone; otherwise it would adopt it again, so stop instead of recursing.
+      if (window.__airlockHubSession === true || window.__airlockHub === adoptedSession) {
+        throw Object.assign(new Error("airlock bootAlloy: the early hub session does not match the resolved options and could not be cleared from the page"), { code: "hub-config-mismatch" });
+      }
       return bootAlloy(pageOpts);
     }
   }

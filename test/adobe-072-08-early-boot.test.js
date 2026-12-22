@@ -159,4 +159,39 @@ describe("bootAlloy adopts the early session (stage 3)", () => {
     setup(buildEarlyInit(OPTS).key, async () => ({ started: true, error: "boom" }));
     await expect(bootAlloy(page)).rejects.toThrow(/hub-early-init-failed.*boom/);
   });
+
+  // R1: every member of the key is compared; changing only that member on core's side must abandon the early session.
+  it.each([
+    ["bundleUrl", { bundleUrl: "https://airlock.example/other.js" }],
+    ["config.datastreamId", { datastreamId: "87654321-4321-4321-4321-210987654321" }],
+    ["config.thirdPartyCookiesEnabled", { thirdPartyCookiesEnabled: true }],
+    ["config.targetMigrationEnabled", { targetMigrationEnabled: true }],
+    ["config.clickCollectionEnabled", { clickCollectionEnabled: true }],
+    ["config.context", { context: ["web"] }],
+    ["config.edgeDomain / pageRaw", { edgeDomain: "other.example.com" }],
+    ["pageRaw.edgeBasePath", { edgeBasePath: "ee-other" }],
+    ["environment", { chamberConfig: { environment: "dev" } }],
+    ["cookieGrantNarrowing", { cookieGrantNarrowing: ["kndctr_ORG_AdobeOrg_identity"] }],
+    ["chamberNarrowing", { storageGrantNarrowing: { sessionStorage: ["only"] } }],
+  ])("mismatch on %s abandons the early session", async (_name, change) => {
+    const { release, remote } = setup(buildEarlyInit(OPTS).key);
+    await bootAlloy({ ...page, ...change }).catch(() => {});
+    expect(release).toHaveBeenCalled();
+    expect(remote.takeEarly).not.toHaveBeenCalled();
+  });
+
+  it("a head declaration that spells the same options in another key order still matches", async () => {
+    const reordered = { decisionScopes: ["hero"], edgeDomain: "edge.example.com", orgId: ORG, datastreamId: DS, bundleUrl: OPTS.bundleUrl };
+    const { release, remote } = setup(buildEarlyInit(reordered).key);
+    await bootAlloy(page);
+    expect(release).not.toHaveBeenCalled();
+    expect(remote.takeEarly).toHaveBeenCalledTimes(1);
+  });
+
+  it("R4: when the dead session cannot be cleared from the page, boot throws instead of recursing", async () => {
+    const { release } = setup(buildEarlyInit({ ...OPTS, decisionScopes: ["other"] }).key);
+    Object.defineProperty(window, "__airlockHubSession", { value: true, configurable: false, writable: false });
+    await expect(bootAlloy(page)).rejects.toMatchObject({ code: "hub-config-mismatch" });
+    expect(release).toHaveBeenCalledTimes(1);
+  });
 });

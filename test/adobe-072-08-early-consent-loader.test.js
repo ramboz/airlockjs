@@ -75,6 +75,20 @@ describe("loader -> hub-start -> core double", () => {
       expect(Object.keys(window.__airlockPrestart).length).toBe(claimsBefore);
     });
 
+    it("R2: without hubSession:true the head declaration does not opt core in: the early hub is released and core boots the ordinary way", async () => {
+      const m = await load();
+      const started = await withEarly();
+      const chamber = { terminate: vi.fn() };
+      window.__airlockHub.chamber = chamber;
+      const release = vi.spyOn(window.__airlockHub, "release");
+      await m.initMartech(cfg, {});
+      expect(release).toHaveBeenCalledTimes(1);
+      expect(chamber.terminate).toHaveBeenCalled();
+      expect(window.__airlockEarlyHub).toBeUndefined();
+      expect(window.__airlockHub).toBeUndefined();
+      expect(started.session).toBeTruthy();
+    });
+
     it("a consent call before init goes straight to the hub, vector only, and is not replayed at init", async () => {
       const m = await load();
       await withEarly();

@@ -27,7 +27,7 @@ export function chamberNarrowingOf({ orgId, clickCollection, storageGrantNarrowi
 
 /**
  * What identifies an early init. The seed cookie, the storage seed and the apex domain are deliberately not in it: the hub seeds from the page jar
- * at hello (the same jar core reads, before any chamber write-back), and the apex is a function of the page's host that the head and core compute
+ * at hello (head time on the early path; the ordinary path reads the jar when core runs, so a cookie written in between can differ, as stock Alloy's configure-time read allows), and the apex is a function of the page's host that the head and core compute
  * with the one `probeApexDomain` from the same granted names (both are in the key). The stock context is not in it either: core still sends it ahead of its first event.
  */
 export function earlyKey({ bundleUrl, config, pageRaw, environment, cookieGrantNarrowing, chamberNarrowing, storedGrant }) {

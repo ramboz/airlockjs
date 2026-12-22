@@ -48,6 +48,15 @@ export const initMartech = (webSDKConfig, martechConfig = {}) => {
     return run;
   }
   preInitConsent = [];
+  // The head declaration alone never opts core into the hub: without `hubSession: true` the early hub is released and core boots the ordinary way.
+  if (typeof window !== "undefined" && window.__airlockEarlyHub) {
+    const m = window.__airlockHub;
+    if (m) {
+      try { if (m.chamber && typeof m.chamber.terminate === "function") m.chamber.terminate(); } catch (e) { /* already gone */ }
+      try { m.release(); } catch (e) { /* already gone */ }
+    }
+    try { delete window.__airlockEarlyHub; } catch (e) { window.__airlockEarlyHub = undefined; }
+  }
   return forward("initMartech")(webSDKConfig, martechConfig);
 };
 export const sendEvent = forward("sendEvent");
