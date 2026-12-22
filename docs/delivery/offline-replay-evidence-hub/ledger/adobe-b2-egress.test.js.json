@@ -111,11 +111,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4bb1ae3c-4823-42ec-9f41-b74adeb97f47"
+          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=85b2a525-e26b-4f83-8edb-207829074dd7"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4bb1ae3c-4823-42ec-9f41-b74adeb97f47"
+          "detail": "https://data.example.com/ee/or2/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=85b2a525-e26b-4f83-8edb-207829074dd7"
         }
       ],
       "total": 2
@@ -140,11 +140,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d89067b4-9395-47b1-8c22-f93175adafa5"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fada6bb3-04b1-47b8-be52-bb1e75003227"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d89067b4-9395-47b1-8c22-f93175adafa5"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=fada6bb3-04b1-47b8-be52-bb1e75003227"
         }
       ],
       "total": 2
@@ -437,19 +437,27 @@
         "fixture": 0,
         "static": 10,
         "page": 2,
-        "synthetic": 2
+        "synthetic": 4
       },
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=33665bc6-6451-42ae-82a0-51061c38da4a"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=17658589-c329-4192-8b50-cf84f465b523"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=33665bc6-6451-42ae-82a0-51061c38da4a"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=17658589-c329-4192-8b50-cf84f465b523"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=28122083-2e88-4b9b-ada0-f706220ba597"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://edge.adobedc.net/ee/or2/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=28122083-2e88-4b9b-ada0-f706220ba597"
         }
       ],
-      "total": 2
+      "total": 4
     },
     "064-18 egress bridge (real Chromium) > AC4: an unknown handle type is loud > emits an error diagnostic for a type outside the known list": {
       "fulfils": {
@@ -461,11 +469,11 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=23df7e59-01f0-4dd7-9281-b225012e3e2e"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=efd5c19a-cfe6-4202-a065-bf3bb239e8ae"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=23df7e59-01f0-4dd7-9281-b225012e3e2e"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=efd5c19a-cfe6-4202-a065-bf3bb239e8ae"
         }
       ],
       "total": 2
