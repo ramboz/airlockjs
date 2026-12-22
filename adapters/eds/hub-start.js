@@ -6,6 +6,7 @@ import { createHubSession } from "./hub-session.js";
 import { buildConsentObject, EARLY_CONSENT_ID_BASE } from "./consent-object.js";
 import { resolveCookieGrant, isValidCookieName, matchesGrantedName } from "../../core/cookie-scope.js";
 import { resolveStorageGrant, storageKeyGranted } from "../../core/storage-scope.js";
+import { storedAlloyConsentIn } from "../../connectors/alloy/consent.js";
 import { ALLOY_CONSENT_OPT_OUT, ALLOY_EGRESS_PURPOSES, alloyCookieNames, alloyStorageGrant, stockEndpointsForBasePath, allowlistForEdgeDomain, isSafeEdgeBasePath } from "../../connectors/alloy/connector.js";
 
 const BASE = "/scripts/airlock/";
@@ -59,6 +60,10 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     grantedStorage = resolveStorageGrant(storageStock, config.storageGrantNarrowing).areas;
     ceiling = [...stockEndpointsForBasePath(basePath), ...(edgeDomain ? allowlistForEdgeDomain(edgeDomain, basePath) : [])];
   } catch { return fall("invalid hub config"); }
+  // A returning visitor's stored grant stays in the jar until Alloy has seen a plain consent choice (it removes the cookie when it starts without one, and core's own read would then miss it).
+  const storedGrant = !!(doc && storedAlloyConsentIn(doc.cookie, config.orgId));
+  const consentCookie = typeof config.orgId === "string" ? `kndctr_${config.orgId.replace(/@/g, "_")}_consent` : "";
+  let alloyHasChoice = false;
   const abs = (f) => new URL(BASE + f, loc.href).href;
   const hubWorker = prestart.claim(abs("hub.worker.js"));
   if (!hubWorker) return fall("hub worker not prestarted (set window.__airlockHubOptIn before the prestart snippet)");
@@ -90,6 +95,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
       try {
         const name = typeof m.value === "string" ? m.value.split("=")[0].trim() : "";
         if (!doc || !isValidCookieName(name) || !matchesGrantedName(name, grantedCookies)) return;
+        if (storedGrant && !alloyHasChoice && name === consentCookie && /^[^=]*=\s*(;|$)/.test(m.value)) return;
         const secure = win.isSecureContext === true;
         doc.cookie = secure && typeof m.withAttrs === "string" ? m.withAttrs : m.value;
       } catch { /* the jar self-guards */ }
@@ -115,6 +121,7 @@ export function startHubSession(webSDKConfig = {}, martechConfig = {}, env = {})
     // A plain repeat after a seal-only grant is still sent: Alloy has not seen that choice yet.
     const unchanged = !pairNext && sent && JSON.stringify(merged) === JSON.stringify(last) && !(lastSealOnly && !sealOnly);
     lastSealOnly = sealOnly;
+    if (!sealOnly) alloyHasChoice = true;
     last = merged;
     sent = true;
     pairNext = false;
