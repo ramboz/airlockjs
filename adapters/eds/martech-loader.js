@@ -24,8 +24,8 @@ let settledSession = null; // the settled session: a later consent call reaches 
 let initCalled = false;
 let preInitConsent = []; // consent calls made before initMartech, drained into the hub in call order once it starts
 
-// With a head early boot already running the hub, the library is not needed until the page calls in (initMartech or a consent/event call), so its fetch no longer competes with the first request.
-if (!(typeof window !== "undefined" && window.__airlockEarlyHub)) load().catch(() => {});
+// With a head early boot running or declared (`__airlockEarly` is set synchronously, before the boot module loads), the library is not needed until the page calls in (initMartech or a consent/event call), so its fetch no longer competes with the first request.
+if (!(typeof window !== "undefined" && (window.__airlockEarlyHub || (window.__airlockHubOptIn === true && window.__airlockEarly)))) load().catch(() => {});
 
 export const initMartech = (webSDKConfig, martechConfig = {}) => {
   personalization = (martechConfig.personalization ?? true) !== false;
