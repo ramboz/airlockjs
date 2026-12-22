@@ -13,9 +13,9 @@
     },
     "071-62 recorded-capture replays (real Chromium) > SR-03: the sendEvent result > 071-62 SR-03.2 unrendered visible items are in decisions; render-attempted ones are not": {
       "fulfils": {
-        "fixture": 2,
-        "static": 10,
-        "page": 2,
+        "fixture": 8,
+        "static": 20,
+        "page": 4,
         "synthetic": 0
       },
       "violations": [],
@@ -23,9 +23,9 @@
     },
     "071-62 recorded-capture replays (real Chromium) > SR-41.4: renderDecisions false by default > 071-62 SR-41.4 renderDecisions false or omitted returns the propositions unrendered and sends no display notification": {
       "fulfils": {
-        "fixture": 2,
-        "static": 10,
-        "page": 2,
+        "fixture": 8,
+        "static": 30,
+        "page": 6,
         "synthetic": 0
       },
       "violations": [],

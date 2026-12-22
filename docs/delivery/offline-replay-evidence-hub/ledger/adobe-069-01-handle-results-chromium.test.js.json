@@ -6,83 +6,99 @@
         "fixture": 0,
         "static": 12,
         "page": 4,
-        "synthetic": 18
+        "synthetic": 22
       },
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b7524d5e-2335-4bcc-8935-38fe76a5e366"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=5d81c5f7-7735-4fa7-863e-b85b90d80581"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b7524d5e-2335-4bcc-8935-38fe76a5e366"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=5d81c5f7-7735-4fa7-863e-b85b90d80581"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=32474c58-55fd-4a80-becd-e18d3796c14e"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=646786f0-bd87-4ade-8abf-69499dba29a7"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=32474c58-55fd-4a80-becd-e18d3796c14e"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=646786f0-bd87-4ade-8abf-69499dba29a7"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e7d1197b-fa3e-4ad7-8ab5-14e975804497"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=758b404e-9791-47ff-9963-a3d8dcd4193f"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e7d1197b-fa3e-4ad7-8ab5-14e975804497"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=758b404e-9791-47ff-9963-a3d8dcd4193f"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=59feb0db-c290-497a-bd1f-b2a7ab925162"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=530bbb63-9538-45ef-885e-4a2555706c2f"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=59feb0db-c290-497a-bd1f-b2a7ab925162"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=530bbb63-9538-45ef-885e-4a2555706c2f"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=abc608d1-c72e-41e0-a206-63db5e4a619c"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=06613f9d-d70f-49cd-8783-d298896411fc"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=abc608d1-c72e-41e0-a206-63db5e4a619c"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=06613f9d-d70f-49cd-8783-d298896411fc"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=be16205a-7473-4aa7-874d-2cad370bc079"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d7760cf9-0775-4eb5-84b0-d02dff01571b"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=be16205a-7473-4aa7-874d-2cad370bc079"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=d7760cf9-0775-4eb5-84b0-d02dff01571b"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4524a3b6-e9bb-4bf5-ae30-ccd9eca4e74e"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=332b9ae1-6354-4e53-8d76-cb26a5e7bb51"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4524a3b6-e9bb-4bf5-ae30-ccd9eca4e74e"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=332b9ae1-6354-4e53-8d76-cb26a5e7bb51"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4e37d10b-10fd-47c7-abe4-b6b1af5542db"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3b411bb1-f8b7-4139-97d5-7c6e6de4d881"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4e37d10b-10fd-47c7-abe4-b6b1af5542db"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3b411bb1-f8b7-4139-97d5-7c6e6de4d881"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a37f9c96-02ae-40ff-af46-44d7074ebb24"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a3128033-5118-476f-a611-acdf0ab66db2"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a37f9c96-02ae-40ff-af46-44d7074ebb24"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=a3128033-5118-476f-a611-acdf0ab66db2"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9067bc04-9252-4137-b246-892cedc656db"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9067bc04-9252-4137-b246-892cedc656db"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=aae5aeb1-b249-43a9-9df1-5ecf8caffd2f"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=aae5aeb1-b249-43a9-9df1-5ecf8caffd2f"
         }
       ],
-      "total": 18
+      "total": 22
     },
     "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > AC1: the recorded S10 interact answer resolves identically in both arms (it carries no propositions or decisions: an empty personalization:decisions payload)": {
       "fulfils": {
@@ -94,35 +110,35 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=da6c2f16-bb4b-414d-b1fc-99c07fd906d6"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=4e5f83bf-5e3a-454b-9fe8-d8af906d11e4"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=da6c2f16-bb4b-414d-b1fc-99c07fd906d6"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=4e5f83bf-5e3a-454b-9fe8-d8af906d11e4"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=426d20e1-7075-4a34-8450-fa0139ae8f5e"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=91926e5b-1c34-4980-ae9f-31699c88066b"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=426d20e1-7075-4a34-8450-fa0139ae8f5e"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=91926e5b-1c34-4980-ae9f-31699c88066b"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=31c405e4-1f08-476e-a28a-113152e656ec"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=48b62272-bbaa-4e77-a633-f7733bbd86bc"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=31c405e4-1f08-476e-a28a-113152e656ec"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=48b62272-bbaa-4e77-a633-f7733bbd86bc"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bf103a47-c14d-41f4-8397-958adb996030"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=00d12e03-357d-4a0e-bae5-157c9fdeb3a4"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bf103a47-c14d-41f4-8397-958adb996030"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=00d12e03-357d-4a0e-bae5-157c9fdeb3a4"
         }
       ],
       "total": 8
@@ -137,19 +153,19 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b7c5f303-17f8-489c-8b42-87e966cd5e15"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=070ad992-9a92-4951-b175-16d49b8da94c"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b7c5f303-17f8-489c-8b42-87e966cd5e15"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=070ad992-9a92-4951-b175-16d49b8da94c"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=442d88de-b00d-44fa-bda7-bc992be830d0"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=977ea8cb-a10c-4c53-972d-46fddff4567c"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=442d88de-b00d-44fa-bda7-bc992be830d0"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=977ea8cb-a10c-4c53-972d-46fddff4567c"
         }
       ],
       "total": 4
@@ -164,19 +180,19 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=348567f2-35b2-4275-8668-dafffa6597f7"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=2ea5857a-7e81-4c13-90bd-243fd4dd2afb"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=348567f2-35b2-4275-8668-dafffa6597f7"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=2ea5857a-7e81-4c13-90bd-243fd4dd2afb"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4f4bd043-2acb-4d04-9354-b2f7028e5d4c"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e006009f-cd10-4cd2-8d91-c617b78f725e"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4f4bd043-2acb-4d04-9354-b2f7028e5d4c"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e006009f-cd10-4cd2-8d91-c617b78f725e"
         }
       ],
       "total": 4
@@ -201,19 +217,19 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9438f633-1cfe-492d-be92-c28b53e8046d"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c0b6795f-816d-4d44-a011-a5df91629bad"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=9438f633-1cfe-492d-be92-c28b53e8046d"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c0b6795f-816d-4d44-a011-a5df91629bad"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=78a4ed9c-b672-4eb8-bd46-575553654d24"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=faf2ea1d-0e09-405f-afc0-dd11165e6943"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=78a4ed9c-b672-4eb8-bd46-575553654d24"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=faf2ea1d-0e09-405f-afc0-dd11165e6943"
         }
       ],
       "total": 4
@@ -221,37 +237,61 @@
     "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > 064-32 follow-up: a query-bearing notification-shaped push returns decisions, renders the DOM and sends one display, as stock does; the unfiltered query surfaces match": {
       "fulfils": {
         "fixture": 0,
-        "static": 12,
-        "page": 4,
-        "synthetic": 6
+        "static": 24,
+        "page": 8,
+        "synthetic": 12
       },
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=026bacac-2afe-486f-8701-c198806e8971"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c502f94e-df01-4133-aa8c-11b12f46044d"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=026bacac-2afe-486f-8701-c198806e8971"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c502f94e-df01-4133-aa8c-11b12f46044d"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e31d497e-68fa-4438-8fdc-0cfffcf305dd"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=ddaf8efd-feda-4262-97ff-23c1d6456600"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=e31d497e-68fa-4438-8fdc-0cfffcf305dd"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=ddaf8efd-feda-4262-97ff-23c1d6456600"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bb244ad0-145a-40b6-8884-9f677e982e4a"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=abefb792-6413-469f-97d6-64e22c70384b"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=bb244ad0-145a-40b6-8884-9f677e982e4a"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=abefb792-6413-469f-97d6-64e22c70384b"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3893c976-fcca-46f9-9313-91f2f1c90f6c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=3893c976-fcca-46f9-9313-91f2f1c90f6c"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b89abb01-b197-4144-a524-90b2cd085761"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=b89abb01-b197-4144-a524-90b2cd085761"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=08ac0d99-d65e-46c6-8948-d17a4c69e7f3"
+        },
+        {
+          "kind": "synthetic-fulfil",
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=08ac0d99-d65e-46c6-8948-d17a4c69e7f3"
         }
       ],
-      "total": 6
+      "total": 12
     },
     "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) > AC4 (finding): stock 2.31.1 rejects { viewName } alone (its validator needs propositions) and renders nothing, and so does the wrapper; the handle renders the cached view": {
       "fulfils": {
@@ -263,19 +303,19 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c89b6e85-89ca-4a86-adca-2c97cfdeb7d9"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=526287a9-6390-40a3-b20f-fb3eba3e4392"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=c89b6e85-89ca-4a86-adca-2c97cfdeb7d9"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=12345678-1234-1234-1234-123456789012&requestId=526287a9-6390-40a3-b20f-fb3eba3e4392"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=52508d6f-0e7b-47d0-bd83-6bb29cbbb315"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2f8bab67-1b4c-49a0-a6d3-71af20053b6e"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=52508d6f-0e7b-47d0-bd83-6bb29cbbb315"
+          "detail": "https://adobedc.demdex.net/ee/v1/interact?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=2f8bab67-1b4c-49a0-a6d3-71af20053b6e"
         }
       ],
       "total": 4
@@ -290,43 +330,43 @@
       "violations": [
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=3e18fd92-84ea-4e56-9e1d-cdd66bb6196d"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=e8a7c506-e322-4072-a142-7d8b61c59fab"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=3e18fd92-84ea-4e56-9e1d-cdd66bb6196d"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=e8a7c506-e322-4072-a142-7d8b61c59fab"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f0db5ab4-a4d0-4e98-8697-0f4b9b1a919c"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4c68c068-f672-4692-9f1e-9c5c5a0f0d43"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f0db5ab4-a4d0-4e98-8697-0f4b9b1a919c"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=4c68c068-f672-4692-9f1e-9c5c5a0f0d43"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=f754f854-a8e6-4703-b8ba-42ac08e74393"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=e080ed4d-8049-48a2-b96b-b84bed139c7a"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=f754f854-a8e6-4703-b8ba-42ac08e74393"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=12345678-1234-1234-1234-123456789012&requestId=e080ed4d-8049-48a2-b96b-b84bed139c7a"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0d241b89-e195-47da-9b3c-0e3478fa61b7"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f25a709e-22a7-4aa2-b591-e7de8002bf17"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=0d241b89-e195-47da-9b3c-0e3478fa61b7"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=f25a709e-22a7-4aa2-b591-e7de8002bf17"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9e8013c2-18d4-4522-88d7-ac42f45437d7"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e25bb89b-313e-41e4-b0da-9a6fab780cf6"
         },
         {
           "kind": "synthetic-fulfil",
-          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=9e8013c2-18d4-4522-88d7-ac42f45437d7"
+          "detail": "https://adobedc.demdex.net/ee/v1/privacy/set-consent?configId=23190fa7-9e6b-4250-b87b-abcdc8ebc297&requestId=e25bb89b-313e-41e4-b0da-9a6fab780cf6"
         }
       ],
       "total": 10

@@ -4,15 +4,15 @@
     "record": "docs/decisions/owner-decision-offline-chromium.md",
     "sha256": "0f2de15b9f4822c3627ecdbd90f993ad97b39de5a59294e3d83b185f9350888f"
   },
-  "head": "b5bb4ee6c450318663f1339e13b01594d270f5f1",
-  "tree": "cc360a474689c0c5046f5e71ea2a14e9374a28c8",
+  "head": "d03355387b578f8dacd0e295aad1fe3d69f3c9c1",
+  "tree": "4541c9e6b84033df67d9565ea4f12d8d712bb85b",
   "command": "AIRLOCK_REAL_CHROMIUM=1 npx vitest run test/adobe-064-34-consent-refusal-chromium.test.js test/adobe-069-01-handle-results-chromium.test.js test/adobe-069-02-datalayer-chromium.test.js test/adobe-b1-replay.test.js test/adobe-b2-egress.test.js test/adobe-b3-commands.test.js test/adobe-b4-personalization.test.js test/adobe-b5-martech.test.js test/adobe-b6-surface.test.js test/adobe-h1-host-command.test.js test/adobe-storage-grant.test.js test/adobe-071-56-offline-guard.test.js test/adobe-071-60-row-replays.test.js test/adobe-071-61-row-replays.test.js test/adobe-071-62-row-replays.test.js test/adobe-071-63-row-replays.test.js test/adobe-071-64-row-replays.test.js test/adobe-071-65-row-replays.test.js test/adobe-071-66-row-replays.test.js test/adobe-071-71-sink-request-batch-1.test.js test/adobe-071-72-sink-request-batch-2.test.js test/adobe-071-73-sink-response-batch.test.js test/adobe-071-74-sink-remainder.test.js test/adobe-071-83-chamber-hook.test.js test/adobe-071-84-link-filters.test.js test/adobe-071-85-debug.test.js test/adobe-071-86-default-consent.test.js test/adobe-071-87-edge-base-path.test.js test/adobe-071-100-edge-domain.test.js test/adobe-071-103-stale-consent-hash.test.js test/adobe-071-90-owner-decision-rows.test.js test/adobe-071-93-or2-replay.test.js test/adobe-071-95-pending-boot-replay.test.js test/adobe-071-125-two-consent-standards-replay.test.js test/adobe-071-109-network-failure.test.js test/adobe-071-97-config-overrides-requests.test.js test/adobe-071-119-get-identity-overrides.test.js test/adobe-071-120-get-identity-null-namespace.test.js test/adobe-071-98-id-migration.test.js test/adobe-071-110-subscribe-ruleset-items.test.js test/adobe-071-104-click-collection-storage.test.js test/adobe-071-99-debug-followups.test.js test/adobe-071-102-referrer.test.js test/adobe-071-101-per-call-fields.test.js test/adobe-071-111-click-failure-logged.test.js test/adobe-071-105-personalization-options.test.js test/adobe-072-03-action-replays.test.js test/adobe-071-118-stored-click-page-name.test.js test/adobe-071-114-apex-probe.test.js test/adobe-071-113-assurance-validation.test.js test/adobe-071-115-org-cookie-names.test.js test/adobe-071-116-prehiding-request.test.js test/adobe-071-117-target-migration-cookies.test.js test/adobe-071-121-identity-cookie-not-found.test.js test/adobe-071-122-corrupt-ecid-cookie.test.js test/adobe-071-123-id-sync-failure.test.js --config vitest.offline.config.js --reporter=json --outputFile=docs/delivery/offline-replay-evidence-hub/vitest-report.json",
   "vitestExit": 1,
-  "reportSha256": "e0836005bc3cf33d3f511c34f8b872939782c3ea9586996b47c0a401fbb7252e",
+  "reportSha256": "dad4187a169d4b078947796f36ea0025c2afa7f6ebc47f17cc92f5ae8eb2ecfd",
   "alloyBundleSha256": "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8",
   "ledgerSha256": {
-    "adobe-064-34-consent-refusal-chromium.test.js.json": "aa253ee053ae56145a7d2ae07446c2d54707ab91ae77f9594bd85fb6bb8563e9",
-    "adobe-069-01-handle-results-chromium.test.js.json": "3373d2c1a1fca68b6666356d1012e07fd5914b49e91b3fc4767f002601baaf81",
+    "adobe-064-34-consent-refusal-chromium.test.js.json": "175bb520294469cff2abedb53a4635c0473f9bdd3c0e74b0e0f6e25905070164",
+    "adobe-069-01-handle-results-chromium.test.js.json": "b61201f25c6e4421798af99231234e49fb10509ff8cdf1e268afebb68df03757",
     "adobe-069-02-datalayer-chromium.test.js.json": "caf87d167f88e3d7ff866e729b386bc30bedae5abeb8248760029598b1831d1e",
     "adobe-071-100-edge-domain.test.js.json": "f5c24e9dad3b46c7410f8d55c40ca2557995c4b0274df09c7b29e51f9cf934f4",
     "adobe-071-101-per-call-fields.test.js.json": "1eaf839d21df845dddb9e7cba63ac6b1637e3fdfac8fa30f204cfafb7bd0bc6e",
@@ -38,11 +38,11 @@
     "adobe-071-56-offline-guard.test.js.json": "e9efe2622f722aec38d173b5f63e80fa2088cfd924c5f2334a2e6aafdc3a7386",
     "adobe-071-60-row-replays.test.js.json": "e19db3faa68cbc905a9f1884ab47244baba939f4049015139f334815778ae369",
     "adobe-071-61-row-replays.test.js.json": "5eeb4aa46f1beb60f2393a7e9fc84b7d7a1b91a615a043c5b3276781030524b4",
-    "adobe-071-62-row-replays.test.js.json": "6293ddaa94439f1f5c42e72e54c80fa51d12bfb936292b05b0670736e6466366",
+    "adobe-071-62-row-replays.test.js.json": "b80dd68f9c444fce6bc9a00a36dd7843b4b71bcb872b2c63d2b48d5fea6b8eaf",
     "adobe-071-63-row-replays.test.js.json": "ddff421c1daac9fe8c1912cc50961a179a1a26c035cd6919e58a3363c114361d",
     "adobe-071-64-row-replays.test.js.json": "7f4e90541f7711850c43bb19838bab5c5e0632e1254b0a2dd44c79cdf2d975bb",
     "adobe-071-65-row-replays.test.js.json": "2fd5651d9a259265fe1ec12388bc752819987a7d83eb03cfc0368492b7046e21",
-    "adobe-071-66-row-replays.test.js.json": "ffd5c5f335ee2d0a594b5aa45d9fd80f5ac8d44afc002451bf3aae3dd21b5a3d",
+    "adobe-071-66-row-replays.test.js.json": "008549fc9ff0e973f8cd940128bcf2615332e543857592cc15a4f80b509a5188",
     "adobe-071-71-sink-request-batch-1.test.js.json": "03046c76af19a49832ad481322d097c00ae51cb4f0920916f0924226d1c742be",
     "adobe-071-72-sink-request-batch-2.test.js.json": "7122fdfb42adad941c78edd8e4800e60c2212996f9a5539353bb2a6e9de3c13e",
     "adobe-071-73-sink-response-batch.test.js.json": "c9edfe637de8e9b65cd249f9ef3fd183babb7faa1945065b3624221d8a6c7ee1",
@@ -59,14 +59,14 @@
     "adobe-071-98-id-migration.test.js.json": "2d0125cd605fa5b6466e7f32d5288b59a50bb3799b6c6f80c52bd44a7687a889",
     "adobe-071-99-debug-followups.test.js.json": "ac7b45f2d13ac98d88935d10d44ec10ebfeeddbe413ca2a2afdbfa41f6ae4172",
     "adobe-072-03-action-replays.test.js.json": "21710ad13c2b2e9aaf58a500fc9c3c6ff8ad52d2c1722a214cbb4ad3b8a32423",
-    "adobe-b1-replay.test.js.json": "f2fb13e4232d36e88d052335f4e0a75e5828a3c274cbf78ac5cd952d4a708cd6",
-    "adobe-b2-egress.test.js.json": "eb0a11f0a171ebc4f5059400a8947effba3108d697465efbb21ffb32ef0da694",
-    "adobe-b3-commands.test.js.json": "7a67701c92e424348a9b2997b5f9cbd099c0e1b9691e2e54f6dd5f3d3d61cf83",
-    "adobe-b4-personalization.test.js.json": "1185a6058f4519a47ced3cf62f8d4c292b1c3bd779d1084ee1ceb56c4a50df28",
-    "adobe-b5-martech.test.js.json": "c4f9c13bb79648f0b30031f5e7d68707aa958289ddb2efecdb28c152470e6fba",
-    "adobe-b6-surface.test.js.json": "1e887df74f9c0d83fc92cbe36fb825ae65788e9e69f9a66ed8e3b2151ccaf7be",
-    "adobe-h1-host-command.test.js.json": "a9ad6d73506c280908920d50c6ae4944ec99ff5702bb1bd42047babc5adf7115",
-    "adobe-storage-grant.test.js.json": "e0de70aa127d71cade7e2680f56a9befabd5179497b6ec845f81193c0612f072"
+    "adobe-b1-replay.test.js.json": "70cf364576b0cfb506493262427dc2d8783c260c6dbfa04099b98b6ab40d3ba8",
+    "adobe-b2-egress.test.js.json": "3ba699a428a5a22b66a9ed4e8a85199e1799f2a1d490f49f9b7a545ae9491043",
+    "adobe-b3-commands.test.js.json": "836a8ff4c98aaf2e3b4055b2a2af87c9d321fd081ddbc381254b953c4cce9129",
+    "adobe-b4-personalization.test.js.json": "c41f2e644c4642d200f0426d41e476877a718c85e8f499c435ad8156b0d1d199",
+    "adobe-b5-martech.test.js.json": "493a258d7f0a00ecc42164d5dcc93220a993f313499892ac1384db9efae03548",
+    "adobe-b6-surface.test.js.json": "563487895b73ba7b249218da178c96f26fc61980f01562440546c89da3261890",
+    "adobe-h1-host-command.test.js.json": "30ae4800ec876041e3ef10f1723115940e30ba91d5833030e7179d7dfa8b8cc6",
+    "adobe-storage-grant.test.js.json": "94030d85724c2010e208871e6b40509a500b11c82611dc91dfc2f2de5ad7de2f"
   },
   "bindings": {
     "testFiles": {
@@ -129,11 +129,11 @@
     },
     "fixturesSha256": "39971ae3f13501eabe6b82b668df5e6b99ad163996acf488ffa4f052054d81b4",
     "guardSha256": "5324990ee7d1d5c8dd47c15fdc29a8de046df4f72eb277a20045a523e7fbe655",
-    "productSha256": "71849841efa11f3551bdd140aa952912c1f3b9062795eee9e05123705795bfda"
+    "productSha256": "16925ac718d313611314aebaf55a98d0abd2431bf6a6e0162f10579f8575cb2c"
   },
   "totals": {
-    "passed": 403,
-    "failed": 177,
+    "passed": 416,
+    "failed": 164,
     "skipped": 1
   },
   "tests": [
@@ -158,8 +158,8 @@
       "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) AC1: sendEvent resolves { propositions, decisions } as stock does (scoped JSON, named view render:false, named view render:true)",
       "title": "AC1: sendEvent resolves { propositions, decisions } as stock does (scoped JSON, named view render:false, named view render:true)",
       "status": "failed",
-      "nonFixtureRequests": 18,
-      "syntheticFulfils": 18
+      "nonFixtureRequests": 22,
+      "syntheticFulfils": 22
     },
     {
       "file": "test/adobe-069-01-handle-results-chromium.test.js",
@@ -206,8 +206,8 @@
       "fullName": "069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromium, SYNTHETIC answers) 064-32 follow-up: a query-bearing notification-shaped push returns decisions, renders the DOM and sends one display, as stock does; the unfiltered query surfaces match",
       "title": "064-32 follow-up: a query-bearing notification-shaped push returns decisions, renders the DOM and sends one display, as stock does; the unfiltered query surfaces match",
       "status": "failed",
-      "nonFixtureRequests": 6,
-      "syntheticFulfils": 6
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-069-01-handle-results-chromium.test.js",
@@ -565,7 +565,7 @@
       "file": "test/adobe-071-110-subscribe-ruleset-items.test.js",
       "fullName": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) accepted rows 071-110 SR-09.2 subscribeRulesetItems resolves exactly an unsubscribe function; calling it (twice) stops delivery to that subscriber only, on both arms",
       "title": "071-110 SR-09.2 subscribeRulesetItems resolves exactly an unsubscribe function; calling it (twice) stops delivery to that subscriber only, on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -573,7 +573,7 @@
       "file": "test/adobe-071-110-subscribe-ruleset-items.test.js",
       "fullName": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) accepted rows 071-110 SR-09.4 a subscriber registered after an emission is replayed the last emission once at registration, and one registered before any emission is not called, on both arms",
       "title": "071-110 SR-09.4 a subscriber registered after an emission is replayed the last emission once at registration, and one registered before any emission is not called, on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -581,7 +581,7 @@
       "file": "test/adobe-071-110-subscribe-ruleset-items.test.js",
       "fullName": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) accepted rows 071-110 SR-09.6 with only the default boot (no personalization or onDecisions wiring) a subscriber is still called on a page-view send, on both arms",
       "title": "071-110 SR-09.6 with only the default boot (no personalization or onDecisions wiring) a subscriber is still called on a page-view send, on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -589,7 +589,7 @@
       "file": "test/adobe-071-110-subscribe-ruleset-items.test.js",
       "fullName": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) rows that stay open (pinned, not counted) 071-110 SR-09.1 (NOT accepted: grouping, filtering and the collect helper need a recorded ruleset-item response, and s1-base carries none) each emission calls the subscriber once with a propositions object and a helper function on both arms",
       "title": "071-110 SR-09.1 (NOT accepted: grouping, filtering and the collect helper need a recorded ruleset-item response, and s1-base carries none) each emission calls the subscriber once with a propositions object and a helper function on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -597,7 +597,7 @@
       "file": "test/adobe-071-110-subscribe-ruleset-items.test.js",
       "fullName": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) rows that stay open (pinned, not counted) 071-110 SR-09.3 (NOT accepted: with an empty emission a surfaces or schemas filter cannot be told from no filter) every filter variant is called once with an empty propositions list on both arms",
       "title": "071-110 SR-09.3 (NOT accepted: with an empty emission a surfaces or schemas filter cannot be told from no filter) every filter variant is called once with an empty propositions list on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -605,7 +605,7 @@
       "file": "test/adobe-071-110-subscribe-ruleset-items.test.js",
       "fullName": "071-110 subscribeRulesetItems (real Chromium, sink-served s1-base) rows that stay open (pinned, not counted) 071-110 SR-09.5 (NOT accepted: only the order against the send promise is observable, not the response-handling pipeline the row defines) the subscriber runs before the send promise resolves on both arms",
       "title": "071-110 SR-09.5 (NOT accepted: only the order against the send promise is observable, not the response-handling pipeline the row defines) the subscriber runs before the send promise resolves on both arms",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -901,7 +901,7 @@
       "file": "test/adobe-071-121-identity-cookie-not-found.test.js",
       "fullName": "071-121 identity cookie not found lets queued events through (real Chromium, sink-served) 071-121 E-20 with no identity cookie in the answer, both arms still send the queued second request, both calls resolve and the chamber equals stock",
       "title": "071-121 E-20 with no identity cookie in the answer, both arms still send the queued second request, both calls resolve and the chamber equals stock",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1341,7 +1341,7 @@
       "file": "test/adobe-071-62-row-replays.test.js",
       "fullName": "071-62 recorded-capture replays (real Chromium) SR-03: the sendEvent result 071-62 SR-03.1 the result always carries a propositions array, empty when the answer returned none",
       "title": "071-62 SR-03.1 the result always carries a propositions array, empty when the answer returned none",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1349,7 +1349,7 @@
       "file": "test/adobe-071-62-row-replays.test.js",
       "fullName": "071-62 recorded-capture replays (real Chromium) SR-03: the sendEvent result 071-62 SR-03.2 unrendered visible items are in decisions; render-attempted ones are not",
       "title": "071-62 SR-03.2 unrendered visible items are in decisions; render-attempted ones are not",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1357,7 +1357,7 @@
       "file": "test/adobe-071-62-row-replays.test.js",
       "fullName": "071-62 recorded-capture replays (real Chromium) SR-41.4: renderDecisions false by default 071-62 SR-41.4 renderDecisions false or omitted returns the propositions unrendered and sends no display notification",
       "title": "071-62 SR-41.4 renderDecisions false or omitted returns the propositions unrendered and sends no display notification",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1653,7 +1653,7 @@
       "file": "test/adobe-071-66-row-replays.test.js",
       "fullName": "071-66 recorded-capture replays (real Chromium) SR-41: renderDecisions and the personalization option 071-66 SR-41.1 renderDecisions true renders the returned propositions and sends the display notification",
       "title": "071-66 SR-41.1 renderDecisions true renders the returned propositions and sends the display notification",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -1685,7 +1685,7 @@
       "file": "test/adobe-071-66-row-replays.test.js",
       "fullName": "071-66 recorded-capture replays (real Chromium) SR-03.3: merged return values 071-66 SR-03.3 (NOT accepted: ordering unobservable) one response yields a combined propositions list, but merge order needs several components",
       "title": "071-66 SR-03.3 (NOT accepted: ordering unobservable) one response yields a combined propositions list, but merge order needs several components",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },
@@ -3502,24 +3502,24 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a push naming a cached view renders it and carries its display notification in that event, as stock",
       "title": "a push naming a cached view renders it and carries its display notification in that event, as stock",
       "status": "failed",
-      "nonFixtureRequests": 12,
-      "syntheticFulfils": 12
+      "nonFixtureRequests": 14,
+      "syntheticFulfils": 14
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) the first response renders nothing of the cache without renderDecisions, and only the named view with it, as stock",
       "title": "the first response renders nothing of the cache without renderDecisions, and only the named view with it, as stock",
       "status": "failed",
-      "nonFixtureRequests": 10,
-      "syntheticFulfils": 10
+      "nonFixtureRequests": 14,
+      "syntheticFulfils": 14
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) returning to a view re-renders it once per push, and an unknown view sends the empty view notification, as stock",
       "title": "returning to a view re-renders it once per push, and an unknown view sends the empty view notification, as stock",
       "status": "failed",
-      "nonFixtureRequests": 28,
-      "syntheticFulfils": 28
+      "nonFixtureRequests": 34,
+      "syntheticFulfils": 34
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3534,8 +3534,8 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-23 SPA view cache and first-event-only decisionScopes vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) a ruleset item and a view proposition in the same event render and notify the view once, as stock",
       "title": "a ruleset item and a view proposition in the same event render and notify the view once, as stock",
       "status": "failed",
-      "nonFixtureRequests": 10,
-      "syntheticFulfils": 10
+      "nonFixtureRequests": 14,
+      "syntheticFulfils": 14
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3622,8 +3622,8 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) AC1 rendering vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) prehidingStyle is applied before the answer and removed after rendering, like stock",
       "title": "prehidingStyle is applied before the answer and removed after rendering, like stock",
       "status": "failed",
-      "nonFixtureRequests": 10,
-      "syntheticFulfils": 10
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3790,8 +3790,8 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-28 applyResponse warms the host view cache vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: view propositions reaching onDecisions carry renderAttempted as stock's result propositions do",
       "title": "AC2: view propositions reaching onDecisions carry renderAttempted as stock's result propositions do",
       "status": "failed",
-      "nonFixtureRequests": 12,
-      "syntheticFulfils": 12
+      "nonFixtureRequests": 24,
+      "syntheticFulfils": 24
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3822,8 +3822,8 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-29 the first push after applyResponse vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: a scoped first push naming a view the fetch answer lacks ends in the empty-view state stock reaches",
       "title": "AC2: a scoped first push naming a view the fetch answer lacks ends in the empty-view state stock reaches",
       "status": "failed",
-      "nonFixtureRequests": 10,
-      "syntheticFulfils": 10
+      "nonFixtureRequests": 12,
+      "syntheticFulfils": 12
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3838,16 +3838,16 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache",
       "title": "AC1 (owner-amended): a non-empty surfaces array fetches even when stock drops every entry; empty or absent surfaces answer from the cache",
       "status": "failed",
-      "nonFixtureRequests": 10,
-      "syntheticFulfils": 10
+      "nonFixtureRequests": 52,
+      "syntheticFulfils": 52
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does",
       "title": "AC2: an empty-string or null scope entry queries, and an invalid one rejects, as stock does",
       "status": "failed",
-      "nonFixtureRequests": 10,
-      "syntheticFulfils": 10
+      "nonFixtureRequests": 96,
+      "syntheticFulfils": 96
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -3902,8 +3902,8 @@
       "fullName": "064-20 personalization and host DOM (real Chromium) 064-32 first push query edge cases vs pinned stock Alloy 2.31.1 (SYNTHETIC responses, no capture) AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not",
       "title": "AC5 (round 6): a warm push that renders a view behind an applyResponse that renders too leaves stock's DOM and wire, awaited or not",
       "status": "failed",
-      "nonFixtureRequests": 26,
-      "syntheticFulfils": 26
+      "nonFixtureRequests": 28,
+      "syntheticFulfils": 28
     },
     {
       "file": "test/adobe-b4-personalization.test.js",
@@ -4229,7 +4229,7 @@
       "file": "test/adobe-b5-martech.test.js",
       "fullName": "spec 069-05: the Airlock martech library display flows against stock (real Chromium, SYNTHETIC answers) AC6 (069-05): the library fetches only its declared scopes; stock adds __view__, the page surface and the dom-action schema",
       "title": "AC6 (069-05): the library fetches only its declared scopes; stock adds __view__, the page surface and the dom-action schema",
-      "status": "failed",
+      "status": "passed",
       "nonFixtureRequests": 0,
       "syntheticFulfils": 0
     },

@@ -43,7 +43,7 @@
     },
     "071-66 recorded-capture replays (real Chromium) > SR-41: renderDecisions and the personalization option > 071-66 SR-41.1 renderDecisions true renders the returned propositions and sends the display notification": {
       "fulfils": {
-        "fixture": 2,
+        "fixture": 4,
         "static": 10,
         "page": 2,
         "synthetic": 0

@@ -13,10 +13,11 @@ Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar
 | after G2 (cookie and storage write-backs) and G1 (host commands) | 390 | 190 | 1 |
 | after the N4 seal-only consent fix | 392 | 188 | 1 |
 | after the f-4a G14 fix, pump teardown and re-boot guard | 403 | **177** | **1** |
-| after f-4b stages 1-3 and review fixes (this run; the replay does not take the early path, so no new diff class) | **403** | **177** | **1** |
+| after f-4b stages 1-3 and review fixes (the replay does not take the early path, so no new diff class) | 403 | 177 | 1 |
+| after f-4b 4a + 4b-1 (hub→main `decisions` relay, G3) and the review-v2 fixes (this run) | **416** | **164** | **1** |
 | flag-off bar | 442 | 138 | 1 |
 
-72 tests differ (the f-4a count; it varies by one or two per run because 2 volatile tests change reason between runs). Same status does not mean same failure: `rig/hub-replay-diff.mjs` compares the request-id-normalized first 160 characters of the first failure for failed/failed pairs, so a failure that changes reason is a difference too. The 9 skips of `071-63` are gone: they were a hub-path boot failure (no write-back), fixed by G2.
+46 tests differ (the checker's count, volatile ones included: 44 classified entries plus 2 volatile tests that differ in this run; it varies by one or two per run because volatile tests change reason between runs). Same status does not mean same failure: `rig/hub-replay-diff.mjs` compares the request-id-normalized first 160 characters of the first failure for failed/failed pairs, so a failure that changes reason is a difference too. The 9 skips of `071-63` are gone: they were a hub-path boot failure (no write-back), fixed by G2.
 
 `rig/hub-replay-triage.json` classifies every one by file, test, flag-off and hub status, and the first 100 characters of the hub failing assertion. `rig/hub-replay-diff.mjs` (and `test/adobe-072-08-hub-triage.test.js`) fail on any difference not named there, on an entry whose assertion changed, and on an entry that no longer differs. There is no blanket skip: an entry covers one test and one assertion. Seven `adobe-b2-egress` bug-007 beacon-ordering tests (named exactly under `volatile` in the triage) fail in both modes at the offline guard with a list of non-fixture requests that varies from run to run, so no single assertion can be pinned. The exemption holds only while both modes still fail at the offline guard; any other reason is a difference. Failed/failed entries name the gap their cause belongs to from the first-failure text only; they are not traced test by test.
 
@@ -28,29 +29,28 @@ Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar
 | I2 earlier timing | 0 | none left: the five earlier I2 entries were not timing (they were G14, now closed) |
 | I3 consent respected | 0 | none needed: no test differs because the hub holds something flag-off sent |
 | H harness | 1 | the rig cannot observe what flag-off saw |
-| G real gap | 70 | a hub path gap, listed below, not fixed here |
+| G real gap | 43 | a hub path gap, listed below, not fixed here |
 
 H was mostly fixed earlier (the rig tees the hub-linked chamber port, commit 343de1f9). One H test remains: `h1-host-command` "refuses a raw command message" posts straight into the chamber worker's scope, which no longer takes commands behind the hub. A rig fix would route that probe through the hub port; it is left open.
 
 I1 entries are inferred from the request lists, not each proved against a captured trace.
 
-## G gaps (70 tests, 10 gaps with tests; 11 listed including G18)
+## G gaps (43 tests, 9 gaps with tests; G9 is closed, G18 has no test)
 
 None changes a seal or a frozen contract. G14 (the chamber's view of pending consent and the denied-path opt-out) is closed in f-4a (below); G13 and G5 matched flag-off after it. G16 is consent-adjacent and fails closed (the second refusal stays held), but it is a consent-signal gap that must close before the hub default; so must G17. "unverified" means the cause was not found in this step. G8 (the extra `consent:Adobe/2.0/undefined` set-consent under a stored `in` cookie) was fixed in f-3b N4 and both SR-27.2 tests pass. G10 was dropped: it had no tests.
 
 | Gap | Tests | What | Where | Touches |
 |---|---|---|---|---|
-| G3 | 34 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode | no `decisions` message exists in connectors/alloy/hub-handler.js or core/hub-main.js; main only has caps.decisions at adapters/eds/index.js:1476 (deliverBody) | no seal, consent or contract change; needs an additive bridge message |
+| G3 | 11 | data path closed by the f-4b 4a+4b-1 `decisions` relay (hub→main data only: no egress, no new seal path; main's onDecisions, decisions and ruleset delivery use the flag-off sink; S7 still owns render). 11 tests still fail in both modes with a different first failure (first-failure text only); 23 earlier G3 diffs now match flag-off. Original gap: propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reached main in hub mode | no `decisions` message exists in connectors/alloy/hub-handler.js or core/hub-main.js; main only has caps.decisions at adapters/eds/index.js:1476 (deliverBody) | no seal, consent or contract change; needs an additive bridge message |
 | G11 | 14 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic | adapters/eds/hub-start.js:105 pumpOptions has no diagnose; adapters/eds/hub-session.js:41 userDiagnose is undefined | diagnostics only; no seal change |
 | G7 | 5 | the chamber's console log (setDebug, warnings) does not reach the page console | chamber logs go to the hub-side port; nothing forwards them (connectors/alloy/hub-handler.js onMessage) | no |
 | G6 | 3 | after the ID-domain request fails, the edgeDomain fallback request is not made | core/egress-pump.js failure path (status 0 reply) vs adapters/eds/index.js egress fallback | no |
-| G12 | 3 | the interact body differs (decision scopes, schemas, personalization query) | unverified; request is built in the chamber, compare body 2 in the test | unverified |
+| G12 | 2 | the interact body differs (decision scopes, schemas, personalization query) | unverified; request is built in the chamber, compare body 2 in the test | unverified |
 | G4 | 2 | Alloy error text for a failed DataCollector request differs (the page sees the pump's refusal wording) | core/egress-pump.js:46 drop(), core responds status 0 | no |
 | G15 | 3 | three tests (b5-martech AC10 x2 and the b2-egress CORS test) whose test body passes in both modes; the request-count difference between the modes is untraced (unverified) | not traced; first-failure text only | no seal, consent or contract change is implied |
-| G17 | 4 | four adobe-b5-martech tests (069-03 AC1 boot path, AC4a; 069-05 AC3, AC2) pass their body with the flag off and fail with the hub on: hub regressions. AC1 is on the consent path (setConsent times out under the hub) | not traced in f-4a: the real-Chromium trace was deferred (the offline guard runs in afterEach, test/helpers/offline-guard.js:9, so the hub body failure is visible); start at adapters/eds/hub-start.js and connectors/alloy/hub-handler.js initFromHello | consent-adjacent; no seal weakening or frozen contract implied; **must close before the hub default** |
+| G17 | 2 | four adobe-b5-martech tests (069-03 AC1 boot path, AC4a; 069-05 AC3, AC2) pass their body with the flag off and fail with the hub on: hub regressions. AC1 is on the consent path (setConsent times out under the hub) | not traced in f-4a: the real-Chromium trace was deferred (the offline guard runs in afterEach, test/helpers/offline-guard.js:9, so the hub body failure is visible); start at adapters/eds/hub-start.js and connectors/alloy/hub-handler.js initFromHello | consent-adjacent; no seal weakening or frozen contract implied; **must close before the hub default** |
 | G18 | 0 | two live boots can adopt the same hub session (pre-existing; f-4a's disposing refusal covers only the dispose window) | adapters/eds/index.js bootAlloy adoption of `window.__airlockHub` | no seal or contract change |
 | G16 | 1 | two same-tick Adobe consent updates: only the first reaches the wire, the second refusal is held (stock sends both). Suspected: main's opt-out registration is single-slot and the pump rebuilds against the latest one when the hub's requests arrive | core/egress-pump.js expectOptOut (replace-not-append) and adapters/eds/session-host.js expectOptOutConsent | with the flag off this test passes; the hub drops a user refusal. Fails closed (the request stays held) but is a consent-signal gap that **must close before the hub default**; no seal weakening; not a frozen contract |
-| G9 | 1 | the queued second identity request is not sent the same way | unverified | unverified |
 
 ## G14 fix (f-4a): port of 068-02, no new exemption class
 
@@ -58,7 +58,7 @@ Two parts. (1) Boot: main's init now carries a `consent: {}` marker when a vecto
 
 Also in f-4a: the main pump closes at hub release (no queued egress after release, listener removed, in-flight fetches aborted); and a boot that starts while the hub session is disposing is refused with a clear error (the dying session keeps its worker and chamber, prestart is one-shot so no fresh hub can exist, and a boot of its own would be a second chamber).
 
-Largest first: G3 (decisions and ruleset items never reach main) and G11 (diagnostics never reach `onDiagnostic`) are real product gaps for f-4 or a new step; both are additive and neither widens a seal.
+Largest first: G11 (diagnostics never reach `onDiagnostic`, 14 tests) is the largest real product gap; G3's data path is closed by the decisions relay and its 11 remaining tests are traced to first-failure text only. Both are additive and neither widens a seal.
 
 ## The consentHold:false stand-in
 
@@ -85,15 +85,7 @@ Flag-off's `consentHold:false` means "no consent gate": the page holds nothing b
 | `adobe-069-01-handle-results-chromium` | 069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromiu | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-069-01-handle-results-chromium` | 069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromiu | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-069-01-handle-results-chromium` | 069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromiu | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-069-01-handle-results-chromium` | 069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromiu | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-071-109-network-failure` | 071-109 network failure (real Chromium, sink-served) 071-109 | G G4 | Alloy error text for a failed DataCollector request differs (the page sees the pump's refusal wording) |
-| `adobe-071-110-subscribe-ruleset-items` | 071-110 subscribeRulesetItems (real Chromium, sink-served s1 | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
-| `adobe-071-110-subscribe-ruleset-items` | 071-110 subscribeRulesetItems (real Chromium, sink-served s1 | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
-| `adobe-071-110-subscribe-ruleset-items` | 071-110 subscribeRulesetItems (real Chromium, sink-served s1 | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
-| `adobe-071-110-subscribe-ruleset-items` | 071-110 subscribeRulesetItems (real Chromium, sink-served s1 | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
-| `adobe-071-110-subscribe-ruleset-items` | 071-110 subscribeRulesetItems (real Chromium, sink-served s1 | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
-| `adobe-071-110-subscribe-ruleset-items` | 071-110 subscribeRulesetItems (real Chromium, sink-served s1 | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
-| `adobe-071-121-identity-cookie-not-found` | 071-121 identity cookie not found lets queued events through | G G9 | the queued second identity request is not sent the same way |
 | `adobe-071-125-two-consent-standards-replay` | 071-125 S-04.4 two consent standards in one session (real Ch | G G11 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic |
 | `adobe-071-125-two-consent-standards-replay` | 071-125 S-04.4 two consent standards in one session (real Ch | G G11 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic |
 | `adobe-071-125-two-consent-standards-replay` | 071-125 S-04.4 two consent standards in one session (real Ch | G G11 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic |
@@ -103,18 +95,13 @@ Flag-off's `consentHold:false` means "no consent gate": the page holds nothing b
 | `adobe-071-125-two-consent-standards-replay` | 071-125 S-04.4 two consent standards in one session (real Ch | G G11 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic |
 | `adobe-071-61-row-replays` | 071-61 recorded-capture replays (real Chromium) SR-25: routi | G G6 | after the ID-domain request fails, the edgeDomain fallback request is not made |
 | `adobe-071-61-row-replays` | 071-61 recorded-capture replays (real Chromium) E-14: demdex | G G6 | after the ID-domain request fails, the edgeDomain fallback request is not made |
-| `adobe-071-62-row-replays` | 071-62 recorded-capture replays (real Chromium) SR-03: the s | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
-| `adobe-071-62-row-replays` | 071-62 recorded-capture replays (real Chromium) SR-03: the s | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
-| `adobe-071-62-row-replays` | 071-62 recorded-capture replays (real Chromium) SR-41.4: ren | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
-| `adobe-071-66-row-replays` | 071-66 recorded-capture replays (real Chromium) SR-41: rende | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
-| `adobe-071-66-row-replays` | 071-66 recorded-capture replays (real Chromium) SR-03.3: mer | G G3 | propositions, onDecisions, subscribeRulesetItems and decisions-as-data never reach main in hub mode |
 | `adobe-071-73-sink-response-batch` | 071-73 sink response batch (real Chromium, sink-served) rows | G G4 | Alloy error text for a failed DataCollector request differs (the page sees the pump's refusal wording) |
 | `adobe-071-85-debug` | 071-85 debug (real Chromium, sink-served) 071-85 SR-02.2 deb | G G7 | the chamber's console log (setDebug, warnings) does not reach the page console |
 | `adobe-071-85-debug` | 071-85 debug (real Chromium, sink-served) 071-85 SR-02.1 set | G G7 | the chamber's console log (setDebug, warnings) does not reach the page console |
 | `adobe-071-85-debug` | 071-85 debug (real Chromium, sink-served) 071-85 E-19.2 with | G G7 | the chamber's console log (setDebug, warnings) does not reach the page console |
 | `adobe-071-93-or2-replay` | 071-93 or2 consent and identity-failure replay (real Chromiu | G G7 | the chamber's console log (setDebug, warnings) does not reach the page console |
 | `adobe-071-99-debug-followups` | 071-99 debug follow-ups (real Chromium, sink-served) 071-99  | G G7 | the chamber's console log (setDebug, warnings) does not reach the page console |
-| `adobe-b2-egress` | 064-18 egress bridge (real Chromium) AC3: edge domain kind c | G G15 | fails in both modes with a different first failure that survived the G14 fix, so G14 was not its cause; not traced further |
+| `adobe-b2-egress` | 064-18 egress bridge (real Chromium) AC3: edge domain kind c | G G15 | the test body passes in both modes; the request-count difference is untraced (unverified) |
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) a seal hold does not tr | G G11 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic |
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) AC6: S8 error shapes cr | G G6 | after the ID-domain request fails, the edgeDomain fallback request is not made |
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) AC2: beacons, pixels an | G G11 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic |
@@ -124,34 +111,21 @@ Flag-off's `consentHold:false` means "no consent gate": the page holds nothing b
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) AC4: an unknown handle  | G G11 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) AC3 S7 t | G G12 | the interact body differs (decision scopes, schemas, personalization query) |
 | `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) AC3 S7 t | G G12 | the interact body differs (decision scopes, schemas, personalization query) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-23 S | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-23 S | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-23 S | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-23 S | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) AC1 rend | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
+| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-23 S | G G3 | flag-off fails at the offline guard; hub reaches the test's own assertion (the decisions relay, G3, now delivers) and the wire carries one more entry than the test expects. First-failure text only, not traced further |
+| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-23 S | G G3 | flag-off fails at the offline guard; hub reaches the test's own assertion (the decisions relay, G3, now delivers) and the wire carries one more entry than the test expects. First-failure text only, not traced further |
 | `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) AC2 clic | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) AC2 clic | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) AC2 clic | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-28 a | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-29 t | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-32 f | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-32 f | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-32 f | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) 064-32 ( | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b4-personalization` | 064-20 personalization and host DOM (real Chromium) M3 and r | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-b5-martech` | spec 069-03: the Airlock martech library in the S10 differen | G G17 | passes its body with the flag off and fails with the hub on (hub regression); not traced, the real-Chromium trace was deferred |
 | `adobe-b5-martech` | spec 069-03: the Airlock martech library in the S10 differen | G G17 | passes its body with the flag off and fails with the hub on (hub regression); not traced, the real-Chromium trace was deferred |
-| `adobe-b5-martech` | spec 069-05: the Airlock martech library display flows again | G G17 | passes its body with the flag off and fails with the hub on (hub regression); not traced, the real-Chromium trace was deferred |
-| `adobe-b5-martech` | spec 069-05: the Airlock martech library display flows again | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
-| `adobe-b5-martech` | spec 069-05: the Airlock martech library display flows again | G G17 | passes its body with the flag off and fails with the hub on (hub regression); not traced, the real-Chromium trace was deferred |
-| `adobe-b5-martech` | spec 069-05: the Airlock martech library display flows again | G G12 | the interact body differs (decision scopes, schemas, personalization query) |
-| `adobe-b5-martech` | spec 069-05: the Airlock martech library display flows again | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-b5-martech` | spec 069-05: the Airlock martech library display flows again | G G15 | the test body passes in both modes; the request-count difference is untraced (unverified) |
 | `adobe-b5-martech` | spec 069-05: the Airlock martech library display flows again | G G15 | the test body passes in both modes; the request-count difference is untraced (unverified) |
 | `adobe-b6-surface` | 064-22 out-of-default-surface dispositions (real Chromium) A | G G11 | pump diagnostics (held at the seal, endpoint-ceiling held, not-bridged) never reach the page's onDiagnostic |
 | `adobe-b6-surface` | 064-22 out-of-default-surface dispositions (real Chromium) A | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
 | `adobe-h1-host-command` | 064-26 the five commands through the real chamber (real Chro | H | the test posts a raw command straight into the chamber worker; behind the hub that scope no longer takes commands |
 | `adobe-storage-grant` | 064-27 the stock storage grant (real Chromium, pinned Alloy  | G G3 | fails in both modes with a different first failure; the cause is the named gap (first-failure text only, not traced further) |
+| `adobe-069-01-handle-results-chromium` | 069-01 the handle vs pinned stock Alloy 2.31.1 (real Chromiu | volatile | fails in both modes at the offline guard with a request list that varies from run to run |
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) bug 007: the bridge pos | volatile | fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run |
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) bug 007: the bridge pos | volatile | fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run |
 | `adobe-b2-egress` | 064-18 egress bridge (real Chromium) bug 007: the bridge pos | volatile | fails in both modes at the offline guard (synthetic-fulfil non-fixture requests); which requests the guard lists varies run to run |
@@ -162,6 +136,6 @@ Flag-off's `consentHold:false` means "no consent gate": the page holds nothing b
 
 ## What this does not claim
 
-It does not show the hub path equals flag-off: 70 tests are real gaps. G entries only name the first failing assertion per test, and "unverified" causes are guesses to check in f-4.
+It does not show the hub path equals flag-off: 43 tests are real gaps. G entries only name the first failing assertion per test, and "unverified" causes are guesses to check in f-4.
 
 Note: `close()` on the hub session aborts an in-flight refusal at release; an opt-out still in the air when the page releases the session is cancelled, not completed.
