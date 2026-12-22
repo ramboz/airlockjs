@@ -307,7 +307,7 @@ export function outputLeakFindings(text, { secrets = [] }) {
 }
 
 // The hub arm must really run the hub path and the other arms must not; anything else is a failed load, never a median.
-export const hubArmMismatch = (variant, hubSession, hubFallback) => (variant === "hub" ? !hubSession || !!hubFallback : !!hubSession);
+export const hubArmMismatch = (variant, hubSession, hubFallback) => (variant.startsWith("hub") ? !hubSession || !!hubFallback : !!hubSession);
 
 // The hub arm declares a head early config, so it must also have adopted the early session (no early fallback, takeEarly taken); otherwise it would silently measure the ordinary hub boot.
 export const hubFallbackOf = ({ hubSession, hubFallback, earlyFallback, earlyAdopted }) =>
