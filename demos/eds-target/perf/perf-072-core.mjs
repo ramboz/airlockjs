@@ -339,11 +339,12 @@ TIER_NEED.L = [...TIER_NEED.M, "video"];
 
 // The arms that run the third-party tags (Launch, and the Airlock arms with ?tags=1) must have actually sent every vendor's traffic, and the arms
 // that do not must have none: a tag arm that silently dropped a tag would flatter itself. The banner appears only when no CMP choice is stored.
-export const tagArmMismatch = (variant, { tp, satellite, tagsFailed }) => {
+export const tagArmMismatch = (variant, { tp, satellite, tagsFailed, scriptsFailed = [] }) => {
   const { base, tier, returning } = parseVariant(variant);
   const runsTags = base === "launch" || base.endsWith("-tags");
   if (!runsTags) return Object.entries(tp).some(([, n]) => n > 0) ? "unexpected third-party traffic in an arm without tags" : null;
   if (tagsFailed) return `tags failed: ${tagsFailed}`;
+  if (scriptsFailed.length) return `vendor script failed to load: ${scriptsFailed.join(", ")}`;
   if (base === "launch" && !satellite) return "the Launch container did not start (no _satellite)";
   const need = [...TIER_NEED[tier || "S"], ...(returning ? [] : ["cmp"])];
   const missing = need.filter((k) => !tp[k]);
@@ -355,6 +356,10 @@ export const tagArmMismatch = (variant, { tp, satellite, tagsFailed }) => {
 // one event per beacon. Script fetches and config pings with no event name are not events. A batched GA4 POST (shared params on the query, one `en=` line
 // per event in the body, as gtag and the Airlock coalescer send it) counts one event per body line, so batching never hides or merges events.
 const SCRIPT_PATH = /\.m?js$/;
+// Vendor script requests (a tag host, a .js path) that failed to load; a tag arm whose script never arrived is not running that tag.
+export const failedVendorScripts = (reqs) => reqs.filter((r) => r.failed && THIRD_PARTY_KIND[r.host] && SCRIPT_PATH.test(r.path)).map((r) => `${r.host}${r.path}`);
+// The recorded body of a request: Chrome omits postData for some bodies and says so with hasPostData, which must never read as "no body".
+export const requestBodyFields = (request) => ({ body: request.postData || "", bodyMissing: !!request.hasPostData && !request.postData });
 export const tagEventKeys = ({ host, path, query = "", body = "", bodyMissing = false }) => {
   const kind = THIRD_PARTY_KIND[host];
   if (!kind || ["launch", "gtag", "fbevents", "liinsight", "cmp"].includes(kind) || SCRIPT_PATH.test(path)) return [];
@@ -407,6 +412,7 @@ export const PARITY_ALLOWED = {
 export const PARITY_OPTIONAL = {
   "ga:user_engagement": "GA4's 10 s engagement timer races the end of the load, so the event is present in some loads and absent in others; when both arms send it the counts must match (Launch used to send 2 because its 10 s timer also ran the 30 s rule)",
 };
+const modal = (xs) => { const c = new Map(); for (const x of xs) c.set(x, (c.get(x) || 0) + 1); return [...c.entries()].sort((p, q) => q[1] - p[1] || p[0] - q[0])[0]?.[0]; };
 export function enforceTagParity(rows) {
   const groupOf = (r) => { const v = parseVariant(r.variant); return `${r.profile}|${v.tier || "S"}|${v.returning}`; };
   const sig = (r) => JSON.stringify(r.tagEvents || {});
@@ -414,15 +420,37 @@ export function enforceTagParity(rows) {
   const counts = {};
   for (const r of rows) if (r.done && !r.failed && parseVariant(r.variant).base === "launch") { const g = groupOf(r); counts[g] = counts[g] || {}; counts[g][sig(r)] = (counts[g][sig(r)] || 0) + 1; }
   for (const [g, c] of Object.entries(counts)) ref[g] = JSON.parse(Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]);
+  const live = (r) => r.done && !r.failed && (parseVariant(r.variant).base === "launch" || parseVariant(r.variant).base.endsWith("-tags"));
   const mismatches = [];
+  // Optional keys are compared across every load of the group, not against the modal Launch signature (which may lack the key): the non-zero counts of
+  // an optional key must agree across arms; Launch's own non-zero count is the reference when it has one.
+  const optRef = {};
+  for (const k of Object.keys(PARITY_OPTIONAL)) {
+    const byGroup = {};
+    for (const r of rows) if (live(r) && (r.tagEvents || {})[k] > 0) { const g = groupOf(r); (byGroup[g] = byGroup[g] || { launch: [], all: [] }); byGroup[g].all.push(r.tagEvents[k]); if (parseVariant(r.variant).base === "launch") byGroup[g].launch.push(r.tagEvents[k]); }
+    for (const [g, v] of Object.entries(byGroup)) (optRef[g] = optRef[g] || {})[k] = modal(v.launch.length ? v.launch : v.all);
+  }
   for (const r of rows) {
-    const base = parseVariant(r.variant).base;
-    if (!r.done || r.failed || !(base === "launch" || base.endsWith("-tags"))) continue;
+    if (!live(r)) continue;
     const g = groupOf(r);
     const diffs = ref[g] ? tagEventParity(ref[g], r.tagEvents || {}, PARITY_ALLOWED, PARITY_OPTIONAL) : ["no Launch reference"];
+    for (const k of Object.keys(PARITY_OPTIONAL)) { const n = (r.tagEvents || {})[k] || 0; if (n > 0 && optRef[g]?.[k] !== n) diffs.push(`${k}: ${n} vs group reference ${optRef[g]?.[k]}`); }
     if (diffs.length) { mismatches.push({ variant: r.variant, profile: r.profile, seq: r.seq, diffs }); r.done = false; r.failed = true; r.error = `tag-event parity: ${diffs.join("; ")}`; }
   }
-  return { reference: ref, allowed: PARITY_ALLOWED, optional: PARITY_OPTIONAL, mismatches };
+  return { reference: ref, allowed: PARITY_ALLOWED, optional: PARITY_OPTIONAL, mismatches, ...optionalPresence(rows) };
+}
+
+// Per tag arm (launch, airlock-tags, hub-tags; all tiers, profiles and visitor kinds): how many loads sent each optional key. An arm that never sends a key
+// another arm sends is a failure of the whole run, however the per-load comparison went. Rows are read as recorded (done/failed flags are ignored).
+export function optionalPresence(rows) {
+  const presence = {};
+  for (const k of Object.keys(PARITY_OPTIONAL)) {
+    presence[k] = {};
+    for (const r of rows) { const base = parseVariant(r.variant).base; if (!(base === "launch" || base.endsWith("-tags"))) continue; const e = (presence[k][base] = presence[k][base] || { present: 0, loads: 0 }); e.loads++; if ((r.tagEvents || {})[k] > 0) e.present++; }
+  }
+  const armFailures = [];
+  for (const [k, arms] of Object.entries(presence)) { const any = Object.values(arms).some((e) => e.present > 0); for (const [arm, e] of Object.entries(arms)) if (any && e.present === 0) armFailures.push(`${arm} never sent ${k} in ${e.loads} loads while another arm did`); }
+  return { presence, armFailures };
 }
 
 

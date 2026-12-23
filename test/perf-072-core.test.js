@@ -333,7 +333,7 @@ suite("072-08 f-4f: four-arm guards", () => {
   });
 });
 
-import { PARITY_ALLOWED, PARITY_OPTIONAL, enforceTagParity, parseVariant, summarizeInteraction, tagEventKey, tagEvents, tagEventParity, tagArmMismatch as tierMismatch } from "../demos/eds-target/perf/perf-072-core.mjs";
+import { PARITY_ALLOWED, PARITY_OPTIONAL, enforceTagParity, failedVendorScripts, requestBodyFields, parseVariant, summarizeInteraction, tagEventKey, tagEvents, tagEventParity, tagArmMismatch as tierMismatch } from "../demos/eds-target/perf/perf-072-core.mjs";
 suite("072-08 f-4g: tier variants and tag-event parity", () => {
   it("parses <base>[@tier][-returning]", () => {
     expect(parseVariant("launch@M")).toEqual({ base: "launch", tier: "M", returning: false });
@@ -386,6 +386,41 @@ suite("072-08 f-4g: tier variants and tag-event parity", () => {
     expect(rows[4]).toMatchObject({ done: false, failed: true });
     expect(rows[5]).toMatchObject({ done: false, failed: true });
     expect(rows[3].done).toBe(true);
+  });
+  suite("the optional key is compared across every load of the group, whatever the modal Launch signature is", () => {
+    const UE = "ga:user_engagement";
+    const base = { "ads:page_view": 1, "ga:scroll": 4, heatmap: 1 };
+    const row = (variant, tagEvents, seq) => ({ variant, profile: "desktop", seq, done: true, failed: false, tagEvents });
+    const launch = (n) => Array.from({ length: n }, (_, i) => row("launch@M", base, i));
+    it("catches Launch 2 vs Airlock 1 when the modal Launch signature lacks the key", () => {
+      const rows = [...launch(3), row("launch@M", { ...base, [UE]: 2 }, 10), row("launch@M", { ...base, [UE]: 2 }, 11), row("airlock-tags@M", { ...base, [UE]: 1 }, 20), row("airlock-tags@M", { ...base, [UE]: 1 }, 21)];
+      const { mismatches } = enforceTagParity(rows);
+      expect(mismatches.map((m) => m.seq).sort()).toEqual([20, 21]);
+    });
+    it("catches a single Airlock load at 2 when the others send 1", () => {
+      const rows = [...launch(3), row("launch@M", { ...base, [UE]: 1 }, 10), row("airlock-tags@M", { ...base, [UE]: 1 }, 20), row("airlock-tags@M", { ...base, [UE]: 2 }, 21)];
+      expect(enforceTagParity(rows).mismatches.map((m) => m.seq)).toEqual([21]);
+    });
+    it("fails the run when a tag arm never sends the key while another does", () => {
+      const rows = [...launch(2), row("launch@M", { ...base, [UE]: 1 }, 10), row("airlock-tags@M", base, 20), row("airlock-tags@M", base, 21)];
+      const r = enforceTagParity(rows);
+      expect(r.presence[UE]).toEqual({ launch: { present: 1, loads: 3 }, "airlock-tags": { present: 0, loads: 2 } });
+      expect(r.armFailures).toEqual([`airlock-tags never sent ${UE} in 2 loads while another arm did`]);
+    });
+    it("passes when nobody sends the key, or all agree", () => {
+      expect(enforceTagParity([...launch(2), row("airlock-tags@M", base, 20)])).toMatchObject({ mismatches: [], armFailures: [] });
+      expect(enforceTagParity([row("launch@M", { ...base, [UE]: 1 }, 1), row("airlock-tags@M", { ...base, [UE]: 1 }, 2)])).toMatchObject({ mismatches: [], armFailures: [] });
+    });
+  });
+  it("a failed vendor script load fails the tag arm", () => {
+    const reqs = [{ host: "static.heatmap-demo.example", path: "/recorder.js", failed: true }, { host: "static.heatmap-demo.example", path: "/recorder2.js", failed: false }, { host: "www.google-analytics.com", path: "/g/collect", failed: true }, { host: "example.test", path: "/x.js", failed: true }];
+    expect(failedVendorScripts(reqs)).toEqual(["static.heatmap-demo.example/recorder.js"]);
+    expect(tierMismatch("launch@S", { tp: { ga: 1, ads: 1, fb: 1, heatmap: 1, cmp: 1 }, satellite: true, tagsFailed: null, scriptsFailed: ["x.example/recorder.js"] })).toMatch(/vendor script failed/);
+  });
+  it("records a missing POST body as missing, not as empty", () => {
+    expect(requestBodyFields({ postData: "a=1", hasPostData: true })).toEqual({ body: "a=1", bodyMissing: false });
+    expect(requestBodyFields({ hasPostData: true })).toEqual({ body: "", bodyMissing: true });
+    expect(requestBodyFields({})).toEqual({ body: "", bodyMissing: false });
   });
   it("honors the query name beside a body, and flags JSON or unreadable bodies instead of dropping them", () => {
     const base = { host: "www.google-analytics.com", path: "/g/collect", query: "?v=2&en=page_view" };

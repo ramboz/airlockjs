@@ -29,7 +29,7 @@ import { brotliCompressSync, constants as zc, gzipSync } from "node:zlib";
 import { createHash, createPublicKey } from "node:crypto";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { enforceTagParity, hubArmMismatch, hubFallbackOf, parseVariant, summarizeInteraction, tagArmMismatch, tagEvents, thirdPartyCounts,
+import { enforceTagParity, failedVendorScripts, requestBodyFields, hubArmMismatch, hubFallbackOf, parseVariant, summarizeInteraction, tagArmMismatch, tagEvents, thirdPartyCounts,
   bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, edgeErrorCount, groupStats, liveRefusals, liveRoute, outputLeakFindings, parseMode, plannedLoads,
   renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "./perf-072-core.mjs";
@@ -360,7 +360,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
       if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith("data:")) {
         const u = new URL(m.params.request.url);
         reqs.set(`${m.sessionId}:${m.params.requestId}`, {
-          path: u.pathname, query: u.search, body: m.params.request.postData || "", bodyMissing: !!m.params.request.hasPostData && !m.params.request.postData, host: u.hostname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
+          path: u.pathname, query: u.search, ...requestBodyFields(m.params.request), host: u.hostname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
           workerScript: /\.worker\.js$/.test(u.pathname), interact: /\/ee\/(.*\/)?v1\/interact$/.test(u.pathname),
           edge: /(^|\.)adobedc\.net$|(^|\.)demdex\.net$/.test(u.hostname),
         });
@@ -446,7 +446,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
     const toHero = p.heroPersonalized === null ? null : summarizeTrace(traceEvents, { documentUrl, endTs: trace.navStartTs + p.heroPersonalized * 1000 });
     const all = [...reqs.values()];
     const tp = thirdPartyCounts(all);
-    const tagMismatch = tagArmMismatch(variant, { tp, satellite, tagsFailed });
+    const tagMismatch = tagArmMismatch(variant, { tp, satellite, tagsFailed, scriptsFailed: failedVendorScripts(all) });
     if (process.env.PERF072_DEBUG) for (const r of all) console.error(`  ${variant} ${r.who} ${r.type} ${r.path} ${r.bytes} ${Math.round(((r.end || r.start) - r.start) * 1000)}ms @${Math.round((r.start - all[0].start) * 1000)}`);
     const jsBytes = (pred) => all.filter((r) => r.js && pred(r)).reduce((s, r) => s + (r.bytes || 0), 0);
     // E1 (072-08), offline only: a navigation-relative timeline of every fetch and mark, in ms. Paths are the demo's own.
@@ -698,6 +698,7 @@ async function main() {
     const all = readFileSync(runsFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
     const parity = enforceTagParity(all);
     writeFileSync(join(out, "parity.json"), JSON.stringify(parity, null, 2));
+    if (parity.armFailures.length) console.error(`perf-072: optional-key presence FAILED: ${parity.armFailures.join("; ")}`), process.exitCode = 1;
     if (parity.mismatches.length) console.error(`perf-072: tag-event parity FAILED on ${parity.mismatches.length} loads (excluded from the medians)`), process.exitCode = 1;
     const r = buildReport(all, meta);
     writeFileSync(join(out, "chart.svg"), r.svg);
