@@ -38,7 +38,7 @@ Built from one parameterised builder (`fixtures/launch/src/tiers.js`); each tier
 | M | 80 | 70 | 253,894 B | 87,900 B |
 | L | 200 | 150 | 381,808 B | 128,749 B |
 
-Each library bundles the same pinned Alloy (about 50 KB gzip) and acdl, so the Launch-specific part (library size minus about 50 KB for Alloy only; acdl is not subtracted) (rules, data elements, extensions, runtime) is roughly 11 KB (S), 38 KB (M) and 79 KB (L) gzip (gzip level 6, as the harness encodes; sizes re-measured from the final `.min` build). The critical-path budget is unaffected (4,492 B gzip).
+Each library bundles the same pinned Alloy (50,291 B gzip) and acdl. The Launch-specific part (rules, data elements, extensions, runtime) is the library size minus Alloy only, with acdl not subtracted: roughly 11 KB (S), 38 KB (M) and 78.5 KB (L) gzip (gzip level 6, as the harness encodes; sizes re-measured from the final `.min` build). The critical-path budget is unaffected (4,492 B gzip).
 
 How it was composed: S is the f-4f container (Web SDK extension, Core, ACDL, consent, page-view, CTA and scroll rules). M and L add the tags above, filler data elements (cookie, storage, query, DOM and constant readers) and filler rules (housekeeping: page-type tagging, dataLayer pushes, A/B flags, scroll-depth marks), and `extModules` generated extension modules (helpers, templates, validators) that bring the library to the target size. All generated code is seeded and deterministic and contains no literal spin patterns (a pattern check, not a proof; see `test/launch-fixture-shape.test.js`).
 
@@ -46,7 +46,7 @@ Workload basis (what fires, and why): on load, the consent rule, the GA4/Ads/Met
 
 ### Size versus published containers
 
-Typical Launch/Tags libraries are widely reported in the range of tens of KB gzip for a small property up to a few hundred KB for large ones with many extensions; the Web Almanac third-party chapters and the third-party-web dataset (patrickhulce/third-party-web) report the vendor figures below. These figures are recollected from public sources, NOT fetched or re-verified in this offline work: treat them as approximate. Our S/M/L (61/88/129 KB gzip with Alloy included, 11/38/79 KB without) sit in the small-to-middle part of that range. Likely understatements of a real container: no long tail of third-party extensions, no heavy custom-code actions, no large data-layer processing. Likely overstatements: filler rules and modules are inert code that a real container would also carry but would partly lazy-load; real containers often defer rule bundles. The eager fraction of vendor code is a chosen ratio.
+Typical Launch/Tags libraries are widely reported in the range of tens of KB gzip for a small property up to a few hundred KB for large ones with many extensions; the Web Almanac third-party chapters and the third-party-web dataset (patrickhulce/third-party-web) report the vendor figures below. These figures are recollected from public sources, NOT fetched or re-verified in this offline work: treat them as approximate. Our S/M/L (61/88/129 KB gzip with Alloy included, 11/38/78.5 KB without) sit in the small-to-middle part of that range. Likely understatements of a real container: no long tail of third-party extensions, no heavy custom-code actions, no large data-layer processing. Likely overstatements: filler rules and modules are inert code that a real container would also carry but would partly lazy-load; real containers often defer rule bundles. The eager fraction of vendor code is a chosen ratio.
 
 ## Vendor stand-ins
 

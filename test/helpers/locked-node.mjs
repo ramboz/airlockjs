@@ -1,25 +1,14 @@
-// Runs `node <args>` while holding an exclusive cross-process lock on the demo build outputs.
-// Parallel test files each rebuild demos/eds-target (.min and scripts/), and concurrent builds clobber one another.
+// Runs `node <args>` while holding the build lock for this checkout (see build-lock.mjs).
 import { spawn } from "node:child_process";
-import { mkdirSync, rmSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { resolve } from "node:path";
 import process from "node:process";
-import { setTimeout } from "node:timers";
+import { acquire, lockPathFor, release } from "./build-lock.mjs";
 
-const lock = join(tmpdir(), "airlock-eds-target-build.lock");
-const STALE_MS = 300000;
-
-for (;;) {
-  try { mkdirSync(lock); break; } catch (e) {
-    if (e.code !== "EEXIST") throw e;
-    let age;
-    try { age = Date.now() - statSync(lock).mtimeMs; } catch { continue; }
-    if (age > STALE_MS) { rmSync(lock, { recursive: true, force: true }); continue; }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-}
-const release = () => rmSync(lock, { recursive: true, force: true });
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { release(); process.exit(1); });
+const lock = lockPathFor(process.env.AIRLOCK_BUILD_LOCK_DIR ?? resolve(import.meta.dirname, "../.."));
+await acquire(lock);
 const child = spawn("node", process.argv.slice(2), { stdio: "inherit", env: process.env });
-child.on("close", (code) => { release(); process.exit(code ?? 1); });
+const done = (code) => { release(lock); process.exit(code); };
+child.on("error", () => done(1));
+child.on("close", (code, signal) => done(code ?? (signal ? 1 : 0)));
+// Keep the lock until the child has really stopped, so a waiter never overlaps a still-running build.
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => child.kill(sig));
