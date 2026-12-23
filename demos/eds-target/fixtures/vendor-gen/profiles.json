@@ -1,0 +1,9 @@
+[
+ { "host": "www.googletagmanager.com", "file": "gtag.js", "core": "gtag.js", "seed": 101, "units": 188, "eager": 76, "targetGzipKB": 58, "vendor": "Google tag (gtag.js)" },
+ { "host": "connect.facebook.net", "file": "fbevents.js", "core": "fbevents.js", "seed": 102, "units": 89, "eager": 39, "targetGzipKB": 28, "vendor": "Meta Pixel (fbevents.js)" },
+ { "host": "static.heatmap-demo.example", "file": "recorder.js", "core": "recorder.js", "seed": 103, "units": 71, "eager": 30, "targetGzipKB": 25, "vendor": "session recorder (Hotjar-class)" },
+ { "host": "snap.licdn.com", "file": "li.lms-analytics/insight.min.js", "core": "insight.js", "seed": 104, "units": 15, "eager": 8, "targetGzipKB": 5, "vendor": "LinkedIn Insight tag" },
+ { "host": "bat.bing.com", "file": "bat.js", "core": "bat.js", "seed": 105, "units": 42, "eager": 19, "targetGzipKB": 15, "vendor": "Bing UET (bat.js)" },
+ { "host": "widget.chat-demo.example", "file": "widget.js", "core": "widget.js", "seed": 106, "units": 164, "eager": 69, "targetGzipKB": 50, "vendor": "chat widget (Intercom/Drift-class)" },
+ { "host": "analytics.video-demo.example", "file": "v.js", "core": "v.js", "seed": 107, "units": 62, "eager": 25, "targetGzipKB": 20, "vendor": "video analytics" }
+]

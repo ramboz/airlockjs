@@ -11,7 +11,7 @@ const marks = (name) => {
 };
 const link = (e) => (e.target && e.target.closest ? e.target.closest('a[href]') : null);
 const sameSite = (a) => a.hostname === location.hostname;
-const consent = (kind) => ({ getVar }) => getVar(`consent.${kind}`) === 'granted';
+export const consent = (kind) => ({ getVar }) => getVar(`consent.${kind}`) === 'granted';
 const ga = (name, params) => () => tags.ga4.event(name, params);
 const gaWith = (name, fn) => ({ getVar, event }) => tags.ga4.event(name, fn({ getVar, event }));
 const dlPush = (fn) => ({ getVar, event }) => dataLayer.push(fn({ getVar, event }));
@@ -70,7 +70,7 @@ export const rules = [
   // clicks and forms ---------------------------------------------------------------------------------------------
   {
     name: 'Offer CTA click',
-    event: { type: 'click', selector: 'main .offer a' },
+    event: { type: 'click', selector: 'main a.cta' },
     actions: [ga('select_promotion', { promotion_name: 'demo-xt-offer' }), () => tags.meta.track('Lead', { content_name: 'demo-xt-offer' }), dlPush(() => ({ event: 'offer-click' }))],
   },
   { name: 'Hero link click', event: { type: 'click', selector: 'main .hero a' }, actions: [gaWith('select_content', ({ getVar }) => ({ content_type: 'hero', item_id: getVar('page.heroHeading') }))] },

@@ -110,15 +110,30 @@ mkdirSync(plugin, { recursive: true });
 for (const name of ["index.js", "acdl.min.js"]) writeFileSync(join(plugin, name), await ensureMartechAsset(name));
 copyFileSync(bundle, join(plugin, "alloy.min.js"));
 
-// Spec 072-08 f-4f: the hand-built Launch container (fixtures/launch/src), one minified file served by the local stub as
-// https://assets.adobedtm.com/launch-demo.min.js. It bundles the same pinned Alloy and acdl, so it is built after they are in place.
+// Spec 072-08 f-4f/f-4g: the hand-built Launch containers (fixtures/launch/src), one minified file per tier served by the local stub as
+// https://assets.adobedtm.com/launch-demo[-M|-L].min.js. Each bundles the same pinned Alloy and acdl, so they are built after those are in place.
+// The vendor stand-ins (fixtures/vendor-gen) are generated first; the larger tiers prepend generated extension modules.
 {
-  const launchOut = join(here, "fixtures/third-party/assets.adobedtm.com/launch-demo.min.js");
-  await build({ entryPoints: [join(here, "fixtures/launch/src/index.js")], outfile: launchOut, bundle: true, minify: true, format: "iife", platform: "browser", target: "es2022", legalComments: "none" });
-  const { dataElements } = await import("./fixtures/launch/src/data-elements.js");
-  const { rules } = await import("./fixtures/launch/src/rules.js").catch(() => ({ rules: [] }));
-  const bytes = readFileSync(launchOut);
-  console.log(`Launch container: ${bytes.length} B min, ${gzipSync(bytes, { level: 6 }).length} B gzip, ${rules.length} rules, ${dataElements.length} data elements`);
+  const { buildVendors } = await import("./fixtures/vendor-gen/build-vendors.mjs");
+  const { ballast } = await import("./fixtures/vendor-gen/gen.mjs");
+  const { TIERS, buildContainer } = await import("./fixtures/launch/src/tiers.js");
+  for (const v of await buildVendors()) console.log(`vendor stand-in ${v.host}/${v.file}: ${v.min} B min, ${v.gzip} B gzip`);
+  const launchDir = join(here, "fixtures/third-party/assets.adobedtm.com");
+  mkdirSync(launchDir, { recursive: true });
+  const genDir = join(here, "fixtures/launch/.gen");
+  mkdirSync(genDir, { recursive: true });
+  for (const tier of Object.keys(TIERS)) {
+    const ext = join(genDir, `ext-${tier}.js`);
+    writeFileSync(ext, TIERS[tier].extModules ? ballast({ seed: 9100, units: TIERS[tier].extModules, eager: Math.round(TIERS[tier].extModules / 3), tag: "x", listeners: false }) : "");
+    const launchOut = join(launchDir, tier === "S" ? "launch-demo.min.js" : `launch-demo-${tier}.min.js`);
+    await build({
+      stdin: { contents: `import ${JSON.stringify(ext)};\nimport ${JSON.stringify(join(here, "fixtures/launch/src/index.js"))};`, resolveDir: here, loader: "js" },
+      outfile: launchOut, bundle: true, minify: true, format: "iife", platform: "browser", target: "es2022", legalComments: "none", define: { __TIER__: JSON.stringify(tier) },
+    });
+    const { rules, dataElements } = buildContainer(tier);
+    const bytes = readFileSync(launchOut);
+    console.log(`Launch container ${tier}: ${bytes.length} B min, ${gzipSync(bytes, { level: 6 }).length} B gzip, ${rules.length} rules, ${dataElements.length} data elements`);
+  }
 }
 
 // Spec 072-08: the same site with EVERY demo and plugin script minified, in .min/ (gitignored). Plain and minified are

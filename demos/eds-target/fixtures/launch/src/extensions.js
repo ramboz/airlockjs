@@ -3,7 +3,8 @@
 // Ads, a Meta pixel, a heatmap recorder and a consent banner. Vendors that ship a script are loaded from the stub hosts
 // the way a container's tag templates load them.
 import { WEB_SDK_CONFIG, DEMO_CONSENT, MARTECH_CONFIG } from '../../../scripts/demo-config.js';
-import { ADS_CONVERSION_ID, GA4_MEASUREMENT_ID, HOSTS, META_PIXEL_ID, TAG_CONSENT } from '../../../third-party/tag-config.js';
+import { ADS_CONVERSION_ID, BING_TAG_ID, GA4_MEASUREMENT_ID, HOSTS, LINKEDIN_CONVERSION_ID, LINKEDIN_PARTNER_ID, META_PIXEL_ID, TAG_CONSENT } from '../../../third-party/tag-config.js';
+import { installChat, installVideo } from '../../../third-party/script-tags.js';
 import { installHeatmap } from '../../../third-party/heatmap-tag.js';
 import { installConsentBanner } from '../../../third-party/consent-banner-tag.js';
 
@@ -90,7 +91,8 @@ export const tags = {
       this.ready = loadScript(`${HOSTS.gtag}/gtag.js?id=${GA4_MEASUREMENT_ID}`);
       return this.ready;
     },
-    event(name, params) { if (window.gtag && granted('analytics_storage')) window.gtag('event', name, params || {}); },
+    // send_to keeps a GA4 event on the GA4 stream: without it gtag sends the event to every configured id, including the Ads one.
+    event(name, params) { if (window.gtag && granted('analytics_storage')) window.gtag('event', name, { send_to: GA4_MEASUREMENT_ID, ...(params || {}) }); },
   },
   ads: {
     event(name, params) { if (window.gtag && granted('ad_storage')) window.gtag('event', name, { send_to: ADS_CONVERSION_ID, ...(params || {}) }); },
@@ -104,6 +106,26 @@ export const tags = {
     },
     track(name, params) { if (window.fbq && granted('ad_storage')) window.fbq('track', name, params || {}); },
   },
+  linkedin: {
+    async load() {
+      if (!granted('ad_storage')) return;
+      window._linkedin_data_partner_ids = [LINKEDIN_PARTNER_ID];
+      window.lintrk = function lintrk(...a) { (window.lintrk.q = window.lintrk.q || []).push(a); };
+      await loadScript(`${HOSTS.linkedin}/li.lms-analytics/insight.min.js`);
+    },
+    lead() { if (window.lintrk && granted('ad_storage')) window.lintrk('track', { conversion_id: LINKEDIN_CONVERSION_ID }); },
+  },
+  bing: {
+    async load() {
+      if (!granted('ad_storage')) return;
+      window.uetq = window.uetq || [];
+      window.uetq.push({ ti: BING_TAG_ID });
+      await loadScript(`${HOSTS.bing}/bat.js`);
+    },
+    lead() { if (window.uetq && granted('ad_storage')) window.uetq.push('event', 'lead', {}); },
+  },
+  chat: { load: () => installChat() },
+  video: { load: () => installVideo() },
   heatmap: { load: () => installHeatmap() },
   banner: { load: () => installConsentBanner() },
 };
