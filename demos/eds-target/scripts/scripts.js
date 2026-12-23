@@ -124,7 +124,7 @@ function loadDelayed(martech) {
 // ?tags=1 (spec 072-08 f-4f): the third-party tags the Launch arm runs, through the Airlock connectors. A separate dynamic import,
 // started in parallel with the lazy phase and never awaited, so it is not part of the Airlock JS awaited before the reveal.
 function startTags() {
-  // Offline perf harness and local dev only: a hosted page must never run the tag stubs' vendor endpoints.
+  // Offline perf harness and local dev only: a hosted page must never load the vendor tag scripts.
   if (!['airlock-perf.test', 'localhost', '127.0.0.1'].includes(location.hostname)) return;
   if (new URLSearchParams(location.search).get('tags') !== '1') return;
   import(`${window.hlx.codeBasePath}/scripts/airlock/airlock-tags.js`)
