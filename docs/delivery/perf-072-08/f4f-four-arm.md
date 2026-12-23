@@ -8,9 +8,9 @@ The hub does not beat Launch + Alloy on this page. Hero-shown is slower by about
 
 ## Setup
 
-- Tree: `demos/eds-target/.min` (`--tree min`), built from commit `ebb9f4a6` plus the review fixes; 5 runs per arm, mobile and desktop, cold and returning (100 runs, 0 excluded).
+- Tree: `demos/eds-target/.min` (`--tree min`), built from commit `ebb9f4a6` (meta.head; the later review fixes are not in this tree); 5 runs per arm, mobile and desktop, cold and returning (100 runs, 0 excluded).
 - Command: `node demos/eds-target/perf/perf-072.mjs --mode offline --runs 5 --profiles mobile,desktop --arms vanilla,direct,launch,airlock-tags,hub-tags --returning --tree min --label f4f`.
-- Load: 1-minute load 5.56 at start (16:11) and 5.85 at end (16:24). The host never fell below 4 in several hours, so this is not a low-load run. The arms were interleaved in one run, so they saw the same load. Spreads are small (most p25-p75 ranges are within a few ms), but absolute values may differ at low load.
+- Load: 1/5/15-minute load 5.19/7.91/10.56 at start (16:11) and 6.27/5.02/7.02 at end (16:24) (meta.json). The host never fell below 4 in several hours, so this is not a low-load run. The arms were interleaved in one run, so they saw the same load. Spreads are small (most p25-p75 ranges are within a few ms), but absolute values may differ at low load.
 - Same page, same pinned Alloy 2.31.1 and config, same decisions/propositions fixtures, same consent state per arm. Returning arms use the realistic identity + consent jar from f-4d.
 - Per-run guards fail a run if tag traffic is missing or unexpected (`tagArmMismatch`). Third-party hosts are stubbed locally; beacons get a 204.
 
@@ -59,7 +59,7 @@ No recorded Launch library exists in the repo or rig, so one was built (`demos/e
 
 ### Representativeness
 
-I did not fetch anything live. From general knowledge (not verified here, treat as an estimate), published Launch libraries are commonly in the tens to a few hundred KB gzip depending on extensions, with a typical enterprise container well above a small one. This container, at 59 KB gzip with Alloy bundled, sits in the lower-middle of that range.
+I did not fetch anything live. From general knowledge (not verified here, treat as an estimate), published Launch libraries are commonly in the tens to a few hundred KB gzip depending on extensions, with a typical enterprise container well above a small one. This container, at 59 KB gzip with Alloy bundled, is Alloy plus about 9 KB gzip, and the vendor scripts are 1-2 KB stubs, so it is lean next to a real enterprise container. The Airlock-vs-Launch margins here are therefore an UPPER bound on Airlock's deficit; the real gap may be smaller or reversed.
 
 Where it likely UNDER-states a real container:
 
@@ -75,9 +75,4 @@ Because the vendor stubs under-state Launch, the real hub-vs-Launch gap on a pro
 
 ## Kill criterion 1
 
-On this page, with this container, the hub does not offset its extra worker and JS: it is slower than Launch by 95 ms (desktop) and 556 ms (mobile) hero-shown, with TBT equal. As measured, criterion 1 stays MET (the hub adds cost and does not replace the bytes Launch would load). The verdict is for this fixture and does not settle the design: the packaging fixes F1/F2/F4 and a real container with real vendor scripts remain untested. The ADR-0075 text is not changed.
-
-## Notes
-
-- The perf arms were measured on the tree built before the review-v1 R27/R30/R31 fixes of the R22 slice. Those change only `storedAlloyGrantIn` (first identity cookie wins, which the realistic jar does not exercise), the stub host list in the harness (the Google Ads beacon host now gets the stub's 204 instead of whatever the old list did; the tag-traffic guards passed in all 100 runs, but this could shift the Ads arm slightly and was not re-measured), and gating `?tags=1` to the offline harness host or localhost.
-- Hero deltas of the earlier f4e doc read +353 / +187 ms (corrected in `bc1654ea`).
+Basis: the hub against flag-off Airlock with the same tags (same page, same stubs), which is the cost the extra worker adds. On mobile the hub ships about 38 KB more JS before interact (167760 vs 130018 B) and shows the hero 304 ms later; on desktop it ships about 44 KB more (189479 vs 144981 B) and shows the hero 59 ms later (medians of 5 runs, runs.jsonl). The hub replaces no bytes, so criterion 1 is MET as measured. The packaging fixes F1/F2/F4 (about 25-29 KB gzip) would not on their own close that gap. The Launch numbers above are context, not the basis: the container is small, so they are an upper bound on Airlock's deficit and the real gap may be smaller or reversed. The verdict is for this fixture and does not settle the design. The ADR-0075 text is not changed.

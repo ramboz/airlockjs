@@ -86,6 +86,8 @@ function main() {
   const stage = mkdtempSync(join(tmpdir(), "airlock-hosted-stage-"));
   process.on("exit", () => rmSync(stage, { recursive: true, force: true }));
   for (const n of COPY) cpSync(join(srcRoot, n), join(stage, n), { recursive: true });
+  // The offline perf harness's third-party tag bundle never ships to the hosted copy.
+  rmSync(join(stage, "scripts/airlock/airlock-tags.js"), { force: true });
 
   // demo-config.js is a shared, ~2 KiB file both arms load; the hosted copy keeps the plain source so its bytes stay
   // identical to the previously hosted file (only the IDs are substituted).
