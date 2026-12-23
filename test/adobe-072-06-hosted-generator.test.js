@@ -52,6 +52,8 @@ describe("072-06 hosted generator", () => {
     expect(readFileSync(join(out, "index.html"), "utf8")).toMatch(/noindex/);
     expect(existsSync(join(out, "scripts/airlock/alloy.min.js"))).toBe(true);
     expect(existsSync(join(out, "fixtures"))).toBe(false);
+    // 072-08 R36: the offline perf harness's tag bundle (it names the vendor hosts) never ships.
+    expect(existsSync(join(out, "scripts/airlock/airlock-tags.js"))).toBe(false);
     expect(existsSync(join(out, "fstab.yaml"))).toBe(false);
     expect(readFileSync(join(out, "scripts/demo-config.js"), "utf8")).not.toMatch(/Placeholder configuration/);
     const walk = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
@@ -76,6 +78,7 @@ describe("072-06 hosted generator", () => {
     expect(readFileSync(join(out, "scripts/demo-config.js"), "utf8")).toBe(plain);
     expect(readFileSync(join(out, "index.html"), "utf8")).toContain("__airlockPrestart");
     expect(statSync(join(out, "scripts/airlock/martech.js")).size).toBeLessThan(statSync(join(tmp, "hosted/scripts/airlock/martech.js")).size);
+    expect(existsSync(join(out, "scripts/airlock/airlock-tags.js"))).toBe(false);
     expect(run([join(tmp, "x"), "--env-file", envFile, "--tree", "bogus"]).status).toBe(1);
   });
 });

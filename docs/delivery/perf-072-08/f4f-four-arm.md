@@ -76,3 +76,8 @@ Because the vendor stubs under-state Launch, the real hub-vs-Launch gap on a pro
 ## Kill criterion 1
 
 Basis: the hub against flag-off Airlock with the same tags (same page, same stubs), which is the cost the extra worker adds. On mobile the hub ships about 38 KB more JS before interact (167760 vs 130018 B) and shows the hero 304 ms later; on desktop it ships about 44 KB more (189479 vs 144981 B) and shows the hero 59 ms later (medians of 5 runs, runs.jsonl). The hub replaces no bytes, so criterion 1 is MET as measured. The packaging fixes F1/F2/F4 (about 25-29 KB gzip) would not on their own close that gap. The Launch numbers above are context, not the basis: the container is small, so they are an upper bound on Airlock's deficit and the real gap may be smaller or reversed. The verdict is for this fixture and does not settle the design. The ADR-0075 text is not changed.
+
+## Notes
+
+- The perf arms were measured on the tree built before the review-v1 R27/R30/R31 fixes of the R22 slice. Those change only `storedAlloyGrantIn` (first identity cookie wins, which the realistic jar does not exercise), the stub host list in the harness (the Google Ads beacon host now gets the stub's 204 instead of whatever the old list did; the tag-traffic guards passed in all 100 runs, but this could shift the Ads arm slightly and was not re-measured), and gating `?tags=1` to the offline harness host or localhost.
+- Hero deltas of the earlier f4e doc read +353 / +187 ms (corrected in `bc1654ea`).
