@@ -1,5 +1,5 @@
 // Spec 072-06: the hosted-copy generator refuses unsafe targets and writes the IDs into one file only.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -39,6 +39,18 @@ describe("072-06 hosted generator", () => {
     expect(r.stderr).toMatch(/leaked/);
     expect(existsSync(out)).toBe(false);
   });
+
+  // 072-08 R66: parallel test files and perf runs all run build.mjs, which rewrites the shared .min tree.
+  it.skipIf(!process.env.AIRLOCK_ALLOY_BUNDLE)("concurrent demo builds do not clobber each other", async () => {
+    const build = () => new Promise((res) => {
+      const p = spawn("node", [join(ROOT, "demos/eds-target/build.mjs")], { env: process.env, stdio: ["ignore", "ignore", "pipe"] });
+      let err = "";
+      p.stderr.on("data", (d) => { err += d; });
+      p.on("close", (code) => res({ code, err }));
+    });
+    const results = await Promise.all([build(), build(), build()]);
+    expect(results.map((r) => r.code), results.map((r) => r.err).join("\n")).toEqual([0, 0, 0]);
+  }, 120000);
 
   it.skipIf(!process.env.AIRLOCK_ALLOY_BUNDLE)("writes the IDs only into demo-config.js and regenerates in place", () => {
     const out = join(tmp, "hosted");
