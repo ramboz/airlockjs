@@ -1,10 +1,11 @@
 // Spec 072-08 f-4f: the hand-built Launch container the four-arm comparison runs is a realistic size and shape, and has no busy loops.
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dataElements } from "../demos/eds-target/fixtures/launch/src/data-elements.js";
 import { buildContainer, TIERS } from "../demos/eds-target/fixtures/launch/src/tiers.js";
 import { rules } from "../demos/eds-target/fixtures/launch/src/rules.js";
 
+const SPIN = /while\s*\(\s*(?:true|1)\s*\)|performance\.now\(\)\s*[-<]\s*\w+\s*<|for\s*\(\s*;\s*;\s*\)/;
 const SRC = new URL("../demos/eds-target/fixtures/launch/src/", import.meta.url);
 
 describe("072-08 f-4f: Launch fixture container", () => {
@@ -21,9 +22,10 @@ describe("072-08 f-4f: Launch fixture container", () => {
     }
   });
   it("contains no artificial busy loops or spin waits", () => {
-    for (const f of ["runtime.js", "data-elements.js", "extensions.js", "rules.js", "filler.js", "tiers.js"]) {
-      expect(readFileSync(new URL(f, SRC), "utf8")).not.toMatch(/while\s*\(\s*(true|1)\s*\)|performance\.now\(\)\s*[-<]\s*\w+\s*<|for\s*\(\s*;\s*;\s*\)/);
-    }
+    for (const f of ["runtime.js", "data-elements.js", "extensions.js", "rules.js", "filler.js", "tiers.js"]) expect(readFileSync(new URL(f, SRC), "utf8")).not.toMatch(SPIN);
+    // The vendor stand-in generator and cores too (the generated ballast is built from gen.mjs, so scanning its source covers every emitted module).
+    const VG = new URL("../demos/eds-target/fixtures/", import.meta.url);
+    for (const f of ["vendor-gen/gen.mjs", "vendor-gen/build-vendors.mjs", ...readdirSync(new URL("vendor-src/", VG)).map((n) => `vendor-src/${n}`)]) expect(readFileSync(new URL(f, VG), "utf8")).not.toMatch(SPIN);
   });
   it("builds the S, M and L tiers to their documented counts, with unique names", () => {
     for (const [name, spec] of Object.entries(TIERS)) {

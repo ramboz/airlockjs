@@ -29,7 +29,7 @@ import { brotliCompressSync, constants as zc, gzipSync } from "node:zlib";
 import { createHash, createPublicKey } from "node:crypto";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { hubArmMismatch, hubFallbackOf, parseVariant, tagArmMismatch, tagEventParity, tagEvents, thirdPartyCounts,
+import { enforceTagParity, hubArmMismatch, hubFallbackOf, parseVariant, summarizeInteraction, tagArmMismatch, tagEvents, thirdPartyCounts,
   bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, edgeErrorCount, groupStats, liveRefusals, liveRoute, outputLeakFindings, parseMode, plannedLoads,
   renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "./perf-072-core.mjs";
@@ -332,15 +332,7 @@ async function postLoadInteraction(cdp, page, prof) {
   await sleep(1500);
   const after = await metrics();
   const r = JSON.parse(await evalv("JSON.stringify({ ix: window.__perf.ix, lt: window.__perf.longTasks.slice(" + lt0 + ") })"));
-  const clicks = r.ix.filter((e) => e.name === "click" || e.name === "pointerup" || e.name === "mouseup");
-  // Event Timing reports only events of 16 ms or more; a click with none above that is recorded as 0 ("under 16 ms"), not dropped.
-  const worst = (xs, f) => (xs.length ? Math.max(...xs.map(f)) : 0);
-  return {
-    ixEvents: r.ix.length, ixDurationMs: worst(r.ix, (e) => e.duration), ixClickDurationMs: worst(clicks, (e) => e.duration),
-    ixInputDelayMs: worst(r.ix, (e) => e.processingStart - e.start), ixProcessingMs: worst(r.ix, (e) => e.processingEnd - e.processingStart),
-    ixLongTaskCount: r.lt.length, ixLongTaskMs: r.lt.reduce((s, t) => s + t.duration, 0),
-    ixScriptMs: Math.round(1000 * ((after.ScriptDuration || 0) - (before.ScriptDuration || 0))), ixTaskMs: Math.round(1000 * ((after.TaskDuration || 0) - (before.TaskDuration || 0))),
-  };
+  return { ...summarizeInteraction(r.ix, r.lt), ixScriptMs: Math.round(1000 * ((after.ScriptDuration || 0) - (before.ScriptDuration || 0))), ixTaskMs: Math.round(1000 * ((after.TaskDuration || 0) - (before.TaskDuration || 0))) };
 }
 
 /** One cold load of one variant under one profile. Returns a metrics row with no URL in it. */
@@ -368,7 +360,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
       if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith("data:")) {
         const u = new URL(m.params.request.url);
         reqs.set(`${m.sessionId}:${m.params.requestId}`, {
-          path: u.pathname, query: u.search, host: u.hostname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
+          path: u.pathname, query: u.search, body: m.params.request.postData || "", host: u.hostname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
           workerScript: /\.worker\.js$/.test(u.pathname), interact: /\/ee\/(.*\/)?v1\/interact$/.test(u.pathname),
           edge: /(^|\.)adobedc\.net$|(^|\.)demdex\.net$/.test(u.hostname),
         });
@@ -632,7 +624,8 @@ async function main() {
   const label = arg("label", mode);
   const out = join(ROOT, "rig/out/perf-072", label);
   mkdirSync(out, { recursive: true });
-  const meta = { label, mode, encoding: BROTLI ? "br" : "gzip", tree: SITE_ROOT === DEMO ? "plain" : "min", head, runs, plannedLoads: loads, profiles, variants, chrome: execFileSync(CHROME, ["--version"], { encoding: "utf8" }).trim(), startedAt: new Date().toISOString(), loadStart: loadavg(), profilesSpec: PROFILES, edgeDelayMs: mode === "offline" ? Number(arg("edge-delay", 150)) : null };
+  const treeHash = (() => { const h = createHash("sha256"); const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const f = join(d, e.name); if (e.isDirectory()) walk(f); else { h.update(f.slice(SITE_ROOT.length)); h.update(readFileSync(f)); } } }; walk(SITE_ROOT); return h.digest("hex"); })();
+  const meta = { label, mode, treeSha256: treeHash, encoding: BROTLI ? "br" : "gzip", tree: SITE_ROOT === DEMO ? "plain" : "min", head, runs, plannedLoads: loads, profiles, variants, chrome: execFileSync(CHROME, ["--version"], { encoding: "utf8" }).trim(), startedAt: new Date().toISOString(), loadStart: loadavg(), profilesSpec: PROFILES, edgeDelayMs: mode === "offline" ? Number(arg("edge-delay", 150)) : null };
   for (const f of ["runs.jsonl", "smoke.jsonl", "stop.json", "leaks.json"]) rmSync(join(out, f), { force: true });
   writeFileSync(join(out, "meta.json"), JSON.stringify(meta, null, 2));
   const runsFile = join(out, "runs.jsonl");
@@ -715,34 +708,6 @@ async function main() {
   writeFileSync(join(out, "leaks.json"), JSON.stringify(check, null, 2));
   console.log(`leak check: ${check.leaks.length} findings, gitleaks ${check.gitleaks}`);
   if (stop || check.leaks.length || check.gitleaks !== "clean") process.exit(1);
-}
-
-// f-4g: per-load tag-event parity. For each (profile, tier, visitor kind) the reference is the most common tag-event signature of the Launch loads; every
-// tag-arm load of the same group must send exactly those events (ANY documented, unavoidable difference goes in PARITY_ALLOWED with its reason).
-// A mismatching load is marked failed so it never reaches a median, and the run exits non-zero.
-export const PARITY_ALLOWED = {
-  // The 10 s engagement timer starts at a different instant in each arm (Launch rule fire vs startTags), and a load ends at roughly 8 to 12 s, so whether it fires before the load is read depends on wall clock, not on the tag work.
-  "ga:scroll": "scroll beacons are throttled by wall clock; count depends on scroll timing, not tag work",
-  "chat": "the widget's follow-up ping is scheduled by timer; a load can end before it fires",
-  "heatmap": "the recorder batches by wall clock; its beacon count varies per run",
-  "ga:user_engagement": "timer at 10 s from rule start; fires or not depending on load length",
-};
-export function enforceTagParity(rows) {
-  const groupOf = (r) => { const v = parseVariant(r.variant); return `${r.profile}|${v.tier || "S"}|${v.returning}`; };
-  const sig = (r) => JSON.stringify(r.tagEvents || {});
-  const ref = {};
-  const counts = {};
-  for (const r of rows) if (r.done && !r.failed && parseVariant(r.variant).base === "launch") { const g = groupOf(r); counts[g] = counts[g] || {}; counts[g][sig(r)] = (counts[g][sig(r)] || 0) + 1; }
-  for (const [g, c] of Object.entries(counts)) ref[g] = JSON.parse(Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]);
-  const mismatches = [];
-  for (const r of rows) {
-    const base = parseVariant(r.variant).base;
-    if (!r.done || r.failed || !(base === "launch" || base.endsWith("-tags"))) continue;
-    const g = groupOf(r);
-    const diffs = ref[g] ? tagEventParity(ref[g], r.tagEvents || {}, PARITY_ALLOWED) : ["no Launch reference"];
-    if (diffs.length) { mismatches.push({ variant: r.variant, profile: r.profile, seq: r.seq, diffs }); r.done = false; r.failed = true; r.error = `tag-event parity: ${diffs.join("; ")}`; }
-  }
-  return { reference: ref, allowed: PARITY_ALLOWED, mismatches };
 }
 
 /** Scans every text output in dir for leaks (values from ~/.airlock/demo-072.env, never printed) and runs gitleaks. */

@@ -333,7 +333,7 @@ suite("072-08 f-4f: four-arm guards", () => {
   });
 });
 
-import { parseVariant, tagEventKey, tagEvents, tagEventParity, tagArmMismatch as tierMismatch } from "../demos/eds-target/perf/perf-072-core.mjs";
+import { enforceTagParity, parseVariant, summarizeInteraction, tagEventKey, tagEvents, tagEventParity, tagArmMismatch as tierMismatch } from "../demos/eds-target/perf/perf-072-core.mjs";
 suite("072-08 f-4g: tier variants and tag-event parity", () => {
   it("parses <base>[@tier][-returning]", () => {
     expect(parseVariant("launch@M")).toEqual({ base: "launch", tier: "M", returning: false });
@@ -345,6 +345,8 @@ suite("072-08 f-4g: tier variants and tag-event parity", () => {
     expect(tagEventKey({ host: "www.google-analytics.com", path: "/g/collect", query: "v=2" })).toBeNull();
     expect(tagEventKey({ host: "bat.bing.com", path: "/action/0", query: "evt=custom" })).toBe("bing:custom");
     expect(tagEventKey({ host: "bat.bing.com", path: "/bat.js", query: "" })).toBeNull();
+    expect(tagEventKey({ host: "widget.chat-demo.example", path: "/widget.js", query: "" })).toBeNull();
+    expect(tagEventKey({ host: "widget.chat-demo.example", path: "/ping", query: "" })).toBe("chat");
     expect(tagEventKey({ host: "px.ads.linkedin.com", path: "/c", query: "conversionId=1" })).toBe("linkedin:lead");
     expect(tagEventKey({ host: "www.googletagmanager.com", path: "/gtag/js", query: "" })).toBeNull();
     expect(tagEvents([{ host: "www.facebook.com", path: "/tr", query: "ev=Lead" }, { host: "www.facebook.com", path: "/tr", query: "ev=Lead" }])).toEqual({ "fb:Lead": 2 });
@@ -358,5 +360,31 @@ suite("072-08 f-4g: tier variants and tag-event parity", () => {
     const tp = { ga: 1, ads: 1, fb: 1, heatmap: 1, linkedin: 0, bing: 0, chat: 0, video: 0, cmp: 0 };
     expect(tierMismatch("launch@S-returning", { tp, satellite: true })).toBeNull();
     expect(tierMismatch("hub-tags@M-returning", { tp, satellite: true })).toMatch(/linkedin, bing, chat/);
+  });
+  it("counts one event per line of a batched GA4 POST body", () => {
+    const body = "en=scroll&epn.percent_scrolled=25\r\nen=scroll&epn.percent_scrolled=50\r\nen=page_view";
+    expect(tagEvents([{ host: "www.google-analytics.com", path: "/g/collect", query: "?v=2&tid=G-1", body }])).toEqual({ "ga:page_view": 1, "ga:scroll": 2 });
+  });
+  it("an allowed key may differ in count but never in presence", () => {
+    const allowed = { "ga:scroll": "x" };
+    expect(tagEventParity({ "ga:scroll": 4 }, { "ga:scroll": 1 }, allowed)).toEqual([]);
+    expect(tagEventParity({ "ga:scroll": 4 }, {}, allowed)).toEqual(["ga:scroll: 4 vs 0"]);
+    expect(tagEventParity({ "ga:user_engagement": 2 }, {}, {}, { "ga:user_engagement": "timer" })).toEqual([]);
+    expect(tagEventParity({ "ga:scroll": 2 }, {}, {}, { "ga:user_engagement": "timer" })).toEqual(["ga:scroll: 2 vs 0"]);
+    expect(tagEventParity({}, { heatmap: 1 }, { heatmap: "x" })).toEqual(["heatmap: 0 vs 1"]);
+  });
+  it("enforceTagParity fails a load that drops an allowed key, and keeps the others", () => {
+    const ev = { "ads:page_view": 1, "ga:scroll": 4, heatmap: 2, chat: 2 };
+    const row = (variant, tagEvents, seq) => ({ variant, profile: "desktop", seq, done: true, failed: false, tagEvents });
+    const rows = [row("launch@M", ev, 1), row("launch@M", ev, 2), row("launch@M", ev, 3), row("airlock-tags@M", { ...ev, "ga:scroll": 1 }, 4), row("hub-tags@M", { "ads:page_view": 1, "ga:scroll": 1 }, 5)];
+    const { mismatches } = enforceTagParity(rows);
+    expect(mismatches.map((m) => m.variant)).toEqual(["hub-tags@M"]);
+    expect(rows[4]).toMatchObject({ done: false, failed: true });
+    expect(rows[3].done).toBe(true);
+  });
+  it("summarizes the interaction: click duration separate from the longest event", () => {
+    const ix = [{ name: "pointerdown", duration: 16, start: 10, processingStart: 12, processingEnd: 14 }, { name: "click", duration: 8, start: 20, processingStart: 20, processingEnd: 25 }];
+    expect(summarizeInteraction(ix, [{ duration: 60 }])).toMatchObject({ ixEvents: 2, ixDurationMs: 16, ixClickDurationMs: 8, ixProcessingMs: 5, ixLongTaskCount: 1, ixLongTaskMs: 60 });
+    expect(summarizeInteraction([], [])).toMatchObject({ ixDurationMs: 0, ixClickDurationMs: 0 });
   });
 });

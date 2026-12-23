@@ -2,8 +2,8 @@
 // each stand-in is the wire-contract core in fixtures/vendor-src plus generated "feature modules" that give it a realistic size and shape:
 // parse and compile weight from many distinct functions, an init that builds tables and closures, parses the query string and cookies,
 // reads storage, scans the DOM and registers listeners, and a few listeners that do small work on click and scroll. There are no busy loops:
-// the eager work is the init of the first `eager` modules, and the number is calibrated (calibrate.mjs) so the main-thread time matches a
-// target taken from public figures. The same generator also writes the custom-code actions of the container's filler rules.
+// the eager work is the init of the first `eager` modules. `units` is bisected to a gzip target (build-vendors.mjs --calibrate); `eager` is a chosen
+// ratio and is NOT calibrated to any published main-thread time. The same generator also writes the custom-code actions of the container's filler rules.
 
 /** Deterministic PRNG (mulberry32). */
 export const rng = (seed) => {

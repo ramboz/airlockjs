@@ -350,32 +350,87 @@ export const tagArmMismatch = (variant, { tp, satellite, tagsFailed }) => {
   return missing.length ? `tag traffic missing: ${missing.join(", ")}` : null;
 };
 
-// The tag events a load sent, as sorted "kind:key" strings with their counts, from the third-party requests (host, path, query). The key is what the
-// vendor calls the event: GA4 and Ads `en`, Meta `ev`, Bing `evt`, LinkedIn a conversion id (lead) or none (page view); chat and video are one ping each.
-export const tagEventKey = ({ host, path, query = "" }) => {
+// The tag events a load sent, as sorted "kind:key" strings with their counts, from the third-party requests (host, path, query, body). The key is what the
+// vendor calls the event: GA4 and Ads `en`, Meta `ev`, Bing `evt`, LinkedIn a conversion id (lead) or none (page view); chat, video and the recorder count
+// one event per beacon. Script fetches and config pings with no event name are not events. A batched GA4 POST (shared params on the query, one `en=` line
+// per event in the body, as gtag and the Airlock coalescer send it) counts one event per body line, so batching never hides or merges events.
+const SCRIPT_PATH = /\.m?js$/;
+export const tagEventKeys = ({ host, path, query = "", body = "" }) => {
   const kind = THIRD_PARTY_KIND[host];
-  if (!kind || ["launch", "gtag", "fbevents", "liinsight", "cmp"].includes(kind)) return null;
-  // Static vendor script fetches and config pings (no event name on the wire) are not tag events.
+  if (!kind || ["launch", "gtag", "fbevents", "liinsight", "cmp"].includes(kind) || SCRIPT_PATH.test(path)) return [];
+  if (kind === "ga" || kind === "ads") {
+    const lines = body ? String(body).split(/\r?\n/).filter(Boolean) : [];
+    const names = lines.length ? lines.map((l) => new URLSearchParams(l).get("en")) : [new URLSearchParams(query).get("en")];
+    return names.filter(Boolean).map((n) => `${kind}:${n}`);
+  }
   const q = new URLSearchParams(query);
-  if ((kind === "bing" && !q.get("evt")) || ((kind === "ga" || kind === "ads") && !q.get("en"))) return null;
-  if (kind === "ga" || kind === "ads") return `${kind}:${q.get("en") || path.split("/").pop()}`;
-  if (kind === "fb") return `fb:${q.get("ev") || "?"}`;
-  if (kind === "bing") return `bing:${q.get("evt") || "?"}`;
-  if (kind === "linkedin") return `linkedin:${q.get("conversionId") ? "lead" : "page_view"}`;
-  return kind;
+  if (kind === "bing") return q.get("evt") ? [`bing:${q.get("evt")}`] : [];
+  if (kind === "fb") return [`fb:${q.get("ev") || "?"}`];
+  if (kind === "linkedin") return [`linkedin:${q.get("conversionId") ? "lead" : "page_view"}`];
+  return [kind];
 };
+export const tagEventKey = (r) => tagEventKeys(r)[0] ?? null;
 export const tagEvents = (reqs) => {
   const out = {};
-  for (const r of reqs) { const k = tagEventKey(r); if (k) out[k] = (out[k] || 0) + 1; }
+  for (const r of reqs) for (const k of tagEventKeys(r)) out[k] = (out[k] || 0) + 1;
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)));
 };
 
 // Per-run parity: the Launch and Airlock arms of one tier must send the same tag events. `allowed` lists the documented, unavoidable differences
 // (key -> reason); an allowed key may differ, anything else is a mismatch. Returns the differences (an empty array is parity).
-export const tagEventParity = (a, b, allowed = {}) => {
+export const tagEventParity = (a, b, allowed = {}, optional = {}) => {
   const out = [];
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    if ((a[k] || 0) !== (b[k] || 0) && !(k in allowed)) out.push(`${k}: ${a[k] || 0} vs ${b[k] || 0}`);
+    const x = a[k] || 0, y = b[k] || 0;
+    if (x === y) continue;
+    // An allowed key may differ in count, but never in presence: an arm that drops the event entirely (or invents it) is still a mismatch.
+    if (k in allowed && x > 0 && y > 0) continue;
+    // An optional key is timer-driven: it may be absent in either arm of any single load (the harness reports how often, per arm).
+    if (k in optional) continue;
+    out.push(`${k}: ${x} vs ${y}`);
   }
   return out;
+};
+
+// f-4g: per-load tag-event parity. For each (profile, tier, visitor kind) the reference is the most common tag-event signature of the Launch loads; every
+// tag-arm load of the same group must send exactly those events (ANY documented, unavoidable difference goes in PARITY_ALLOWED with its reason).
+// A mismatching load is marked failed so it never reaches a median, and the run exits non-zero.
+export const PARITY_ALLOWED = {
+  // Counts of these may differ between arms, never presence: the key must be sent at least once in both. Events are counted per event (batched GA4 bodies are decoded), so a difference here is not request batching.
+  "ga:scroll": "the number of depth marks reached depends on how far the scripted wheel scroll goes before the load is read",
+  "chat": "the widget's follow-up ping is scheduled by timer; a load can end before it fires",
+  "heatmap": "the recorder flushes on a timer and on unload; its beacon count depends on when the load is read",
+};
+export const PARITY_OPTIONAL = {
+  "ga:user_engagement": "GA4's engagement event is timer/visibility driven; within one arm it is present in some loads and absent in others (seen in f4g2: Launch and both Airlock arms)",
+};
+export function enforceTagParity(rows) {
+  const groupOf = (r) => { const v = parseVariant(r.variant); return `${r.profile}|${v.tier || "S"}|${v.returning}`; };
+  const sig = (r) => JSON.stringify(r.tagEvents || {});
+  const ref = {};
+  const counts = {};
+  for (const r of rows) if (r.done && !r.failed && parseVariant(r.variant).base === "launch") { const g = groupOf(r); counts[g] = counts[g] || {}; counts[g][sig(r)] = (counts[g][sig(r)] || 0) + 1; }
+  for (const [g, c] of Object.entries(counts)) ref[g] = JSON.parse(Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]);
+  const mismatches = [];
+  for (const r of rows) {
+    const base = parseVariant(r.variant).base;
+    if (!r.done || r.failed || !(base === "launch" || base.endsWith("-tags"))) continue;
+    const g = groupOf(r);
+    const diffs = ref[g] ? tagEventParity(ref[g], r.tagEvents || {}, PARITY_ALLOWED, PARITY_OPTIONAL) : ["no Launch reference"];
+    if (diffs.length) { mismatches.push({ variant: r.variant, profile: r.profile, seq: r.seq, diffs }); r.done = false; r.failed = true; r.error = `tag-event parity: ${diffs.join("; ")}`; }
+  }
+  return { reference: ref, allowed: PARITY_ALLOWED, optional: PARITY_OPTIONAL, mismatches };
+}
+
+
+// Spec 072-08 f-4g: the Event Timing / long-task summary of the post-load interaction. Event Timing reports only events of 16 ms or more, so a click
+// with none above that is recorded as 0 ("under 16 ms"), not dropped; ixDurationMs is the longest event of any type, not the click.
+export const summarizeInteraction = (ix, longTasks) => {
+  const clicks = ix.filter((e) => e.name === "click" || e.name === "pointerup" || e.name === "mouseup");
+  const worst = (xs, f) => (xs.length ? Math.max(...xs.map(f)) : 0);
+  return {
+    ixEvents: ix.length, ixDurationMs: worst(ix, (e) => e.duration), ixClickDurationMs: worst(clicks, (e) => e.duration),
+    ixInputDelayMs: worst(ix, (e) => e.processingStart - e.start), ixProcessingMs: worst(ix, (e) => e.processingEnd - e.processingStart),
+    ixLongTaskCount: longTasks.length, ixLongTaskMs: longTasks.reduce((n, t) => n + t.duration, 0),
+  };
 };
