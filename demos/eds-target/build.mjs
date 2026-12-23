@@ -7,26 +7,12 @@ import { build, transform } from "esbuild";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ensureMartechAsset } from "../../rig/adobe-b5-martech.mjs";
 import { DEFERRED_SIBLINGS, assertCriticalPath, measureCriticalPath } from "../../rig/critical-path-budget.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-
-// Concurrent builds (parallel test files, a perf run) rewrite the same scripts/ and .min/ trees; serialize them with an exclusive lock directory.
-const lock = join(tmpdir(), `airlock-eds-target-build-${createHash("sha256").update(here).digest("hex").slice(0, 12)}.lock`);
-for (let waited = 0; ; waited += 100) {
-  try { mkdirSync(lock); break; } catch (e) {
-    if (e.code !== "EEXIST") throw e;
-    let age = 0;
-    try { age = Date.now() - statSync(lock).mtimeMs; } catch { continue; }
-    if (age > 300000) { rmSync(lock, { recursive: true, force: true }); continue; }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-}
-process.on("exit", () => rmSync(lock, { recursive: true, force: true }));
 const root = resolve(here, "../..");
 const out = join(here, "scripts/airlock");
 const ALLOY_SHA256 = "7dd09409bb07d47b1b2289eec4ca15d67084a85a3d832bef6c73180889da32e8";

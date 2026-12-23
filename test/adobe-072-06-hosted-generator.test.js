@@ -10,7 +10,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GEN = join(ROOT, "demos/eds-target/generate-hosted.mjs");
 const FAKE_ORG = "ABCDEF0123456789ABCDEF01@AdobeOrg";
 const FAKE_DS = "11111111-2222-3333-4444-555555555555";
-const run = (args) => spawnSync("node", [GEN, ...args], { encoding: "utf8", env: process.env });
+const LOCKED = join(ROOT, "test/helpers/locked-node.mjs");
+const run = (args) => spawnSync("node", [LOCKED, GEN, ...args], { encoding: "utf8", env: process.env });
 
 describe("072-06 hosted generator", () => {
   const tmp = mkdtempSync(join(tmpdir(), "gen-072-06-"));
@@ -41,9 +42,9 @@ describe("072-06 hosted generator", () => {
   });
 
   // 072-08 R66: parallel test files and perf runs all run build.mjs, which rewrites the shared .min tree.
-  it.skipIf(!process.env.AIRLOCK_ALLOY_BUNDLE)("concurrent demo builds do not clobber each other", async () => {
+  it.skipIf(!process.env.AIRLOCK_ALLOY_BUNDLE)("concurrent demo builds through the lock helper all succeed", async () => {
     const build = () => new Promise((res) => {
-      const p = spawn("node", [join(ROOT, "demos/eds-target/build.mjs")], { env: process.env, stdio: ["ignore", "ignore", "pipe"] });
+      const p = spawn("node", [LOCKED, join(ROOT, "demos/eds-target/build.mjs")], { env: process.env, stdio: ["ignore", "ignore", "pipe"] });
       let err = "";
       p.stderr.on("data", (d) => { err += d; });
       p.on("close", (code) => res({ code, err }));

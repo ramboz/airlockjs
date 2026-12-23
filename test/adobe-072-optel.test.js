@@ -58,7 +58,7 @@ describe.runIf(real)("072-04 AC2/AC3: checkpoints in real Chromium (fixtures onl
   const VENDOR = /adobedc\.(demdex|net)|edge\.adobedc\.net/;
   let browser;
   beforeAll(() => {
-    execFileSync("node", [join(DEMO, "build.mjs")], { cwd: ROOT, stdio: "pipe", env: process.env });
+    execFileSync("node", [join(ROOT, "test/helpers/locked-node.mjs"), join(DEMO, "build.mjs")], { cwd: ROOT, stdio: "pipe", env: process.env });
   }, 60000);
   beforeAll(async () => { browser = await chromium.launch(); });
   afterAll(async () => { await browser?.close(); });
