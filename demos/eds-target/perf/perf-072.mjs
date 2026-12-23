@@ -70,9 +70,9 @@ const RETURNING_COOKIES = [
 ];
 // One live attempt per slice (072-07's attempt is spent and has its own markers): any of these existing means the owner's grant has been used.
 const SPENT_MARKERS = spentMarkers({ root: ROOT, home: homedir() });
-const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$|^(assets\.adobedtm\.com|www\.googletagmanager\.com|www\.google-analytics\.com|www\.googleadservices\.com|connect\.facebook\.net|www\.facebook\.com|static\.heatmap-demo\.example|cmp\.consent-demo\.example)$/;
+const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$|^(assets\.adobedtm\.com|www\.googletagmanager\.com|www\.google-analytics\.com|www\.google\.com|www\.googleadservices\.com|connect\.facebook\.net|www\.facebook\.com|static\.heatmap-demo\.example|cmp\.consent-demo\.example)$/;
 // Hosts whose static files live in fixtures/third-party/<host>/ (vendor script stubs, the built Launch container, the banner config); every other request to them is a beacon and gets a 204.
-const THIRD_PARTY_HOSTS = new Set(["assets.adobedtm.com", "www.googletagmanager.com", "connect.facebook.net", "static.heatmap-demo.example", "cmp.consent-demo.example", "www.google-analytics.com", "www.google.com", "www.facebook.com"]);
+const THIRD_PARTY_HOSTS = new Set(["assets.adobedtm.com", "www.googletagmanager.com", "connect.facebook.net", "static.heatmap-demo.example", "cmp.consent-demo.example", "www.google-analytics.com", "www.google.com", "www.googleadservices.com", "www.facebook.com"]);
 
 // Lighthouse's mobile (moto g power, slow 4G) and desktop constants, as packet-level shaping.
 export const PROFILES = {
