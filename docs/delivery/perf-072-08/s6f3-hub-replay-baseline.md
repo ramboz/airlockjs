@@ -17,7 +17,7 @@ Status: recorded and classified baseline, not a pass bar. Flag-off stays the bar
 | after f-4b 4a + 4b-1 (hub→main `decisions` relay, G3) and the review-v2 fixes | 416 | 164 | 1 |
 | after the A' review-v3 follow-ups (this run, low-load attempt) | **416** | **164** | **1** |
 
-| after R22 (consent-only stored cookie no longer opens the 071-94 seal; one added test, 0 per-test diffs; load 6-20, VITEST_MAX_WORKERS=2) | **417** | **164** | **1** |
+| after R22 (consent-only stored cookie no longer opens the 071-94 seal; one added test, 0 status diffs; the already-failing Blob test's count changed 4/4 to 2/2 only; load 6-20, VITEST_MAX_WORKERS=2) | **417** | **164** | **1** |
 | flag-off bar (443 after R22; 442 before) | 443 | 138 | 1 |
 
 A first attempt on this tree was voided: the host load average was 10-22 and the hub replay gave 409-416 passed with 24-26 unclassified Chromium timeouts and offline-guard failures that also failed in flag-off (flag-off itself gave 433/147/1 in one run). The cause was host load, not the product. The attempt above ran at a 1-minute load of about 3.5-9.6 with VITEST_MAX_WORKERS=2.
