@@ -128,7 +128,7 @@ function startTags() {
   if (!['airlock-perf.test', 'localhost', '127.0.0.1'].includes(location.hostname)) return;
   if (new URLSearchParams(location.search).get('tags') !== '1') return;
   import(`${window.hlx.codeBasePath}/scripts/airlock/airlock-tags.js`)
-    .then((m) => m.startTags())
+    .then((m) => m.startTags(new URLSearchParams(location.search).get('tier')))
     .then(() => rec('airlock:tags'))
     .catch((e) => { window.__demo.tagsFailed = String(e); console.warn('tags failed (page unaffected):', e); });
 }

@@ -1,21 +1,25 @@
 // Arm 4 of the f-4f comparison: the same tags the Launch container runs, run through Airlock connectors where one exists
-// (GA4 gtag, Google Ads, the Meta pixel). The triggers mirror the Launch rules that fire those tags (page view, offer CTA,
+// (GA4 gtag, Google Ads, the Meta pixel, and from tier M LinkedIn Insight and Bing UET; Floodlight is not run in either arm). The triggers mirror the Launch rules that fire those tags (page view, offer CTA,
 // hero link, navigation, outbound, download, mailto/tel, form submit, scroll depth, engagement timers, errors). The
 // heatmap recorder and the consent banner have no connector and run on the main thread, from the same modules and at the
 // same moments, as in the Launch arm; they are not omitted. Opted in with ?tags=1 and never awaited by the page.
-import { bootGa4Gtag, bootGoogleAds, bootMetaPixel } from '../../../adapters/eds/index.js';
-import { ADS_CONVERSION_ID, GA4_MEASUREMENT_ID, META_PIXEL_ID, TAG_CONSENT } from './tag-config.js';
+import { bootBingUet, bootGa4Gtag, bootGoogleAds, bootLinkedInInsight, bootMetaPixel } from '../../../adapters/eds/index.js';
+import { ADS_CONVERSION_ID, BING_TAG_ID, GA4_MEASUREMENT_ID, LINKEDIN_CONVERSION_ID, LINKEDIN_PARTNER_ID, META_PIXEL_ID, TAG_CONSENT, TIER_TAGS, tierOf } from './tag-config.js';
+import { installChat, installVideo } from './script-tags.js';
 import { installHeatmap } from './heatmap-tag.js';
 import { installConsentBanner } from './consent-banner-tag.js';
 
 const closest = (e, selector) => (e.target && e.target.closest ? e.target.closest(selector) : null);
 
-export async function startTags() {
+export async function startTags(tierName) {
+  const tags = TIER_TAGS[tierOf(tierName)];
   const common = { consent: TAG_CONSENT };
-  const [ga4, ads, meta] = await Promise.all([
+  const [ga4, ads, meta, linkedin, bing] = await Promise.all([
     bootGa4Gtag({ ...common, measurementId: GA4_MEASUREMENT_ID }),
     bootGoogleAds({ ...common, conversionId: ADS_CONVERSION_ID }),
     bootMetaPixel({ ...common, pixelId: META_PIXEL_ID }),
+    tags.includes('linkedin') ? bootLinkedInInsight({ ...common, partnerId: LINKEDIN_PARTNER_ID, conversionId: LINKEDIN_CONVERSION_ID }) : null,
+    tags.includes('bing') ? bootBingUet({ ...common, tagId: BING_TAG_ID }) : null,
   ]);
   const gaEvent = (event, params) => ga4.push({ event, ...(params || {}) });
   const adsEvent = (event, params) => ads.push({ event, ...(params || {}) });
@@ -26,13 +30,21 @@ export async function startTags() {
   gaEvent('page_view', { page_title: document.title, page_location: location.href, page_referrer: document.referrer });
   adsEvent('page_view');
   metaEvent('page_view');
-  const onLoad = () => installHeatmap();
+  if (linkedin) linkedin.push({ event: 'page_view' });
+  if (bing) bing.push({ event: 'page_view' });
+  const onLoad = () => {
+    installHeatmap();
+    if (tags.includes('chat')) installChat();
+    if (tags.includes('video')) installVideo();
+  };
   if (document.readyState === 'complete') onLoad(); else addEventListener('load', onLoad);
 
   document.addEventListener('click', (e) => {
-    if (closest(e, 'main .offer a')) {
+    if (closest(e, 'main a.cta')) {
       gaEvent('select_promotion', { promotion_name: 'demo-xt-offer' });
       metaEvent('lead', { content_name: 'demo-xt-offer' });
+      if (linkedin) linkedin.push({ event: 'lead' });
+      if (bing) bing.push({ event: 'lead' });
     }
     if (closest(e, 'main .hero a')) {
       const h = document.querySelector('main .hero h1');
@@ -68,5 +80,5 @@ export async function startTags() {
     setTimeout(() => { if (document.visibilityState === 'visible') gaEvent('user_engagement', { engagement_time_msec: ms }); }, ms);
   }
   addEventListener('error', (e) => gaEvent('exception', { description: String(e.message).slice(0, 100), fatal: false }));
-  return { ga4, ads, meta };
+  return { ga4, ads, meta, linkedin, bing };
 }
