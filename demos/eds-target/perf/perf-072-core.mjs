@@ -313,27 +313,69 @@ export const hubArmMismatch = (variant, hubSession, hubFallback) => (variant.sta
 export const hubFallbackOf = ({ hubSession, hubFallback, earlyFallback, earlyAdopted }) =>
   hubFallback || earlyFallback || (hubSession && !earlyAdopted ? "early session not adopted" : null);
 
-// Spec 072-08 f-4f: the third-party stub hosts, by the kind of request they carry.
+// Spec 072-08 f-4g: a variant is `<base>[@<tier>][-returning]` (launch@M, airlock-tags@L-returning); the tier is S, M or L.
+export const parseVariant = (variant) => {
+  const returning = /-returning$/.test(variant);
+  const [base, tier = null] = variant.replace(/-returning$/, "").split("@");
+  return { base, tier, returning };
+};
+
+// Spec 072-08 f-4f/f-4g: the third-party stub hosts, by the kind of request they carry.
 const THIRD_PARTY_KIND = {
   "assets.adobedtm.com": "launch", "www.googletagmanager.com": "gtag", "connect.facebook.net": "fbevents", "www.google-analytics.com": "ga",
-  "www.google.com": "ads", "www.facebook.com": "fb", "static.heatmap-demo.example": "heatmap", "cmp.consent-demo.example": "cmp",
+  "www.google.com": "ads", "www.googleadservices.com": "ads", "www.facebook.com": "fb", "static.heatmap-demo.example": "heatmap", "cmp.consent-demo.example": "cmp",
+  "snap.licdn.com": "liinsight", "px.ads.linkedin.com": "linkedin", "bat.bing.com": "bing", "widget.chat-demo.example": "chat", "analytics.video-demo.example": "video",
 };
+const KINDS = ["launch", "gtag", "fbevents", "ga", "ads", "fb", "heatmap", "cmp", "liinsight", "linkedin", "bing", "chat", "video"];
 export const thirdPartyCounts = (reqs) => {
-  const out = { launch: 0, gtag: 0, fbevents: 0, ga: 0, ads: 0, fb: 0, heatmap: 0, cmp: 0 };
+  const out = Object.fromEntries(KINDS.map((k) => [k, 0]));
   for (const r of reqs) if (THIRD_PARTY_KIND[r.host]) out[THIRD_PARTY_KIND[r.host]] += 1;
   return out;
 };
 
+// The vendor traffic a tag arm must have produced, by tier: S is the original four, M adds LinkedIn, Bing and the chat widget, L adds the video tag.
+const TIER_NEED = { S: ["ga", "ads", "fb", "heatmap"], M: ["ga", "ads", "fb", "heatmap", "linkedin", "bing", "chat"] };
+TIER_NEED.L = [...TIER_NEED.M, "video"];
+
 // The arms that run the third-party tags (Launch, and the Airlock arms with ?tags=1) must have actually sent every vendor's traffic, and the arms
 // that do not must have none: a tag arm that silently dropped a tag would flatter itself. The banner appears only when no CMP choice is stored.
 export const tagArmMismatch = (variant, { tp, satellite, tagsFailed }) => {
-  const base = variant.replace(/-returning$/, "");
-  const returning = base !== variant;
+  const { base, tier, returning } = parseVariant(variant);
   const runsTags = base === "launch" || base.endsWith("-tags");
   if (!runsTags) return Object.entries(tp).some(([, n]) => n > 0) ? "unexpected third-party traffic in an arm without tags" : null;
   if (tagsFailed) return `tags failed: ${tagsFailed}`;
   if (base === "launch" && !satellite) return "the Launch container did not start (no _satellite)";
-  const need = ["ga", "ads", "fb", "heatmap", ...(returning ? [] : ["cmp"])];
+  const need = [...TIER_NEED[tier || "S"], ...(returning ? [] : ["cmp"])];
   const missing = need.filter((k) => !tp[k]);
   return missing.length ? `tag traffic missing: ${missing.join(", ")}` : null;
+};
+
+// The tag events a load sent, as sorted "kind:key" strings with their counts, from the third-party requests (host, path, query). The key is what the
+// vendor calls the event: GA4 and Ads `en`, Meta `ev`, Bing `evt`, LinkedIn a conversion id (lead) or none (page view); chat and video are one ping each.
+export const tagEventKey = ({ host, path, query = "" }) => {
+  const kind = THIRD_PARTY_KIND[host];
+  if (!kind || ["launch", "gtag", "fbevents", "liinsight", "cmp"].includes(kind)) return null;
+  // Static vendor script fetches and config pings (no event name on the wire) are not tag events.
+  const q = new URLSearchParams(query);
+  if ((kind === "bing" && !q.get("evt")) || ((kind === "ga" || kind === "ads") && !q.get("en"))) return null;
+  if (kind === "ga" || kind === "ads") return `${kind}:${q.get("en") || path.split("/").pop()}`;
+  if (kind === "fb") return `fb:${q.get("ev") || "?"}`;
+  if (kind === "bing") return `bing:${q.get("evt") || "?"}`;
+  if (kind === "linkedin") return `linkedin:${q.get("conversionId") ? "lead" : "page_view"}`;
+  return kind;
+};
+export const tagEvents = (reqs) => {
+  const out = {};
+  for (const r of reqs) { const k = tagEventKey(r); if (k) out[k] = (out[k] || 0) + 1; }
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)));
+};
+
+// Per-run parity: the Launch and Airlock arms of one tier must send the same tag events. `allowed` lists the documented, unavoidable differences
+// (key -> reason); an allowed key may differ, anything else is a mismatch. Returns the differences (an empty array is parity).
+export const tagEventParity = (a, b, allowed = {}) => {
+  const out = [];
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if ((a[k] || 0) !== (b[k] || 0) && !(k in allowed)) out.push(`${k}: ${a[k] || 0} vs ${b[k] || 0}`);
+  }
+  return out;
 };

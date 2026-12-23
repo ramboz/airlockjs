@@ -29,7 +29,7 @@ import { brotliCompressSync, constants as zc, gzipSync } from "node:zlib";
 import { createHash, createPublicKey } from "node:crypto";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { hubArmMismatch, hubFallbackOf, tagArmMismatch, thirdPartyCounts,
+import { hubArmMismatch, hubFallbackOf, parseVariant, tagArmMismatch, tagEventParity, tagEvents, thirdPartyCounts,
   bootstrapMedianDiff, claimMarker, createStopRule, cumulativeLayoutShift, edgeErrorCount, groupStats, liveRefusals, liveRoute, outputLeakFindings, parseMode, plannedLoads,
   renderChartSvg, schedule, SMOKE_LOADS, smokeOk, spentMarkers, spentReasons, summarizeTrace, totalBlockingTime,
 } from "./perf-072-core.mjs";
@@ -54,10 +54,14 @@ export const ARM_PATHS = {
   "airlock-tags": "/index.html?rum=stock&tags=1", "hub-tags": "/index.html?rum=stock&hubSession=1&tags=1",
 };
 export const variantPath = (variant) => {
-  const returning = /-returning$/.test(variant);
-  const base = ARM_PATHS[variant.replace(/-returning$/, "")];
-  return returning ? `${base}${base.includes("?") ? "&" : "?"}returning=1` : base;
+  const { base, tier, returning } = parseVariant(variant);
+  let path = ARM_PATHS[base];
+  if (tier && base.endsWith("-tags")) path += `&tier=${tier}`;
+  return returning ? `${path}${path.includes("?") ? "&" : "?"}returning=1` : path;
 };
+// The Launch container the stub serves at /launch-demo.min.js is the tier of the variant being loaded (one load at a time).
+let currentTier = "S";
+
 const argList = (name) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1].split(",") : null; };
 const chosen = argList("arms") || ["airlock", "direct", ...(process.argv.includes("--hub") ? ["hub"] : [])];
 const VARIANTS = Object.fromEntries([...chosen, ...(process.argv.includes("--returning") ? chosen.map((v) => `${v}-returning`) : [])].map((v) => [v, variantPath(v)]));
@@ -70,9 +74,9 @@ const RETURNING_COOKIES = [
 ];
 // One live attempt per slice (072-07's attempt is spent and has its own markers): any of these existing means the owner's grant has been used.
 const SPENT_MARKERS = spentMarkers({ root: ROOT, home: homedir() });
-const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$|^(assets\.adobedtm\.com|www\.googletagmanager\.com|www\.google-analytics\.com|www\.google\.com|www\.googleadservices\.com|connect\.facebook\.net|www\.facebook\.com|static\.heatmap-demo\.example|cmp\.consent-demo\.example)$/;
+const STUB_HOSTS = /(^|\.)adobedc\.net$|(^|\.)demdex\.net$|^ot\.aem\.live$|^rum\.hlx\.page$|^(assets\.adobedtm\.com|www\.googletagmanager\.com|www\.google-analytics\.com|www\.google\.com|www\.googleadservices\.com|connect\.facebook\.net|www\.facebook\.com|static\.heatmap-demo\.example|snap\.licdn\.com|px\.ads\.linkedin\.com|bat\.bing\.com|widget\.chat-demo\.example|analytics\.video-demo\.example|cmp\.consent-demo\.example)$/;
 // Hosts whose static files live in fixtures/third-party/<host>/ (vendor script stubs, the built Launch container, the banner config); every other request to them is a beacon and gets a 204.
-const THIRD_PARTY_HOSTS = new Set(["assets.adobedtm.com", "www.googletagmanager.com", "connect.facebook.net", "static.heatmap-demo.example", "cmp.consent-demo.example", "www.google-analytics.com", "www.google.com", "www.googleadservices.com", "www.facebook.com"]);
+const THIRD_PARTY_HOSTS = new Set(["assets.adobedtm.com", "www.googletagmanager.com", "connect.facebook.net", "static.heatmap-demo.example", "cmp.consent-demo.example", "www.google-analytics.com", "www.google.com", "www.googleadservices.com", "www.facebook.com", "snap.licdn.com", "px.ads.linkedin.com", "bat.bing.com", "widget.chat-demo.example", "analytics.video-demo.example"]);
 
 // Lighthouse's mobile (moto g power, slow 4G) and desktop constants, as packet-level shaping.
 export const PROFILES = {
@@ -90,7 +94,7 @@ export const PROFILES = {
   },
 };
 
-export const METRICS = ["lcp", "fcp", "tbt", "longTaskCount", "longTaskMs", "inpProxy", "eventTimingMax", "cls", "heroPersonalized", "heroShown",
+export const METRICS = ["ixDurationMs", "ixClickDurationMs", "ixInputDelayMs", "ixProcessingMs", "ixLongTaskCount", "ixLongTaskMs", "ixScriptMs", "ixTaskMs", "lcp", "fcp", "tbt", "longTaskCount", "longTaskMs", "inpProxy", "eventTimingMax", "cls", "heroPersonalized", "heroShown",
   "mainJsBytes", "workerJsBytes", "jsBeforeInteract", "mainJsBeforeInteract", "interactSentMs", "requests", "edgeInteractMs", "consentToInteractMs", "heroWorkerBound", "mainBusyMs", "mainCpuMs", "mainBusyToHeroMs", "workerBusyToHeroMs", "workerCpuMs", "workerCpuToHeroMs", "mainParseCompileMs", "mainScriptEvalMs", "workerBusyMs", "workerParseCompileMs", "workerScriptEvalMs"];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -200,7 +204,8 @@ export async function startOfflineServers({ edgeDelayMs }) {
     if (req.method === "OPTIONS") { res.writeHead(204, cors); res.end(); return; }
     const host = (req.headers.host || "").split(":")[0];
     if (THIRD_PARTY_HOSTS.has(host)) {
-      const file = join(DEMO, "fixtures/third-party", host, url.pathname);
+      const pathname = host === "assets.adobedtm.com" && url.pathname === "/launch-demo.min.js" && currentTier !== "S" ? `/launch-demo-${currentTier}.min.js` : url.pathname;
+      const file = join(DEMO, "fixtures/third-party", host, pathname);
       req.resume();
       if (req.method === "GET" && file.startsWith(join(DEMO, "fixtures/third-party")) && existsSync(file) && statSync(file).isFile()) {
         const type = TYPES[extname(file)] || "application/octet-stream";
@@ -263,7 +268,7 @@ async function launchChrome(args) {
 
 // Installed before any page script. Times are performance.now() (ms from the navigation's time origin).
 const PROBE = `(() => {
-  const P = window.__perf = { lcp: null, lcpEl: null, fcp: null, shifts: [], longTasks: [], events: [], click: null, clickLatency: null, heroFilled: null, heroShown: null, heroPersonalized: null };
+  const P = window.__perf = { lcp: null, lcpEl: null, fcp: null, shifts: [], longTasks: [], events: [], click: null, clickLatency: null, heroFilled: null, heroShown: null, heroPersonalized: null, ixStart: null, ix: [] };
   try { const W = window.Worker; window.Worker = function (...a) { P.workerCreated = performance.now(); return new W(...a); }; window.Worker.prototype = W.prototype; } catch (e) {}
   const obs = (type, cb, extra) => { try { new PerformanceObserver((l) => l.getEntries().forEach(cb)).observe({ type, buffered: true, ...extra }); } catch (e) {} };
   obs('largest-contentful-paint', (e) => { P.lcp = e.renderTime || e.startTime; P.lcpEl = e.element ? (e.element.tagName + (e.element.id ? '#' + e.element.id : '')) : null; });
@@ -271,6 +276,7 @@ const PROBE = `(() => {
   obs('layout-shift', (e) => P.shifts.push({ start: e.startTime, value: e.value, hadRecentInput: e.hadRecentInput }));
   obs('longtask', (e) => P.longTasks.push({ start: e.startTime, duration: e.duration }));
   obs('event', (e) => { if (e.interactionId) P.events.push({ name: e.name, start: e.startTime, duration: e.duration }); }, { durationThreshold: 16 });
+  obs('event', (e) => { if (P.ixStart !== null && e.startTime >= P.ixStart) P.ix.push({ name: e.name, start: e.startTime, duration: e.duration, processingStart: e.processingStart, processingEnd: e.processingEnd }); }, { durationThreshold: 16 });
   document.addEventListener('click', (e) => {
     if (e.target && e.target.closest && e.target.closest('a')) e.preventDefault();
     const ts = e.timeStamp;
@@ -304,9 +310,43 @@ async function readStream(cdp, handle) {
   return Array.isArray(parsed) ? parsed : parsed.traceEvents;
 }
 
+// f-4g: a scripted post-load interaction, run after the trace has ended so the whole-load metrics stay comparable to f-4f. A trusted click on the tracked
+// CTA (the Launch lead rules and the Airlock connectors both listen for it), then a wheel scroll. The INP proxy is Event Timing: duration, input delay
+// (processingStart - startTime) and processing (processingEnd - processingStart); long tasks and main-thread script/task time are read around it.
+async function postLoadInteraction(cdp, page, prof) {
+  const evalv = async (expression) => (await cdp.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, page)).result.value;
+  await cdp.send("Performance.enable", {}, page);
+  const metrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics", {}, page)).metrics.map((m) => [m.name, m.value]));
+  // Room below the page so the CTA can scroll clear of the consent banner (same in every arm).
+  const rect = await evalv(`(() => { const a = document.querySelector('main a.cta'); if (!a) return null; document.body.style.paddingBottom = '900px'; a.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = a.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  if (!rect) return { ixMissing: true };
+  await sleep(300);
+  const hit = await evalv(`(() => { const e = document.elementFromPoint(${rect.x}, ${rect.y}); return e ? (e.closest('a.cta') ? 'cta' : e.tagName + '.' + e.className) : null; })()`);
+  if (process.env.PERF072_DEBUG) console.error('  ix hit', hit, JSON.stringify(rect), prof.viewport.width);
+  const before = await metrics();
+  const lt0 = await evalv("window.__perf.longTasks.length");
+  await evalv("window.__perf.ixStart = performance.now(); true");
+  for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await cdp.send("Input.dispatchMouseEvent", { type, x: rect.x, y: rect.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: type === "mouseMoved" ? 0 : 1 }, page);
+  await sleep(600);
+  await cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: prof.viewport.width / 2, y: prof.viewport.height / 2, deltaX: 0, deltaY: 1500 }, page);
+  await sleep(1500);
+  const after = await metrics();
+  const r = JSON.parse(await evalv("JSON.stringify({ ix: window.__perf.ix, lt: window.__perf.longTasks.slice(" + lt0 + ") })"));
+  const clicks = r.ix.filter((e) => e.name === "click" || e.name === "pointerup" || e.name === "mouseup");
+  // Event Timing reports only events of 16 ms or more; a click with none above that is recorded as 0 ("under 16 ms"), not dropped.
+  const worst = (xs, f) => (xs.length ? Math.max(...xs.map(f)) : 0);
+  return {
+    ixEvents: r.ix.length, ixDurationMs: worst(r.ix, (e) => e.duration), ixClickDurationMs: worst(clicks, (e) => e.duration),
+    ixInputDelayMs: worst(r.ix, (e) => e.processingStart - e.start), ixProcessingMs: worst(r.ix, (e) => e.processingEnd - e.processingStart),
+    ixLongTaskCount: r.lt.length, ixLongTaskMs: r.lt.reduce((s, t) => s + t.duration, 0),
+    ixScriptMs: Math.round(1000 * ((after.ScriptDuration || 0) - (before.ScriptDuration || 0))), ixTaskMs: Math.round(1000 * ((after.TaskDuration || 0) - (before.TaskDuration || 0))),
+  };
+}
+
 /** One cold load of one variant under one profile. Returns a metrics row with no URL in it. */
 export async function runOnce({ origin, variant, profile, proxyPort, offline, spki }) {
   const prof = PROFILES[profile];
+  currentTier = parseVariant(variant).tier || "S";
   const cdp = await launchChrome([`--proxy-server=http://127.0.0.1:${proxyPort}`, "--proxy-bypass-list=<-loopback>", `--user-agent=${prof.ua}`,
     `--window-size=${prof.viewport.width},${prof.viewport.height}`, ...(offline ? [spki ? `--ignore-certificate-errors-spki-list=${spki}` : "--ignore-certificate-errors"] : [])]);
   try {
@@ -328,7 +368,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
       if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith("data:")) {
         const u = new URL(m.params.request.url);
         reqs.set(`${m.sessionId}:${m.params.requestId}`, {
-          path: u.pathname, host: u.hostname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
+          path: u.pathname, query: u.search, host: u.hostname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
           workerScript: /\.worker\.js$/.test(u.pathname), interact: /\/ee\/(.*\/)?v1\/interact$/.test(u.pathname),
           edge: /(^|\.)adobedc\.net$|(^|\.)demdex\.net$/.test(u.hostname),
         });
@@ -405,6 +445,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
     }, page)).result.value;
     await cdp.send("Tracing.end");
     const traceEvents = await readStream(cdp, await traceDone);
+    const ix = await postLoadInteraction(cdp, page, prof);
     if (process.env.PERF072_DUMP_TRACE && offline) writeFileSync(process.env.PERF072_DUMP_TRACE, JSON.stringify(traceEvents));
     const { p, demo, h1, filledOffer, alloyOnMain, satellite, tagsFailed, hubSession, earlyFallback, earlyAdopted, hubFallback: hubFallbackRaw } = JSON.parse(probe);
     const hubFallback = hubFallbackOf({ hubSession, hubFallback: hubFallbackRaw, earlyFallback, earlyAdopted });
@@ -458,6 +499,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
       mainCpuMs: trace.main.cpuMs, workerCpuMs: trace.worker.cpuMs, workerCpuToHeroMs: toHero && toHero.worker.cpuMs,
       heroWorkerBound: p.heroPersonalized === null || !toHero ? null : p.heroPersonalized + (PROFILES[profile].cpu - 1) * toHero.worker.cpuMs,
       workerBusyMs: trace.worker.busyMs, workerParseCompileMs: trace.worker.parseCompileMs, workerScriptEvalMs: trace.worker.scriptEvalMs,
+      ...ix, tagEvents: tagEvents(all),
       events: demo.events.map((e) => ({ name: e.name, t: Math.round(e.t) })),
       ...(timeline ? { timeline } : {}),
     };
@@ -474,20 +516,23 @@ const KEY = [
 ];
 const fmt = (v, m) => (v === null || v === undefined ? "n/a" : m === "cls" ? v.toFixed(3) : /Bytes$/.test(m) ? `${(v / 1024).toFixed(1)} KiB` : Math.round(v));
 
-const HEADLINE = ["heroShown", "lcp", "tbt", "mainScriptEvalMs", "mainBusyMs", "jsBeforeInteract", "interactSentMs", "consentToInteractMs"];
+const HEADLINE = ["heroShown", "lcp", "tbt", "longTaskCount", "mainScriptEvalMs", "mainBusyMs", "jsBeforeInteract", "interactSentMs", "consentToInteractMs", "ixDurationMs", "ixInputDelayMs", "ixProcessingMs", "ixScriptMs", "ixLongTaskMs"];
+// Per tier and visitor kind: each tag arm against the Launch arm of the same tier, and the hub against flag-off Airlock. Reference arms (direct, vanilla) only against the S Launch.
 function headlineTable(ok, profiles, variants) {
   const rows = [];
+  const diff = (prof, ref, arm) => HEADLINE.map((m) => {
+    const d = bootstrapMedianDiff(ok.filter((r) => r.profile === prof && r.variant === ref).map((r) => r[m]), ok.filter((r) => r.profile === prof && r.variant === arm).map((r) => r[m]));
+    return d ? `${fmt(d.diff, m)} [${fmt(d.lo, m)}, ${fmt(d.hi, m)}]` : "n/a";
+  });
   for (const returning of ["", "-returning"]) {
-    const launch = `launch${returning}`;
-    for (const arm of ["hub-tags", "airlock-tags", "direct", "vanilla"].map((a) => `${a}${returning}`)) {
-      if (!variants.includes(launch) || !variants.includes(arm)) continue;
-      for (const prof of profiles) {
-        const cells = HEADLINE.map((m) => {
-          const d = bootstrapMedianDiff(ok.filter((r) => r.profile === prof && r.variant === launch).map((r) => r[m]), ok.filter((r) => r.profile === prof && r.variant === arm).map((r) => r[m]));
-          return d ? `${fmt(d.diff, m)} [${fmt(d.lo, m)}, ${fmt(d.hi, m)}]` : "n/a";
-        });
-        rows.push(`| ${arm} vs ${launch} | ${prof} | ${cells.join(" | ")} |`);
-      }
+    const pairs = [];
+    for (const t of ["S", "M", "L"]) {
+      for (const [arm, ref] of [["hub-tags", "launch"], ["airlock-tags", "launch"], ["hub-tags", "airlock-tags"]]) pairs.push([`${arm}@${t}${returning}`, `${ref}@${t}${returning}`]);
+    }
+    for (const arm of ["direct", "vanilla"]) pairs.push([`${arm}${returning}`, `launch@S${returning}`]);
+    for (const [arm, ref] of pairs) {
+      if (!variants.includes(ref) || !variants.includes(arm)) continue;
+      for (const prof of profiles) rows.push(`| ${arm} vs ${ref} | ${prof} | ${diff(prof, ref, arm).join(" | ")} |`);
     }
   }
   if (!rows.length) return "";
@@ -657,7 +702,11 @@ async function main() {
     writeFileSync(join(out, "stop.json"), JSON.stringify({ stop }, null, 2));
     console.error(`perf-072: stopped: ${stop}.`);
   } else {
-    const r = buildReport(readFileSync(runsFile, "utf8").trim().split("\n").map((l) => JSON.parse(l)), meta);
+    const all = readFileSync(runsFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const parity = enforceTagParity(all);
+    writeFileSync(join(out, "parity.json"), JSON.stringify(parity, null, 2));
+    if (parity.mismatches.length) console.error(`perf-072: tag-event parity FAILED on ${parity.mismatches.length} loads (excluded from the medians)`), process.exitCode = 1;
+    const r = buildReport(all, meta);
     writeFileSync(join(out, "chart.svg"), r.svg);
     writeFileSync(join(out, "tables.md"), r.markdown);
     console.log(r.markdown);
@@ -666,6 +715,34 @@ async function main() {
   writeFileSync(join(out, "leaks.json"), JSON.stringify(check, null, 2));
   console.log(`leak check: ${check.leaks.length} findings, gitleaks ${check.gitleaks}`);
   if (stop || check.leaks.length || check.gitleaks !== "clean") process.exit(1);
+}
+
+// f-4g: per-load tag-event parity. For each (profile, tier, visitor kind) the reference is the most common tag-event signature of the Launch loads; every
+// tag-arm load of the same group must send exactly those events (ANY documented, unavoidable difference goes in PARITY_ALLOWED with its reason).
+// A mismatching load is marked failed so it never reaches a median, and the run exits non-zero.
+export const PARITY_ALLOWED = {
+  // The 10 s engagement timer starts at a different instant in each arm (Launch rule fire vs startTags), and a load ends at roughly 8 to 12 s, so whether it fires before the load is read depends on wall clock, not on the tag work.
+  "ga:scroll": "scroll beacons are throttled by wall clock; count depends on scroll timing, not tag work",
+  "chat": "the widget's follow-up ping is scheduled by timer; a load can end before it fires",
+  "heatmap": "the recorder batches by wall clock; its beacon count varies per run",
+  "ga:user_engagement": "timer at 10 s from rule start; fires or not depending on load length",
+};
+export function enforceTagParity(rows) {
+  const groupOf = (r) => { const v = parseVariant(r.variant); return `${r.profile}|${v.tier || "S"}|${v.returning}`; };
+  const sig = (r) => JSON.stringify(r.tagEvents || {});
+  const ref = {};
+  const counts = {};
+  for (const r of rows) if (r.done && !r.failed && parseVariant(r.variant).base === "launch") { const g = groupOf(r); counts[g] = counts[g] || {}; counts[g][sig(r)] = (counts[g][sig(r)] || 0) + 1; }
+  for (const [g, c] of Object.entries(counts)) ref[g] = JSON.parse(Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]);
+  const mismatches = [];
+  for (const r of rows) {
+    const base = parseVariant(r.variant).base;
+    if (!r.done || r.failed || !(base === "launch" || base.endsWith("-tags"))) continue;
+    const g = groupOf(r);
+    const diffs = ref[g] ? tagEventParity(ref[g], r.tagEvents || {}, PARITY_ALLOWED) : ["no Launch reference"];
+    if (diffs.length) { mismatches.push({ variant: r.variant, profile: r.profile, seq: r.seq, diffs }); r.done = false; r.failed = true; r.error = `tag-event parity: ${diffs.join("; ")}`; }
+  }
+  return { reference: ref, allowed: PARITY_ALLOWED, mismatches };
 }
 
 /** Scans every text output in dir for leaks (values from ~/.airlock/demo-072.env, never printed) and runs gitleaks. */

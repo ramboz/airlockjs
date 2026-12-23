@@ -332,3 +332,31 @@ suite("072-08 f-4f: four-arm guards", () => {
     expect(tagArmMismatch("launch", { tp: { ...noCmp, cmp: 0 }, satellite: true, tagsFailed: null })).toMatch(/cmp/);
   });
 });
+
+import { parseVariant, tagEventKey, tagEvents, tagEventParity, tagArmMismatch as tierMismatch } from "../demos/eds-target/perf/perf-072-core.mjs";
+suite("072-08 f-4g: tier variants and tag-event parity", () => {
+  it("parses <base>[@tier][-returning]", () => {
+    expect(parseVariant("launch@M")).toEqual({ base: "launch", tier: "M", returning: false });
+    expect(parseVariant("hub-tags@L-returning")).toEqual({ base: "hub-tags", tier: "L", returning: true });
+    expect(parseVariant("direct")).toEqual({ base: "direct", tier: null, returning: false });
+  });
+  it("keys tag events by what the vendor calls them and ignores script fetches and config pings", () => {
+    expect(tagEventKey({ host: "www.google-analytics.com", path: "/g/collect", query: "en=page_view" })).toBe("ga:page_view");
+    expect(tagEventKey({ host: "www.google-analytics.com", path: "/g/collect", query: "v=2" })).toBeNull();
+    expect(tagEventKey({ host: "bat.bing.com", path: "/action/0", query: "evt=custom" })).toBe("bing:custom");
+    expect(tagEventKey({ host: "bat.bing.com", path: "/bat.js", query: "" })).toBeNull();
+    expect(tagEventKey({ host: "px.ads.linkedin.com", path: "/c", query: "conversionId=1" })).toBe("linkedin:lead");
+    expect(tagEventKey({ host: "www.googletagmanager.com", path: "/gtag/js", query: "" })).toBeNull();
+    expect(tagEvents([{ host: "www.facebook.com", path: "/tr", query: "ev=Lead" }, { host: "www.facebook.com", path: "/tr", query: "ev=Lead" }])).toEqual({ "fb:Lead": 2 });
+  });
+  it("flags a differing count unless the key is documented as allowed", () => {
+    expect(tagEventParity({ "ads:page_view": 2 }, { "ads:page_view": 1 })).toEqual(["ads:page_view: 2 vs 1"]);
+    expect(tagEventParity({ "ga:scroll": 4 }, { "ga:scroll": 3 }, { "ga:scroll": "timing" })).toEqual([]);
+    expect(tagEventParity({ "fb:Lead": 1 }, {})).toEqual(["fb:Lead: 1 vs 0"]);
+  });
+  it("requires each tier's vendor traffic", () => {
+    const tp = { ga: 1, ads: 1, fb: 1, heatmap: 1, linkedin: 0, bing: 0, chat: 0, video: 0, cmp: 0 };
+    expect(tierMismatch("launch@S-returning", { tp, satellite: true })).toBeNull();
+    expect(tierMismatch("hub-tags@M-returning", { tp, satellite: true })).toMatch(/linkedin, bing, chat/);
+  });
+});

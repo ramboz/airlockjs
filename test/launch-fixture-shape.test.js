@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dataElements } from "../demos/eds-target/fixtures/launch/src/data-elements.js";
+import { buildContainer, TIERS } from "../demos/eds-target/fixtures/launch/src/tiers.js";
 import { rules } from "../demos/eds-target/fixtures/launch/src/rules.js";
 
 const SRC = new URL("../demos/eds-target/fixtures/launch/src/", import.meta.url);
@@ -20,8 +21,19 @@ describe("072-08 f-4f: Launch fixture container", () => {
     }
   });
   it("contains no artificial busy loops or spin waits", () => {
-    for (const f of ["runtime.js", "data-elements.js", "extensions.js", "rules.js"]) {
+    for (const f of ["runtime.js", "data-elements.js", "extensions.js", "rules.js", "filler.js", "tiers.js"]) {
       expect(readFileSync(new URL(f, SRC), "utf8")).not.toMatch(/while\s*\(\s*(true|1)\s*\)|performance\.now\(\)\s*[-<]\s*\w+\s*<|for\s*\(\s*;\s*;\s*\)/);
     }
+  });
+  it("builds the S, M and L tiers to their documented counts, with unique names", () => {
+    for (const [name, spec] of Object.entries(TIERS)) {
+      const c = buildContainer(name);
+      expect(c.rules).toHaveLength(spec.rules);
+      expect(c.dataElements).toHaveLength(spec.dataElements);
+      expect(new Set(c.rules.map((r) => r.name)).size).toBe(c.rules.length);
+      expect(new Set(c.dataElements.map((d) => d.name)).size).toBe(c.dataElements.length);
+    }
+    expect([TIERS.S.rules, TIERS.M.rules, TIERS.L.rules]).toEqual([30, 80, 200]);
+    expect([TIERS.S.dataElements, TIERS.M.dataElements, TIERS.L.dataElements]).toEqual([27, 70, 150]);
   });
 });
