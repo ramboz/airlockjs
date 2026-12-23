@@ -45,6 +45,10 @@ describe("storedAlloyGrantIn", () => {
     expect(storedAlloyGrantIn(`${ID}=; ${KEY}=general=in`, ORG)).toBe(false);
     expect(storedAlloyGrantIn(`${KEY}=general=in`, ORG)).toBe(false);
   });
+  it("reads the first identity cookie, as stock does", () => {
+    expect(storedAlloyGrantIn(`${ID}=; ${ID}=abc; ${KEY}=general=in`, ORG)).toBe(false);
+    expect(storedAlloyGrantIn(`${ID}=abc; ${ID}=; ${KEY}=general=in`, ORG)).toBe(true);
+  });
   it("rejects another org's identity cookie", () => {
     expect(storedAlloyGrantIn(`kndctr_0000000000000000000000AA_AdobeOrg_identity=abc; ${KEY}=general=in`, ORG)).toBe(false);
   });

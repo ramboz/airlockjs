@@ -185,6 +185,7 @@ describe.runIf(real)("071-93 or2 consent and identity-failure replay (real Chrom
       const noIdentity = WARM.filter((c) => c.name !== COOKIE_KEY("identity"));
       const { chamber } = await pair("SR-27.2", "071-93-or2-stored-in", { seed: false, extraCookies: [...noIdentity, { name: COOKIE_KEY("consent"), value: "general=in" }], calls: [["sendEvent", { xdm: { eventType: PV } }]], stockConfig: { defaultConsent: "out" }, boot: { consentHold: null, defaultConsent: "out" }, relaxed: true });
       expect(interactOf(chamber)).toHaveLength(0);
+      expect(noInputWarned(chamber)).toHaveLength(1);
     }, T);
     it("071-94 SR-27.2 a malformed or other-org consent cookie keeps the chamber send held", async () => {
       for (const cookies of [
@@ -194,6 +195,7 @@ describe.runIf(real)("071-93 or2 consent and identity-failure replay (real Chrom
       ]) {
         const { chamber } = await heldWith(cookies);
         expect(interactOf(chamber)).toHaveLength(0);
+        expect(noInputWarned(chamber)).toHaveLength(1);
       }
     }, T);
   });

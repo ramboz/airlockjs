@@ -70,6 +70,15 @@ describe("072-08 bootAlloy adopts the hub session", () => {
     expect(consent).not.toHaveBeenCalledWith(expect.objectContaining({ analytics_storage: "granted" }), expect.anything());
   });
 
+  it("R22: a same-org consent cookie next to another org's identity cookie leaves the seal pending", async () => {
+    const { remote, chamber } = setup();
+    const consent = vi.fn();
+    window.__airlockHub = { remote, chamber, consent };
+    vi.stubGlobal("document", { cookie: "kndctr_OTHER_AdobeOrg_identity=abc; kndctr_ORG_AdobeOrg_consent=general=in", querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { appendChild() {} }, createElement: () => ({ remove() {} }), getElementById: () => null });
+    await boot({ consent: undefined });
+    expect(consent).not.toHaveBeenCalledWith(expect.objectContaining({ analytics_storage: "granted" }), expect.anything());
+  });
+
   it("starts no worker, runs one init on the session's host, and keeps the boot handle shape", async () => {
     const { remote } = setup();
     const handle = await boot();
