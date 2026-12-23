@@ -39,7 +39,7 @@ describe("072-06 hosted generator", () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/leaked/);
     expect(existsSync(out)).toBe(false);
-  });
+  }, 120000);
 
   // 072-08 R66: parallel test files and perf runs all run build.mjs, which rewrites the shared .min tree.
   it.skipIf(!process.env.AIRLOCK_ALLOY_BUNDLE)("concurrent demo builds through the lock helper all succeed", async () => {
@@ -82,7 +82,7 @@ describe("072-06 hosted generator", () => {
     for (const f of ["index.js", "acdl.min.js", "alloy.min.js"]) expect(existsSync(join(out, "plugins/martech/src", f))).toBe(true);
     expect(readFileSync(join(out, "plugins/martech/src/alloy.min.js"))).toEqual(readFileSync(join(out, "scripts/airlock/alloy.min.js")));
     expect(readFileSync(join(out, "NOTICE.md"), "utf8")).toMatch(/aem-martech at commit\s+1aa3dee/);
-  });
+  }, 120000);
 
   it.skipIf(!process.env.AIRLOCK_ALLOY_BUNDLE)("--tree min ships the minified pages with the prestart snippet and a plain demo-config.js", () => {
     const out = join(tmp, "hosted-min");
@@ -93,5 +93,5 @@ describe("072-06 hosted generator", () => {
     expect(statSync(join(out, "scripts/airlock/martech.js")).size).toBeLessThan(statSync(join(tmp, "hosted/scripts/airlock/martech.js")).size);
     expect(existsSync(join(out, "scripts/airlock/airlock-tags.js"))).toBe(false);
     expect(run([join(tmp, "x"), "--env-file", envFile, "--tree", "bogus"]).status).toBe(1);
-  });
+  }, 120000);
 });

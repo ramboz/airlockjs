@@ -29,6 +29,9 @@ export default [
       "demos/eds-target/scripts/airlock/**", // generated bundles (gitignored)
       "demos/eds-target/plugins/**", // stock aem-martech fetched by build.mjs for the 072-07 direct arm (gitignored)
       "demos/eds-target/.min/**", // generated minified mirror tree (gitignored)
+      "demos/eds-target/fixtures/launch/.gen/**", // generated Launch container extensions (gitignored)
+      "demos/eds-target/fixtures/third-party/*/**", // generated vendor stand-ins (gitignored; the tracked cmp.consent-demo.example is re-included below)
+      "!demos/eds-target/fixtures/third-party/cmp.consent-demo.example/**",
       "probes/**", // vendored EDS boilerplate (its own Airbnb .eslintrc heritage)
       "docs/**",
       "rig/out/**", // esbuild build output (bundled classic-worker IIFEs)
