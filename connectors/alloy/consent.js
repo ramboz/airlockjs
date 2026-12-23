@@ -197,5 +197,10 @@ export function storedAlloyConsentIn(cookieString, orgId) {
 export function storedAlloyGrantIn(cookieString, orgId) {
   if (!storedAlloyConsentIn(cookieString, orgId)) return false;
   const identity = `kndctr_${orgId.replace(/@/g, "_")}_identity`;
-  return cookieString.split(";").some((part) => { const i = part.indexOf("="); return i > 0 && part.slice(0, i).trim() === identity && part.slice(i + 1).trim() !== ""; });
+  // Stock reads the first cookie of that name, so an empty first copy is a missing identity even if a later copy has a value.
+  for (const part of cookieString.split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === identity) return part.slice(i + 1).trim() !== "";
+  }
+  return false;
 }
