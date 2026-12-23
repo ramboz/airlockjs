@@ -333,7 +333,7 @@ suite("072-08 f-4f: four-arm guards", () => {
   });
 });
 
-import { enforceTagParity, parseVariant, summarizeInteraction, tagEventKey, tagEvents, tagEventParity, tagArmMismatch as tierMismatch } from "../demos/eds-target/perf/perf-072-core.mjs";
+import { PARITY_ALLOWED, PARITY_OPTIONAL, enforceTagParity, parseVariant, summarizeInteraction, tagEventKey, tagEvents, tagEventParity, tagArmMismatch as tierMismatch } from "../demos/eds-target/perf/perf-072-core.mjs";
 suite("072-08 f-4g: tier variants and tag-event parity", () => {
   it("parses <base>[@tier][-returning]", () => {
     expect(parseVariant("launch@M")).toEqual({ base: "launch", tier: "M", returning: false });
@@ -353,7 +353,9 @@ suite("072-08 f-4g: tier variants and tag-event parity", () => {
   });
   it("flags a differing count unless the key is documented as allowed", () => {
     expect(tagEventParity({ "ads:page_view": 2 }, { "ads:page_view": 1 })).toEqual(["ads:page_view: 2 vs 1"]);
-    expect(tagEventParity({ "ga:scroll": 4 }, { "ga:scroll": 3 }, { "ga:scroll": "timing" })).toEqual([]);
+    expect(tagEventParity({ heatmap: 2 }, { heatmap: 1 }, { heatmap: "timing" })).toEqual([]);
+    expect(tagEventParity({ "ga:scroll": 4 }, { "ga:scroll": 1 }, PARITY_ALLOWED, PARITY_OPTIONAL)).toEqual(["ga:scroll: 4 vs 1"]);
+    expect(tagEventParity({ chat: 1 }, { chat: 2 }, PARITY_ALLOWED, PARITY_OPTIONAL)).toEqual(["chat: 1 vs 2"]);
     expect(tagEventParity({ "fb:Lead": 1 }, {})).toEqual(["fb:Lead: 1 vs 0"]);
   });
   it("requires each tier's vendor traffic", () => {
@@ -370,17 +372,27 @@ suite("072-08 f-4g: tier variants and tag-event parity", () => {
     expect(tagEventParity({ "ga:scroll": 4 }, { "ga:scroll": 1 }, allowed)).toEqual([]);
     expect(tagEventParity({ "ga:scroll": 4 }, {}, allowed)).toEqual(["ga:scroll: 4 vs 0"]);
     expect(tagEventParity({ "ga:user_engagement": 2 }, {}, {}, { "ga:user_engagement": "timer" })).toEqual([]);
+    // Optional means presence-optional: Launch's old double fire (2 vs 1) is still a mismatch.
+    expect(tagEventParity({ "ga:user_engagement": 2 }, { "ga:user_engagement": 1 }, {}, { "ga:user_engagement": "timer" })).toEqual(["ga:user_engagement: 2 vs 1"]);
     expect(tagEventParity({ "ga:scroll": 2 }, {}, {}, { "ga:user_engagement": "timer" })).toEqual(["ga:scroll: 2 vs 0"]);
     expect(tagEventParity({}, { heatmap: 1 }, { heatmap: "x" })).toEqual(["heatmap: 0 vs 1"]);
   });
   it("enforceTagParity fails a load that drops an allowed key, and keeps the others", () => {
-    const ev = { "ads:page_view": 1, "ga:scroll": 4, heatmap: 2, chat: 2 };
+    const ev = { "ads:page_view": 1, "ga:scroll": 4, heatmap: 2, chat: 1 };
     const row = (variant, tagEvents, seq) => ({ variant, profile: "desktop", seq, done: true, failed: false, tagEvents });
-    const rows = [row("launch@M", ev, 1), row("launch@M", ev, 2), row("launch@M", ev, 3), row("airlock-tags@M", { ...ev, "ga:scroll": 1 }, 4), row("hub-tags@M", { "ads:page_view": 1, "ga:scroll": 1 }, 5)];
+    const rows = [row("launch@M", ev, 1), row("launch@M", ev, 2), row("launch@M", ev, 3), row("airlock-tags@M", { ...ev, heatmap: 1 }, 4), row("hub-tags@M", { "ads:page_view": 1, "ga:scroll": 4, chat: 1 }, 5), row("airlock-tags@M", { ...ev, "ga:scroll": 1 }, 6)];
     const { mismatches } = enforceTagParity(rows);
-    expect(mismatches.map((m) => m.variant)).toEqual(["hub-tags@M"]);
+    expect(mismatches.map((m) => m.seq)).toEqual([5, 6]);
     expect(rows[4]).toMatchObject({ done: false, failed: true });
+    expect(rows[5]).toMatchObject({ done: false, failed: true });
     expect(rows[3].done).toBe(true);
+  });
+  it("honors the query name beside a body, and flags JSON or unreadable bodies instead of dropping them", () => {
+    const base = { host: "www.google-analytics.com", path: "/g/collect", query: "?v=2&en=page_view" };
+    expect(tagEvents([{ ...base, body: "_ss=1&_fv=1" }])).toEqual({ "ga:page_view": 1 });
+    expect(tagEvents([{ ...base, body: '{"events":[{"name":"x"}]}' }])).toEqual({ "ga:json-body": 1 });
+    expect(tagEvents([{ ...base, body: "", bodyMissing: true }])).toEqual({ "ga:body-missing": 1 });
+    expect(tagEventParity({ "ga:page_view": 1 }, { "ga:body-missing": 1 }, PARITY_ALLOWED, PARITY_OPTIONAL)).toHaveLength(2);
   });
   it("summarizes the interaction: click duration separate from the longest event", () => {
     const ix = [{ name: "pointerdown", duration: 16, start: 10, processingStart: 12, processingEnd: 14 }, { name: "click", duration: 8, start: 20, processingStart: 20, processingEnd: 25 }];

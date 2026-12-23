@@ -360,7 +360,7 @@ export async function runOnce({ origin, variant, profile, proxyPort, offline, sp
       if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith("data:")) {
         const u = new URL(m.params.request.url);
         reqs.set(`${m.sessionId}:${m.params.requestId}`, {
-          path: u.pathname, query: u.search, body: m.params.request.postData || "", host: u.hostname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
+          path: u.pathname, query: u.search, body: m.params.request.postData || "", bodyMissing: !!m.params.request.hasPostData && !m.params.request.postData, host: u.hostname, who, type: m.params.type, start: m.params.timestamp, js: /\.m?js$/.test(u.pathname) || m.params.type === "Script",
           workerScript: /\.worker\.js$/.test(u.pathname), interact: /\/ee\/(.*\/)?v1\/interact$/.test(u.pathname),
           edge: /(^|\.)adobedc\.net$|(^|\.)demdex\.net$/.test(u.hostname),
         });

@@ -52,6 +52,7 @@ export function createRuntime({ dataElements, rules, extensions }) {
   function dispatch(type, event = {}) {
     for (const rule of rules) {
       if (rule.event.type !== type) continue;
+      if (type === 'timer' && rule.event.ms !== event.ms) continue;
       if (rule.event.selector && !bySelector(event.target, rule.event.selector)) continue;
       if (rule.event.filter && !rule.event.filter(event)) continue;
       run(rule, event);

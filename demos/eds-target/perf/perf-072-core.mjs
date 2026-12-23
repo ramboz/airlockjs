@@ -355,12 +355,17 @@ export const tagArmMismatch = (variant, { tp, satellite, tagsFailed }) => {
 // one event per beacon. Script fetches and config pings with no event name are not events. A batched GA4 POST (shared params on the query, one `en=` line
 // per event in the body, as gtag and the Airlock coalescer send it) counts one event per body line, so batching never hides or merges events.
 const SCRIPT_PATH = /\.m?js$/;
-export const tagEventKeys = ({ host, path, query = "", body = "" }) => {
+export const tagEventKeys = ({ host, path, query = "", body = "", bodyMissing = false }) => {
   const kind = THIRD_PARTY_KIND[host];
   if (!kind || ["launch", "gtag", "fbevents", "liinsight", "cmp"].includes(kind) || SCRIPT_PATH.test(path)) return [];
   if (kind === "ga" || kind === "ads") {
+    // A POST whose body the tracer could not read is flagged, never silently counted as zero events; so is a body that is not form-encoded lines.
+    if (bodyMissing) return [`${kind}:body-missing`];
+    if (/^\s*[[{]/.test(body)) return [`${kind}:json-body`];
     const lines = body ? String(body).split(/\r?\n/).filter(Boolean) : [];
-    const names = lines.length ? lines.map((l) => new URLSearchParams(l).get("en")) : [new URLSearchParams(query).get("en")];
+    const fromBody = lines.map((l) => new URLSearchParams(l).get("en")).filter(Boolean);
+    // A single-event hit carries its name on the query even when it also has a body (for example a user-property line); body lines with `en` win.
+    const names = fromBody.length ? fromBody : [new URLSearchParams(query).get("en")];
     return names.filter(Boolean).map((n) => `${kind}:${n}`);
   }
   const q = new URLSearchParams(query);
@@ -385,8 +390,8 @@ export const tagEventParity = (a, b, allowed = {}, optional = {}) => {
     if (x === y) continue;
     // An allowed key may differ in count, but never in presence: an arm that drops the event entirely (or invents it) is still a mismatch.
     if (k in allowed && x > 0 && y > 0) continue;
-    // An optional key is timer-driven: it may be absent in either arm of any single load (the harness reports how often, per arm).
-    if (k in optional) continue;
+    // An optional key is timer-driven: it may be absent from either arm in a single load, but when both arms send it the counts must be equal (handled by x === y above).
+    if (k in optional && (x === 0 || y === 0)) continue;
     out.push(`${k}: ${x} vs ${y}`);
   }
   return out;
@@ -396,13 +401,11 @@ export const tagEventParity = (a, b, allowed = {}, optional = {}) => {
 // tag-arm load of the same group must send exactly those events (ANY documented, unavoidable difference goes in PARITY_ALLOWED with its reason).
 // A mismatching load is marked failed so it never reaches a median, and the run exits non-zero.
 export const PARITY_ALLOWED = {
-  // Counts of these may differ between arms, never presence: the key must be sent at least once in both. Events are counted per event (batched GA4 bodies are decoded), so a difference here is not request batching.
-  "ga:scroll": "the number of depth marks reached depends on how far the scripted wheel scroll goes before the load is read",
-  "chat": "the widget's follow-up ping is scheduled by timer; a load can end before it fires",
+  // Counts of these may differ between arms, never presence: the key must be sent at least once in both. Events are counted per event (batched GA4 bodies are decoded), so a difference here is not request batching. ga:scroll and chat are NOT here: both are exact (4 and 1) in every tag-arm load.
   "heatmap": "the recorder flushes on a timer and on unload; its beacon count depends on when the load is read",
 };
 export const PARITY_OPTIONAL = {
-  "ga:user_engagement": "GA4's engagement event is timer/visibility driven; within one arm it is present in some loads and absent in others (seen in f4g2: Launch and both Airlock arms)",
+  "ga:user_engagement": "GA4's 10 s engagement timer races the end of the load, so the event is present in some loads and absent in others; when both arms send it the counts must match (Launch used to send 2 because its 10 s timer also ran the 30 s rule)",
 };
 export function enforceTagParity(rows) {
   const groupOf = (r) => { const v = parseVariant(r.variant); return `${r.profile}|${v.tier || "S"}|${v.returning}`; };
