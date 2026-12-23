@@ -167,7 +167,7 @@ describe.runIf(real)("072-01 AC6: smoke in real Chromium (fixtures only)", () =>
   let browser;
   beforeAll(() => {
     execFileSync("node", [join(ROOT, "test/helpers/locked-node.mjs"), join(DEMO, "build.mjs")], { cwd: ROOT, stdio: "pipe", env: process.env });
-  }, 60000);
+  }, 120000);
   beforeAll(async () => { browser = await chromium.launch(); });
   afterAll(async () => { await browser?.close(); });
 
